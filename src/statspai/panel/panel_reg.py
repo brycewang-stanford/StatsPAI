@@ -1198,6 +1198,7 @@ def _dispatch_panel_impl(
         linearmodels' scaling elsewhere, where the two give the same number
         or Stata has no counterpart. Before 1.42 the default was
         linearmodels' throughout; ``'linearmodels'`` keeps those numbers.
+        ``cre_estimator='minimum_distance'`` uses ``'none'`` (see there).
         ``'stata'`` reproduces the command each method corresponds to --
         ``xtreg, fe`` / ``xtreg ... i.t, fe`` / ``regress`` /
         ``regress D.y D.x, nocons`` / ``xtreg, re`` / ``xtreg, be`` --
@@ -1303,10 +1304,14 @@ def _dispatch_panel_impl(
         changes the coefficients, as ``plm::piest(robust=)`` does. The
         minimised distance is the chi-square test of the common slope and
         projection, ``diagnostics['Minimum distance chi2']``, and
-        ``data_info['pi']`` the matrix of the T regressions. ``ssc='none'``
-        evaluates the variance again at the restricted residuals for the
-        standard errors and the test, which is what plm reports; the
-        coefficients do not change. The robust weight needs many units: with
+        ``data_info['pi']`` the matrix of the T regressions. For the
+        standard errors and the test the variance is evaluated again at the
+        restricted residuals, as plm does (``ssc='none'``, the default
+        here). ``ssc='stata'`` keeps the one of the weight, which gives the
+        standard errors and the J statistic of a Stata ``gmm`` fit of the
+        same moments; its test rejects a true model too often unless there
+        are many units per restriction. The coefficients are the same. The
+        robust weight needs many units: with
         fewer than ten for each entry of ``data_info['pi']`` a warning says
         that the standard errors are too small.
 
@@ -1636,6 +1641,10 @@ def _dispatch_panel_impl(
         # differs from linearmodels'; elsewhere the two are the same number
         # or Stata has no counterpart, and linearmodels' scaling is kept
         ssc_key = "stata"
+        if cre_estimator == "minimum_distance":
+            # R plm::piest is the reference for this estimator, and the test
+            # of the restrictions keeps its size with its variance only
+            ssc_key = "none"
     _refuse_unusable_panel_keys(data, entity, time, canonical, cluster, ssc_key)
     if _vce_l in _PANEL_BR_VCE or _cluster_is_pair:
         return _carry_term_labels(
@@ -3593,8 +3602,8 @@ def _fit_chamberlain_md(
             "ssc='linearmodels' is not defined for "
             "cre_estimator='minimum_distance'.",
             diagnostics={"ssc": "linearmodels"},
-            recovery_hint="Omit ssc=, or pass ssc='none' for the standard "
-            "errors of R plm::piest.",
+            recovery_hint="Omit ssc= for the standard errors of R plm::piest, "
+            "or pass ssc='stata' for those of a Stata gmm.",
         )
     is_robust = robust == "robust" or cluster is not None
     x = df[indep_vars].to_numpy(dtype=float)[layout.rows]
@@ -3674,7 +3683,8 @@ def _fit_chamberlain_md(
         "ssc_reference": (
             "R plm::piest: variance of the reduced form at the restricted residuals"
             if ssc == "none"
-            else "variance of the reduced form at its own residuals, divisor N"
+            else "Stata gmm with the inverse variance of the reduced form as "
+            "weight: that variance at the unrestricted residuals, divisor N"
         )
         + (
             ""

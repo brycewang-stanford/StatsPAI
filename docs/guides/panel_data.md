@@ -280,9 +280,21 @@ print(md.diagnostics["Minimum distance chi2"],
 
 An unbalanced panel is refused, as in `plm`: the projection needs `x` in
 every period. `balance=True` keeps the complete units; `method="mundlak"`
-uses all rows. With `robust="robust"` the weight matrix needs at least ten
-units for each regressor-period-period combination, or the standard errors
-are too small (a warning says so).
+uses all rows.
+
+The standard errors and the test are those of `plm::piest`. `ssc="stata"`
+gives those of a Stata `gmm` fit with the same weight. The coefficients are
+the same, but that test needs many more units: with 200 units, 10 periods
+and 3 regressors it rejected a true model in 78% of simulated samples at the
+5% level, against 5% for the default. A warning is given when the nominal 5%
+test is expected to reject more than 10% of the time.
+
+The weight matrix is estimated, so minimum distance needs many units. With
+`robust="robust"` there should be ten units for each entry of
+`md.data_info["pi"]`. With the default weight the units left after the
+projection should be ten times the number of periods less one. Below that
+the standard errors are too small, and a warning says so.
+`cre_estimator="gls"` does not have this problem.
 
 As a bonus, the CRE framework lets you keep time-invariant regressors
 (like `female` above) in the model — something FE itself cannot do

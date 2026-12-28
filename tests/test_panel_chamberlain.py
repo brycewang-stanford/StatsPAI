@@ -11,6 +11,7 @@ import warnings
 import numpy as np
 import pandas as pd
 import pytest
+from scipy import stats
 
 import statspai as sp
 from statspai.exceptions import (
@@ -18,6 +19,8 @@ from statspai.exceptions import (
     DataInsufficient,
     MethodIncompatibility,
 )
+from statspai.panel._chamberlain import fit_minimum_distance
+from statspai.panel.panel_reg import _independent_columns
 
 HOW = dict(entity="id", time="t", method="chamberlain")
 MD = dict(HOW, cre_estimator="minimum_distance")
@@ -216,6 +219,35 @@ def test_minimum_distance_refusals_and_warnings(d):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             sp.panel(d[d["id"] < 30], "y ~ x1 + x2", robust="robust", **MD)
+
+
+def test_the_default_test_keeps_its_size():
+    """400 samples of a true model, 50 units: at the 5% level the test with
+    the variance at the restricted residuals (the default, plm::piest)
+    rejects about 5%; with the variance of the weight (ssc='stata') the
+    expected share is 22%, chi2(19) times n / (n - p - T - 1)."""
+    rng = np.random.default_rng(1)
+    n, t = 50, 5
+    reject = {"none": 0, "stata": 0}
+    for _ in range(400):
+        a = rng.normal(size=(n, 1))
+        x = rng.normal(size=(n, t, 1)) + 0.5 * a[:, None]
+        y = 0.5 * x[:, :, 0] + a + rng.normal(size=(n, t))
+        for ssc in reject:
+            fit = fit_minimum_distance(
+                y=y,
+                x=x,
+                x_names=["x"],
+                w=x[:, :, 0],
+                w_names=[f"l{s}" for s in range(t)],
+                robust=False,
+                restricted_omega=ssc == "none",
+                independent=_independent_columns,
+            )
+            reject[ssc] += stats.chi2.sf(fit["chi2"], fit["df"]) < 0.05
+    # four binomial standard errors around the nominal and expected shares
+    assert reject["none"] / 400 == pytest.approx(0.05, abs=0.044)
+    assert reject["stata"] / 400 == pytest.approx(0.216, abs=0.083)
 
 
 def test_joint_test_needs_enough_clusters(d):

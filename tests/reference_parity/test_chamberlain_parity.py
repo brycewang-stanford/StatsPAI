@@ -7,9 +7,10 @@ shock).
 
 * ``cre_estimator='gls'``: ``xtreg, re`` and ``plm(model='random')`` with the
   regressors of every period added by hand.
-* ``cre_estimator='minimum_distance'``: ``plm::piest`` (coefficients, Pi, and
-  with ``ssc='none'`` its standard errors and test); in Stata the restricted
-  ``gmm`` with the inverse variance of the reduced form as weight.
+* ``cre_estimator='minimum_distance'``: ``plm::piest`` (coefficients, Pi,
+  standard errors and test); in Stata the restricted ``gmm`` with the inverse
+  variance of the reduced form as weight (same coefficients; its standard
+  errors and J with ``ssc='stata'``).
   SSC ``randcoef`` is not a reference: its CRE weight sets the covariances
   between the T equations to zero.
 
@@ -160,7 +161,7 @@ _MD_R = {
 def test_minimum_distance_matches_piest(d, model, robust):
     ref = R[f"{model}_{robust}"]
     how = dict(MD, robust=robust, balance=model == "md_complete")
-    fit = sp.panel(d, _MD_R[model], ssc="none", **how)
+    fit = sp.panel(d, _MD_R[model], **how)
     names = [_r_name(k) for k in ref["b"]]
     assert set(names) == set(fit.params.index)
     np.testing.assert_allclose(fit.params[names], [*ref["b"].values()], rtol=TOL)
@@ -177,16 +178,19 @@ def test_minimum_distance_matches_piest(d, model, robust):
     assert fit.diagnostics["Minimum distance p-value"] == pytest.approx(
         ref["pvalue"], rel=TOL
     )
-    # the default differs in the variance only
-    own = sp.panel(d, _MD_R[model], **how)
-    np.testing.assert_allclose(own.params[names], [*ref["b"].values()], rtol=TOL)
+    # by name, and the variance of the weight: the same coefficients
+    named = sp.panel(d, _MD_R[model], ssc="none", **how)
+    np.testing.assert_array_equal(named.std_errors, fit.std_errors)
+    assert fit.model_info["ssc"] == "none"
+    gmm = sp.panel(d, _MD_R[model], ssc="stata", **how)
+    np.testing.assert_allclose(gmm.params[names], [*ref["b"].values()], rtol=TOL)
 
 
 @pytest.mark.parametrize("robust", ["robust", "nonrobust"])
 @pytest.mark.parametrize("z", ["", " + z"])
 def test_minimum_distance_matches_stata_gmm(d, robust, z):
     case = ("md_z_" if z else "md_") + robust
-    fit = sp.panel(d, f"y ~ x1 + x2 + h{z}", robust=robust, **MD)
+    fit = sp.panel(d, f"y ~ x1 + x2 + h{z}", robust=robust, ssc="stata", **MD)
     ref = _table(case)
     assert set(ref.index) == set(fit.params.index)
     np.testing.assert_allclose(fit.params[ref.index], ref["b"], rtol=TOL)

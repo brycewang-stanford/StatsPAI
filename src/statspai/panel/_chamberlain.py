@@ -19,9 +19,10 @@ by its linear projection on the regressors of *every* period,
 ``Omega`` is ``Sigma (x) Phi^-1`` (``robust='nonrobust'``: errors
 homoskedastic across units with any covariance over time) or
 ``E[e e' (x) Phi^-1 x x' Phi^-1]`` (``robust='robust'``), from the residuals
-of the unrestricted regressions, with divisor N. The coefficients are those
-of R ``plm::piest``. ``plm`` then evaluates ``Omega`` again at the restricted
-residuals for the standard errors and the test; ``ssc='none'`` does the same.
+of the unrestricted regressions, with divisor N. For the standard errors and
+the test ``Omega`` is evaluated again at the restricted residuals. This is R
+``plm::piest``. ``ssc='stata'`` keeps the first ``Omega`` throughout, as a
+Stata ``gmm`` fit does.
 """
 
 from __future__ import annotations

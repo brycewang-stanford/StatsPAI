@@ -12,16 +12,7 @@
         "tests/reference_parity/_fixtures/chamberlain_R.json",
         "tests/reference_parity/_fixtures/chamberlain_data.csv"
       ],
-      "generator": "tests/reference_parity/_fixtures/_generate_chamberlain.R",
-      "exceptions": [
-        {
-          "kind": "convention",
-          "quantity": "standard errors and test of minimum_distance",
-          "reason": "plm::piest takes the weight from the residuals of the T unrestricted regressions, as we do, and then evaluates the same variance again at the restricted residuals for the standard errors and the test. The default keeps one variance throughout, as the Stata gmm fit; both are consistent under the restrictions.",
-          "switch": "ssc='none'",
-          "evidence": "tests/reference_parity/test_chamberlain_parity.py::test_minimum_distance_matches_piest"
-        }
-      ]
+      "generator": "tests/reference_parity/_fixtures/_generate_chamberlain.R"
     },
     "Stata": {
       "status": "compared",
@@ -37,14 +28,23 @@
         "tests/reference_parity/_fixtures/chamberlain_Stata.csv",
         "tests/reference_parity/_fixtures/chamberlain_data.csv"
       ],
-      "generator": "tests/reference_parity/_fixtures/_generate_chamberlain.do"
+      "generator": "tests/reference_parity/_fixtures/_generate_chamberlain.do",
+      "exceptions": [
+        {
+          "kind": "convention",
+          "quantity": "standard errors and test of minimum_distance",
+          "reason": "The gmm fit keeps the weight, the inverse variance of the reduced form at the unrestricted residuals, for the standard errors and J. The default follows R plm::piest: the same variance evaluated at the restricted residuals. In 600 simulated samples of a true model (200 units, 10 periods, 3 regressors) the 5% test rejects 78% with the variance of the gmm fit and 5% with that of plm.",
+          "switch": "ssc='stata'",
+          "evidence": "tests/reference_parity/test_chamberlain_parity.py::test_minimum_distance_matches_stata_gmm"
+        }
+      ]
     }
   },
   "quantities": {
     "estimate": "tests/reference_parity/test_chamberlain_parity.py::test_minimum_distance_matches_piest",
-    "std_error": "tests/reference_parity/test_chamberlain_parity.py::test_minimum_distance_matches_stata_gmm",
+    "std_error": "tests/reference_parity/test_chamberlain_parity.py::test_minimum_distance_matches_piest",
     "interval": "tests/reference_parity/test_chamberlain_parity.py::test_gls_matches_xtreg",
-    "p_value": "tests/reference_parity/test_chamberlain_parity.py::test_gls_matches_xtreg"
+    "p_value": "tests/reference_parity/test_chamberlain_parity.py::test_minimum_distance_matches_piest"
   },
   "options_not_compared": {},
   "measured": {
@@ -181,6 +181,7 @@
         "time": "'t'",
         "method": "'chamberlain'",
         "robust": "'nonrobust'",
+        "ssc": "'stata'",
         "cre_estimator": "'minimum_distance'"
       },
       {
@@ -190,6 +191,7 @@
         "time": "'t'",
         "method": "'chamberlain'",
         "robust": "'robust'",
+        "ssc": "'stata'",
         "cre_estimator": "'minimum_distance'"
       },
       {
@@ -219,6 +221,7 @@
         "time": "'t'",
         "method": "'chamberlain'",
         "robust": "'nonrobust'",
+        "ssc": "'stata'",
         "cre_estimator": "'minimum_distance'"
       },
       {
@@ -228,6 +231,7 @@
         "time": "'t'",
         "method": "'chamberlain'",
         "robust": "'robust'",
+        "ssc": "'stata'",
         "cre_estimator": "'minimum_distance'"
       },
       {
@@ -254,6 +258,28 @@
       },
       {
         "data": "<DataFrame>",
+        "formula": "'y ~ x1 + x2 + h'",
+        "entity": "'id'",
+        "time": "'t'",
+        "method": "'chamberlain'",
+        "ssc": "'stata'",
+        "cre_estimator": "'minimum_distance'",
+        "robust": "'nonrobust'",
+        "balance": "False"
+      },
+      {
+        "data": "<DataFrame>",
+        "formula": "'y ~ x1 + x2 + h'",
+        "entity": "'id'",
+        "time": "'t'",
+        "method": "'chamberlain'",
+        "ssc": "'stata'",
+        "cre_estimator": "'minimum_distance'",
+        "robust": "'robust'",
+        "balance": "False"
+      },
+      {
+        "data": "<DataFrame>",
         "formula": "'y ~ x1 + x2m'",
         "entity": "'id'",
         "time": "'t'",
@@ -299,6 +325,28 @@
         "time": "'t'",
         "method": "'chamberlain'",
         "ssc": "'none'",
+        "cre_estimator": "'minimum_distance'",
+        "robust": "'robust'",
+        "balance": "True"
+      },
+      {
+        "data": "<DataFrame>",
+        "formula": "'y ~ x1 + x2m'",
+        "entity": "'id'",
+        "time": "'t'",
+        "method": "'chamberlain'",
+        "ssc": "'stata'",
+        "cre_estimator": "'minimum_distance'",
+        "robust": "'nonrobust'",
+        "balance": "True"
+      },
+      {
+        "data": "<DataFrame>",
+        "formula": "'y ~ x1 + x2m'",
+        "entity": "'id'",
+        "time": "'t'",
+        "method": "'chamberlain'",
+        "ssc": "'stata'",
         "cre_estimator": "'minimum_distance'",
         "robust": "'robust'",
         "balance": "True"
@@ -341,6 +389,28 @@
         "time": "'t'",
         "method": "'chamberlain'",
         "ssc": "'none'",
+        "cre_estimator": "'minimum_distance'",
+        "robust": "'robust'",
+        "balance": "False"
+      },
+      {
+        "data": "<DataFrame>",
+        "formula": "'y ~ x1'",
+        "entity": "'id'",
+        "time": "'t'",
+        "method": "'chamberlain'",
+        "ssc": "'stata'",
+        "cre_estimator": "'minimum_distance'",
+        "robust": "'nonrobust'",
+        "balance": "False"
+      },
+      {
+        "data": "<DataFrame>",
+        "formula": "'y ~ x1'",
+        "entity": "'id'",
+        "time": "'t'",
+        "method": "'chamberlain'",
+        "ssc": "'stata'",
         "cre_estimator": "'minimum_distance'",
         "robust": "'robust'",
         "balance": "False"
@@ -353,7 +423,7 @@
       "tests/reference_parity/_fixtures/chamberlain_R.json": "ced9105249bb1ca2c81588d2c5f234514a05e32ca32d008e0164d418a565d3a5",
       "tests/reference_parity/_fixtures/chamberlain_Stata.csv": "15ebf6a7addc70bfce844db8888a4d4334f1d10d8b7c5858fb5824e0a5b81903",
       "tests/reference_parity/_fixtures/chamberlain_data.csv": "86b4f591d3af354d0cc023fe8877a4de1500f604fceb01b8b598550469ca2063",
-      "tests/reference_parity/test_chamberlain_parity.py": "49000cb45f3f15598b277f77fc88aeedd8ce8f1a8b33ab0d1fa2ff627221f03f"
+      "tests/reference_parity/test_chamberlain_parity.py": "c55b6987da9ddff6d5de3275c08c71b15044def539343226a4ee06421131cc0f"
     }
   }
 }
