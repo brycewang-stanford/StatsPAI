@@ -1032,7 +1032,9 @@ def _pretrend_p_text(pt: Dict[str, Any], latex: bool = False) -> str:
 
 @accepts_aliases(id="i", time="t", seed="random_state", cohort="g", first_treat="g")
 @_conv.track_explicit
-@weight_rule("cs_report", data_arg="data_or_result", unit="i", bad="refuse")
+@weight_rule(
+    "cs_report", data_arg="data_or_result", unit="i", zero="keep", bad="refuse"
+)
 def cs_report(
     data_or_result: Union[pd.DataFrame, CausalResult],
     y: Optional[str] = None,
@@ -1078,7 +1080,8 @@ def cs_report(
     x : list of str, optional
         Covariates for conditional parallel trends.
     weights : str, optional
-        Unit weights ω. Changes the target parameter, not just precision
+        Unit weights ω (a unit of weight zero counts as in
+        :func:`callaway_santanna`). Changes the target parameter, not just precision
         — see :func:`statspai.did.callaway_santanna`.
     balance : bool, default True
         Run :func:`did_balance` on ``x`` (step 2 evidence: covariate
