@@ -236,12 +236,16 @@ def twoway_cluster(
         data_info.pop(stale, None)
 
     model_info["alpha"] = alpha
+    from .jackknife import replaced_overall_f
+
     new_result = EconometricResults(
         params=result.params.copy(),
         std_errors=se,
         model_info=model_info,
         data_info=data_info,
-        diagnostics=dict(result.diagnostics),
+        diagnostics=replaced_overall_f(
+            result.diagnostics, result.params, V_twoway, result.data_info["X"], df_t + 1
+        ),
     )
 
     # Recompute CIs at requested alpha

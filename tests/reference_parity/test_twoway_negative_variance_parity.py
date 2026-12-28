@@ -244,3 +244,49 @@ def test_psd_adjust_marks_only_what_is_lost() -> None:
     tiny = np.diag([-1e-30, 4.0])
     fixed, n = psd_adjust(tiny)
     assert n == 0 and fixed is tiny
+
+
+MODELS = {
+    1: "x - 1",
+    2: "x",
+    3: "x + b",
+    4: "x + b - 1",
+    5: "x + b + z + x2",
+    6: "x + b + z + x2 + z2",
+    7: "x + b + z + x2 + z2 + x3",
+    8: "x + b",
+}
+
+
+@pytest.mark.parametrize("case", ["a", "b", "c"])
+@pytest.mark.parametrize("model", sorted(MODELS))
+def test_overall_f_is_that_of_the_two_way_covariance(model: int, case: str) -> None:
+    """``e(F)`` of ``regress, vce(cluster g t)``, missing where Stata's is.
+
+    Through 1.67.0 it was the F of the fit clustered on the first variable.
+    ``_generate_twoway_overall_f.do``.
+    """
+    table = pd.read_csv(_FIX / "twoway_overall_f_Stata.csv")
+    ref = table[(table["case"] == case) & (table["model"] == model)].iloc[0]
+    d = _case(case).assign(
+        x2=lambda q: q.x * q.b,
+        z2=lambda q: q.z * q.b,
+        x3=lambda q: q.x**2,
+        w=lambda q: 1 + q.x**2,
+    )
+    kw: Dict[str, Any] = {"weights": "w"} if model == 8 else {}
+    formula = f"y ~ {MODELS[model]}"
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        fits = [
+            sp.regress(formula, d, cluster=TWO, cluster_df="per_term", **kw),
+            sp.twoway_cluster(sp.regress(formula, d, **kw), d, "g", "t"),
+        ]
+        smallest = sp.regress(formula, d, cluster=TWO, **kw)
+    for fit in fits:
+        got = [fit.diagnostics[k] for k in ("F-statistic", "Prob (F-statistic)")]
+        np.testing.assert_allclose(got, ref[["F", "p"]].astype(float), rtol=1e-8)
+    if model == 2:  # one slope: F is t squared, with either cluster_df
+        np.testing.assert_allclose(
+            smallest.diagnostics["F-statistic"], smallest.tvalues["x"] ** 2, rtol=1e-9
+        )

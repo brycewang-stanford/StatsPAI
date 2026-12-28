@@ -3398,10 +3398,12 @@ def regress(
         # t(G_min - 1), the degrees of freedom Stata 18's
         # regress, vce(cluster a b) and fixest report; the normal was
         # used through 1.36.0.
-        from ..inference.jackknife import set_cluster_t_inference
+        from ..inference.jackknife import replaced_overall_f, set_cluster_t_inference
 
-        set_cluster_t_inference(
-            base, se, min(len(np.unique(c1_codes)), len(np.unique(c2_codes)))
+        n_min = min(len(np.unique(c1_codes)), len(np.unique(c2_codes)))
+        set_cluster_t_inference(base, se, n_min)
+        base.diagnostics = replaced_overall_f(
+            base.diagnostics, base.params, two_way_vcov, base.data_info["X"], n_min
         )
         base.model_info = dict(base.model_info)
         base.model_info["vcov_type"] = "two-way cluster (CGM 2011)"

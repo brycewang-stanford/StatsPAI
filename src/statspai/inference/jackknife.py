@@ -23,7 +23,6 @@ Cameron, A.C., Gelbach, J.B. and Miller, D.L. (2008).
 *Review of Economics and Statistics*, 90(3), 414-427. [@cameron2008bootstrap]
 """
 
-import warnings
 from typing import Any, Dict, List, Optional, Tuple, Union
 
 import numpy as np
@@ -1017,6 +1016,44 @@ def set_cluster_t_inference(base: Any, se: "pd.Series", n_clusters: int) -> int:
     info["df_inference"] = df
     base.data_info = info
     return df
+
+
+def replaced_overall_f(
+    diagnostics: Any,
+    params: "pd.Series",
+    vcov: np.ndarray,
+    X: np.ndarray,
+    n_clusters: int,
+) -> Dict[str, Any]:
+    """``diagnostics`` with the overall F of a covariance that replaced the fit's.
+
+    The Wald statistic of all slopes (every coefficient without a constant)
+    over their number, on ``F(q, G - 1)``: ``e(F)`` of Stata's ``regress,
+    vce(cluster a b)``. NaN where Stata reports it as missing: a variance is
+    missing, the covariance of the slopes has not full rank, or there are
+    more slopes than ``G - 1``. A fit without an F keeps none.
+    """
+    from scipy import stats as _stats
+
+    from ..regression.ols import _detect_constant_column
+
+    out = dict(diagnostics or {})
+    if "F-statistic" not in out:
+        return out
+    const = _detect_constant_column(np.asarray(X, dtype=float))
+    tested = [j for j in range(len(params)) if j != const]
+    q, df2 = len(tested), n_clusters - 1
+    b = np.asarray(params, dtype=float)[tested]
+    V = np.asarray(vcov, dtype=float)[np.ix_(tested, tested)]
+    f_stat = f_p = float("nan")
+    if 0 < q <= df2 and np.isfinite(V).all() and (np.diag(V) > 0).all():
+        d = np.sqrt(np.diag(V))  # rank and solution do not depend on the units
+        vals, vecs = np.linalg.eigh(V / np.outer(d, d))
+        if vals[0] > 1e-12 * vals[-1]:
+            f_stat = float(np.sum((vecs.T @ (b / d)) ** 2 / vals)) / q
+            f_p = float(_stats.f.sf(f_stat, q, df2))
+    out["F-statistic"], out["Prob (F-statistic)"] = f_stat, f_p
+    return out
 
 
 def _weighted_design(
