@@ -112,6 +112,24 @@ def test_iteration_limits_of_the_network_functions():
     close(a, sp.netlogit(_qap("Yb"), x, max_iter=500, **kw).coefficients["coef"], 1e-10)
 
 
+def test_scores_that_power_iteration_does_not_reach():
+    """The surfer on a star alternates between centre and rim: after 1,000
+    steps with ``alpha=0.999`` the scores were off by 29 percent, in silence.
+    Two stars whose strengths differ by 0.12 percent do the same to HITS."""
+    ref = REF["slow"]
+    star = sp.network_graph(np.array(ref["star"], float), directed=False)
+    for a, want in zip(ref["damping"], ref["pagerank"]):
+        close(sp.pagerank(star, alpha=a), want, 1e-10)
+        close(sp.pagerank(star, alpha=a, max_iter=2), want, 1e-10)
+    close(sp.pagerank(star, max_iter=1), sp.pagerank(star), 1e-10)
+    two = sp.network_graph(np.array(ref["two_stars"], float), directed=True)
+    got = sp.hits(two)
+    close(got["hub"], ref["hub"], atol=1e-10)
+    close(got["authority"], ref["authority"], atol=1e-10)
+    with pytest.warns(sp.ConvergenceWarning, match="alpha"):
+        sp.pagerank(star, alpha=1.0)
+
+
 # ---------------------------------------------------------- multivariate
 @pytest.mark.parametrize("steps", [1, 3])
 def test_ogk_steps(steps):
@@ -208,6 +226,10 @@ def test_stahel_donoho_equals_robmv_with_repeated_rows(p):
     close(ours, V * np.median(d2) / chi2.ppf(0.5, p), 1e-10)
     s = np.sqrt(np.diag(V))
     close(fit["cor"], V / np.outer(s, s), 1e-10)
+    # copies that differ by rounding used to add a direction of pure noise
+    x = pd.read_csv(FIX / f"opt27_sde_ties_{p}.csv").to_numpy()
+    x = x * (1 + np.random.default_rng(p).integers(-2, 3, x.shape) * 1.1e-16)
+    close(robust_cov(x, "sde").outlyingness, stata["d"], 1e-10)
 
 
 def test_random_starts_of_the_robust_covariance():

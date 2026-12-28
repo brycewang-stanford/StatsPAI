@@ -624,7 +624,9 @@ def _directions(
     D = P[:, 1:, :] - P[:, :1, :]
     # the null direction of the p - 1 differences
     _, sv, Vt = np.linalg.svd(D, full_matrices=True)
-    full = sv[:, -1] > 1e-10 * np.maximum(sv[:, 0], 1e-300) if p > 1 else True
+    # rows that are equal up to rounding leave no direction
+    spread = float(np.ptp(X, axis=0).max())
+    full = sv[:, -1] > 1e-10 * np.maximum(sv[:, 0], spread) if p > 1 else True
     return np.asarray(Vt[:, -1, :][full] if p > 1 else np.ones((1, 1))), how
 
 

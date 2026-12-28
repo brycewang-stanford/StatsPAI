@@ -8,8 +8,12 @@
 # * ogk: robustbase::covOGK with one and three steps.
 # * recentred completion (composed): the fixed point in base R, svd() of the
 #   completed table less its own means.
-# * factors kept by eigenvalue: psych::principal and psych::fa(fm = "pa") with
-#   the number of eigenvalues of eigen() above the threshold.
+# * factors kept by eigenvalue: psych::principal with the number of eigenvalues
+#   of eigen() above the threshold; the principal factors without iteration are
+#   composed from solve() (squared multiple correlations) and eigen().
+# * slow: igraph::page_rank on a star with damping near one, and hits_scores
+#   on two unconnected stars whose strengths differ by 0.12 percent. Power
+#   iteration needs far more than 1,000 steps for them.
 # * mixture: copula::mixCopula.
 # * logit of fit_scm: glm(binomial) and nnet::multinom on
 #   opt27_design_ab.csv.
@@ -85,5 +89,13 @@ l <- multinom(cls ~ x1 + x2, B, trace = FALSE, reltol = 1e-16, abstol = 1e-16,
               maxit = 5000)
 out$logit <- list(p = as.numeric(fitted(b)), cls = as.character(B$cls),
                   multi = unname(fitted(l)))
+W <- matrix(0, 9, 9); W[1, -1] <- W[-1, 1] <- 1
+g <- graph_from_adjacency_matrix(W, "undirected")
+B <- matrix(0, 9, 9); B[1, 2:5] <- 1; B[6, 7:9] <- c(1.154, 1.154, 1.154)
+h <- hits_scores(graph_from_adjacency_matrix(B, "directed", weighted = TRUE))
+out$slow <- list(star = W, damping = c(0.99, 0.999),
+  pagerank = lapply(c(0.99, 0.999), function(a) page_rank(g, damping = a)$vector),
+  two_stars = B, hub = h$hub / sum(h$hub),
+  authority = h$authority / sum(h$authority))
 write_json(out, file.path(fx, "opt27_multi_R.json"), digits = I(17),
            auto_unbox = TRUE)

@@ -36,6 +36,7 @@ environment." *Journal of the ACM*, 46(5), 604-632.
 from __future__ import annotations
 
 import heapq
+import warnings
 from collections import deque
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence, Union
@@ -44,6 +45,7 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
+from ..exceptions import ConvergenceWarning
 from ._core import as_graph
 
 __all__ = [
@@ -450,7 +452,9 @@ def pagerank(
     alpha : float, default 0.85
         Probability of following a tie rather than teleporting.
     max_iter : int, default 1000
-        Maximum power-iteration steps.
+        Maximum power-iteration steps. A graph on which they do not reach
+        ``tol``, as can happen with ``alpha`` near one, is scored by solving
+        the linear system instead.
     tol : float, default 1e-12
         L1 convergence tolerance.
     weighted : bool, optional
@@ -492,6 +496,17 @@ def pagerank(
             x = x_new
             break
         x = x_new
+    else:
+        if alpha < 1:
+            # the fixed point is proportional to (I - alpha T')^-1 1
+            x = np.linalg.solve(np.eye(n) - alpha * T.T, np.ones(n))
+        else:
+            warnings.warn(
+                f"pagerank: no convergence in {max_iter} iterations. With "
+                "alpha = 1 the walk can be periodic; use alpha < 1.",
+                ConvergenceWarning,
+                stacklevel=2,
+            )
     x = x / x.sum()
     return pd.Series(x, index=g.labels, name="pagerank")
 
@@ -579,7 +594,9 @@ def hits(
     graph : Graph or adjacency-like
         Directed or undirected network to score.
     max_iter : int, default 1000
-        Maximum power-iteration steps.
+        Maximum power-iteration steps. If they do not reach ``tol``, as with
+        two components of nearly the same strength, the leading eigenvectors
+        are computed directly.
     tol : float, default 1e-12
         L1 convergence tolerance for hub and authority vectors.
     weighted : bool, optional
@@ -625,7 +642,18 @@ def hits(
             a, h = a_new, h_new
             break
         a, h = a_new, h_new
+    else:
+        a, h = _leading(AtA), _leading(AAt)
     return pd.DataFrame({"hub": h, "authority": a}, index=g.labels)
+
+
+def _leading(S: np.ndarray) -> np.ndarray:
+    """Limit of the power iteration on ``S`` from a vector of ones, scaled to
+    sum to one: its projection on the leading eigenspace."""
+    vals, vecs = np.linalg.eigh(S)
+    lead = vecs[:, vals >= vals[-1] * (1 - 1e-12)]
+    x = np.abs(lead @ lead.sum(axis=0))
+    return np.asarray(x / x.sum())
 
 
 # ====================================================================== #
