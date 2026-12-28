@@ -15381,9 +15381,10 @@
       "assumptions": "curated",
       "example": "curated",
       "failure_modes": "source",
+      "reference": "curated",
       "returns": "curated"
     },
-    "reference": "",
+    "reference": "brown1975techniques",
     "returns": {
       "class": "DataFrame",
       "description": "DataFrame",
@@ -21830,9 +21831,10 @@
       "assumptions": "curated",
       "example": "curated",
       "failure_modes": "source",
+      "reference": "curated",
       "returns": "curated"
     },
-    "reference": "",
+    "reference": "statacorp2023stata",
     "returns": {
       "class": "DataFrame",
       "description": "DataFrame",
@@ -22216,10 +22218,11 @@
       "example": "curated",
       "failure_modes": "curated",
       "pre_conditions": "curated",
+      "reference": "curated",
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "",
+    "reference": "statacorp2023stata",
     "returns": {
       "class": "BiTestResult",
       "description": "BiTestResult",
@@ -24826,9 +24829,10 @@
       "assumptions": "curated",
       "example": "curated",
       "failure_modes": "source",
+      "reference": "curated",
       "returns": "curated"
     },
-    "reference": "",
+    "reference": "tsamardinos2006maxmin",
     "returns": {
       "class": "dict",
       "description": "dict (DAGDict)",
@@ -25986,9 +25990,10 @@
       "assumptions": "curated",
       "example": "curated",
       "failure_modes": "source",
+      "reference": "curated",
       "returns": "curated"
     },
-    "reference": "",
+    "reference": "statacorp2023stata",
     "returns": {
       "class": "ClassicTestResult",
       "description": "ClassicTestResult",
@@ -41953,10 +41958,11 @@
       "example": "curated",
       "failure_modes": "curated",
       "pre_conditions": "curated",
+      "reference": "curated",
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "",
+    "reference": "statacorp2023stata",
     "returns": {
       "class": "ClassicTestResult",
       "description": "ClassicTestResult",
@@ -42452,9 +42458,10 @@
       "assumptions": "curated",
       "example": "curated",
       "failure_modes": "source",
+      "reference": "curated",
       "returns": "curated"
     },
-    "reference": "",
+    "reference": "statacorp2023stata",
     "returns": {
       "class": "ClassicTestResult",
       "description": "ClassicTestResult",
@@ -43021,9 +43028,10 @@
       "example": "curated",
       "failure_modes": "source",
       "not_recommended_when": "curated",
+      "reference": "curated",
       "returns": "curated"
     },
-    "reference": "",
+    "reference": "statacorp2023stata",
     "returns": {
       "class": "dict",
       "description": "dict",
@@ -44624,9 +44632,10 @@
       "example": "curated",
       "failure_modes": "source",
       "not_recommended_when": "curated",
+      "reference": "curated",
       "returns": "curated"
     },
-    "reference": "",
+    "reference": "statacorp2023stata",
     "returns": {
       "class": "TTestResult",
       "description": "TTestResult",
@@ -46276,9 +46285,10 @@
       "example": "curated",
       "failure_modes": "source",
       "not_recommended_when": "curated",
+      "reference": "curated",
       "returns": "curated"
     },
-    "reference": "",
+    "reference": "clopper1934use,statacorp2023stata",
     "returns": {
       "class": "DataFrame",
       "description": "DataFrame",
@@ -49121,9 +49131,10 @@
       "example": "curated",
       "failure_modes": "source",
       "not_recommended_when": "curated",
+      "reference": "curated",
       "returns": "curated"
     },
-    "reference": "",
+    "reference": "statacorp2023stata",
     "returns": {
       "class": "SDTestResult",
       "description": "SDTestResult",
@@ -49267,9 +49278,10 @@
       "example": "curated",
       "failure_modes": "source",
       "not_recommended_when": "curated",
+      "reference": "curated",
       "returns": "curated"
     },
-    "reference": "",
+    "reference": "statacorp2023stata",
     "returns": {
       "class": "TTestResult",
       "description": "TTestResult",
@@ -59269,10 +59281,11 @@
       "example": "docstring",
       "failure_modes": "family",
       "pre_conditions": "family",
+      "reference": "curated",
       "returns": "curated",
       "typical_n_min": "family"
     },
-    "reference": "",
+    "reference": "burgess2013mendelian",
     "returns": {
       "class": "LeaveOneOutResult",
       "description": "LeaveOneOutResult",
@@ -82572,10 +82585,11 @@
       "example": "curated",
       "failure_modes": "family",
       "pre_conditions": "family",
+      "reference": "curated",
       "returns": "curated",
       "typical_n_min": "family"
     },
-    "reference": "",
+    "reference": "fuller1977some,angrist1999jackknife",
     "returns": {
       "class": "DataFrame",
       "description": "DataFrame",
@@ -122685,10 +122699,11 @@
       "example": "curated",
       "failure_modes": "curated",
       "pre_conditions": "curated",
+      "reference": "curated",
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "",
+    "reference": "oasis2011openformula",
     "returns": {
       "class": "float",
       "description": "float | numpy.ndarray",
@@ -122793,10 +122808,11 @@
       "example": "curated",
       "failure_modes": "curated",
       "pre_conditions": "curated",
+      "reference": "curated",
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "",
+    "reference": "oasis2011openformula",
     "returns": {
       "class": "float",
       "description": "float | numpy.ndarray",
@@ -122903,10 +122919,11 @@
       "example": "curated",
       "failure_modes": "curated",
       "pre_conditions": "curated",
+      "reference": "curated",
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "",
+    "reference": "oasis2011openformula",
     "returns": {
       "class": "float",
       "description": "float | numpy.ndarray",
@@ -123225,10 +123242,11 @@
       "example": "curated",
       "failure_modes": "curated",
       "pre_conditions": "curated",
+      "reference": "curated",
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "",
+    "reference": "oasis2011openformula",
     "returns": {
       "class": "float",
       "description": "float | numpy.ndarray",
@@ -123348,10 +123366,11 @@
       "example": "curated",
       "failure_modes": "curated",
       "pre_conditions": "curated",
+      "reference": "curated",
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "",
+    "reference": "oasis2011openformula",
     "returns": {
       "class": "float",
       "description": "float | numpy.ndarray",
@@ -123472,10 +123491,11 @@
       "example": "curated",
       "failure_modes": "curated",
       "pre_conditions": "curated",
+      "reference": "curated",
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "",
+    "reference": "oasis2011openformula",
     "returns": {
       "class": "float",
       "description": "float | numpy.ndarray",
@@ -123595,10 +123615,11 @@
       "example": "curated",
       "failure_modes": "curated",
       "pre_conditions": "curated",
+      "reference": "curated",
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "",
+    "reference": "oasis2011openformula",
     "returns": {
       "class": "float",
       "description": "float | numpy.ndarray",
@@ -123718,10 +123739,11 @@
       "example": "curated",
       "failure_modes": "curated",
       "pre_conditions": "curated",
+      "reference": "curated",
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "",
+    "reference": "oasis2011openformula",
     "returns": {
       "class": "float",
       "description": "float | numpy.ndarray",
@@ -123845,10 +123867,11 @@
       "example": "curated",
       "failure_modes": "curated",
       "pre_conditions": "curated",
+      "reference": "curated",
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "",
+    "reference": "oasis2011openformula",
     "returns": {
       "class": "float",
       "description": "float | numpy.ndarray",
@@ -123973,10 +123996,11 @@
       "example": "curated",
       "failure_modes": "curated",
       "pre_conditions": "curated",
+      "reference": "curated",
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "",
+    "reference": "oasis2011openformula",
     "returns": {
       "class": "float",
       "description": "float | numpy.ndarray",
@@ -127896,10 +127920,11 @@
       "failure_modes": "curated",
       "not_recommended_when": "curated",
       "pre_conditions": "curated",
+      "reference": "curated",
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "",
+    "reference": "hyndman2021forecasting",
     "returns": {
       "class": "NNARResult",
       "description": "NNARResult",
@@ -134169,10 +134194,11 @@
       "example": "curated",
       "failure_modes": "curated",
       "pre_conditions": "curated",
+      "reference": "curated",
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "",
+    "reference": "bacon2008practical",
     "returns": {
       "class": "PerformanceResult",
       "description": "PerformanceResult",
@@ -142229,10 +142255,11 @@
       "example": "curated",
       "failure_modes": "curated",
       "pre_conditions": "curated",
+      "reference": "curated",
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "",
+    "reference": "gelman2013bayesian",
     "returns": {
       "class": "BayesConjugateResult",
       "description": "BayesConjugateResult",
@@ -178954,10 +178981,11 @@
       "failure_modes": "family",
       "not_recommended_when": "family",
       "pre_conditions": "family",
+      "reference": "curated",
       "returns": "docstring",
       "typical_n_min": "family"
     },
-    "reference": "",
+    "reference": "mccullagh1989generalized",
     "returns": {
       "class": "EconometricResults",
       "description": "EconometricResults: Fitted model with .summary(), .predict(), diagnostics, etc. model_info['auc'] is the area under the ROC curve of the fitted probabilities,",
@@ -179198,10 +179226,11 @@
       "failure_modes": "family",
       "not_recommended_when": "family",
       "pre_conditions": "family",
+      "reference": "curated",
       "returns": "docstring",
       "typical_n_min": "family"
     },
-    "reference": "",
+    "reference": "mccullagh1989generalized",
     "returns": {
       "class": "EconometricResults",
       "description": "EconometricResults: Fitted model with .summary(), .predict(), diagnostics, etc. model_info['auc'] is the area under the ROC curve of the fitted probabilities,",
@@ -180174,9 +180203,10 @@
       "example": "docstring",
       "failure_modes": "family",
       "pre_conditions": "family",
+      "reference": "curated",
       "returns": "docstring"
     },
-    "reference": "",
+    "reference": "statacorp2023stata",
     "returns": {
       "class": "DataFrame",
       "description": "pd.DataFrame: Table with columns: variable, dy/dx (or the slope column), se, z, pvalue, ci_lower, ci_upper (with an outcome column after multiple-outcome models, and leading at columns when at lists several values).",
@@ -180364,9 +180394,10 @@
       "example": "docstring",
       "failure_modes": "family",
       "pre_conditions": "family",
+      "reference": "curated",
       "returns": "docstring"
     },
-    "reference": "",
+    "reference": "statacorp2023stata",
     "returns": {
       "class": "DataFrame",
       "description": "pd.DataFrame: One row per grid point with columns for each *at* variable, plus margin, se, ci_lower, ci_upper. With contrast, one row per comparison: the *at* columns of the point, versus (the point it is compared with), contrast, se, z,",
@@ -180516,9 +180547,10 @@
       "example": "docstring",
       "failure_modes": "family",
       "pre_conditions": "family",
+      "reference": "curated",
       "returns": "docstring"
     },
-    "reference": "",
+    "reference": "statacorp2023stata",
     "returns": {
       "class": "DataFrame",
       "description": "pd.DataFrame: Columns: contrast_label, contrast, se, z, pvalue, ci_lower, ci_upper (and within). With an operator other than 'r' / 'ar' / 'gw', or with within / interaction,",
@@ -180664,9 +180696,10 @@
       "example": "docstring",
       "failure_modes": "family",
       "pre_conditions": "family",
+      "reference": "curated",
       "returns": "docstring"
     },
-    "reference": "",
+    "reference": "statacorp2023stata",
     "returns": {
       "class": "DataFrame",
       "description": "pd.DataFrame: Columns: comparison, diff, se, z, pvalue, pvalue_adj, ci_lower, ci_upper.",
@@ -180915,9 +180948,10 @@
       "example": "docstring",
       "failure_modes": "family",
       "pre_conditions": "family",
+      "reference": "curated",
       "returns": "docstring"
     },
-    "reference": "",
+    "reference": "statacorp2023stata",
     "returns": {
       "class": "dict",
       "description": "dict: estimate, se, statistic (t when the fit has residual degrees of freedom, else z; also under the historical key z), df (None for z), distribution (\"t\" or \"z\"), pvalue, ci and expression.",
@@ -188547,9 +188581,10 @@
       "failure_modes": "curated",
       "not_recommended_when": "curated",
       "pre_conditions": "curated",
+      "reference": "curated",
       "returns": "docstring"
     },
-    "reference": "",
+    "reference": "wagner2002segmented,lopezbernal2016interrupted",
     "returns": {
       "class": "BayesianCausalResult",
       "description": "BayesianCausalResult: estimand='level change'. model_info['slope_change'] holds the slope-change posterior summary; detail carries the observed / counterfactual series with credible bands.",
@@ -194261,9 +194296,10 @@
     "provenance": {
       "example": "docstring",
       "failure_modes": "source",
+      "reference": "curated",
       "returns": "docstring"
     },
-    "reference": "",
+    "reference": "lumley2004analysis",
     "returns": {
       "class": "ReplicateDesign",
       "description": "ReplicateDesign",
@@ -195878,9 +195914,10 @@
       "failure_modes": "family",
       "not_recommended_when": "family",
       "pre_conditions": "family",
+      "reference": "curated",
       "returns": "docstring"
     },
-    "reference": "",
+    "reference": "bloom1995minimum",
     "returns": {
       "class": "PowerResult",
       "description": "PowerResult: With .effect_size set to the MDE.",
@@ -197972,9 +198009,10 @@
       "failure_modes": "family",
       "not_recommended_when": "family",
       "pre_conditions": "family",
+      "reference": "curated",
       "returns": "docstring"
     },
-    "reference": "",
+    "reference": "holm1979simple",
     "returns": {
       "class": "ndarray",
       "description": "np.ndarray: Bonferroni-adjusted p-values.",
@@ -203645,10 +203683,11 @@
       "failure_modes": "source",
       "not_recommended_when": "family",
       "pre_conditions": "family",
+      "reference": "curated",
       "returns": "docstring",
       "typical_n_min": "family"
     },
-    "reference": "",
+    "reference": "royston2013restricted",
     "returns": {
       "class": "RMSTResult",
       "description": "RMSTResult: .table (per group), .contrasts (difference, RMST ratio, RMTL ratio), .estimate / .se (the difference).",
@@ -203817,10 +203856,11 @@
       "failure_modes": "source",
       "not_recommended_when": "family",
       "pre_conditions": "family",
+      "reference": "curated",
       "returns": "docstring",
       "typical_n_min": "family"
     },
-    "reference": "",
+    "reference": "statacorp2023stata",
     "returns": {
       "class": "CausalResult",
       "description": "CausalResult: estimate / se of the ATE (or ATET); detail holds the effect and both potential-outcome means (POmean0, POmean1); model_info['coefficients'] the nuisance models;",
@@ -214351,9 +214391,10 @@
       "example": "docstring",
       "failure_modes": "curated",
       "pre_conditions": "curated",
+      "reference": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "",
+    "reference": "pinheiro2006efficient",
     "returns": {
       "class": "MEGLMResult",
       "description": "",
@@ -214521,9 +214562,10 @@
       "failure_modes": "family",
       "not_recommended_when": "family",
       "pre_conditions": "family",
+      "reference": "curated",
       "typical_n_min": "family"
     },
-    "reference": "",
+    "reference": "pinheiro2006efficient",
     "returns": {
       "class": "MEGLMResult",
       "description": "",
@@ -214682,9 +214724,10 @@
       "failure_modes": "family",
       "not_recommended_when": "family",
       "pre_conditions": "family",
+      "reference": "curated",
       "typical_n_min": "family"
     },
-    "reference": "",
+    "reference": "pinheiro2006efficient",
     "returns": {
       "class": "MEGLMResult",
       "description": "",
@@ -214838,9 +214881,10 @@
       "example": "docstring",
       "failure_modes": "family",
       "not_recommended_when": "family",
-      "pre_conditions": "family"
+      "pre_conditions": "family",
+      "reference": "curated"
     },
-    "reference": "",
+    "reference": "pinheiro2006efficient",
     "returns": {
       "class": "MEGLMResult",
       "description": "",
@@ -215258,9 +215302,10 @@
       "example": "docstring",
       "failure_modes": "source",
       "pre_conditions": "family",
+      "reference": "curated",
       "returns": "docstring"
     },
-    "reference": "",
+    "reference": "donner1986review",
     "returns": {
       "class": "ICCResult",
       "description": "ICCResult",
@@ -220071,10 +220116,11 @@
       "failure_modes": "family",
       "not_recommended_when": "curated+family",
       "pre_conditions": "family",
+      "reference": "curated",
       "returns": "docstring",
       "typical_n_min": "family"
     },
-    "reference": "",
+    "reference": "abadie2021synthetic",
     "returns": {
       "class": "SynthComparison",
       "description": "SynthComparison: Structured comparison object with .results, .comparison_table, .recommended, and .plot().",
@@ -220252,10 +220298,11 @@
       "failure_modes": "family",
       "not_recommended_when": "curated+family",
       "pre_conditions": "family",
+      "reference": "curated",
       "returns": "docstring",
       "typical_n_min": "family"
     },
-    "reference": "",
+    "reference": "abadie2021synthetic",
     "returns": {
       "class": "str",
       "description": "str: Name of the recommended SCM method (e.g., 'classic', 'augmented', 'sdid').",
@@ -221002,9 +221049,10 @@
     "provenance": {
       "alternatives": "family",
       "example": "docstring",
-      "pre_conditions": "family"
+      "pre_conditions": "family",
+      "reference": "curated"
     },
-    "reference": "",
+    "reference": "anselin1988spatial",
     "returns": {
       "class": "W",
       "description": "",
@@ -222225,9 +222273,10 @@
       "example": "docstring",
       "failure_modes": "family",
       "pre_conditions": "family",
+      "reference": "curated",
       "returns": "docstring"
     },
-    "reference": "",
+    "reference": "anselin1988spatial",
     "returns": {
       "class": "W",
       "description": "W: Spatial weights object whose neighbour lists encode queen contiguity.",
@@ -222324,9 +222373,10 @@
       "example": "docstring",
       "failure_modes": "family",
       "pre_conditions": "family",
+      "reference": "curated",
       "returns": "docstring"
     },
-    "reference": "",
+    "reference": "anselin1988spatial",
     "returns": {
       "class": "W",
       "description": "W: Spatial weights object whose neighbour lists encode rook contiguity.",

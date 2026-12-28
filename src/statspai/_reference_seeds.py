@@ -24,6 +24,9 @@ rests on evidence in the repository, noted per block below:
   test) and its authors, year, title, venue and DOI were checked against
   two independent records; the sources are in each entry's ``annote``.
 
+* ``stata``: the function's docstring names the Stata command it
+  reproduces, and the software is the definition it follows.
+
 A function with no fitting key in ``paper.bib`` is left out on purpose.
 Adding a key here never adds a bib entry; a new paper goes into
 ``paper.bib`` first, verified as ``docs/dev/handbook/citations.md`` requires.
@@ -436,4 +439,59 @@ REFERENCE_SEEDS: Dict[str, str] = {
     "HALClassifier": "benkeser2016highly",
     "rd_compare": "calonico2014robust,kolesar2018inference",
     "rd_robustness_table": "calonico2014robust",
+    "fv": "oasis2011openformula",
+    "interest_rate": "oasis2011openformula",
+    "ipmt": "oasis2011openformula",
+    "irr": "oasis2011openformula",
+    "mirr": "oasis2011openformula",
+    "nper": "oasis2011openformula",
+    "npv": "oasis2011openformula",
+    "pmt": "oasis2011openformula",
+    "ppmt": "oasis2011openformula",
+    "pv": "oasis2011openformula",
+    "nnar": "hyndman2021forecasting",
+    "bayes_conjugate": "gelman2013bayesian",
+    "performance_measures": "bacon2008practical",
+    # ---- title: the entry names the method (2026-12-29) ----
+    "W": "anselin1988spatial",
+    "queen_weights": "anselin1988spatial",
+    "rook_weights": "anselin1988spatial",
+    "svrepdesign": "lumley2004analysis",
+    "as_svrepdesign": "lumley2004analysis",
+    "bayes_its": "wagner2002segmented,lopezbernal2016interrupted",
+    "bonferroni": "holm1979simple",
+    "hill_climb": "tsamardinos2006maxmin",
+    "icc": "donner1986review",
+    "iv_compare": "fuller1977some,angrist1999jackknife",
+    "mr_leave_one_out": "burgess2013mendelian",
+    "rolling": "brown1975techniques",
+    "synth_compare": "abadie2021synthetic",
+    "synth_recommend": "abadie2021synthetic",
+    "synth_report": "abadie2021synthetic",
+    "probit": "mccullagh1989generalized",
+    "cloglog": "mccullagh1989generalized",
+    "melogit": "pinheiro2006efficient",
+    "mepoisson": "pinheiro2006efficient",
+    "menbreg": "pinheiro2006efficient",
+    "megamma": "pinheiro2006efficient",
+    "mde": "bloom1995minimum",
+    "rmst": "royston2013restricted",
+    "ci": "clopper1934use,statacorp2023stata",
+    # ---- stata: the docstring names the Stata command it reproduces ----
+    "bitest": "statacorp2023stata",
+    "contrast": "statacorp2023stata",
+    "ksmirnov": "statacorp2023stata",
+    "lincom": "statacorp2023stata",
+    "margins": "statacorp2023stata",
+    "margins_at": "statacorp2023stata",
+    "median_test": "statacorp2023stata",
+    "nlcom": "statacorp2023stata",
+    "oneway": "statacorp2023stata",
+    "prtest": "statacorp2023stata",
+    "pwcompare": "statacorp2023stata",
+    "sdtest": "statacorp2023stata",
+    "stteffects": "statacorp2023stata",
+    "suest": "statacorp2023stata",
+    "xtsum": "statacorp2023stata",
+    "ztest": "statacorp2023stata",
 }

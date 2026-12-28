@@ -97,11 +97,14 @@ quantile(1:11, seq(0, 1, length.out = 11))[7] - 7
 #> 8.881784e-16
 ```
 
-A rule that compares the stock with this number sends it to the wrong
-portfolio. In `tidyfinance` 1.0.0, which puts ties above, the value 7 joins
-portfolio 6 and portfolio 7 is empty. It happens whenever the number of
-stocks minus one, times a breakpoint's probability, is a whole number. In
-the synthetic panel of our tests 12 of 60 months are affected. The return
+The cause is `seq()`, which returns 0.6000000000000001 for 0.6. `(0:10) / 10`
+does not. A rule that compares the stock with this breakpoint sends it to
+the wrong portfolio. In `tidyfinance` 1.0.0, which puts ties above, the
+value 7 joins portfolio 6 and portfolio 7 is empty. It can happen whenever
+the number of stocks minus one, times a breakpoint's probability, is a whole
+number, and with five or ten portfolios it usually does.
+
+In the synthetic panel of our tests 12 of 60 months are affected. The return
 of a single decile in one month moves by up to 1.6 percentage points
 equal-weighted and 2.1 value-weighted.
 
