@@ -509,7 +509,7 @@ def _cut(y_all: np.ndarray, edges: np.ndarray) -> _Binning:
 
 @accepts_aliases(id="i", time="t", seed="random_state", cohort="g", first_treat="g")
 @calendar_time_aware(time="t", cohort="g")
-@weight_rule("functional_form_test", unit="i", bad="refuse")
+@weight_rule("functional_form_test", unit="i", zero="keep", bad="refuse")
 def functional_form_test(
     data: pd.DataFrame,
     y: str,
@@ -576,6 +576,9 @@ def functional_form_test(
     estimator, control_group, x, weights, anticipation, panel, allow_unbalanced_panel
         Passed through to :func:`callaway_santanna`. ``weights`` names a
         sampling-weight column; leaving it unset weights every unit equally.
+        A unit of weight zero still counts in the outcome range that the
+        bins cover and in the number of units, as in R ``didFF``; delete it
+        to keep it out of both.
     balance_e, min_e, max_e
         Passed through to :func:`aggte`; they only bite when
         ``aggregation="dynamic"``, where they restrict which event times
@@ -954,7 +957,7 @@ class DistributionalDiDResult(ResultProtocolMixin):
 
 @accepts_aliases(id="i", time="t", cohort="g", first_treat="g")
 @calendar_time_aware(time="t", cohort="g")
-@weight_rule("distributional_did", unit="i", bad="refuse")
+@weight_rule("distributional_did", unit="i", zero="keep", bad="refuse")
 def distributional_did(
     data: pd.DataFrame,
     y: str,
@@ -1026,6 +1029,8 @@ def distributional_did(
     aggregation, estimator, control_group, x, weights, anticipation, panel
     allow_unbalanced_panel, balance_e, min_e, max_e
         Passed through to :func:`callaway_santanna` and :func:`aggte`.
+        A unit of weight zero counts in the bins and in the number of units,
+        as in R ``didFF::distDD``; delete it to keep it out of both.
     alpha : float, default 0.05
         Level for the confidence intervals drawn by ``.plot()``.
     balance : {'pair', 'full', 'none'}, optional
