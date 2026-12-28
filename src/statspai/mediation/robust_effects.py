@@ -33,6 +33,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 import pandas as pd
 
+from .._input_validation import weight_rule
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core.results import CausalResult
 from ..exceptions import IdentificationFailure, MethodIncompatibility
@@ -311,6 +312,7 @@ def _estimate(
 
 
 @_expands_categorical("covariates")
+@weight_rule("mediate_mr", rows=("fold_indices",))
 def mediate_mr(
     data: pd.DataFrame,
     y: str,

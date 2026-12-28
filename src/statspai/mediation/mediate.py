@@ -29,7 +29,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from .._input_validation import check_columns
+from .._input_validation import check_columns, weight_rule
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core.results import CausalResult
 from ..exceptions import ConvergenceFailure, DataInsufficient, MethodIncompatibility
@@ -323,6 +323,7 @@ def _mediate_po_bootstrap(
     )
 
 
+@weight_rule("mediate")
 def mediate(
     data: pd.DataFrame,
     y: str,

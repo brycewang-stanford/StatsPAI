@@ -27,6 +27,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from .._input_validation import weight_rule
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core.results import CausalResult
 from ..exceptions import IdentificationFailure, MethodIncompatibility
@@ -254,6 +255,7 @@ def _robust_cov(md: mc.MedData, s: _Spec) -> np.ndarray:
 
 
 @_expands_categorical("covariates")
+@weight_rule("mediate_ipw")
 def mediate_ipw(
     data: pd.DataFrame,
     y: str,

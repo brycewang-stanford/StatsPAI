@@ -27,6 +27,7 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple, Union, c
 import numpy as np
 import pandas as pd
 
+from .._input_validation import weight_rule
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
@@ -270,6 +271,7 @@ def _links(models: Union[str, Mapping[str, str]], names: List[str]) -> List[str]
 
 
 @_expands_categorical("covariates", "post_confounders")
+@weight_rule("mediate_linear")
 def mediate_linear(
     data: pd.DataFrame,
     y: str,

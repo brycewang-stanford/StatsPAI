@@ -28,6 +28,7 @@ from typing import Any, Dict, List, Optional, Sequence, Union
 import numpy as np
 import pandas as pd
 
+from .._input_validation import weight_rule
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core.results import CausalResult
 from ..exceptions import MethodIncompatibility
@@ -103,6 +104,7 @@ def _scores(
 
 
 @_expands_categorical("covariates")
+@weight_rule("mediate_shift", rows=("fold_indices",))
 def mediate_shift(
     data: pd.DataFrame,
     y: str,
