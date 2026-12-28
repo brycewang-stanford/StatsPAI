@@ -591,6 +591,23 @@
       "reference": "R np 0.70-5 fits at the optimum of npindexbw, clustered sum of scores (composed)",
       "worst": 2.3e-07,
       "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_single_index_base_and_variances"
+    },
+    "method=klein-spady": {
+      "status": "compared",
+      "reference": "R np 0.70-5 npindexbw(method = \"kleinspady\") from near the optimum (ten samples), and optim() of R on the likelihood written in R (twelve)",
+      "worst": 8.9e-07,
+      "evidence": "tests/reference_parity/test_klein_spady_search_parity.py::test_np_reports_the_same_optimum_from_there"
+    },
+    "n_starts": {
+      "status": "equals",
+      "reason": "more searches end at the same optimum",
+      "evidence": "tests/reference_parity/test_klein_spady_search_parity.py::test_more_starts_never_need_the_global_random_state"
+    },
+    "start": {
+      "status": "compared",
+      "reference": "R np 0.70-5 npindexbw, the local optimum where its own search ends, at its bandwidth",
+      "worst": 1.2e-07,
+      "evidence": "tests/reference_parity/test_klein_spady_search_parity.py::test_one_search_from_given_values_stays_at_the_lower_maximum"
     }
   },
   "kdensity": {

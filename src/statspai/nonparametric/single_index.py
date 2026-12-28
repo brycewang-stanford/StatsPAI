@@ -21,6 +21,7 @@ from ..exceptions import (
     IdentificationFailure,
     MethodIncompatibility,
 )
+from ._index_screen import screen_klein_spady
 from ._np_kernels import continuous_kernel
 from ._np_semi_common import (
     RefitSpec,
@@ -262,11 +263,15 @@ def single_index(
         Cluster column; implies ``vce="cluster"``.
     start : sequence of float, optional
         Starting values of the free coefficients, in the order of ``x``
-        without ``base``.
+        without ``base``. With ``method="klein-spady"`` one of the
+        ``n_starts`` searches starts there, and ``n_starts=1`` makes no other.
     n_starts : int, default 4
-        Local searches. The candidates are the least-squares ratios, the
-        signs and a fixed set of directions; the criterion often has
-        several minima.
+        Local searches. The criterion often has several minima. For
+        ``"ichimura"`` the candidates are the least-squares ratios, the signs
+        and a fixed set of directions. For ``"klein-spady"`` they are the best
+        of 256 (two regressors), 1,024 (three) or 2,048 directions, each on 14
+        bandwidths; values above 4 raise the number of directions in
+        proportion.
     alpha : float, default 0.05
         Significance level of the intervals.
 
@@ -287,6 +292,18 @@ def single_index(
     86% at ``n = 150`` and 91% at ``n = 400``; with ``1.06 s n^(-1/5)``
     given as ``bandwidth`` they covered 95%.
 
+    The likelihood of ``"klein-spady"`` has many local maxima. With two or
+    three regressors the search ends at the highest one that a search of many
+    times its size finds (50 of 50 simulated samples); with four or five and
+    60 to 400 observations it did in 12 of 20, and a larger ``n_starts``
+    helps. The highest maximum is what defines the estimator, but in small
+    samples it is often a small bandwidth that follows the noise. In a
+    simulation with three regressors the typical angle between the estimated
+    and the true coefficients was 18 degrees at ``n = 100`` and 19 at
+    ``n = 300``, against 14 and 8 for the lower maxima that a few local
+    searches stop at; from ``n = 1000`` both are the same point. Look at
+    ``result.bandwidth``, and set ``bandwidth`` when it is implausibly small.
+
     Stata ``sls`` restricts the bandwidth to 0.4-1.6 times a pilot value
     and trims 1% at each end: at its bandwidth, without trimming, the
     estimates coincide.
@@ -299,6 +316,11 @@ def single_index(
     .. versionchanged:: 1.67.0
         With a kernel of bounded support the search could stop far from the
         minimum. ``kernel="uniform"`` is refused.
+
+    .. versionchanged:: 1.68.0
+        ``method="klein-spady"`` with the gaussian kernel searches the whole
+        sphere of directions. It stopped at a lower maximum of the likelihood
+        in 12 of 30 simulated samples.
 
     References
     ----------
@@ -531,6 +553,14 @@ def _search(
             chosen.append(c)
         if len(chosen) == n_starts:
             break
+    compact = e.kern.support is not None
+    if e.binary and not compact:
+        given = [v for v in trials if v[1] is first][:1]  # trials are sorted
+        rest = n_starts - len(given)
+        chosen = given
+        if rest or not np.isfinite(given[0][0]):
+            starts = _starts(e, first)
+            chosen = given + screen_klein_spady(e, h, starts, max(rest, 1))
     wall = 10.0 * (abs(chosen[-1][0]) + 1.0)
 
     def f(p: np.ndarray) -> Tuple[float, np.ndarray]:
@@ -542,7 +572,6 @@ def _search(
             return wall, np.zeros(p.size)
         return v, g if h is None else g[:m]
 
-    compact = e.kern.support is not None
     if compact:
         # the fit with the smooth kernel leads to the right neighbourhood
         smooth = _Index(e.y, e.X, "gaussian", e.binary)
