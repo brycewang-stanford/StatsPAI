@@ -591,6 +591,7 @@ def test_auxiliary_forests_take_the_options_that_grf_gives_them(monkeypatch):
     ref = R["auxiliary"]
     assert all(ref["honest"]) and not any(ref["as_given"])
     assert ref["compliance"] and ref["variance"]
+    assert ref["iv_trees"] == [120, 500]  # of 120 and 800 in the forest itself
     calls = []
     train = eng.train_forest
 
@@ -620,6 +621,7 @@ def test_auxiliary_forests_take_the_options_that_grf_gives_them(monkeypatch):
         assert calls[main]["honesty_fraction"] == 0.7
         assert main >= 2 and len(calls) == main + 1 + n_after
         for nuisance in calls[:main]:
+            assert nuisance["num_trees"] == (80 if n_after else 50)
             assert {k: nuisance[k] for k in passed} == passed
         for score in calls[main + 1 :]:  # the compliance score
             assert not set(passed) - {"min_node_size"} & set(score)

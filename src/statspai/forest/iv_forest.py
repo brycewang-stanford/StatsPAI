@@ -359,7 +359,7 @@ def iv_forest(
     Y_hat, W_hat, Z_hat : array-like, optional
         Precomputed ``E[Y|X]``, ``E[W|X]``, ``E[Z|X]``; by default each is the
         out-of-bag prediction of a regression forest with
-        ``max(50, n_estimators // 4)`` trees.
+        ``min(500, n_estimators)`` trees, as in grf.
     compliance_score : array-like, optional
         ``Delta(X_i)`` for the average-effect scores; by default estimated
         by an auxiliary 500-tree causal forest of ``W`` on ``Z``.
@@ -501,7 +501,9 @@ def iv_forest(
             nuis[key] = user_nuisance(supplied_arr, n, 1, key, _CONTEXT)[:, 0]
             sources[key] = "user-supplied"
         else:
-            nuis[key] = oob_regression(X, target, opts, common, key, _CONTEXT)
+            # grf: min(500, num.trees) trees here, num.trees / 4 elsewhere
+            trees = min(500, int(opts.n_estimators))
+            nuis[key] = oob_regression(X, target, opts, common, key, _CONTEXT, trees)
             sources[key] = "regression forest (OOB)"
     Yc = Y - nuis["Y_hat"]
     Wc = W - nuis["W_hat"]

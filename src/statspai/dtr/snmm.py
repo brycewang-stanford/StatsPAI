@@ -133,7 +133,9 @@ def snmm(
     back. The equations have an intercept for the outcome without
     treatment. With propensities inside ``propensity_bounds`` the estimates
     are those of R ``DTRreg::DTRreg(method="gest", weight="none",
-    dtr=FALSE)`` with an intercept-only treatment-free model.
+    dtr=FALSE)`` with an intercept-only treatment-free model. Where the bounds bind, the
+    equations rely on the outcome without treatment not varying with the
+    history.
 
     .. versionchanged:: 1.67.0
         The equations had no intercept, so the blip depended on the origin

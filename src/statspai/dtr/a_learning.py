@@ -125,7 +125,8 @@ def a_learning(
     propensity_bounds : (float, float), default (0.05, 0.95)
         Limits of the fitted propensities. ``(0, 1)`` leaves them as
         fitted; tighter limits leave out most of what rows with a nearly
-        certain action say about the blip.
+        certain action say about the blip. Where they bind, the equation
+        relies on the outcome without treatment not varying with the history.
 
     Returns
     -------
@@ -207,8 +208,7 @@ def a_learning(
             pi = _logit_fit_predict(_full_rank(H), A)
         pi = np.clip(pi, *propensity_bounds)
 
-        # G-estimation moment: sum (A - pi) * H * (Y - A * H psi) = 0
-        #   => sum (A-pi) H Y = sum (A-pi) A H H^T psi
+        # G-estimation moment: sum (A - pi) H (Y - b - A H'psi) = 0
         psi_k = solve_blip(H, A, pi, Y_tilde)
         psis.append(psi_k)
 

@@ -9,7 +9,8 @@ Every forest in the family (``iv_forest``, ``multi_arm_forest``,
 * the engine options (the ``grf`` tuning parameters under StatsPAI names,
   see :class:`ForestOptions`);
 * out-of-bag nuisance regressions fitted the way ``grf`` documents them
-  (``num.trees = max(50, num.trees / 4)``, ``ci.group.size = 1``, the same
+  (``num.trees = max(50, num.trees / 4)``, for the instrumental forest
+  ``min(500, num.trees)``; ``ci.group.size = 1``, the same
   sampling options, clusters and seed, always honest);
 * observation weights, cluster-robust averages of doubly-robust scores
   and their best linear projection;
@@ -512,13 +513,14 @@ def oob_regression(
     common: Dict[str, Any],
     name: str,
     context: str,
+    num_trees: Optional[int] = None,
 ) -> np.ndarray:
     """Out-of-bag regression-forest predictions of ``y`` on ``X``."""
     forest = engine.train_forest(
         X,
         np.asarray(y, dtype=float),
         kind=engine.KIND_REGRESSION,
-        num_trees=nuisance_trees(opts.n_estimators),
+        num_trees=num_trees or nuisance_trees(opts.n_estimators),
         mtry=opts.mtry,
         min_node_size=5,
         ci_group_size=1,

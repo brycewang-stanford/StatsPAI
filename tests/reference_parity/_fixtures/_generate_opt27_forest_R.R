@@ -264,11 +264,21 @@ eq <- function(a, b) isTRUE(all.equal(num(a), num(b), tolerance = 1e-10))
 f <- do.call(causal_forest, c(list(X(d), d$y, d$w), main))
 g <- do.call(lm_forest, c(list(X(d), d$yl, d$r1), main))
 h <- do.call(instrumental_forest, c(list(X(d), d$y, d$w, d$z), main))
+# trees of the nuisance forests: min(500, num.trees) in instrumental_forest,
+# max(50, num.trees / 4) in the others
+size_of <- function(trees) {
+  k <- instrumental_forest(X(d), d$y, d$w, d$z, num.trees = trees, seed = 1, num.threads = 1)
+  same <- function(m) eq(k$Y.hat, predict(regression_forest(X(d), d$y, num.trees = m,
+    ci.group.size = 1, min.node.size = 5, seed = 1, num.threads = 1))$predictions)
+  tried <- unique(c(trees, 500, trees / 4)); tried[sapply(tried, same)]
+}
+nuisance_trees <- c(size_of(120), size_of(800))
 rest <- list(sample.weights = d$v, clusters = d$c, num.trees = 500, seed = 1, num.threads = 1)
 comp <- do.call(causal_forest, c(list(X(d), d$w, d$z, Y.hat = h$W.hat, W.hat = h$Z.hat), rest))
 u <- do.call(causal_forest, c(list(X(d), d$yl, d$r1), main))
 vf <- do.call(regression_forest, c(list(X(d), (d$r1 - u$W.hat)^2, ci.group.size = 1), rest))
 out$auxiliary <- list(
+  iv_trees = nuisance_trees,
   honest = c(eq(f$Y.hat, rebuilt(d$y, 50)), eq(f$W.hat, rebuilt(d$w, 50)),
              eq(g$Y.hat, rebuilt(d$yl, 50)), eq(g$W.hat, rebuilt(cbind(d$r1), 50, many = TRUE)),
              eq(h$Y.hat, rebuilt(d$y, 200)), eq(h$Z.hat, rebuilt(d$z, 200))),

@@ -436,7 +436,8 @@ class BoostingResult(PredictionModel):
         the same, not scaled.
     train_error, cv_error : numpy.ndarray or None
         Loss after 1, 2, ... trees, on the training data and cross-validated:
-        mean squared error, deviance for classes, or the loss chosen.
+        mean squared error (also for ``'huber'``, whose threshold moves from
+        tree to tree), deviance for classes, or the loss chosen.
     n_trees : int
         Trees used for predictions: the number with the smallest
         cross-validated loss, or all.
