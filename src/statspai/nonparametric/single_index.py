@@ -38,6 +38,7 @@ __all__ = ["single_index", "SingleIndexResult"]
 
 _TINY = 1e-300
 _CLIP = 1e-12
+_PERFECT = 1e-6  # criterion at which every outcome is predicted without error
 _NARROW = 0.5  # of the rule of thumb: a narrower maximum gives a warning
 
 
@@ -309,10 +310,12 @@ def single_index(
     ``"klein-spady"`` the problem is larger, see below.
 
     The likelihood of ``"klein-spady"`` has many local maxima. With two or
-    three regressors the search nearly always ends at the highest one that a
-    search of many times its size finds (one miss in about 160 simulated
-    samples); with four or five and 60 to 400 observations it missed 8 of 20.
-    A larger ``n_starts`` never ends lower and often helps.
+    three regressors the search ended at the highest one known in all of 77
+    simulated samples, 47 of them compared with 250 random starts. With four
+    or five regressors it can still miss it: in 1 of 14 samples 300 to 600
+    random starts ended higher, and in 8 of 20 small samples a much larger
+    search did. A larger ``n_starts`` never ends at a lower likelihood and
+    often helps.
 
     The highest maximum is what defines the estimator, but in small samples
     it is often at a small bandwidth that follows the noise, and its standard
@@ -330,13 +333,19 @@ def single_index(
     5           300    15%               21
     ==========  =====  ================  =====================================
 
-    The bandwidth tells the two cases apart: below half the rule of thumb
+    The bandwidth tells the bad fits from the good ones: below half the rule of thumb
     ``1.06 s n^(-1/5)`` the intervals covered 24%, above it 89%. The function
     warns in the first case. Refitting those samples with the rule of thumb as
     ``bandwidth`` raised the coverage with three to five regressors to between
-    86% and 95%, and brought the coefficients nearer to the truth. From
-    ``n = 1000`` with three regressors the highest maximum and the one that a
-    few local searches find were the same point.
+    86% and 95%, and brought the coefficients nearer to the truth. In
+    7 samples of 1,000 or more rows without heavy tails the highest maximum
+    was the one that a few local searches find.
+
+    With strong signals or many regressors for the sample, each outcome can
+    even agree with that of the nearest row for a whole set of directions. The
+    likelihood is then highest at a bandwidth of zero, where the link has no
+    slope and no coefficient is identified. The function passes over such a
+    maximum with a warning, and reports the best one that has a slope.
 
     Stata ``sls`` restricts the bandwidth to 0.4-1.6 times a pilot value
     and trims 1% at each end: at its bandwidth, without trimming, the
@@ -445,9 +454,11 @@ def single_index(
                 f"{fn}: start needs {k - 1} values, got {first.size}.",
                 recovery_hint="Leave out the base variable.",
             )
-    theta, h, value, ok = _search(
+    theta, h, value, ok, passed = _search(
         engine, None if fixed is None else fixed / sd[0], first, n_starts
     )
+    if passed is not None:
+        _warn_flat(passed, value)
     if not ok:
         warnings.warn(
             f"{fn}: the search did not converge; the best point found is used.",
@@ -461,7 +472,10 @@ def single_index(
     G, slope, W = raw.fit_at(v, v, h_index, yv)
     resid = yv - G
     code = None if cluster is None else pd.factorize(frame[cluster].to_numpy())[0]
-    cov = _index_covariance(X[:, 1:], slope, W, G, resid, binary, vce, code)
+    if passed is not None and not value > passed:
+        cov = np.full((k - 1, k - 1), np.nan)
+    else:
+        cov = _index_covariance(X[:, 1:], slope, W, G, resid, binary, vce, code)
     names = pd.Index(xs[1:])
     full = pd.Series([1.0, *coef], index=xs)
     res = SingleIndexResult(
@@ -529,7 +543,28 @@ def _rule_of_thumb(v: np.ndarray) -> float:
     the interquartile range over 1.349 (heavy tails)."""
     low, high = np.quantile(v, [0.25, 0.75])
     sd, robust = float(np.std(v, ddof=1)), float(high - low) / 1.349
-    return 1.06 * (min(sd, robust) if robust > 0 else sd) * v.size ** (-0.2)
+    return float(1.06 * (min(sd, robust) if robust > 0 else sd) * v.size ** (-0.2))
+
+
+def _warn_flat(passed: float, value: float) -> None:
+    found = value > passed
+    then = (
+        f"the best maximum with a slope is reported instead ({value:.4g})."
+        if found
+        else "no other maximum was found, so the coefficients mean nothing and "
+        "the standard errors are NaN."
+    )
+    warnings.warn(
+        AssumptionWarning(
+            "single_index: the likelihood is highest where the bandwidth goes to "
+            "zero and each row is predicted by its nearest row (criterion "
+            f"{passed:.4g}). The link is flat there and no coefficient is "
+            f"identified; {then}",
+            recovery_hint="Set bandwidth=, or use fewer regressors.",
+            diagnostics={"passed_over": passed, "criterion": value},
+        ),
+        stacklevel=external_stacklevel(),
+    )
 
 
 def _warn_narrow(h: float, rule: float) -> None:
@@ -589,7 +624,9 @@ def _starts(e: _Index, first: Optional[np.ndarray]) -> List[np.ndarray]:
 
 def _search(
     e: _Index, h: Optional[float], first: Optional[np.ndarray], n_starts: int
-) -> Tuple[np.ndarray, float, float, bool]:
+) -> Tuple[np.ndarray, float, float, bool, Optional[float]]:
+    """``(theta, h, criterion, converged, passed)``: ``passed`` is a lower
+    criterion that was left out because the link is flat there."""
     m = e.k - 1
     # squared errors are measured in a power of two near the variance of the
     # outcome: the stopping rules are absolute below one
@@ -642,7 +679,7 @@ def _search(
     if compact:
         # the fit with the smooth kernel leads to the right neighbourhood
         smooth = _Index(e.y, e.X, "gaussian", e.binary)
-        t, width, _, _ = _search(smooth, None, first, n_starts)
+        t, width, _, _, _ = _search(smooth, None, first, n_starts)
         lh = float(np.log(width / spread if h is None else h))
         for _ in range(60 if h is None else 1):
             v = criterion(t, lh)[0]
@@ -652,6 +689,7 @@ def _search(
             lh += 0.1  # some observation has no neighbour yet
     kinks = compact and abs(float(e.kern.deriv(np.array([_edge(e)]))[0])) > 1e-6
     best: Any = None
+    ends = []
     for v0, t, lh in chosen:
         p0 = np.append(t, lh) if h is None else t
         r = minimize(
@@ -666,8 +704,20 @@ def _search(
             r.x, r.fun, r.success = p0, v0, False
         if kinks:
             r = _past_the_kinks(f, r, rounds=8, tol=1e-6)
+        ends.append(r)
         if best is None or r.fun < best.fun:
             best = r
+    passed = None
+    if e.binary and not compact:
+        ends.sort(key=lambda r: float(r.fun))
+        for r in ends:
+            width = float(np.exp(r.x[m])) if h is None else h
+            if r.fun > _PERFECT and _informative(e, r.x[:m], width):
+                if r.fun > best.fun:
+                    passed, best = float(best.fun), r
+                break
+        else:
+            passed = float(best.fun) if best.fun <= _PERFECT else None
     if compact:
         best = _past_the_kinks(f, best, rounds=24, tol=1e-10)
     grad = f(best.x)[1]
@@ -675,7 +725,26 @@ def _search(
         abs(best.fun), 1e-8
     )
     lh = best.x[m] if h is None else np.log(h)
-    return best.x[:m], float(np.exp(lh)), float(best.fun) * level, ok
+    return best.x[:m], float(np.exp(lh)), float(best.fun) * level, ok, passed
+
+
+def _informative(e: _Index, theta: np.ndarray, h: float) -> bool:
+    """Whether the fitted link has a slope and the information an inverse.
+
+    As the bandwidth goes to zero each row is predicted by its nearest row.
+    Where all or nearly all of these predictions are right the likelihood is
+    highest there, for a whole set of directions: the link is flat at every
+    row and the maximum says nothing about the coefficients.
+    """
+    v = e.index(theta)
+    G, slope, W = e.fit_at(v, v, h, e.y)
+    if not float(np.abs(slope).max()) * h > 1e-6:
+        return False
+    try:
+        _index_covariance(e.X[:, 1:], slope, W, G, e.y - G, True, "nonrobust", None)
+    except IdentificationFailure:
+        return False
+    return True
 
 
 def _edge(e: _Index) -> float:

@@ -224,7 +224,7 @@ def _screen(
         found.append((float(s.fun), c[1:] / lead, -float(np.log(abs(lead)))))
     found.sort(key=lambda z: z[0])
     out: List[Tuple[float, np.ndarray, float]] = []
-    for z in found:  # several searches can end in the same valley
-        if all(abs(z[0] - q[0]) > 1e-6 * abs(q[0]) for q in out):
+    for z in found:  # several searches can end in the same valley, or at zero
+        if all(abs(z[0] - q[0]) > 1e-6 * abs(q[0]) + 1e-9 for q in out):
             out.append(z)
     return out[:n_best]

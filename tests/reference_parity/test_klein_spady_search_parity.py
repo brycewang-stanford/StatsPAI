@@ -197,3 +197,23 @@ def test_heavy_tailed_regressors(sample: str) -> None:
         up, down = p + step, p - step
         diff = e.criterion(up[:2], up[2])[0] - e.criterion(down[:2], down[2])[0]
         np.testing.assert_allclose(slope[j], diff / (2 * step[j]), rtol=1e-4, atol=1e-8)
+
+
+def test_a_flat_maximum_at_bandwidth_zero_is_passed_over() -> None:
+    """Every outcome agrees with that of the nearest row: criterion zero."""
+    rng = np.random.default_rng(6)
+    n = 80
+    X = rng.normal(size=(n, 5))
+    v = X @ np.array([1.0, 1.3, -0.4, 0.2, 0.9])
+    d = pd.DataFrame(X, columns=list("abcde"))
+    d["y"] = (v + 0.3 * rng.logistic(size=n) > 0).astype(int)
+    with pytest.warns(sp.AssumptionWarning, match="bandwidth goes to zero"):
+        r = sp.single_index(d, "y", list("abcde"), method="klein-spady")
+    assert r.diagnostics["Criterion"] > 1e-6
+    assert (r.std_errors > 0).all() and (r.std_errors < 10).all()
+    # the outcome jumps in a gap of the index: no maximum has a slope
+    d = d[(d["a"] + d["b"]).abs() > 0.3].reset_index(drop=True)
+    d["y"] = (d["a"] + d["b"] > 0).astype(int)
+    with pytest.warns(sp.AssumptionWarning, match="standard errors are NaN"):
+        r = sp.single_index(d, "y", ["a", "b"], method="klein-spady")
+    assert r.std_errors.isna().all()
