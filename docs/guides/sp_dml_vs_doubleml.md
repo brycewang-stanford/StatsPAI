@@ -221,23 +221,26 @@ On the package's Track B design (n = 500, two covariates, true effect 1),
 gradient boosting with scikit-learn's default 100 trees gives a 95% interval
 that covers 88% of the time, in `sp.dml` and in R `DoubleML` 1.0.2 alike:
 
-| 1,000 datasets | coverage | bias / Monte Carlo SD |
-| --- | ---: | ---: |
-| `sp.dml`, 100 trees | 0.882 | -0.49 |
-| R `DoubleML`, same trees, same folds | 0.879 | -0.50 |
-| R `DoubleML`, same trees, its own folds | 0.879 | -0.53 |
-| 10 trees | 0.764 | +1.39 |
-| 20 trees | 0.954 | +0.16 |
-| 40 trees | 0.940 | -0.22 |
-| trees chosen by out-of-fold R2 | 0.945 | -0.08 |
-| 100 trees, `score="IV-type"` | 0.948 | +0.10 |
-| short stacking (default) | 0.949 | -0.05 |
+| 1,000 datasets | coverage | bias / Monte Carlo SD | mean SE / Monte Carlo SD |
+| --- | ---: | ---: | ---: |
+| `sp.dml`, 100 trees | 0.882 | -0.49 | 0.88 |
+| R `DoubleML`, same trees, same folds | 0.879 | -0.50 | 0.88 |
+| R `DoubleML`, same trees, its own folds | 0.879 | -0.53 | 0.90 |
+| 10 trees | 0.764 | +1.39 | 1.09 |
+| 20 trees | 0.954 | +0.16 | 1.01 |
+| 40 trees | 0.940 | -0.22 | 0.95 |
+| trees chosen by out-of-fold R2 | 0.945 | -0.08 | 0.96 |
+| 100 trees, `score="IV-type"` | 0.948 | +0.10 | 0.98 |
+| short stacking (default) | 0.949 | -0.05 | 1.01 |
 
 The 100 trees overfit the treatment equation. Their out-of-fold R2 is 0.10;
-20 trees reach 0.17 and a linear regression 0.19. The errors of the two
-nuisances then move together, and the estimate is pulled towards zero (with
-no effect there is no bias). No standard error shows this, but the out-of-fold
-fit does, and it needs no knowledge of the truth:
+20 trees reach 0.17 and a linear regression 0.19. Two things follow, and
+each costs about three points of coverage. The errors of the two nuisances
+move together, which pulls the estimate towards zero by half a standard
+deviation. The standard error is also 12% too small. With no treatment effect
+the bias is gone, but the standard error is still 10% too small and the
+interval covers 92.4%. The output of a single fit shows neither. The
+out-of-fold fit points to both, and it needs no knowledge of the truth:
 
 ```python
 r = sp.dml(df, y="y", treat="d", covariates=["x1", "x2"], ml_g="gbm", ml_m="gbm")
@@ -249,7 +252,8 @@ better than the learner did. On this design that happened for the treatment
 in 84% of the samples. A learner that passes is not cleared: a product of
 two confounders that both miss stays invisible. More folds (10) and repeated
 cross-fitting (`n_rep=5`) left the bias as it was, and two folds made it
-worse. The script is
+worse. Five repetitions did raise the ratio of SE to SD to 0.94, and
+coverage to 0.90. The script is
 `tests/coverage_monte_carlo/mechanisms/dml_plr_boosting.py`.
 
 **Rigorous / plug-in lasso (`hdm`).** The DML rate conditions are

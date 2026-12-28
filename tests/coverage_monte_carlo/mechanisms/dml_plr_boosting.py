@@ -27,6 +27,12 @@ learners. This script goes on from there, on the same draws:
     How often a linear regression predicts a nuisance better out of fold
     than the 100 trees, the check ``sp.dml_diagnostics`` prints.
 
+``reference.statspai`` is the scikit-learn refit of ``staged``, which equals
+``sp.dml`` to rounding (compared on the first draws, with both scores).
+``draw`` sums the outcome in another order than ``run_b1000``; the last bit
+of ``y`` differs, tied splits can fall the other way, and one of the 1,000
+draws changes sides (0.882 here, 0.883 in the recorded row).
+
 Run from this directory: ``python dml_plr_boosting.py [DIR] [workers]``
 (R about 1.5 hours, Python about an hour on two busy cores; with DIR, R
 output already there is reused). Writes ``results_dml_plr_boosting.json``.

@@ -10,6 +10,9 @@ the answer is known.
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -132,7 +135,15 @@ def test_the_former_default_says_what_it_covers():
     coverage; the note changes no number, and any other learner has none."""
     df = _data()
     fit = sp.dml(df, ml_g="gbm", ml_m="gbm", **KW)
-    assert "0.88" in fit.model_info["learner_note"]
+    note = fit.model_info["learner_note"]
+    # The note's three figures are those of the stored simulation.
+    path = Path(__file__).parent / "coverage_monte_carlo" / "mechanisms"
+    path /= "results_dml_plr_boosting.json"
+    row = json.loads(path.read_text(encoding="utf-8"))["reference"]["statspai"]
+    assert f"{row['coverage']:.2f}" == "0.88" and "covered 0.88" in note
+    assert round(-row["bias_over_sd"], 1) == 0.5 and "half its standard dev" in note
+    short = round(100 * (1 - row["se_sd_ratio"]))
+    assert f"standard error was {short}% too small" in note
     assert "Learner Note" in fit.summary()
     same = GradientBoostingRegressor(random_state=42)
     plain = sp.dml(df, ml_g=same, ml_m=same, **KW)

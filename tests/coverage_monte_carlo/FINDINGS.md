@@ -80,7 +80,8 @@ Interpretation:
   the reference distribution and covers 0.941
   (`tests/reliability/sdid_placebo_interval.py`); the default keeps R's rule.
 - DML PLR with gradient-boosting learners, the default before 1.45,
-  under-covers (0.883): bias is half a Monte Carlo SD. The default since
+  under-covers (0.883): bias is half a Monte Carlo SD and the mean SE is
+  0.88 of it. The default since
   1.45, short stacking, covers 0.949 on the same draws (bias 0.05 SD,
   SE/SD 1.01). That is one design: short stacking covered as low as 0.72
   under smooth additive confounding (`tests/reliability/dml_learners.py`). `sp.dml` equals DoubleML to 1e-16 on the
@@ -91,21 +92,28 @@ Interpretation:
 - The boosting shortfall is the learner's, and R shows it too. `DoubleML`
   1.0.2 with `xgboost` set to scikit-learn's defaults (100 trees, depth 3,
   rate 0.1) covers 0.879 on the same 1,000 datasets with our folds and
-  0.879 with its own; `sp.dml` covers 0.882 there today
-  (`mechanisms/dml_plr_boosting.py`; the recorded row, 0.883, differs by
-  one draw because tied splits fall differently since covariates are
-  rescaled). The bias, -0.026 or half a Monte Carlo SD, is all in the
+  0.879 with its own. The same trees in scikit-learn cover 0.882 there
+  (`mechanisms/dml_plr_boosting.py`), and `sp.dml` equals that fit to 1e-15
+  on the draws compared. The recorded row is 0.883, and a rerun of its
+  loop on 1.67.0 gives 0.883 again. The one draw between them (seed 812)
+  comes from the script: it adds the terms of the outcome in another order,
+  the outcome changes in the last bit, and tied splits fall differently.
+  The shortfall has two halves, in both programs. The bias is half a Monte
+  Carlo SD, which alone would leave 0.92, and the mean SE is 0.88 of the SD
+  (0.88 and 0.90 in `DoubleML`), which alone would also leave 0.92. Together
+  they give 0.88. The bias, -0.026, is all in the
   product of the two nuisance errors (-0.0268, MC SE 0.0005); with
   the treatment effect removed from the same draws it is gone (+0.0025,
-  MC SE 0.0016). 100 trees overfit the treatment equation:
+  MC SE 0.0016), but the SE is still 0.90 of the SD and coverage 0.924. With
+  20 trees neither is there (SE/SD 1.01). 100 trees overfit the treatment equation:
   out-of-fold R2 peaks at 0.170 with 20 trees and is 0.104 with 100, below
   a linear regression's 0.188.
 - What helps there: 20 to 40 trees cover 0.94 to 0.95; taking for each
   nuisance the number of trees with the best out-of-fold fit, a choice that
   needs no truth, covers 0.945; the IV-type score covers 0.948. What does
   not: ten folds (0.883 on 300 draws) and five repetitions of the
-  cross-fitting (0.900) leave the bias where it was, and two folds make it
-  worse (0.820). Fewer trees are not safer in general: with 10 trees the
+  cross-fitting (0.900, the SE rising to 0.94 of the SD) leave the bias
+  where it was, and two folds make it worse (0.820). Fewer trees are not safer in general: with 10 trees the
   confounding is underfitted and coverage is 0.764.
 - Entropy balancing covered 1.000 before 2026-09 because its SE held the
   weights fixed (twice the Monte Carlo SD); the M-estimation SE is calibrated.

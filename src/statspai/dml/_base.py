@@ -94,8 +94,9 @@ _DEFAULT_PLR_LEARNER_NOTE = (
 #: ``tests/coverage_monte_carlo``.
 _GBM_PLR_LEARNER_NOTE = (
     "gradient boosting with 100 trees on both nuisances; its 95% CI covered "
-    "0.88 in the package's Track B simulation (n = 500), because the trees "
-    "overfit the treatment equation, not because of the standard error. "
+    "0.88 in the package's Track B simulation (n = 500). The trees overfit: "
+    "the estimate was off by half its standard deviation, and the standard "
+    "error was 12% too small. "
     "sp.dml_diagnostics prints the out-of-fold R2 of both nuisances: choose "
     "the number of trees by it, or leave ml_g and ml_m unset (short stacking "
     "covered 0.95 there)."

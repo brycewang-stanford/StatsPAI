@@ -315,11 +315,12 @@ def dml(
     with 100 trees covers 0.88, and R ``DoubleML`` with the same trees
     covers 0.88 on the same data. The trees overfit the treatment equation
     (out-of-fold R2 0.10, against 0.17 with 20 trees and 0.19 for a linear
-    regression), which pulls the estimate towards zero by half a standard
-    error. ``sp.dml_diagnostics(result)`` prints the out-of-fold R2 of both
+    regression). That pulls the estimate towards zero by half its standard
+    deviation, and the standard error comes out 12% too small; each costs
+    about three points of coverage. ``sp.dml_diagnostics(result)`` prints the out-of-fold R2 of both
     nuisances next to that of a linear regression and warns when the
     learner loses. Choosing the number of trees by that R2 gives 0.945 and
-    ``score='IV-type'`` gives 0.948 there; ten folds or five repetitions
+    ``score='IV-type'`` gives 0.948 there. Ten folds or five repetitions
     leave the bias unchanged, and two folds make it worse
     (``tests/coverage_monte_carlo/mechanisms/dml_plr_boosting.py``).
 
