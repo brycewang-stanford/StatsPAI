@@ -132,7 +132,7 @@ def test_the_anderson_rubin_p_value_at_the_limits_is_alpha(alpha):
         assert again.ar_pvalue == pytest.approx(alpha, rel=1e-6)
 
 
-def test_the_tf_interval_exists_at_the_implemented_level_only():
+def test_the_tf_interval_exists_at_the_tabulated_levels_only():
     """Through 1.66.0 any other level gave a critical value of ``inf`` and the
     whole line as the interval, as if the first stage had no strength."""
     at95 = fit("iv_diag", 0.05)
@@ -142,7 +142,11 @@ def test_the_tf_interval_exists_at_the_implemented_level_only():
     assert at95.tF_adjusted_ci == pytest.approx(want, rel=1e-12)
     at90 = fit("iv_diag", 0.10)
     assert np.isnan([at90.tF_critical_value, *at90.tF_adjusted_ci]).all()
-    assert "implemented for a 95% interval only" in at90.summary()
+    assert "tabulated for 95% and 99% intervals only" in at90.summary()
+    # Lee et al. (2022), Table 3b: 2.726 from F = 252.342 on, never 2.576
+    at99 = fit("iv_diag", 0.01)
+    assert at99.tF_critical_value == sp.tF_critical_value(at99.effective_F, 0.01)
+    assert at99.tF_critical_value >= 2.726
     for f in (sp.tF_critical_value, sp.tF_adjustment):
         with pytest.raises(sp.exceptions.MethodIncompatibility) as caught:
             f(100.0, alpha=0.10)

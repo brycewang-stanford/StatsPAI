@@ -64,7 +64,7 @@ from .._aliases import accepts_aliases
 from .._export_path import checks_export_path
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
-from ..diagnostics.weak_iv import anderson_rubin_test, tF_critical_value
+from ..diagnostics.weak_iv import _tf_level, anderson_rubin_test, tF_critical_value
 from ..exceptions import MethodIncompatibility
 
 
@@ -93,12 +93,12 @@ class IVDiagResult(ResultProtocolMixin):
     effective_F : float
         Olea–Pflueger (2013) robust effective F.
     tF_critical_value : float
-        Lee et al. (2022, AER) tF adjusted 5 % critical value at the
+        Lee et al. (2022, AER) tF adjusted critical value at the
         effective F (the robust / cluster first-stage Wald F, matching the
         variance of ``se_2sls``), as R ``ivDiag`` computes it. ``inf`` if
-        that F is below 4; ``nan`` with more than one instrument, where
-        the tF procedure is not defined, and with ``alpha`` other than 0.05:
-        the 5% table of Lee et al. is implemented, their 1% table is not.
+        that F is below 4 (6.67 at ``alpha=0.01``); ``nan`` with more than
+        one instrument, where the tF procedure is not defined, and with
+        ``alpha`` other than 0.05 and 0.01, the levels Lee et al. tabulate.
     ar_stat, ar_pvalue : float
         Anderson–Rubin (1949) F-statistic and p-value at ``h0``.
     ar_ci : tuple[float, float]
@@ -122,8 +122,8 @@ class IVDiagResult(ResultProtocolMixin):
         ``gamma_var = (gamma_sd) ** 2``.
     tF_adjusted_ci : tuple[float, float] | None
         ``beta ± tF_critical_value × se``. ``±inf`` when the effective F
-        is below 4, ``nan`` with more than one instrument or ``alpha``
-        other than 0.05.
+        is below 4 (6.67 at ``alpha=0.01``), ``nan`` with more than one
+        instrument or ``alpha`` other than 0.05 and 0.01.
     tsls_late_caveat : str | None
         BBMT (2022/2025) / Słoczyński (2024) caveat text whenever the
         specification is at risk of negative-weight LATE pathologies.
@@ -340,7 +340,7 @@ class IVDiagResult(ResultProtocolMixin):
             why = (
                 "not defined with more than one instrument"
                 if d.n_instruments > 1
-                else "implemented for a 95% interval only"
+                else "tabulated for 95% and 99% intervals only"
             )
             lines.append(f"  LMMP 2022 tF adjusted crit. : {why}")
         lines.append("-" * 70)
@@ -935,7 +935,8 @@ def iv_diag(
       :func:`sp.iv.sanderson_windmeijer` per regressor.
     - The tF-corrected CI follows LMMP 2022: it widens (vs. the Wald
       CI) by exactly the multiplicative ratio
-      ``c(F) / 1.96`` and equals ``±∞`` when ``F < 4``. It is indexed
+      ``c(F) / 1.96`` and equals ``±∞`` when ``F < 4``; at ``alpha=0.01``
+      the ratio is ``c(F) / 2.576`` and the bound 6.67. It is indexed
       by the effective F and reported only in the just-identified case,
       as in R ``ivDiag``.
     - ``se_ols`` follows ``vcov`` / ``cluster`` like ``se_2sls``.
@@ -1058,7 +1059,7 @@ def iv_diag(
     )
     first_stage_F = float(ar["first_stage_F"])
     effective_F = float(ar["effective_F"])
-    # LMMP (2022) tF: just-identified only, implemented for alpha = 0.05.
+    # LMMP (2022) tF: just-identified only, tabulated for alpha 0.05 and 0.01.
     # The F it is indexed by must use the same variance estimator as the
     # t-ratio it adjusts -- the robust / cluster Wald F, which with one
     # instrument is the Olea-Pflueger effective F. That is what R ivDiag
@@ -1066,14 +1067,14 @@ def iv_diag(
     # first-stage F whatever ``vcov`` / ``cluster`` said.
     # Through 1.66.0 another alpha gave ``inf`` and an unbounded interval,
     # which is what an effective F below 4 looks like.
-    if k_z != 1 or not np.isclose(alpha, 0.05):
+    if k_z != 1 or _tf_level(alpha) is None:
         tF_c = np.nan
         tF_ci = (np.nan, np.nan)
     elif not np.isfinite(effective_F):
         tF_c = np.inf
         tF_ci = (-np.inf, np.inf)
     else:
-        tF_c = tF_critical_value(effective_F, alpha=0.05)
+        tF_c = tF_critical_value(effective_F, alpha=alpha)
         if np.isfinite(tF_c):
             tF_ci = (beta_2sls - tF_c * se_2sls, beta_2sls + tF_c * se_2sls)
         else:

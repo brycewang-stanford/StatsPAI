@@ -660,6 +660,52 @@ _LMMP_C_05: np.ndarray = np.array(
     ]
 )
 
+# LMMP (2022) 1 % tF critical values, their Table 3b (Table 3, Panel B, in
+# print): first-stage F and c_0.01(F), rounded up by the authors.
+# Transcribed from the manuscript of 16 February 2022 on McCrary's page. The
+# table is checked against a computation of the critical value function from
+# the algorithm of their Online Appendix B, which reproduces all 100 entries
+# of this table and all 100 of the 5 % one:
+# tests/reference_parity/test_tf_critical_value_parity.py.
+# fmt: off
+_LMMP_F_01: np.ndarray = np.array(
+    [
+        6.67, 6.673, 6.676, 6.679, 6.682, 6.685, 6.689, 6.693, 6.697, 6.701, 6.706,
+        6.711, 6.717, 6.723, 6.729, 6.736, 6.743, 6.751, 6.759, 6.768, 6.778, 6.788,
+        6.799, 6.811, 6.824, 6.837, 6.852, 6.867, 6.884, 6.901, 6.92, 6.941, 6.963,
+        6.986, 7.011, 7.038, 7.066, 7.097, 7.129, 7.164, 7.202, 7.242, 7.285, 7.331,
+        7.38, 7.432, 7.489, 7.549, 7.614, 7.683, 7.757, 7.836, 7.922, 8.013, 8.111,
+        8.216, 8.329, 8.451, 8.581, 8.721, 8.872, 9.035, 9.21, 9.399, 9.603, 9.824,
+        10.062, 10.32, 10.6, 10.904, 11.235, 11.595, 11.988, 12.418, 12.889, 13.407,
+        13.979, 14.61, 15.312, 16.094, 16.969, 17.953, 19.067, 20.333, 21.783, 23.455,
+        25.399, 27.68, 30.383, 33.624, 37.56, 42.416, 48.511, 56.324, 66.592, 80.502,
+        100.069, 128.95, 174.37, 252.342,
+    ]
+)
+_LMMP_C_01: np.ndarray = np.array(
+    [
+        91.097, 87.924, 84.862, 81.907, 79.054, 76.301, 73.644, 71.079, 68.604, 66.214,
+        63.908, 61.683, 59.535, 57.461, 55.46, 53.529, 51.664, 49.865, 48.129, 46.453,
+        44.835, 43.273, 41.766, 40.312, 38.908, 37.553, 36.245, 34.983, 33.765, 32.589,
+        31.454, 30.358, 29.301, 28.281, 27.296, 26.345, 25.428, 24.542, 23.687, 22.863,
+        22.066, 21.298, 20.556, 19.84, 19.149, 18.482, 17.839, 17.218, 16.618, 16.039,
+        15.481, 14.942, 14.421, 13.919, 13.434, 12.966, 12.515, 12.079, 11.658, 11.252,
+        10.86, 10.482, 10.117, 9.765, 9.425, 9.097, 8.78, 8.474, 8.179, 7.894, 7.619,
+        7.354, 7.098, 6.851, 6.612, 6.382, 6.16, 5.945, 5.738, 5.538, 5.345, 5.159,
+        4.98, 4.806, 4.639, 4.477, 4.321, 4.171, 4.026, 3.885, 3.75, 3.62, 3.494,
+        3.372, 3.254, 3.141, 3.032, 2.926, 2.824, 2.726,
+    ]
+)
+# fmt: on
+
+
+def _tf_level(alpha: float) -> Optional[float]:
+    """0.05 or 0.01 when ``alpha`` is that level, else ``None`` (no table)."""
+    for level in (0.05, 0.01):
+        if np.isclose(alpha, level, rtol=1e-5, atol=0.0):
+            return level
+    return None
+
 
 def tF_critical_value(first_stage_F: float, alpha: float = 0.05) -> float:
     """
@@ -677,8 +723,8 @@ def tF_critical_value(first_stage_F: float, alpha: float = 0.05) -> float:
         adjusts (the robust / cluster Wald F -- equal to the Olea-Pflueger
         effective F with one instrument). This is what ``ivDiag`` passes.
     alpha : float, default 0.05
-        Significance level. Only ``0.05`` is implemented, as in R
-        ``ivDiag``; the 1% table LMMP also print is not.
+        Significance level: ``0.05`` or ``0.01``, the two levels LMMP
+        tabulate. R ``ivDiag`` has the 5% table only.
 
     Returns
     -------
@@ -691,10 +737,17 @@ def tF_critical_value(first_stage_F: float, alpha: float = 0.05) -> float:
         inference to report. (``ivDiag`` instead clamps every ``F <= 4``
         to ``c(4) = 18.66``; the two agree from ``F = 4`` upward.)
 
+        At ``alpha=0.01`` the value is linearly interpolated in ``F`` on
+        LMMP's Table 3b, as they recommend: the function is convex, so the
+        interpolated value is never too small. It is ``inf`` below
+        ``F = 6.67`` and ``2.726`` from ``F = 252.342`` on. It does not
+        fall to 2.576: LMMP show that at the 1% level no first-stage F is
+        large enough for the usual critical value to be valid.
+
     Raises
     ------
     MethodIncompatibility
-        If ``alpha`` is not 0.05 (a ``ValueError``).
+        If ``alpha`` is neither 0.05 nor 0.01 (a ``ValueError``).
 
     Examples
     --------
@@ -703,19 +756,27 @@ def tF_critical_value(first_stage_F: float, alpha: float = 0.05) -> float:
     3.44
     >>> sp.tF_critical_value(200.0)
     1.96
+    >>> round(sp.tF_critical_value(10.0, alpha=0.01), 2)
+    8.86
 
     References
     ----------
     lee2022valid, lal2024much
     """
-    if not np.isclose(alpha, 0.05):
+    level = _tf_level(alpha)
+    if level is None:
         raise MethodIncompatibility(
-            "Only alpha=0.05 is supported: the 5 % table of LMMP 2022 is implemented.",
+            "Only alpha=0.05 and alpha=0.01 are supported: LMMP 2022 tabulate "
+            "the tF critical values at these two levels.",
             recovery_hint="At another level report the Anderson-Rubin set: "
             "sp.anderson_rubin_ci(..., level=...).",
             diagnostics={"alpha": alpha},
         )
     F = float(first_stage_F)
+    if level == 0.01:
+        if not np.isfinite(F) or F < _LMMP_F_01[0]:
+            return float("inf")
+        return float(np.interp(F, _LMMP_F_01, _LMMP_C_01))
     if not np.isfinite(F) or F < 4.0:
         return float("inf")
     root = np.sqrt(F)
@@ -963,9 +1024,10 @@ def anderson_rubin_test(
         ``'beta_2sls'`` : 2SLS point estimate.
         ``'first_stage_F'`` : Classical first-stage F.
         ``'effective_F'`` : Olea-Pflueger robust F_eff.
-        ``'tF_critical_value'`` : Lee et al. (2022) adjusted 5 %
+        ``'tF_critical_value'`` : Lee et al. (2022) adjusted
             two-sided critical value at the effective F. ``None`` if
-            ``alpha != 0.05`` or there is more than one instrument.
+            ``alpha`` is neither 0.05 nor 0.01, or there is more than one
+            instrument.
         ``'strength'`` : Instrument-strength interpretation.
         ``'interpretation'`` : Human-readable summary.
 
@@ -1202,13 +1264,13 @@ def anderson_rubin_test(
         ar_disjoint = False
         ar_set = []
 
-    # ── tF critical value (just-identified, alpha=0.05) ─────────────
+    # ── tF critical value (just-identified, alpha = 0.05 or 0.01) ─────────────
     # Indexed by the effective F -- the first-stage Wald F under the same
     # variance estimator as the t-ratio being adjusted -- as R ivDiag does.
     # Through 1.28.0 this used the homoskedastic F and was also reported
     # for over-identified models, where the tF procedure is not defined.
-    if k_z == 1 and np.isclose(alpha, 0.05) and not np.isnan(f_eff):
-        tF_c = tF_critical_value(f_eff, alpha=0.05)
+    if k_z == 1 and _tf_level(alpha) is not None and not np.isnan(f_eff):
+        tF_c = tF_critical_value(f_eff, alpha=alpha)
     else:
         tF_c = None
 
@@ -1235,7 +1297,7 @@ def anderson_rubin_test(
             f"AR {100 * (1 - alpha):g}% CI: [{ar_ci[0]:.4f}, {ar_ci[1]:.4f}]. "
             + (
                 f"LMMP tF critical value (F_eff = {f_eff:.1f}): {tF_c:.2f} "
-                f"(vs. naive 1.96)."
+                f"(vs. naive {stats.norm.ppf(1 - alpha / 2):.3g})."
                 if tF_c is not None
                 else ""
             )
@@ -1750,9 +1812,9 @@ def weakrobust(
             out_w["effective_F"] = ef["F_eff"]
             out_w["strength"] = ef["strength"]
             out_w["tF_critical_value"] = (
-                tF_critical_value(ef["F_eff"], alpha=0.05)
+                tF_critical_value(ef["F_eff"], alpha=alpha)
                 if len(instruments) == 1
-                and np.isclose(alpha, 0.05)
+                and _tf_level(alpha) is not None
                 and np.isfinite(ef["F_eff"])
                 else None
             )

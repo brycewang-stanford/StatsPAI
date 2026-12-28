@@ -204,10 +204,18 @@ def _iv_report(result: Any) -> Optional[Dict[str, Any]]:
             return rep
         from ..diagnostics.weak_iv import tF_critical_value
 
-        crit = float(tF_critical_value(f_eff)) if abs(level - 0.95) < 1e-9 else None
+        tf_alpha = next((a for a in (0.05, 0.01) if abs(level - 1 + a) < 1e-9), None)
+        crit = (
+            float(tF_critical_value(f_eff, alpha=tf_alpha))
+            if tf_alpha is not None
+            else None
+        )
+        from scipy import stats
+
+        z = float(stats.norm.ppf(1 - (1 - level) / 2))
         rep["basis"].append(
             f"first-stage F = {f_eff:.1f} is below {_TF_STRONG_F}: the Wald "
-            "interval with the 1.96 critical value under-covers "
+            f"interval with the {z:.3g} critical value under-covers "
             "(Lee, McCrary, Moreira and Porter 2022)."
         )
         if crit is not None:
@@ -228,7 +236,7 @@ def _iv_report(result: Any) -> Optional[Dict[str, Any]]:
         if chosen is None:
             rep["basis"].append(
                 "no weak-instrument-robust interval is available for this "
-                "fit (level other than 95%); treat the Wald interval as a "
+                "fit (level other than 95% and 99%); treat the Wald interval as a "
                 "lower bound on the uncertainty."
             )
             rep["status"] = "caution"

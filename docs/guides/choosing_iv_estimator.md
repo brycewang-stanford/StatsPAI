@@ -53,7 +53,7 @@ If first-stage F < 10:
 | Fuller (finite-sample adj.)   | `sp.liml(..., fuller=1)`                      |
 | Anderson-Rubin test           | `sp.anderson_rubin_test(r)`                   |
 | Weak-IV robust CI             | `sp.anderson_rubin_ci(y, endog, instruments)` |
-| tF critical values (Lee 2022) | `sp.tF_critical_value(first_stage_F=F)`       |
+| tF critical values (Lee 2022), 5% and 1% | `sp.tF_critical_value(first_stage_F=F, alpha=0.05)` |
 | Effective F (Montiel-Pflueger)| `sp.effective_f_test(r)`                      |
 
 `sp.ivreg` and `sp.iv` attach the rank statistics to every fit:

@@ -3454,16 +3454,16 @@
   },
   "tF_adjustment": {
     "alpha": {
-      "status": "refused",
-      "reason": "the 5% table is implemented, as in R ivDiag; any other level raises with a hint (the 1% table of the paper is not implemented)",
-      "evidence": "tests/test_level_identities.py::test_the_tf_interval_exists_at_the_implemented_level_only"
+      "status": "known_truth",
+      "reason": "alpha=0.01 is Table 3b of Lee, McCrary, Moreira and Porter (2022), which the critical value function computed from their definition reproduces in all 100 entries, like the 5% table; R ivDiag 1.0.6 tF has the 5% table only, no Stata package (ssc describe tf, search). Another level is refused",
+      "evidence": "tests/reference_parity/test_tf_critical_value_parity.py::test_the_definition_reproduces_every_entry_of_both_tables; tests/reference_parity/test_tf_critical_value_parity.py::test_one_percent_values_are_the_table"
     }
   },
   "tF_critical_value": {
     "alpha": {
-      "status": "refused",
-      "reason": "the 5% table is implemented, as in R ivDiag; any other level raises with a hint (the 1% table of the paper is not implemented)",
-      "evidence": "tests/test_level_identities.py::test_the_tf_interval_exists_at_the_implemented_level_only"
+      "status": "known_truth",
+      "reason": "alpha=0.01 is Table 3b of Lee, McCrary, Moreira and Porter (2022), which the critical value function computed from their definition reproduces in all 100 entries, like the 5% table; R ivDiag 1.0.6 tF has the 5% table only, no Stata package (ssc describe tf, search). Another level is refused",
+      "evidence": "tests/reference_parity/test_tf_critical_value_parity.py::test_the_definition_reproduces_every_entry_of_both_tables; tests/reference_parity/test_tf_critical_value_parity.py::test_one_percent_values_are_the_table"
     }
   },
   "test_calibration": {

@@ -712,7 +712,8 @@ def tF_adjustment(first_stage_F: float, alpha: float = 0.05) -> float:
 
     Alias for :func:`statspai.diagnostics.weak_iv.tF_critical_value`.
     Named after the ``tF`` terminology used in the paper and blog post so
-    that ``sp.tF_adjustment(F)`` works as advertised.
+    that ``sp.tF_adjustment(F)`` works as advertised. ``alpha`` is 0.05 or
+    0.01, the two levels the paper tabulates.
 
     References
     ----------

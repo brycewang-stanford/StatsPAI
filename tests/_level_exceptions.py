@@ -30,7 +30,7 @@ TRUNCATED = "a normal limit cut off at the end of the parameter space"
 SIMULATED = "a simulated in-sample bound plus a Gaussian out-of-sample bound"
 IMBENS_MANSKI = "Imbens and Manski: between one and two tails, here one"
 VEIN = "median over sample splits of conditional intervals at half the level"
-TF = "the tF critical values are implemented for a 95% interval only"
+TF = "the tF critical values are tabulated for 95% and 99% intervals only"
 # --------------------------------------------- numbers that are no limits
 CRITICAL = "the critical value of a test at this level"
 POWER = "the power, the size or the effect found with a given power at this level"

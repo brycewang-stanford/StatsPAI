@@ -116,7 +116,7 @@ NO_INTERVAL: Dict[str, str] = {
 FIXED_TEXT: Dict[str, str] = {
     "dml": "the learner note quotes the simulated coverage of 95% intervals",
     "scpi": "covers 1 - u_alpha - e_alpha, two bounds at the level alpha: 95% at 0.025",
-    "iv_diag": "says that the tF critical values are implemented for a 95% interval only",
+    "iv_diag": "says that the tF critical values are tabulated for 95% and 99% intervals",
 }
 
 #: critical values tabulated at 10%, 5% and 1% (or two of them): no 97.5% fit
