@@ -5,6 +5,7 @@ import pandas as pd
 import pytest
 
 import statspai as sp
+from statspai.exceptions import MethodIncompatibility
 
 
 def _ddd_data(seed=0, n=2000):
@@ -116,11 +117,16 @@ def test_ddd_non_binary_treat_raises(ddd_df):
         sp.ddd(bad, y="y", treat="treat", time="post", subgroup="sub")
 
 
-def test_ddd_some_negative_weights_filtered(ddd_df):
-    # A few negative/zero weights are filtered (valid requires w>0); estimation
-    # proceeds on the remaining rows.
+def test_ddd_negative_weights_are_refused_and_zero_ones_drop_the_row(ddd_df):
+    kw = dict(y="y", treat="treat", time="post", subgroup="sub", weights="w")
     bad = ddd_df.copy()
     bad.loc[bad.index[:50], "w"] = -1.0
-    r = sp.ddd(bad, y="y", treat="treat", time="post", subgroup="sub", weights="w")
-    assert r.se > 0
-    assert r.n_obs == int((ddd_df["w"].values > 0).sum()) - 0 or r.n_obs > 0
+    with pytest.raises(MethodIncompatibility, match="50 negative"):
+        sp.ddd(bad, **kw)
+    bad.loc[bad.index[:50], "w"] = 0.0
+    with pytest.warns(UserWarning, match="50 row.s. with zero weight"):
+        got = sp.ddd(bad, **kw)
+    want = sp.ddd(ddd_df.iloc[50:], **kw)
+    assert got.estimate == pytest.approx(want.estimate, rel=1e-12)
+    assert got.se == pytest.approx(want.se, rel=1e-12)
+    assert got.n_obs == want.n_obs

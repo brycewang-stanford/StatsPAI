@@ -276,7 +276,7 @@ def test_feols_all_zero_weights_raise():
         sp.fast.feols("y ~ x1 | fe1", df, weights="w")
 
 
-def test_feols_kept_sample_all_zero_weights_raise():
+def test_feols_a_row_left_alone_by_zero_weights_raises():
     df = _ols_panel(seed=174, n_units=10, n_periods=5)
     df["w"] = 0.0
     extra = df.iloc[[0]].copy()
@@ -284,8 +284,12 @@ def test_feols_kept_sample_all_zero_weights_raise():
     extra["w"] = 1.0
     df_aug = pd.concat([df, extra], ignore_index=True)
 
-    with pytest.raises(ValueError, match="no positive mass"):
+    # The one row with a weight is a singleton of both effects.
+    with pytest.raises(ValueError) as weighted:
         sp.fast.feols("y ~ x1 | fe1 + fe2", df_aug, weights="w")
+    with pytest.raises(ValueError) as alone:
+        sp.fast.feols("y ~ x1 | fe1 + fe2", extra, weights="w")
+    assert str(weighted.value) == str(alone.value)
 
 
 def test_feols_singleton_drop():

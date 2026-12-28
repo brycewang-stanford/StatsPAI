@@ -99,10 +99,18 @@ def test_unit_weights_reproduce_the_unweighted_fit(data, estimand):
         assert a.se == pytest.approx(b.se, rel=1e-12)
 
 
-def test_nonpositive_weights_are_refused(data):
+def test_a_zero_weight_drops_the_unit_and_a_negative_one_is_refused(data):
     d = data[data["case"] == 1].drop(columns="case").reset_index(drop=True)
     d.loc[3, "w"] = 0.0
-    with pytest.raises(sp.exceptions.MethodIncompatibility, match="positive"):
+    got = _fit(d, "ATT", 1, 2, "population", "")
+    want = _fit(d.drop(index=3), "ATT", 1, 2, "population", "")
+    np.testing.assert_allclose(
+        [got.estimate, got.se, got.n_obs],
+        [want.estimate, want.se, want.n_obs],
+        rtol=1e-12,
+    )
+    d.loc[3, "w"] = -1.0
+    with pytest.raises(sp.exceptions.MethodIncompatibility, match="negative"):
         _fit(d, "ATT", 1, 2, "population", "")
 
 

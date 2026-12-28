@@ -146,13 +146,34 @@ def test_weights_varying_within_unit_raise_with_hint():
     assert "first" in info.value.recovery_hint
 
 
-@pytest.mark.parametrize("bad", [0.0, -1.0, np.nan])
-def test_nonpositive_or_missing_weights_raise(bad):
+def test_negative_weights_raise():
     df = _panel()
-    df.loc[df["unit"] == 2, "w"] = bad
+    df.loc[df["unit"] == 2, "w"] = -1.0
     with pytest.raises(MethodIncompatibility) as info:
         _bacon(df, weights="w")
     assert info.value.recovery_hint
+
+
+@pytest.mark.parametrize("bad", [0.0, np.nan])
+def test_a_unit_without_weight_leaves_the_panel(bad):
+    df = _panel()
+    df.loc[df["unit"] == 2, "w"] = bad
+    with pytest.warns(UserWarning, match=r"dropped 1 unit"):
+        got = sp.bacon_decomposition(
+            df, y="y", treat="d", time="t", id="unit", weights="w"
+        )
+    want = _bacon(df[df["unit"] != 2], weights="w")
+    columns = ["estimate", "weight"]
+    np.testing.assert_allclose(
+        got["decomposition"][columns], want["decomposition"][columns], rtol=1e-12
+    )
+
+
+def test_a_weight_missing_in_one_period_only_raises():
+    df = _panel()
+    df.loc[df.index[df["unit"] == 2][3], "w"] = np.nan
+    with pytest.raises(MethodIncompatibility):
+        _bacon(df, weights="w")
 
 
 def test_comparison_class_labels_the_forbidden_types():

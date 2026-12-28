@@ -210,10 +210,10 @@ def test_balance_data_guards():
     with pytest.raises(DataInsufficient, match="Empty treated"):
         sp.did_balance(only, ["x"], **B_KW)
     neg = df.assign(w=-1.0)
-    with pytest.raises(MethodIncompatibility, match="negative values"):
+    with pytest.raises(MethodIncompatibility, match="240 negative"):
         sp.did_balance(neg, ["x"], weights="w", **B_KW)
     gap = df.assign(w=np.nan)
-    with pytest.raises(MethodIncompatibility, match="missing/non-finite"):
+    with pytest.raises(DataInsufficient, match="no weight is positive"):
         sp.did_balance(gap, ["x"], weights="w", **B_KW)
     with pytest.raises(DataInsufficient, match="No covariate had enough"):
         sp.did_balance(df.assign(x=np.nan), ["x"], **B_KW)

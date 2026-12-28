@@ -173,7 +173,7 @@ def test_cross_fit_influence_path_accepts_design_options() -> None:
 
 
 def test_bad_design_inputs_fail_loudly() -> None:
-    df = _data().assign(w0=lambda d: d["w"].where(d["id"] != 5, 0.0))
+    df = _data().assign(w0=lambda d: d["w"].where(d["id"] != 5, -1.0))
     with pytest.raises(MethodIncompatibility, match="strictly positive"):
         sp.aipw(df, weights="w0", **KW)
     with pytest.raises(MethodIncompatibility, match="not found"):

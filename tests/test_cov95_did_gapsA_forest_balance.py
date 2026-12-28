@@ -283,9 +283,11 @@ def test_balance_data_contracts(bpanel):
         sp.did_balance(bpanel.assign(x1=np.nan), ["x1"], **BK)
     holed = bpanel.copy()
     holed.loc[holed["i"] == 0, "w"] = np.nan
-    with pytest.raises(MethodIncompatibility, match="missing/non-finite values"):
-        sp.did_balance(holed, ["x1"], weights="w", **BK)
-    with pytest.raises(MethodIncompatibility, match="contains negative values"):
+    with pytest.warns(UserWarning, match=r"dropped 1 unit"):
+        got = sp.did_balance(holed, ["x1"], weights="w", **BK)
+    want = sp.did_balance(holed[holed["i"] != 0], ["x1"], weights="w", **BK)
+    pd.testing.assert_frame_equal(got.table, want.table)
+    with pytest.raises(MethodIncompatibility, match="negative"):
         sp.did_balance(bpanel.assign(w=-1.0), ["x1"], weights="w", **BK)
 
 

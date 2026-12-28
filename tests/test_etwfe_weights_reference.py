@@ -1042,11 +1042,17 @@ def test_negative_weights_raise(panels):
         sp.etwfe(bad, weights="popwt", **_castle_kw())
 
 
-def test_nan_weights_raise(panels):
+def test_a_row_without_a_weight_is_dropped_with_a_warning(panels):
+    """As ``fixest`` (NA in ``weights``) and Stata's estimation sample."""
     bad = panels["castle"].copy()
-    bad.loc[(bad["sid"] == 1) & (bad["year"] == 2003), "popwt"] = np.nan
-    with pytest.raises(MethodIncompatibility, match="NaN"):
-        sp.etwfe(bad, weights="popwt", **_castle_kw())
+    hole = (bad["sid"] == 1) & (bad["year"] == 2003)
+    bad.loc[hole, "popwt"] = np.nan
+    with pytest.warns(UserWarning, match="missing weight"):
+        fit = sp.etwfe(bad, weights="popwt", **_castle_kw())
+    ref = sp.etwfe(bad[~hole], weights="popwt", **_castle_kw())
+    assert fit.n_obs == ref.n_obs == 549
+    assert fit.estimate == pytest.approx(ref.estimate, rel=1e-12)
+    assert fit.se == pytest.approx(ref.se, rel=1e-12)
 
 
 def test_all_zero_weights_raise(panels):
@@ -1058,7 +1064,7 @@ def test_zero_weight_rows_are_dropped_with_a_warning(panels):
     """fixest ``weights=`` and Stata ``[pw=]`` both drop 0-weight rows."""
     df = panels["castle"].copy()
     df.loc[df["sid"] == 1, "popwt"] = 0.0  # a never-treated state
-    with pytest.warns(UserWarning, match="weight 0"):
+    with pytest.warns(UserWarning, match="zero weight"):
         fit = sp.etwfe(df, weights="popwt", **_castle_kw())
     assert fit.n_obs == 550 - 11
     ref = sp.etwfe(df[df["sid"] != 1], weights="popwt", **_castle_kw())

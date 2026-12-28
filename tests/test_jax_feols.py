@@ -204,7 +204,7 @@ def test_singular_jax_solve_raises_numerical_instability():
         feols_jax("y ~ x1 + x_dup", df)
 
 
-def test_kept_sample_all_zero_weights_raise():
+def test_a_row_left_alone_by_zero_weights_raises():
     df = _make_panel(seed=9, n=200, n_firm=20)
     df["w0"] = 0.0
     extra = df.iloc[[0]].copy()
@@ -212,8 +212,12 @@ def test_kept_sample_all_zero_weights_raise():
     extra["w0"] = 1.0
     df_aug = pd.concat([df, extra], ignore_index=True)
 
-    with pytest.raises(ValueError, match="no positive mass"):
+    # The one row with a weight is a singleton of its firm.
+    with pytest.raises(ValueError) as weighted:
         feols_jax("y ~ x1 | firm", df_aug, weights="w0")
+    with pytest.raises(ValueError) as alone:
+        feols_jax("y ~ x1 | firm", extra, weights="w0")
+    assert str(weighted.value) == str(alone.value)
 
 
 def test_float32_runs_with_relaxed_tol():

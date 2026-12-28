@@ -64,9 +64,9 @@ def test_gformula_mc_weighted_fits_equal_replicated_rows():
     )
 
 
-def test_gformula_mc_rejects_non_positive_weights():
+def test_gformula_mc_rejects_negative_weights():
     df = _informative_sample().iloc[:200].copy()
-    df.loc[0, "w"] = 0.0
+    df.loc[0, "w"] = -1.0
     with pytest.raises(MethodIncompatibility):
         sp.gformula_mc(
             df,

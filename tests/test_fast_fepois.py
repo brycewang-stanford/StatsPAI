@@ -302,7 +302,7 @@ def test_weights_negative_rejected():
 def test_weights_nonfinite_rejected():
     df = _poisson_panel(seed=23)
     df["w"] = 1.0
-    df.loc[df.index[5], "w"] = np.nan
+    df.loc[df.index[5], "w"] = np.inf
     with pytest.raises(ValueError, match="non-finite"):
         sp.fast.fepois("y ~ x1 | fe1 + fe2", df, weights="w")
 
@@ -314,7 +314,7 @@ def test_weights_all_zero_rejected():
         sp.fast.fepois("y ~ x1 | fe1 + fe2", df, weights="w")
 
 
-def test_weights_kept_sample_all_zero_rejected():
+def test_a_row_left_alone_by_zero_weights_is_rejected():
     df = _poisson_panel(seed=232, n=200, n_units=20, n_periods=10)
     df["w"] = 0.0
     extra = df.iloc[[0]].copy()
@@ -322,8 +322,12 @@ def test_weights_kept_sample_all_zero_rejected():
     extra["w"] = 1.0
     df_aug = pd.concat([df, extra], ignore_index=True)
 
-    with pytest.raises(ValueError, match="no positive mass"):
+    # The one row with a weight is a singleton of both effects.
+    with pytest.raises(ValueError) as weighted:
         sp.fast.fepois("y ~ x1 | fe1 + fe2", df_aug, weights="w")
+    with pytest.raises(ValueError) as alone:
+        sp.fast.fepois("y ~ x1 | fe1 + fe2", extra, weights="w")
+    assert str(weighted.value) == str(alone.value)
 
 
 def test_weights_missing_column_rejected():

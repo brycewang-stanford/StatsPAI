@@ -220,15 +220,22 @@ def test_single_cluster_raises(castle):
         )
 
 
-def test_nonpositive_weights_raise(castle):
+def test_zero_weight_drops_the_row_and_a_negative_one_raises(castle):
+    kw = dict(
+        y="l_homicide",
+        group="sid",
+        time="year",
+        first_treat="gvar",
+        weights="popwt",
+    )
     d = castle.copy()
     d.loc[d.index[0], "popwt"] = 0.0
-    with pytest.raises(ValueError, match="strictly positive"):
-        sp.gardner_did(
-            d,
-            y="l_homicide",
-            group="sid",
-            time="year",
-            first_treat="gvar",
-            weights="popwt",
-        )
+    with pytest.warns(UserWarning, match="zero weight"):
+        got = sp.gardner_did(d, **kw)
+    want = sp.gardner_did(d.iloc[1:], **kw)
+    assert got.estimate == pytest.approx(want.estimate, rel=1e-12)
+    assert got.se == pytest.approx(want.se, rel=1e-12)
+    assert got.n_obs == want.n_obs
+    d.loc[d.index[0], "popwt"] = -1.0
+    with pytest.raises(ValueError, match="negative"):
+        sp.gardner_did(d, **kw)
