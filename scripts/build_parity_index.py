@@ -5812,9 +5812,13 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
             "tests/reference_parity/test_rd_iv_rd_R_parity.py",
             "tests/reference_parity/_fixtures/rd_iv_rd_R.json",
             "tests/reference_parity/_fixtures/rd_iv_Stata.json",
+            "tests/reference_parity/test_rkd_default_order_parity.py",
         ],
-        "note": "sp.rkd is rdrobust(deriv=1, vce='hc1') with the conventional row as "
-        "headline. Through 1.28.0 its default bandwidth was a rule of thumb "
+        "note": "sp.rkd is rdrobust(deriv=1, vce='hc1') with the robust row as "
+        "headline and the order rdrobust takes when none is given, p = 2 (p = 1 "
+        "through 1.67). Stata 11.1.1 widens a pilot bandwidth by sqrt(eps), up to "
+        "3e-6 on a fuzzy estimate; sp.rdrobust(rdrobust_version='4.1.1') gives "
+        "that number to 7e-9. Through 1.28.0 its default bandwidth was a rule of thumb "
         "and the fuzzy SE dropped the kink covariance (3.6% on the fixture). "
         "Sharp, fuzzy, clustered, fixed and selected bandwidth.",
     },
