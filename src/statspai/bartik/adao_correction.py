@@ -38,7 +38,7 @@ from .shift_share import _align_rows, _require_finite
 
 
 @accepts_aliases(covariates="controls")
-@weight_rule("ssaggregate", rows=("shares",))
+@weight_rule("ssaggregate", by_label=("shares",))
 def ssaggregate(
     data: pd.DataFrame,
     y: str,

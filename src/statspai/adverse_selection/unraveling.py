@@ -88,7 +88,7 @@ def _summaries(curve: pd.DataFrame, upto: float) -> Dict[str, Any]:
     }
 
 
-@weight_rule("pooled_price_ratio", bad="refuse")
+@weight_rule("pooled_price_ratio", rows=("p",), bad="refuse")
 def pooled_price_ratio(
     p: Union[str, Sequence[float], np.ndarray, pd.Series],
     data: Optional[pd.DataFrame] = None,

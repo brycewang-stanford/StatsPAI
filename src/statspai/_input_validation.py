@@ -1145,6 +1145,67 @@ def _drop_zero_weight_rows(
     return n_zero
 
 
+def _drop_rows_of_array_weights(
+    bound: Any,
+    arguments: Mapping[str, Any],
+    *,
+    data_arg: str,
+    function: str,
+    missing: bool,
+) -> int:
+    """Rows of weight zero or missing go when the weights are an array too.
+
+    ``checks_input`` handles a weight column with the other columns; an array
+    with one entry per row of the data takes the rows of the data, and of every
+    other array of that length, with it. Any other length, and a negative
+    weight, is the function's to refuse. Returns the number of zeros, or -1
+    when only rows of missing weight went.
+    """
+    from .exceptions import AssumptionWarning
+
+    frame = bound.arguments.get(data_arg)
+    if not isinstance(frame, pd.DataFrame):
+        return 0
+    zero = function in _ZERO_WEIGHT_DROPPERS
+    absent, null = (np.zeros(len(frame), dtype=bool) for _ in range(2))
+    for key in _ZERO_DROPPED_WEIGHTS:
+        value = arguments.get(key)
+        values = None if isinstance(value, str) else _weight_values(value, None)
+        if values is None or len(values) != len(frame) or not (values > 0).any():
+            continue
+        if missing:
+            absent |= np.isnan(values)
+        if zero and not (values < 0).any():
+            null |= values == 0
+    gone = absent | null
+    n_missing, n_zero = int(absent.sum()), int((null & ~absent).sum())
+    if not gone.any():
+        return 0
+    counts = ((n_missing, "a missing weight"), (n_zero, "zero weight"))
+    said = [f"{n} row(s) with {what}" for n, what in counts if n]
+    warnings.warn(
+        f"{function}: dropped {' and '.join(said)} (weights); the sample size "
+        "and the degrees of freedom do not count them.",
+        AssumptionWarning,
+        stacklevel=3,
+    )
+
+    def cut(place: Dict[str, Any]) -> None:
+        for name, value in place.items():
+            per_row = (np.ndarray, pd.Series, pd.DataFrame, pd.Index)
+            if name in _ZERO_DROPPED_WEIGHTS and not isinstance(value, str):
+                place[name] = _take_rows(value, ~gone)
+            elif isinstance(value, per_row):
+                place[name] = _take_rows(value, ~gone)
+
+    for name, param in bound.signature.parameters.items():
+        if param.kind is param.VAR_KEYWORD and name in bound.arguments:
+            bound.arguments[name] = dict(bound.arguments[name])
+            cut(bound.arguments[name])
+    cut(bound.arguments)
+    return n_zero or -1
+
+
 _Fn = TypeVar("_Fn", bound=Callable[..., Any])
 
 
@@ -1187,12 +1248,29 @@ def _take_rows(value: Any, keep: Any) -> Any:
     return np.asarray(value)[keep]
 
 
+def _take_labelled(value: Any, keep: Any, index: Any) -> Any:
+    """:func:`_take_rows` for a frame its function matches to the data by label.
+
+    Labels in another order lose the rows of the same name. Any others go by
+    position, and the function refuses labels that match only in part.
+    """
+    if (
+        isinstance(value, (pd.DataFrame, pd.Series))
+        and value.index.is_unique
+        and index.is_unique
+        and value.index.isin(index).all()
+    ):
+        return value.loc[value.index.isin(index[keep])]
+    return _take_rows(value, keep)
+
+
 def weight_rule(
     function: str,
     *,
     weights: Sequence[str] = ("weights",),
     data_arg: str = "data",
     rows: Sequence[str] = (),
+    by_label: Sequence[str] = (),
     missing: str = "drop",
     zero: str = "drop",
     bad: str = "function",
@@ -1214,7 +1292,8 @@ def weight_rule(
 
     ``weights`` names the arguments, each a column of ``data_arg`` or one
     number per row; ``rows`` names the other arguments with one entry per
-    row, which lose the same rows. ``missing="keep"`` / ``zero="keep"`` leave
+    row, which lose the same rows; ``by_label`` those the function matches to
+    the data by index label. ``missing="keep"`` / ``zero="keep"`` leave
     the rows to a function that treats them itself or whose reference counts
     them. ``bad="refuse"`` refuses negative, infinite and all-zero weights
     here, for a function without a check of its own. ``unit`` names the
@@ -1264,12 +1343,15 @@ def weight_rule(
                         pd.factorize(given[data_arg][ids])[0]
                     )
                     empty = ~alive.transform("any").to_numpy()
-                    n_lost = int(np.isnan(values[~empty]).sum())
-                    if n_lost:
+                    lost = [("a missing weight", int(np.isnan(values[~empty]).sum()))]
+                    if zero == "drop":
+                        lost.append(("zero weight", int((values[~empty] == 0).sum())))
+                    said = [f"{n} row(s) with {what}" for what, n in lost if n]
+                    if said:
                         warnings.warn(
-                            f"{function}: {n_lost} row(s) of a unit with other "
-                            f"weights have a missing one ({label}); they are not "
-                            "used where the weight is read.",
+                            f"{function}: {' and '.join(said)} belong to a unit "
+                            f"with other weights ({label}); the unit stays, and "
+                            "these rows are not used where the weight is read.",
                             AssumptionWarning,
                             stacklevel=3,
                         )
@@ -1327,10 +1409,15 @@ def weight_rule(
                         if name in place:
                             place[name] = given[name] = values
                     continue
+                index = getattr(given.get(data_arg), "index", None)
                 for place in places:
-                    for other in (data_arg, *rows, *weights):
+                    for other in (data_arg, *rows, *by_label, *weights):
                         if other in place:
-                            place[other] = _take_rows(place[other], ~gone)
+                            place[other] = (
+                                _take_labelled(place[other], ~gone, index)
+                                if other in by_label and index is not None
+                                else _take_rows(place[other], ~gone)
+                            )
                             given[other] = place[other]
             return total_zero
 
@@ -1531,11 +1618,17 @@ def checks_input(
                         args, kwargs = bound.args, dict(bound.kwargs)
             n_zero_weight = _drop_zero_weight_rows(
                 bound, arguments, data_arg=data_arg, function=function
+            ) or _drop_rows_of_array_weights(
+                bound,
+                arguments,
+                data_arg=data_arg,
+                function=function,
+                missing=drops_predictors,
             )
             if n_zero_weight:
                 args, kwargs = bound.args, dict(bound.kwargs)
             result = fn(*args, **kwargs)
-            if n_zero_weight:
+            if n_zero_weight > 0:
                 _note = getattr(result, "data_info", None)
                 if isinstance(_note, dict):
                     _note["n_zero_weight_dropped"] = n_zero_weight

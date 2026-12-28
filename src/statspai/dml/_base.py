@@ -1306,8 +1306,12 @@ class _DoubleMLBase:
             if "__sw__" in work.columns and self._design is None:
                 from .._input_validation import without_zero_weights
 
+                # a weight column is in the listwise-deletion message below
                 work["__sw__"] = without_zero_weights(
-                    work["__sw__"], function="dml", label="sample_weight"
+                    work["__sw__"],
+                    function="dml",
+                    label="sample_weight",
+                    say_missing=not isinstance(sw, str),
                 )
             if store_oof:
                 identity = _retention.internal_analysis_identity(

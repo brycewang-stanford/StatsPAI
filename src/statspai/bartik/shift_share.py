@@ -31,7 +31,7 @@ from ..exceptions import MethodIncompatibility
 
 @records_call("bartik")
 @accepts_aliases(vce="robust")
-@weight_rule("bartik", rows=("shares", "regional_shocks"))
+@weight_rule("bartik", by_label=("shares", "regional_shocks"))
 def bartik(
     data: pd.DataFrame,
     y: str,
@@ -279,7 +279,7 @@ class BartikIV:
     1.5
     """
 
-    @weight_rule("bartik", rows=("shares", "regional_shocks"))
+    @weight_rule("bartik", by_label=("shares", "regional_shocks"))
     def __init__(
         self,
         data: pd.DataFrame,
