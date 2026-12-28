@@ -5,10 +5,22 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
-## 1.67.0 → next: ⚠️ SIMEX standard errors, `sp.panel(alpha=)`, formulas without a constant
+## 1.67.0 → next: ⚠️ order of `sp.rkd`, the Chamberlain model, joint tests with few clusters, and others
 
 | Call | What changes | For the old numbers |
 | --- | --- | --- |
+| `sp.rkd`, `sp.rd(method="rkd" / "kink")` without `p`, **ordinary data** | local quadratic instead of local linear: estimate, standard error, bandwidth | `p=1` |
+| `sp.panel(method="chamberlain")`, **ordinary data** | one common slope; the columns are `_lambda_<x>_t<period>` and no longer `_mean_<x>` and `_cham_<x>_t<period>`; unbalanced panels are refused | build the unit means and the period interactions of the demeaned regressors and fit `method="re"` (recipe: `period_slope_design` in `tests/reference_parity/_period_slopes.py`) |
+| `sp.test` with more restrictions than the clusters allow | statistic, degrees of freedom, p-value | none; they were rounding noise |
+| `sp.aggte(type="dynamic", balance_e=)` when periods are not one unit apart | the cohorts that are averaged | none |
+| `sp.callaway_santanna(balance="full")` or `parity="r"` with nobody never treated and an unbalanced panel | more units stay | drop the incomplete units before the call |
+| `sp.functional_form_test`, `sp.distributional_did` where some units do not enter the estimate | standard errors, smaller | `variance_convention="didff"` |
+| the same two functions on data with rows the estimator leaves out | bin edges | pass the old edges as `binpoints=` |
+| `sp.xtregar(method="re")` with `rhotype="theil"` or `"nagar"`, or only time-invariant regressors | rho, by 0.4% or less, and the slopes | pass the old rho as `rhof=` |
+| `sp.xtregar`, `sp.spatial_iv`, `sp.xtpcse` with powers of a calendar year or other nearly collinear regressors | coefficients and standard errors | none; they were rounding error |
+| `sp.spatial_iv` with columns of very different size | more instruments can enter | none |
+| exactly collinear regressors in `sp.xtregar(method="re")`, `sp.xtpcse`, `sp.xtpoisson`, `sp.xtmg`, `sp.xtrc`, `sp.spatial_iv` | a warning and a fit without the column, not an error | `warnings.filterwarnings("error", message=".*omitted because of")` |
+| `sp.geolift(method="discos")` or `"distributional"` | refused | `sp.synth(method="discos")` on the aggregated panel; not recommended |
 | `sp.simex(extrapolant="nonlinear", variance="asymptotic")`, **ordinary data** | standard errors where the coefficient path is nearly straight | none; they were rounding noise |
 | `sp.panel(alpha=)` with a level other than 0.05 | the confidence limits | leave `alpha=` out |
 | `y ~ x - 1` or `y ~ 0 + x` in `sp.qreg`, `sp.tobit`, `sp.truncreg`, `sp.intreg`, `sp.survreg` | fitted without a constant | drop `- 1`; the old fit had a constant |

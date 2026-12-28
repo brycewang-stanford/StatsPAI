@@ -6,6 +6,49 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### ⚠️ Correctness fixes
 
+- **Joint tests with fewer clusters than restrictions.** `sp.test` inverted a
+  singular matrix there and could report F = 9e18 with p = 3e-10. It now tests
+  as many restrictions as the covariance allows, by the rule of Stata's
+  `test`, warns, and lists the others under `constraints_dropped`. Statistic,
+  degrees of freedom, p-value and the dropped restrictions equal Stata 18 in
+  40 tests. `sp.panel` leaves its model test out in that case, as `xtreg` does.
+- **`sp.aggte(balance_e=)` with periods that are not one unit apart.** Biennial
+  data raised for any positive value, and unevenly spaced years kept too few
+  cohorts (0.940 where R `did` gives 0.821 in one example). A cohort now stays
+  when the last period is at least `balance_e` after its first treatment, as
+  in R. Yearly data do not change.
+- **`sp.callaway_santanna(balance="full")` and `parity="r"` without
+  never-treated units** dropped too many units. The periods from the last
+  cohort's treatment on are now removed before incomplete units are looked
+  for, as in R `did` 2.5.1. On `mpdta` without its never-treated counties and
+  with holes, 238 counties stay instead of 204 and the group ATT is -0.0378
+  instead of -0.0327, equal to R.
+- **`sp.functional_form_test` and `sp.distributional_did`** divide the variance
+  of a bin by all units. They followed R `didFF`, which divides by the units
+  with a nonzero influence function, so standard errors were up to 1.8 times
+  too large where some units do not enter the estimate. They now equal
+  `did::aggte` and Stata `csdid`; `variance_convention="didff"` gives the
+  numbers of `didFF`. Rows the estimator leaves out no longer move the bin
+  edges, and rows with a missing outcome are dropped with a warning.
+- **`sp.panel(method="chamberlain")` is the projection of Chamberlain (1982).**
+  It fitted one slope per period and showed that of the first. The regressors
+  of every period now enter as columns `_lambda_<x>_t<period>`, and the slope
+  of `x` is common, equal to the within estimate. Estimates, standard errors,
+  R-squared and the Wald test agree with Stata `xtreg, re` with the same
+  columns within 3e-12. An unbalanced panel is refused, as in R `plm::piest`;
+  `balance=True` keeps the complete units.
+- **`sp.panel(method="mundlak")`** no longer prints a joint test of the unit
+  means when there are fewer clusters than means. It could show a large
+  negative chi-square with p = 1.
+- **Powers of a calendar year in panel and spatial models.** `sp.xtregar` with
+  `year`, `year^2` and `year^3` could return any slope without a warning (-9.2
+  for 0.48 in one example), `sp.spatial_iv` was off by several percent with
+  the square already, and `sp.xtpcse` by about 1e-4. They now give the slopes
+  of the model with centred powers.
+- **`sp.xtregar(method="re")`** with `rhotype="theil"` or `"nagar"`, or with
+  regressors that are all constant within units, estimated rho from the wrong
+  count or from rounding noise. Rho was up to 0.4% away from Stata.
+- **`sp.spatial_iv`** no longer depends on the units of its columns.
 - **`sp.simex(extrapolant='nonlinear', variance='asymptotic')` could report
   wrong standard errors.** When a coefficient changes almost linearly with the
   added error, the old arithmetic lost all its digits. In eight ordinary
@@ -169,6 +212,22 @@ All notable changes to StatsPAI will be documented in this file.
 - **`sp.anova`, `sp.nnest` and `sp.fracpoly` read the formula like the
   regressions**: `factor(g)`, `log(x)`, `ns()`, `poly()` and the other R spellings
   work there too.
+- ⚠️ **`sp.rkd` fits a local quadratic by default (`p=2`)**, the order R and
+  Stata `rdrobust` take for a kink. It agrees with R `rdrobust` 4.0.0 to 4e-9.
+  `p=1` gives the numbers of earlier versions. `sp.rd(method="rkd")` follows.
+- ⚠️ **`sp.geolift(method="discos")` is refused.** With one series per market
+  the distributional method ignores the order of the periods; it returned 5.02
+  where the true effect is 2. Use `classic`, `augmented` or `sdid`.
+- ⚠️ **Collinear regressors are omitted with a warning** in `sp.xtregar`,
+  `sp.xtpcse`, `sp.xtpoisson`, `sp.xtmg`, `sp.xtrc` and `sp.spatial_iv`, which
+  used to raise. The column that goes is the one the Stata command omits, and
+  `omitted` lists it. `sp.xttobit_fe` now says what it leaves out.
+- `sp.spatial_iv` refuses a variable listed both as endogenous and as
+  exogenous, as Stata does.
+- `sp.rdrobust` and the functions built on it solve their polynomials in a
+  better conditioned basis. With `p=4` and a selected bandwidth a kink
+  estimate could be 8e-6 away from R; it is now within 1e-6. Other results
+  move in the last digits only.
 - **Five modules rewritten from public sources.** They said they followed the
   code of a program whose licence does not allow it (Stata's `rreg.ado`, the
   SSC files `psmatch2.ado` and `nnmatch.ado`, R `simex`). They are behind
@@ -236,6 +295,11 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Fixed
 
+- `next_steps()` after `sp.rkd` repeats every option of the fit it follows; a
+  fuzzy fit was followed by a sharp one. NumPy scalars such as `np.int64(2)`
+  passed as arguments no longer break a suggested call, for any estimator.
+- `sp.geolift(...)` works after `import statspai.geolift.core`.
+- `PanelResults.predict(new_data)` works after `method="chamberlain"`.
 - **`sp.regtable(column_spanners=...)` did not compile in LaTeX without the
   `booktabs` package.** The default output drew `\hline` rules but underlined
   the spanners with `\cmidrule`. It now uses `\cline`; `booktabs=True` is
@@ -258,6 +322,14 @@ All notable changes to StatsPAI will be documented in this file.
   Stata's side. Its standard errors for a half-normal `frontier` with `uhet()` or
   `vhet()` were up to 0.7% from the exact ones, and ours equal the exact ones
   to 1e-6. `nmk` of `xtgls` and `noconstant` of `frontier` are refused.
+- `sp.panel(method="chamberlain", cre_estimator="minimum_distance")`: the pi
+  matrix by period and the common slope by optimal minimum distance, with the
+  test of the restrictions, equal to R `plm::piest` within 2e-12.
+- `sp.rkd(rdrobust_version=)` selects the release of `rdrobust` to follow:
+  `"4.0.0"` (default), `"4.1.1"` (Stata 11.1.1) or `"4.1.4"` (Stata 11.1.3).
+  In small samples the releases themselves differ by up to 2e-3.
+- `sp.functional_form_test` and `sp.distributional_did` take
+  `variance_convention=` and `balance=`, and accept dates.
 - **`sp.qdid(method="ddid2", id=)`, the distributional DiD of Callaway, Li
   and Oka (2018).** Two periods of panel data identify the QTT under
   distributional parallel trends plus a copula restriction. Each control
