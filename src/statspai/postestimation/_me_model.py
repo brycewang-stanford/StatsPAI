@@ -20,7 +20,8 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from ..exceptions import MethodIncompatibility
+from .._input_validation import refuse_weights
+from ..exceptions import AssumptionWarning, MethodIncompatibility
 from ._contrast_specs import (
     column_from_stored_design,
     design_levels,
@@ -423,10 +424,23 @@ def _weights(model: _Model, wts: Any) -> Optional[np.ndarray]:
     if isinstance(wts, str):
         if wts not in model.frame.columns:
             raise MethodIncompatibility(f"{model.fn}: weight column {wts!r} not found.")
-        return np.asarray(model.frame[wts], dtype=float)
-    w = np.asarray(wts, dtype=float).ravel()
+        w = np.array(model.frame[wts], dtype=float)
+    else:
+        w = np.array(wts, dtype=float).ravel()
     if w.size != len(model.frame):
         raise MethodIncompatibility(f"{model.fn}: wts has the wrong length.")
+    refuse_weights(w, f"wts {wts!r}" if isinstance(wts, str) else "wts", model.fn)
+    lost = np.isnan(w)
+    if lost.any():
+        # a row without a weight has no place in a weighted average, as in
+        # Stata margins; a zero weight says the same and needs no warning
+        warnings.warn(
+            f"{model.fn}: {int(lost.sum())} row(s) with a missing weight have no "
+            "part in the averages.",
+            AssumptionWarning,
+            stacklevel=4,
+        )
+        w[lost] = 0.0
     return w
 
 

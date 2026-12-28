@@ -21,6 +21,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 import numpy as np
 import pandas as pd
 
+from .._input_validation import refuse_weights
 from ..exceptions import (
     ColumnNotFound,
     ConvergenceWarning,
@@ -162,6 +163,7 @@ def _resolve_weights(
         w = frame[weights].to_numpy(dtype=float)
     else:
         w = np.asarray(weights, dtype=float).ravel()
+    refuse_weights(w, "weights", "standardize_coefs")
     if w.size != n or not np.all(np.isfinite(w)) or np.any(w < 0):
         raise MethodIncompatibility(
             f"standardize_coefs: weights must be {n} finite non-negative "
@@ -194,7 +196,11 @@ def _unscaled(
 
 
 def _sample_frame(
-    result: Any, data: pd.DataFrame, columns: List[str], n: int
+    result: Any,
+    data: pd.DataFrame,
+    columns: List[str],
+    n: int,
+    weight: Optional[str] = None,
 ) -> pd.DataFrame:
     """The estimation-sample rows of ``data`` for ``columns``."""
     missing = [c for c in columns if c not in data.columns]
@@ -211,6 +217,9 @@ def _sample_frame(
     frame = data.loc[:, list(dict.fromkeys(columns))]
     if len(frame) != n:
         frame = frame.dropna()
+    if len(frame) != n and weight is not None:
+        # the estimators drop a row of weight zero
+        frame = frame.loc[frame[weight].to_numpy(dtype=float) != 0]
     if len(frame) != n:
         keep = getattr(getattr(result, "absorber", None), "keep_mask", None)
         if keep is not None and len(keep) == len(frame):
@@ -360,7 +369,7 @@ def standardize_coefs(
                         "standardize_coefs: weights given by name need data=.",
                         recovery_hint="Pass data= as well.",
                     )
-                frame = _sample_frame(result, data, [weights], n)
+                frame = _sample_frame(result, data, [weights], n, weights)
             w = _resolve_weights(weights, frame, n)
             if w is not None and weighted_unknown and isinstance(di.get("iv"), dict):
                 # an instrumental-variables fit stores sqrt(w) times the data
@@ -391,7 +400,9 @@ def standardize_coefs(
         need = [dep] + names + fe_cols
         if isinstance(wname, str):
             need.append(wname)
-        frame = _sample_frame(result, data, need, n)
+        frame = _sample_frame(
+            result, data, need, n, wname if isinstance(wname, str) else None
+        )
         y = frame[dep].to_numpy(dtype=float)
         for c in names:
             cols[c] = frame[c].to_numpy(dtype=float)

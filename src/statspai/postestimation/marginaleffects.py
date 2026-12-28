@@ -313,7 +313,9 @@ def predictions(
         Prediction scale.
     wts : None, True, str or array, optional
         Weights for averages: None (unweighted, the marginaleffects default),
-        True (the fit's weight column), a column name or an array.
+        True (the fit's weight column), a column name or an array. A row with
+        a zero weight has no part in the averages, nor has one with a missing
+        weight (with a warning); negative and infinite weights are refused.
     df : None, 'model' or float, optional
         Reference distribution: None is normal (marginaleffects), 'model'
         the fit's own (t after ``regress``), or a number.
