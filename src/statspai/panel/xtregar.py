@@ -33,7 +33,7 @@ from scipy import stats
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
 from ..core._call_record import records_call
-from ..core._collinear import independent_columns
+from ..core._collinear import independent_columns, warn_omitted
 from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core.results import EconometricResults
 from ..core.utils import refuse_label_columns
@@ -205,6 +205,28 @@ def _stata_pctile(v: np.ndarray, p: float) -> float:
 def _harmonic(sizes: np.ndarray) -> float:
     sizes = sizes[sizes > 0]
     return float(len(sizes) / np.sum(1.0 / sizes))
+
+
+def _within_omissions(
+    Xw: np.ndarray, X: np.ndarray, names: List[str], none_left: str
+) -> tuple[List[int], List[Dict[str, str]]]:
+    """Regressors the within estimator can use, scanned as written.
+
+    ``Xw`` holds the demeaned columns and ``X`` the ones they come from: a
+    column whose demeaned length is rounding noise next to its own carries
+    no information (reason ``none_left``).
+    """
+    size = np.sqrt(np.einsum("ij,ij->j", X, X))
+    within = np.sqrt(np.einsum("ij,ij->j", Xw, Xw))
+    varies = within > 1e-9 * np.maximum(size, 1e-300)
+    omitted = [
+        {"variable": names[j], "reason": none_left} for j in np.flatnonzero(~varies)
+    ]
+    cand = [int(j) for j in np.flatnonzero(varies)]
+    if not cand:
+        return [], omitted
+    sub, more = independent_columns(Xw[:, cand], [names[j] for j in cand])
+    return [cand[j] for j in sub], omitted + more
 
 
 def _fe(
@@ -404,7 +426,10 @@ def xtregar(
     y : str
         Outcome.
     x : str or list of str
-        Regressors (a constant is added).
+        Regressors (a constant is added). A regressor that depends on the
+        ones before it is omitted with a note and listed in
+        ``model_info['omitted']``, as Stata does; with ``method='fe'`` so is
+        one that does not vary within panels.
     id, time : str
         Panel identifier and integer time index (one unit = one period;
         rescale a monthly index of quarterly data first).
@@ -549,48 +574,29 @@ def xtregar(
     if method == "fe":
         # a regressor without within-panel variation is absorbed by the
         # panel effects (its demeaned column is rounding noise)
-        within = np.sqrt(np.einsum("ij,ij->j", Xd, Xd))
-        scale = np.sqrt(np.einsum("ij,ij->j", X, X))
-        varies = within > 1e-9 * np.maximum(scale, 1e-300)
-        omitted = [
-            {"variable": names[j], "reason": "no within-panel variation"}
-            for j in np.flatnonzero(~varies)
-        ]
-        kept_v = list(np.flatnonzero(varies))
-        if kept_v:
-            sub, more = independent_columns(Xd[:, kept_v], [names[j] for j in kept_v])
-            omitted += more
-            kept = [kept_v[j] for j in sub]
-        else:
-            kept = []
+        kept, omitted = _within_omissions(Xd, X, names, "no within-panel variation")
         if not kept:
             raise MethodIncompatibility(
                 "xtregar: no regressor varies within panels, so the within "
                 "estimator has nothing to estimate.",
                 recovery_hint="Use method='re' for time-invariant regressors.",
             )
-        if omitted:
-            warnings.warn(
-                "xtregar: "
-                + "; ".join(f"{o['variable']} omitted ({o['reason']})" for o in omitted)
-                + " in the within estimator.",
-                UserWarning,
-                stacklevel=3,
-            )
-            X, Xd = X[:, kept], Xd[:, kept]
-            names = [names[j] for j in kept]
     else:
-        kept, omitted = independent_columns(
+        scan, omitted = independent_columns(
             np.column_stack([np.ones(lay.n), X]), [INTERCEPT] + names
         )
-        if omitted:
+        kept = [j - 1 for j in scan if j > 0]
+        if not kept:
             raise MethodIncompatibility(
-                "xtregar: collinear regressors: "
-                + ", ".join(o["variable"] for o in omitted)
-                + ".",
-                recovery_hint="Drop the dependent regressor(s).",
+                "xtregar: every regressor is constant or zero, so there is no "
+                "slope to estimate.",
+                recovery_hint="Pass at least one regressor that varies.",
                 diagnostics={"omitted": omitted},
             )
+    if omitted:
+        warn_omitted("xtregar", omitted, stacklevel=5)
+        X, Xd = X[:, kept], Xd[:, kept]
+        names = [names[j] for j in kept]
     k = X.shape[1] + 1
     if lay.n <= k + 1 or int(lay.pair.sum()) < 2:
         raise DataInsufficient(
@@ -608,6 +614,29 @@ def xtregar(
     else:
         rho_info = _estimate_rho(yd, Xd, lay, kind, k, twostep)
     rho = float(rho_info["rho"])
+    if method == "fe":
+        # The within regression runs without the first period of each panel.
+        # With rho = 0 a regressor that differs only there has nothing left.
+        rows = ~lay.first
+        Xs = _baltagi_wu(X, rho, lay)
+        kept, late = _within_omissions(
+            (Xs - lay.mean(Xs, rows))[rows],
+            Xs[rows],
+            names,
+            "no within-panel variation after the first period of each panel",
+        )
+        if late:
+            if not kept:
+                raise DataInsufficient(
+                    "xtregar: no regressor varies within panels after the "
+                    "first period of each panel, which the within estimator "
+                    "drops.",
+                    recovery_hint="Use method='re' or more periods per panel.",
+                )
+            warn_omitted("xtregar", late, stacklevel=5)
+            omitted = omitted + late
+            X, Xd = X[:, kept], Xd[:, kept]
+            names = [names[j] for j in kept]
     fit = _fe(lay, yv, X, rho, names) if method == "fe" else _re(lay, yv, X, rho)
     out_names = names + [INTERCEPT]
     se = np.sqrt(np.diag(fit["V"]))

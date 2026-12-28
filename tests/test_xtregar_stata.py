@@ -175,14 +175,8 @@ def test_invalid_inputs_are_refused(df):
         sp.xtregar(df, time="t", rhotype="onestep", twostep=True, **kw)
     with pytest.raises(MethodIncompatibility, match="rhotype"):
         sp.xtregar(df, time="t", rhotype="prais", **kw)
-    with pytest.raises(MethodIncompatibility, match="collinear"):
-        sp.xtregar(
-            df.assign(x3=df["x1"] + df["x2"]),
-            y="y",
-            x=["x1", "x2", "x3"],
-            id="id",
-            time="t",
-        )
+    with pytest.raises(MethodIncompatibility, match="no slope"):
+        sp.xtregar(df.assign(k=3.0), y="y", x="k", id="id", time="t")
     with pytest.raises(DataInsufficient):
         sp.xtregar(df[df["id"] == 1], time="t", **kw)
 
