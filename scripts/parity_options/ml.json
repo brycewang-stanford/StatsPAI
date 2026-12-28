@@ -1056,7 +1056,7 @@
    "status": "compared",
    "reference": "R causalTree 0.0 causalTree(split.Honest=TRUE, split.alpha=) and honest estimates",
    "worst": 1e-09,
-   "evidence": "tests/reference_parity/test_opt27_causal_tree_R_parity.py::test_split_alpha"
+   "evidence": "tests/reference_parity/test_opt27_causal_tree_R_parity.py::test_split_alpha; tests/reference_parity/test_opt27_causal_tree_R_parity.py::test_no_split_that_lowers_the_criterion"
   },
   "prune=1se": {
    "status": "compared",
@@ -1185,14 +1185,15 @@
    "evidence": "tests/reference_parity/test_opt27_learners_R_parity.py::test_random_forest_formula"
   },
   "max_leaves": {
-   "status": "different",
-   "reference": "R randomForest 4.7-1.2 randomForest(maxnodes=)",
-   "reason": "randomForest opens nodes level by level until the limit, the tree here (scikit-learn) opens the best node first. The trees are equal while the two orders coincide, which the test shows, and differ after that.",
-   "evidence": "tests/reference_parity/test_opt27_learners_R_parity.py::test_max_leaves_against_maxnodes"
+   "status": "compared",
+   "reference": "R gbm 2.3.1, composed: gbm(n.trees = 1, interaction.depth = leaves - 1, shrinkage = 1, bag.fraction = 1), one tree on all rows. randomForest(maxnodes=) opens the nodes level by level and agrees while the two orders coincide.",
+   "worst": 1e-10,
+   "evidence": "tests/reference_parity/test_opt27_learners_R_parity.py::test_max_leaves_is_the_number_of_splits_of_gbm"
   },
   "weights": {
    "status": "stochastic",
-   "reason": "randomForest 4.7-1.2 uses weights= to draw the bootstrap rows; here the rows are drawn evenly and the splits weighted. No fit without a random draw has both."
+   "reason": "Rows are drawn in proportion to them and they enter nowhere else, as in randomForest 4.7-1.2. On a constant predictor both forests of 4,000 trees give the weighted mean of the outcome up to the noise of the draw; with all the weight on one row every tree is that row.",
+   "evidence": "tests/reference_parity/test_opt27_learners_R_parity.py::test_forest_weights_draw_the_rows"
   }
  },
  "svm": {

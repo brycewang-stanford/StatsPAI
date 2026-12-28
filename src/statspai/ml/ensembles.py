@@ -176,14 +176,17 @@ def random_forest(
         A node is split only with more rows than this (``nodesize``).
         Default 5 for a regression, 1 for classes.
     max_leaves : int, optional
-        Largest number of leaves per tree.
+        Largest number of leaves per tree. The node whose split helps most is
+        opened first, as in ``gbm``; ``randomForest(maxnodes=)`` goes level
+        by level and can stop at another tree.
     replace : bool, default True
         Sample rows with replacement.
     sample_size : int or float, optional
         Rows drawn for each tree, as a number or a share. Default all of
         them with replacement, 0.632 of them without.
     weights : str, optional
-        Column of sampling weights: rows are drawn in proportion to it.
+        Column of sampling weights: rows are drawn in proportion to it, and
+        it is used nowhere else (``weights`` of ``randomForest``).
     importance : bool, default True
         Compute the permutation importance as well.
     seed : int, optional
@@ -261,6 +264,13 @@ def random_forest(
         )
     nodesize = (1 if t.classification else 5) if min_node is None else int(min_node)
     prob = None if weights is None else t.weights / t.weights.sum()
+    if prob is not None and not replace and size == n and np.ptp(prob) > 0:
+        warnings.warn(
+            "random_forest: weights= has no effect here, because every tree "
+            "uses all rows. Draw with replacement, or a smaller sample_size.",
+            UserWarning,
+            stacklevel=2,
+        )
     target, unit = _in_units(t)
     kind: Any = DecisionTreeClassifier if t.classification else DecisionTreeRegressor
     streams = np.random.SeedSequence(seed).spawn(int(n_trees))

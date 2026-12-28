@@ -78,10 +78,19 @@ def test_random_forest_formula(data):
 
 
 @pytest.mark.filterwarnings("ignore:.*never out of bag")
+@pytest.mark.parametrize("leaves", [4, 6, 12, 25])
+def test_max_leaves_is_the_number_of_splits_of_gbm(data, complete, leaves):
+    """The most useful node is opened first, as in gbm: its single tree with
+    ``interaction.depth = leaves - 1``."""
+    fit = _single(data, min_node=1, max_leaves=leaves)
+    close(fit.predict(complete), R[f"forest_gbm_{leaves}"])
+
+
+@pytest.mark.filterwarnings("ignore:.*never out of bag")
 def test_max_leaves_against_maxnodes(data, complete):
-    """Same trees while the two orders of growth coincide. randomForest opens
-    the nodes level by level, scikit-learn the most useful one first, so with
-    six leaves the tree here fits the training rows better."""
+    """randomForest opens the nodes level by level: the same trees while the
+    two orders coincide. With six leaves the tree here fits the training rows
+    better."""
     for leaves in (2, 3):
         ref, fit = R[f"forest_{leaves}"], _single(data, min_node=5, max_leaves=leaves)
         close(fit.predict(complete), ref["pred"])
@@ -89,6 +98,30 @@ def test_max_leaves_against_maxnodes(data, complete):
     assert fit._trees[0].tree_.node_count == R["forest_6"]["size"] == 11
     ours = np.sum((fit.predict(complete) - y) ** 2)
     assert ours < np.sum((np.array(R["forest_6"]["pred"]) - y) ** 2)
+
+
+def test_forest_weights_draw_the_rows(complete):
+    """As in randomForest, and they enter nowhere else. On a constant predictor
+    a tree is the mean of its rows, so the forest is the weighted mean of the
+    outcome up to four errors of the draw, which the R forest is as well."""
+    y, w = np.log(complete["y"] + 5), complete["w"]
+    d = pd.DataFrame({"y": y, "one": 1.0, "w": w})
+    options = dict(weights="w", importance=False, seed=3)
+    fit = sp.random_forest(d, "y", ["one"], n_trees=4000, **options)
+    centre = np.average(y, weights=w)
+    noise = np.sqrt(np.average((y - centre) ** 2, weights=w) / len(y) / 4000)
+    assert abs(centre - y.mean()) > 8 * noise  # the weights matter
+    for got in (float(fit.predict(d.iloc[:1]).iloc[0]), R["forest_weights"]["mean"]):
+        assert abs(got - centre) < 4 * noise
+    assert R["forest_weights"]["mse_is_plain"]
+    # nothing random left: one row with all the weight is every tree
+    alone = d.assign(w=np.r_[1.0, np.full(len(d) - 1, 1e-15)])
+    fit = sp.random_forest(alone, "y", ["one"], n_trees=5, **options)
+    np.testing.assert_allclose(fit.predict(d), y.iloc[0], rtol=1e-12)
+    with pytest.warns(UserWarning, match="weights= has no effect"):
+        sp.random_forest(
+            d, "y", ["one"], n_trees=1, replace=False, sample_size=1.0, weights="w"
+        )
 
 
 BOOST = dict(

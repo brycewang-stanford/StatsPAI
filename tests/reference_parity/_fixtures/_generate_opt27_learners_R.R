@@ -50,6 +50,20 @@ for (m in c(2, 3, 6)) {
     size = f$forest$ndbigtree)
 }
 
+# ---- one tree of gbm: it opens the most useful node first, as the trees of
+# sp.random_forest do and those of randomForest do not
+for (m in c(4, 6, 12, 25)) {
+  f <- gbm(ly ~ ., data = cbind(ly = ly, Z), distribution = "gaussian", n.trees = 1,
+    interaction.depth = m - 1, shrinkage = 1, bag.fraction = 1, n.minobsinnode = 1)
+  out[[paste0("forest_gbm_", m)]] <- predict(f, Z, 1)
+}
+# weights of randomForest draw the rows and enter nowhere else: on a constant
+# predictor each tree is the mean of its rows
+set.seed(6); f <- randomForest(data.frame(one = rep(1, nrow(Z))), ly, ntree = 4000,
+  weights = e$w)
+out$forest_weights <- list(mean = unname(predict(f, data.frame(one = 1))),
+  mse_is_plain = isTRUE(all.equal(tail(f$mse, 1), mean((ly - f$predicted)^2))))
+
 # ---- gbm: formula, smallest leaf, folds, weights
 G <- cbind(ly = ly, k = e$k, Z)
 for (leaf in c(1, 3, 25)) for (dist in c("gaussian", "bernoulli")) {

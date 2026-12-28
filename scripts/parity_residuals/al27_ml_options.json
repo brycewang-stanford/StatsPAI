@@ -11,16 +11,6 @@
  },
  {
   "functions": [
-   "random_forest"
-  ],
-  "topic": "max_leaves",
-  "kind": "not_comparable",
-  "worst": 0.0901,
-  "reason": "randomForest(maxnodes=) opens the nodes level by level, scikit-learn the most useful node first. With 2 and 3 leaves the trees are equal to 1e-9, with 6 they are other trees and the one here fits the training rows better.",
-  "evidence": "tests/reference_parity/test_opt27_learners_R_parity.py::test_max_leaves_against_maxnodes"
- },
- {
-  "functions": [
    "rate",
    "rate_split",
    "cate_eval"
