@@ -39,6 +39,9 @@ _POSITIVE_MEAN = (
     "tweedie",
 )
 _MAX_HALVINGS = 30
+_SCORING_STEPS = 30  # Fisher scoring that needs more is left to Newton
+# inverse links that flatten out: a diverging fit looks converged to Newton
+_FLAT = ("logit", "probit", "cloglog", "loglog", "cauchit", "robit")
 
 
 def _can_leave_unit(link: Any) -> bool:
@@ -102,7 +105,9 @@ def irls(
     Returns ``params``, the clamped ``mu``, ``converged``, ``boundary`` (no
     maximum inside the support), ``n_iter``, and the last two deviances. A
     fit whose steps never leave the domain and never circle takes plain
-    Fisher scoring steps.
+    Fisher scoring steps, and Newton steps if it is still going after
+    ``_SCORING_STEPS``: scoring can close in on a maximum near the edge by a
+    few per cent a step.
     """
     if start is None:
         mu = family.initialize_mu(y)
@@ -139,7 +144,13 @@ def irls(
             warnings.warn("Singular matrix in IRLS; using pseudo-inverse")
             params = np.linalg.lstsq(Xw, zw, rcond=None)[0]
 
-        if params_old is not None:
+        newton = None
+        if iteration >= _SCORING_STEPS and params_old is not None and not canonical:
+            newton = _newton_point(y, X, family, link, weights, offset, params_old, mu)
+        if newton is not None:
+            params = newton
+            last_move = None
+        elif params_old is not None:
             # Fisher scoring with a non-canonical link can overshoot and
             # circle the maximum for ever, each step undoing the last.
             # Halfway between the two is close to it.
@@ -257,6 +268,49 @@ def _intercept_start(
         ),
         diagnostics={"link": link.name, "family": family.name},
     )
+
+
+def _newton_point(
+    y: np.ndarray,
+    X: np.ndarray,
+    family: Any,
+    link: Any,
+    weights: np.ndarray,
+    offset: np.ndarray,
+    params: np.ndarray,
+    mu: np.ndarray,
+) -> Optional[np.ndarray]:
+    """Newton's step from ``params`` with the observed information, or None
+    when that matrix is not positive definite, the step leaves the domain or
+    the deviance does not fall as the quadratic model says. A diverging fit
+    is left to be reported as such."""
+    if link.name.startswith(_FLAT) or not getattr(family, "deviance_exists", True):
+        return None
+
+    def h(m: np.ndarray) -> np.ndarray:
+        return np.asarray(1.0 / (family.variance(m) * link.deriv(m)), dtype=float)
+
+    gap = 1e-6 * np.maximum(np.abs(mu), 1e-8)
+    slope = (h(mu + gap) - h(mu - gap)) / (2.0 * gap)
+    observed = weights * (h(mu) - (y - mu) * slope) / link.deriv(mu)
+    if not np.all(np.isfinite(observed)):
+        return None
+    try:
+        root = np.linalg.cholesky(X.T @ (X * observed[:, None]))
+    except np.linalg.LinAlgError:
+        return None
+    score = X.T @ (weights * (y - mu) * h(mu))
+    step = np.linalg.solve(root.T, np.linalg.solve(root, score))
+    out = np.asarray(params + step)
+    eta = X @ out + offset
+    mu_new = link.inverse(eta)
+    if not (link.valid_eta(eta) and _mu_in_support(family, mu_new, link)):
+        return None
+    before = float(family.deviance(y, mu, weights))
+    after = float(family.deviance(y, _clamp_mu(family, mu_new), weights))
+    promised = float(score @ step)
+    slack = 1e-12 * (abs(before) + 1.0)
+    return out if before - after >= 0.1 * promised - slack else None
 
 
 def _halve_inside(
