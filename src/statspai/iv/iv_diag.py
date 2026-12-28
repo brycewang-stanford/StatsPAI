@@ -55,7 +55,7 @@ Słoczyński, T. (2024). arXiv:2011.06695. [@sloczynski2024should]
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -72,6 +72,7 @@ _VARIANCE_NAMES = {
     "classic": "homoskedastic",
     "HC0": "HC0 robust",
     "HC1": "HC1 robust",
+    "robust": "heteroskedasticity-robust",
     "cluster": "cluster-robust",
 }
 
@@ -132,6 +133,11 @@ class IVDiagResult(ResultProtocolMixin):
         ``beta ± tF_critical_value × se``. ``±inf`` when the effective F
         is below 4 (6.67 at ``alpha=0.01``), ``nan`` with more than one
         instrument or ``alpha`` other than 0.05 and 0.01.
+    test_vcov : dict
+        The variance behind each reported test: ``'ar'``, ``'clr'``, ``'k'``
+        (those computed), ``'kp_rk'``, ``'effective_F'`` and ``'se'`` (the
+        2SLS and OLS standard errors). Values are ``'classic'`` (homoskedastic
+        errors), ``'HC0'``, ``'HC1'``, ``'robust'`` or ``'cluster'``.
     tsls_late_caveat : str | None
         BBMT (2022/2025) / Słoczyński (2024) caveat text whenever the
         specification is at risk of negative-weight LATE pathologies.
@@ -206,13 +212,19 @@ class IVDiagResult(ResultProtocolMixin):
 
     tsls_late_caveat: Optional[str] = None
 
+    test_vcov: Dict[str, str] = field(default_factory=dict)
+
     diagnostics: Dict[str, Any] = field(default_factory=dict)
     raw: Dict[str, Any] = field(default_factory=dict)
 
     # ---------- summary table ---------------------------------------
 
     def to_frame(self) -> pd.DataFrame:
-        """Return a tidy summary table — one row per estimator/metric."""
+        """Return a tidy summary table — one row per estimator/metric.
+
+        The last column names the variance behind the row.
+        """
+        used = {k: _VARIANCE_NAMES[v] for k, v in self.test_vcov.items()}
         rows: List[Tuple[Any, ...]] = []
         ci_lo, ci_hi = self.ci_analytic_2sls
         rows.append(
@@ -224,6 +236,7 @@ class IVDiagResult(ResultProtocolMixin):
                 self.p_2sls,
                 ci_lo,
                 ci_hi,
+                used["se"],
             )
         )
         if self.bootstrap_ci_pairs is not None:
@@ -237,6 +250,7 @@ class IVDiagResult(ResultProtocolMixin):
                     np.nan,
                     lo,
                     hi,
+                    "bootstrap",
                 )
             )
         if self.bootstrap_ci_wild is not None:
@@ -250,6 +264,7 @@ class IVDiagResult(ResultProtocolMixin):
                     np.nan,
                     lo,
                     hi,
+                    "bootstrap",
                 )
             )
         lo, hi = self.tF_adjusted_ci
@@ -262,18 +277,32 @@ class IVDiagResult(ResultProtocolMixin):
                 np.nan,
                 lo,
                 hi,
+                used["se"],
             )
         )
         lo, hi = self.ar_ci
         rows.append(
-            ("Anderson–Rubin set", np.nan, np.nan, self.ar_stat, self.ar_pvalue, lo, hi)
+            (
+                "Anderson–Rubin set",
+                np.nan,
+                np.nan,
+                self.ar_stat,
+                self.ar_pvalue,
+                lo,
+                hi,
+                used["ar"],
+            )
         )
         if self.clr_ci is not None:
             lo, hi = self.clr_ci
-            rows.append(("Moreira CLR set", np.nan, np.nan, np.nan, np.nan, lo, hi))
+            rows.append(
+                ("Moreira CLR set", np.nan, np.nan, np.nan, np.nan, lo, hi, used["clr"])
+            )
         if self.k_ci is not None:
             lo, hi = self.k_ci
-            rows.append(("Kleibergen K set", np.nan, np.nan, np.nan, np.nan, lo, hi))
+            rows.append(
+                ("Kleibergen K set", np.nan, np.nan, np.nan, np.nan, lo, hi, used["k"])
+            )
         if self.ltz_ci is not None:
             lo, hi = self.ltz_ci
             rows.append(
@@ -285,6 +314,7 @@ class IVDiagResult(ResultProtocolMixin):
                     np.nan,
                     lo,
                     hi,
+                    used["se"],
                 )
             )
         ci_lo, ci_hi = self.ci_ols
@@ -297,6 +327,7 @@ class IVDiagResult(ResultProtocolMixin):
                 self.p_ols,
                 ci_lo,
                 ci_hi,
+                used["se"],
             )
         )
         return pd.DataFrame(
@@ -309,6 +340,7 @@ class IVDiagResult(ResultProtocolMixin):
                 "p-value",
                 "CI lower",
                 "CI upper",
+                "variance",
             ],
         )
 
@@ -385,6 +417,15 @@ class IVDiagResult(ResultProtocolMixin):
             )
         lines.append("-" * 70)
         lines.append("Weak-IV-robust inference (size correct under any F):")
+        kind, se_kind = d.test_vcov["ar"], d.test_vcov["se"]
+        tests = ["AR"] + [q.upper() for q in ("clr", "k") if q in d.test_vcov]
+        lines.append(f"  Variance of {' / '.join(tests):<16}: {_VARIANCE_NAMES[kind]}")
+        if kind != se_kind:
+            lines.append(
+                f"  Note: the SE above is {_VARIANCE_NAMES[se_kind]}, these tests "
+                "assume homoskedastic\n        errors. test_vcov='vcov' makes "
+                "them follow vcov."
+            )
         lo, hi = d.ar_ci
         lines.append(
             f"  Anderson–Rubin F            : {d.ar_stat:10.4f}"
@@ -851,6 +892,7 @@ def iv_diag(
     grid_size: int = 401,
     ltz_gamma_sd: Optional[float] = None,
     random_state: Optional[int] = None,
+    test_vcov: Optional[Literal["classic", "vcov"]] = None,
 ) -> IVDiagResult:
     """
     Modern IV reporting bundle (single-endogenous, post-2022 standard).
@@ -887,8 +929,9 @@ def iv_diag(
     alpha : float, default 0.05
         Significance level for all CIs.
     vcov : {'HC0', 'HC1', 'classic'}
-        Heteroskedasticity-robust covariance type for the analytic SE
-        and the Olea–Pflueger effective F.
+        Covariance type for the analytic SE and the Olea–Pflueger effective
+        F. The Anderson-Rubin / CLR / K tests follow it only with
+        ``test_vcov='vcov'``.
     n_boot : int, default 1000
         Bootstrap replications. Set to ``0`` to skip bootstrap.
     boot_methods : tuple of {'pairs', 'wild'}
@@ -898,10 +941,8 @@ def iv_diag(
         confidence set (slower; CLR critical values are the exact
         conditional quantiles). With ``cluster`` the tests are the
         cluster-robust ones of Stata ``weakiv``, as in
-        ``sp.weakrobust(cluster=)``; without it they assume homoskedastic
-        errors whatever ``vcov`` says, as R ``ivmodel`` does. The same holds
-        for the Anderson-Rubin test; ``sp.weakrobust(test_vcov='robust')``
-        and ``sp.anderson_rubin_test(ar_vcov=)`` have the robust versions.
+        ``sp.weakrobust(cluster=)``; without it ``test_vcov`` chooses
+        their variance.
     grid_size : int
         Resolution of the AR / CLR / K grid inversion.
     ltz_gamma_sd : float, optional
@@ -911,6 +952,25 @@ def iv_diag(
         ``ivDiag::ltz``). Otherwise, LTZ is skipped.
     random_state : int, optional
         Seed for bootstrap and CLR Monte-Carlo.
+    test_vcov : {'classic', 'vcov'}, optional
+        Variance behind the Anderson-Rubin, CLR and K tests.
+
+        - ``None`` (default): cluster-robust with ``cluster``; otherwise the
+          tests assume homoskedastic errors whatever ``vcov`` says, as R
+          ``ivmodel`` does. The next major version may change this default
+          to ``'vcov'``; name a value to be independent of that.
+        - ``'vcov'``: the tests use the variance of the standard error. With
+          ``'HC0'`` / ``'HC1'`` the Anderson-Rubin test is the robust Wald F
+          test of the instruments in the regression of ``y - b * endog`` (R
+          ``ivDiag::AR_test``, which is HC1; Stata ``regress,
+          vce(robust)`` and ``testparm``). The CLR and K sets are those of
+          Stata ``weakiv ..., robust`` for ``'HC0'`` and ``weakiv ...,
+          robust small`` for ``'HC1'``.
+        - ``'classic'``: homoskedastic errors, stated explicitly. Not
+          available with ``cluster``.
+
+        ``result.test_vcov``, ``summary()`` and the last column of
+        ``to_frame()`` name the variance each statistic used.
 
     Returns
     -------
@@ -948,6 +1008,11 @@ def iv_diag(
       by the effective F and reported only in the just-identified case,
       as in R ``ivDiag``.
     - ``se_ols`` follows ``vcov`` / ``cluster`` like ``se_2sls``.
+    - With controls or absorbed effects R ``ivDiag::AR_test`` leaves them out
+      of its degrees of freedom; with ``test_vcov='vcov'`` they are counted,
+      as Stata and ``lmtest::waldtest`` do, so ``ar_stat`` is ``(n - k_w -
+      k_z) / (n - 1 - k_z)`` times that of ivDiag (``k_w`` counts the
+      constant, the controls and the absorbed effects).
     - The bootstrap is implemented as a pairs (or wild Rademacher)
       bootstrap; see Young (2022, EER 147, 104112) for why analytic SEs
       can be unreliable. Cluster-bootstrap is used automatically when
@@ -969,6 +1034,18 @@ def iv_diag(
     from .weak_iv_ci import _residualize as _partial_out
 
     _check_level(alpha, "alpha")
+    if test_vcov not in (None, "classic", "vcov"):
+        raise MethodIncompatibility(
+            f"test_vcov must be None, 'classic' or 'vcov'; got {test_vcov!r}.",
+            recovery_hint="Name the variance in vcov ('HC0', 'HC1' or 'classic') "
+            "and pass test_vcov='vcov' to make the tests follow it.",
+        )
+    if test_vcov == "classic" and cluster is not None:
+        raise MethodIncompatibility(
+            "test_vcov='classic' and cluster are alternatives: with cluster the "
+            "Anderson-Rubin / CLR / K tests are cluster-robust.",
+            recovery_hint="Drop test_vcov, or drop cluster.",
+        )
     df_clean, Y, D, Z, W, cluster_arr = _prep_inputs(
         data, y, endog, instruments, exog_l, cluster, absorb_l
     )
@@ -1053,6 +1130,9 @@ def iv_diag(
     ci_ols = (beta_ols - z_crit * se_ols, beta_ols + z_crit * se_ols)
 
     # ── AR / effective F / tF ─────────────────────────────────────────
+    se_kind = "cluster" if cluster_arr is not None else vcov
+    test_kind = se_kind if cluster_arr is not None or test_vcov == "vcov" else "classic"
+    ar_resid_df = int(n - W.shape[1] - k_z - fe_dof)
     ar = anderson_rubin_test(
         data=df_clean,
         y=y,
@@ -1064,6 +1144,7 @@ def iv_diag(
         vcov=vcov,
         absorb=absorb_l or None,
         cluster=cluster_name,
+        ar_vcov="classic" if test_kind == "cluster" else test_kind,
     )
     first_stage_F = float(ar["first_stage_F"])
     effective_F = float(ar["effective_F"])
@@ -1136,10 +1217,11 @@ def iv_diag(
             _Dt = _partial_out(D.reshape(-1, 1), W).ravel()
             _Zt = _partial_out(Z, W)
             _kW = W.shape[1] + fe_rank
-            if cluster_arr is not None:
-                # Clustered: the LM forms of Stata weakiv, as
-                # ``sp.weakrobust(cluster=)`` reports them. Through 1.66.0
-                # these two sets ignored the clusters while the
+            if test_kind != "classic":
+                # Robust or clustered: the LM forms of Stata weakiv, as
+                # ``sp.weakrobust(test_vcov=)`` reports them; HC1 adds the
+                # finite-sample factor of ``weakiv, robust small``. Through
+                # 1.66.0 these two sets ignored the clusters while the
                 # Anderson-Rubin set above used them.
                 from ..diagnostics._weakiv_lm import WeakIVLM, invert_pvalues
 
@@ -1147,8 +1229,13 @@ def iv_diag(
                     _Yt,
                     _Dt,
                     _Zt,
-                    vcov="cluster",
-                    cluster_codes=pd.factorize(np.asarray(cluster_arr))[0],
+                    vcov="cluster" if test_kind == "cluster" else "robust",
+                    cluster_codes=(
+                        pd.factorize(np.asarray(cluster_arr))[0]
+                        if test_kind == "cluster"
+                        else None
+                    ),
+                    scale=n / max(ar_resid_df, 1) if test_kind == "HC1" else 1.0,
                 )
                 _keys = ["clr_p"] * include_clr_ci + ["k_p"] * include_k_ci
                 _sets = invert_pvalues(
@@ -1180,7 +1267,7 @@ def iv_diag(
                 )
                 clr_ci = (float(clr_cs.lower), float(clr_cs.upper))
                 clr_set = clr_cs.as_intervals()
-            if include_k_ci and cluster_arr is None:
+            if include_k_ci and test_kind == "classic":
                 k_cs = _k_set(
                     _Yt, _Dt, _Zt, _kW, n, level=level, n_grid=grid_size, beta_grid=None
                 )
@@ -1259,6 +1346,14 @@ def iv_diag(
     # ── TSLS-as-LATE caveat ───────────────────────────────────────────
     tsls_caveat = _check_tsls_late_caveat(df_clean, endog, exog_l, instruments)
 
+    variances = {"se": se_kind, "effective_F": se_kind, "ar": test_kind}
+    if clr_ci is not None:
+        variances["clr"] = test_kind
+    if k_ci is not None:
+        variances["k"] = test_kind
+    if kp_rk_f is not None:
+        variances["kp_rk"] = "cluster" if cluster_arr is not None else "robust"
+
     diagnostics: Dict[str, Any] = {
         "n": int(n),
         "n_endog": 1,
@@ -1294,6 +1389,7 @@ def iv_diag(
         "bootstrap_ci_wild": list(ci_wild) if ci_wild else None,
         "ltz_ci": list(ltz_ci) if ltz_ci else None,
         "tsls_late_caveat": tsls_caveat,
+        "test_vcov": dict(variances),
     }
 
     # with absorbed effects W never had a constant to take off
@@ -1339,6 +1435,7 @@ def iv_diag(
         ltz_ci=ltz_ci,
         ltz_warning=ltz_warning,
         tsls_late_caveat=tsls_caveat,
+        test_vcov=variances,
         diagnostics=diagnostics,
         raw={
             "Y": Y,
@@ -1352,7 +1449,7 @@ def iv_diag(
             # from which the diagnostic panel draws the same curve
             "ar_vcov": str(ar["ar_vcov"]),
             "ar_df": tuple(ar["ar_df"]),
-            "ar_resid_df": int(n - W.shape[1] - k_z - fe_dof),
+            "ar_resid_df": ar_resid_df,
         },
     )
 

@@ -32266,7 +32266,10 @@ def _build_registry() -> None:
                     "str",
                     False,
                     "HC1",
-                    description="Heteroskedasticity-robust covariance type",
+                    description=(
+                        "Covariance type of the SE and the effective F; the "
+                        "AR / CLR / K tests follow it with test_vcov='vcov'"
+                    ),
                     enum=["HC0", "HC1", "classic"],
                 ),
                 ParamSpec(
@@ -32302,6 +32305,18 @@ def _build_registry() -> None:
                     ),
                 ),
                 ParamSpec("random_state", "int", False, None),
+                ParamSpec(
+                    "test_vcov",
+                    "str",
+                    False,
+                    None,
+                    description=(
+                        "Variance of the AR / CLR / K tests: 'vcov' follows "
+                        "vcov, 'classic' assumes homoskedastic errors; None is "
+                        "cluster-robust with cluster and 'classic' without"
+                    ),
+                    enum=["classic", "vcov"],
+                ),
             ],
             returns="IVDiagResult",
             example=(

@@ -334,6 +334,22 @@ r.to_excel("iv_bundle.xlsx")
 r.to_word("iv_bundle.docx")
 ```
 
+Without `cluster=`, the Anderson–Rubin, CLR and K tests of the bundle assume
+homoskedastic errors by default, even though the standard error is robust.
+Pass `test_vcov="vcov"` to make them use the variance named in `vcov`:
+
+```python
+r = sp.iv.iv_diag(df, y="wage", endog="educ", instruments=["nearc4", "nearc2"],
+                  exog=["exper", "south"], include_clr_ci=True, n_boot=0,
+                  test_vcov="vcov")   # HC1, like the standard error
+r.test_vcov                           # which variance each statistic used
+```
+
+The robust Anderson–Rubin test is the one of R `ivDiag` and of Stata `regress,
+vce(robust)` with `testparm`; the robust CLR and K sets are those of Stata
+`weakiv, robust` (`vcov="HC0"`) and `robust small` (`vcov="HC1"`). The summary
+and the last column of `to_frame()` name the variance behind every row.
+
 What you get back:
 
 | Block          | Statistic                                                   | Reference                                                                                |

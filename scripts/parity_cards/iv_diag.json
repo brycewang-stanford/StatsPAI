@@ -1,0 +1,753 @@
+{
+  "programs": {
+    "R": {
+      "status": "compared",
+      "reference": "lmtest::waldtest(test = 'F', vcov = sandwich::vcovHC(type = 'HC0' | 'HC1' | 'const')) of the instruments in lm(y - b d ~ ...), and ivDiag::AR_test",
+      "version": "lmtest 0.9.40, sandwich 3.1.1, ivDiag 1.0.6",
+      "evidence": [
+        "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_r_waldtest",
+        "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_ivdiag"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/iv_diag_test_vcov_R.json",
+        "tests/reference_parity/_fixtures/opt27_iv_data.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_iv_diag_test_vcov_R.R"
+    },
+    "Stata": {
+      "status": "compared",
+      "reference": "regress, vce(ols | robust) and testparm (Anderson-Rubin); weakiv 2.4.07 ..., robust [small] (CLR and K sets)",
+      "version": "18 MP",
+      "evidence": [
+        "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_stata_testparm",
+        "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_clr_and_k_sets_match_stata_weakiv"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/iv_diag_test_vcov_Stata.csv",
+        "tests/reference_parity/_fixtures/opt27_iv_data.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_iv_diag_test_vcov_Stata.do"
+    }
+  },
+  "quantities": {
+    "estimate": "none: the new option changes the variance of the Anderson-Rubin, CLR and K tests, not the coefficient",
+    "std_error": "none: the new option changes the variance of the Anderson-Rubin, CLR and K tests, not the standard error of the coefficient",
+    "interval": "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_clr_and_k_sets_match_stata_weakiv",
+    "p_value": "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_r_waldtest"
+  },
+  "options_not_compared": {},
+  "measured": {
+    "tests": {
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_ivdiag[1-fe]": {
+        "n": 1,
+        "worst": 3.4809982618713825e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_ivdiag[1-none]": {
+        "n": 2,
+        "worst": 1.7453912648711815e-12,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_ivdiag[1-x]": {
+        "n": 1,
+        "worst": 3.364911782756566e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_ivdiag[2-fe]": {
+        "n": 1,
+        "worst": 5.775405208094919e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_ivdiag[2-none]": {
+        "n": 2,
+        "worst": 2.5656876439818607e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_ivdiag[2-x]": {
+        "n": 1,
+        "worst": 5.988617580984465e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_ivdiag[3-fe]": {
+        "n": 1,
+        "worst": 1.0106833878675702e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_ivdiag[3-none]": {
+        "n": 2,
+        "worst": 1.6028979265267054e-12,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_ivdiag[3-x]": {
+        "n": 1,
+        "worst": 8.997239213501315e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_r_waldtest[1-fe-HC0-vcov-HC0]": {
+        "n": 6,
+        "worst": 1.803643465058709e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_r_waldtest[1-fe-HC1-classic-const]": {
+        "n": 6,
+        "worst": 5.077099935557316e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_r_waldtest[1-fe-HC1-vcov-HC1]": {
+        "n": 6,
+        "worst": 5.221348329117864e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_r_waldtest[1-fe-classic-vcov-const]": {
+        "n": 6,
+        "worst": 5.077099935557316e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_r_waldtest[1-none-HC0-vcov-HC0]": {
+        "n": 6,
+        "worst": 2.188688915297987e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_r_waldtest[1-none-HC1-classic-const]": {
+        "n": 6,
+        "worst": 2.5273689754356205e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_r_waldtest[1-none-HC1-vcov-HC1]": {
+        "n": 6,
+        "worst": 6.103433556527154e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_r_waldtest[1-none-classic-vcov-const]": {
+        "n": 6,
+        "worst": 2.5273689754356205e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_r_waldtest[1-x-HC0-vcov-HC0]": {
+        "n": 6,
+        "worst": 5.31325138305549e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_r_waldtest[1-x-HC1-classic-const]": {
+        "n": 6,
+        "worst": 2.7891744723049773e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_r_waldtest[1-x-HC1-vcov-HC1]": {
+        "n": 6,
+        "worst": 9.3473442080851e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_r_waldtest[1-x-classic-vcov-const]": {
+        "n": 6,
+        "worst": 2.7891744723049773e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_r_waldtest[2-fe-HC0-vcov-HC0]": {
+        "n": 6,
+        "worst": 1.717702650630748e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_r_waldtest[2-fe-HC1-classic-const]": {
+        "n": 6,
+        "worst": 6.906351687605278e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_r_waldtest[2-fe-HC1-vcov-HC1]": {
+        "n": 6,
+        "worst": 5.147306060221623e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_r_waldtest[2-fe-classic-vcov-const]": {
+        "n": 6,
+        "worst": 6.906351687605278e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_r_waldtest[2-none-HC0-vcov-HC0]": {
+        "n": 6,
+        "worst": 1.6556936942153767e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_r_waldtest[2-none-HC1-classic-const]": {
+        "n": 6,
+        "worst": 6.404981020053496e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_r_waldtest[2-none-HC1-vcov-HC1]": {
+        "n": 6,
+        "worst": 9.979984352606333e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_r_waldtest[2-none-classic-vcov-const]": {
+        "n": 6,
+        "worst": 6.404981020053496e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_r_waldtest[2-x-HC0-vcov-HC0]": {
+        "n": 6,
+        "worst": 3.83957518047623e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_r_waldtest[2-x-HC1-classic-const]": {
+        "n": 6,
+        "worst": 4.185686991189785e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_r_waldtest[2-x-HC1-vcov-HC1]": {
+        "n": 6,
+        "worst": 2.6198803931513074e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_r_waldtest[2-x-classic-vcov-const]": {
+        "n": 6,
+        "worst": 4.185686991189785e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_r_waldtest[3-fe-HC0-vcov-HC0]": {
+        "n": 6,
+        "worst": 7.841115240974836e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_r_waldtest[3-fe-HC1-classic-const]": {
+        "n": 6,
+        "worst": 4.4002128460518885e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_r_waldtest[3-fe-HC1-vcov-HC1]": {
+        "n": 6,
+        "worst": 1.3785584464331127e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_r_waldtest[3-fe-classic-vcov-const]": {
+        "n": 6,
+        "worst": 4.4002128460518885e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_r_waldtest[3-none-HC0-vcov-HC0]": {
+        "n": 6,
+        "worst": 4.3989543130420885e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_r_waldtest[3-none-HC1-classic-const]": {
+        "n": 6,
+        "worst": 1.082104494790964e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_r_waldtest[3-none-HC1-vcov-HC1]": {
+        "n": 6,
+        "worst": 2.7595357285434467e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_r_waldtest[3-none-classic-vcov-const]": {
+        "n": 6,
+        "worst": 1.082104494790964e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_r_waldtest[3-x-HC0-vcov-HC0]": {
+        "n": 6,
+        "worst": 6.703415724906796e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_r_waldtest[3-x-HC1-classic-const]": {
+        "n": 6,
+        "worst": 8.292537212640241e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_r_waldtest[3-x-HC1-vcov-HC1]": {
+        "n": 6,
+        "worst": 7.546941789277495e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_r_waldtest[3-x-classic-vcov-const]": {
+        "n": 6,
+        "worst": 8.292537212640241e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_stata_testparm[1-fe-classic-ols]": {
+        "n": 4,
+        "worst": 5.9633456193010094e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_stata_testparm[1-fe-vcov-robust]": {
+        "n": 4,
+        "worst": 5.852894721068826e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_stata_testparm[1-none-classic-ols]": {
+        "n": 4,
+        "worst": 5.3056917041485376e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_stata_testparm[1-none-vcov-robust]": {
+        "n": 4,
+        "worst": 1.2975659508265292e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_stata_testparm[1-x-classic-ols]": {
+        "n": 4,
+        "worst": 9.300933166473433e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_stata_testparm[1-x-vcov-robust]": {
+        "n": 4,
+        "worst": 2.1573845197783478e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_stata_testparm[2-fe-classic-ols]": {
+        "n": 4,
+        "worst": 5.395587255941557e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_stata_testparm[2-fe-vcov-robust]": {
+        "n": 4,
+        "worst": 1.9302397725830947e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_stata_testparm[2-none-classic-ols]": {
+        "n": 4,
+        "worst": 5.515400322823778e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_stata_testparm[2-none-vcov-robust]": {
+        "n": 4,
+        "worst": 3.742494132227323e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_stata_testparm[2-x-classic-ols]": {
+        "n": 4,
+        "worst": 5.09908995736303e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_stata_testparm[2-x-vcov-robust]": {
+        "n": 4,
+        "worst": 3.602335540583051e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_stata_testparm[3-fe-classic-ols]": {
+        "n": 4,
+        "worst": 7.765081493032715e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_stata_testparm[3-fe-vcov-robust]": {
+        "n": 4,
+        "worst": 1.1833643301239972e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_stata_testparm[3-none-classic-ols]": {
+        "n": 4,
+        "worst": 3.1174834061536854e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_stata_testparm[3-none-vcov-robust]": {
+        "n": 4,
+        "worst": 4.766138967379059e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_stata_testparm[3-x-classic-ols]": {
+        "n": 4,
+        "worst": 8.292537212640241e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_stata_testparm[3-x-vcov-robust]": {
+        "n": 4,
+        "worst": 7.71100574121831e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_clr_and_k_sets_match_stata_weakiv[2-fe-HC0-]": {
+        "n": 6,
+        "worst": 1.1171264169902867e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_clr_and_k_sets_match_stata_weakiv[2-fe-HC1-small]": {
+        "n": 6,
+        "worst": 1.0675496416191734e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_clr_and_k_sets_match_stata_weakiv[2-x-HC0-]": {
+        "n": 6,
+        "worst": 8.836877857904953e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_clr_and_k_sets_match_stata_weakiv[2-x-HC1-small]": {
+        "n": 6,
+        "worst": 8.822885774349122e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_clr_and_k_sets_match_stata_weakiv[3-fe-HC0-]": {
+        "n": 6,
+        "worst": 7.658521242926508e-07,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_clr_and_k_sets_match_stata_weakiv[3-fe-HC1-small]": {
+        "n": 6,
+        "worst": 8.449873542760442e-07,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_clr_and_k_sets_match_stata_weakiv[3-x-HC0-]": {
+        "n": 6,
+        "worst": 5.298881901698802e-07,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_clr_and_k_sets_match_stata_weakiv[3-x-HC1-small]": {
+        "n": 6,
+        "worst": 5.389720334598393e-07,
+        "outcome": "passed"
+      }
+    },
+    "calls": [
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "endog": "'d'",
+        "instruments": "<list>",
+        "exog": "<list>",
+        "absorb": "'firm'",
+        "h0": "0.0",
+        "vcov": "'HC0'",
+        "n_boot": "0",
+        "test_vcov": "'vcov'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "endog": "'d'",
+        "instruments": "<list>",
+        "exog": "<list>",
+        "absorb": "'firm'",
+        "h0": "0.0",
+        "vcov": "'HC1'",
+        "n_boot": "0",
+        "test_vcov": "'classic'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "endog": "'d'",
+        "instruments": "<list>",
+        "exog": "<list>",
+        "absorb": "'firm'",
+        "h0": "0.0",
+        "vcov": "'HC1'",
+        "n_boot": "0",
+        "test_vcov": "'vcov'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "endog": "'d'",
+        "instruments": "<list>",
+        "exog": "<list>",
+        "absorb": "'firm'",
+        "h0": "0.0",
+        "vcov": "'classic'",
+        "n_boot": "0",
+        "test_vcov": "'vcov'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "endog": "'d'",
+        "instruments": "<list>",
+        "exog": "<list>",
+        "absorb": "'firm'",
+        "h0": "0.7",
+        "vcov": "'HC0'",
+        "n_boot": "0",
+        "test_vcov": "'vcov'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "endog": "'d'",
+        "instruments": "<list>",
+        "exog": "<list>",
+        "absorb": "'firm'",
+        "h0": "0.7",
+        "vcov": "'HC1'",
+        "n_boot": "0",
+        "test_vcov": "'classic'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "endog": "'d'",
+        "instruments": "<list>",
+        "exog": "<list>",
+        "absorb": "'firm'",
+        "h0": "0.7",
+        "vcov": "'HC1'",
+        "n_boot": "0",
+        "test_vcov": "'vcov'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "endog": "'d'",
+        "instruments": "<list>",
+        "exog": "<list>",
+        "absorb": "'firm'",
+        "h0": "0.7",
+        "vcov": "'classic'",
+        "n_boot": "0",
+        "test_vcov": "'vcov'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "endog": "'d'",
+        "instruments": "<list>",
+        "exog": "<list>",
+        "absorb": "'firm'",
+        "vcov": "'HC0'",
+        "n_boot": "0",
+        "include_clr_ci": "True",
+        "include_k_ci": "True",
+        "test_vcov": "'vcov'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "endog": "'d'",
+        "instruments": "<list>",
+        "exog": "<list>",
+        "absorb": "'firm'",
+        "vcov": "'HC1'",
+        "n_boot": "0",
+        "include_clr_ci": "True",
+        "include_k_ci": "True",
+        "test_vcov": "'vcov'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "endog": "'d'",
+        "instruments": "<list>",
+        "exog": "<list>",
+        "absorb": "'firm'",
+        "vcov": "'HC1'",
+        "n_boot": "0",
+        "test_vcov": "'vcov'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "endog": "'d'",
+        "instruments": "<list>",
+        "exog": "<list>",
+        "h0": "0.0",
+        "vcov": "'HC0'",
+        "n_boot": "0",
+        "test_vcov": "'vcov'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "endog": "'d'",
+        "instruments": "<list>",
+        "exog": "<list>",
+        "h0": "0.0",
+        "vcov": "'HC1'",
+        "n_boot": "0",
+        "test_vcov": "'classic'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "endog": "'d'",
+        "instruments": "<list>",
+        "exog": "<list>",
+        "h0": "0.0",
+        "vcov": "'HC1'",
+        "n_boot": "0",
+        "test_vcov": "'vcov'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "endog": "'d'",
+        "instruments": "<list>",
+        "exog": "<list>",
+        "h0": "0.0",
+        "vcov": "'classic'",
+        "n_boot": "0",
+        "test_vcov": "'vcov'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "endog": "'d'",
+        "instruments": "<list>",
+        "exog": "<list>",
+        "h0": "0.7",
+        "vcov": "'HC0'",
+        "n_boot": "0",
+        "test_vcov": "'vcov'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "endog": "'d'",
+        "instruments": "<list>",
+        "exog": "<list>",
+        "h0": "0.7",
+        "vcov": "'HC1'",
+        "n_boot": "0",
+        "test_vcov": "'classic'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "endog": "'d'",
+        "instruments": "<list>",
+        "exog": "<list>",
+        "h0": "0.7",
+        "vcov": "'HC1'",
+        "n_boot": "0",
+        "test_vcov": "'vcov'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "endog": "'d'",
+        "instruments": "<list>",
+        "exog": "<list>",
+        "h0": "0.7",
+        "vcov": "'classic'",
+        "n_boot": "0",
+        "test_vcov": "'vcov'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "endog": "'d'",
+        "instruments": "<list>",
+        "exog": "<list>",
+        "vcov": "'HC0'",
+        "n_boot": "0",
+        "include_clr_ci": "True",
+        "include_k_ci": "True",
+        "test_vcov": "'vcov'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "endog": "'d'",
+        "instruments": "<list>",
+        "exog": "<list>",
+        "vcov": "'HC1'",
+        "n_boot": "0",
+        "include_clr_ci": "True",
+        "include_k_ci": "True",
+        "test_vcov": "'vcov'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "endog": "'d'",
+        "instruments": "<list>",
+        "exog": "<list>",
+        "vcov": "'HC1'",
+        "n_boot": "0",
+        "test_vcov": "'vcov'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "endog": "'d'",
+        "instruments": "<list>",
+        "h0": "0.0",
+        "vcov": "'HC0'",
+        "n_boot": "0",
+        "test_vcov": "'vcov'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "endog": "'d'",
+        "instruments": "<list>",
+        "h0": "0.0",
+        "vcov": "'HC1'",
+        "n_boot": "0",
+        "test_vcov": "'classic'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "endog": "'d'",
+        "instruments": "<list>",
+        "h0": "0.0",
+        "vcov": "'HC1'",
+        "n_boot": "0",
+        "test_vcov": "'vcov'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "endog": "'d'",
+        "instruments": "<list>",
+        "h0": "0.0",
+        "vcov": "'classic'",
+        "n_boot": "0",
+        "test_vcov": "'vcov'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "endog": "'d'",
+        "instruments": "<list>",
+        "h0": "0.7",
+        "vcov": "'HC0'",
+        "n_boot": "0",
+        "test_vcov": "'vcov'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "endog": "'d'",
+        "instruments": "<list>",
+        "h0": "0.7",
+        "vcov": "'HC1'",
+        "n_boot": "0",
+        "test_vcov": "'classic'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "endog": "'d'",
+        "instruments": "<list>",
+        "h0": "0.7",
+        "vcov": "'HC1'",
+        "n_boot": "0",
+        "test_vcov": "'vcov'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "endog": "'d'",
+        "instruments": "<list>",
+        "h0": "0.7",
+        "vcov": "'classic'",
+        "n_boot": "0",
+        "test_vcov": "'vcov'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "endog": "'d'",
+        "instruments": "<list>",
+        "vcov": "'HC1'",
+        "n_boot": "0",
+        "test_vcov": "'vcov'"
+      }
+    ],
+    "unread": [],
+    "inputs": {
+      "tests/reference_parity/_fixtures/_generate_iv_diag_test_vcov_R.R": "1a81ccda84e5bd7bd15ef04d9d543464a422aff4990987fb0d5ea4e08829ff2a",
+      "tests/reference_parity/_fixtures/_generate_iv_diag_test_vcov_Stata.do": "3230c580344ce487ea1b06538c60ee1387810339cf8ac0227d6ab26c2117c06f",
+      "tests/reference_parity/_fixtures/iv_diag_test_vcov_R.json": "f477cf5838afbe8f1cb5c99d7decb4520ead2a1c3dd5fa913e10204540268fd1",
+      "tests/reference_parity/_fixtures/iv_diag_test_vcov_Stata.csv": "8be9be3f38b3cc13b430ea70de97dac562d078e4280b9ab8e1c48152aeb9325c",
+      "tests/reference_parity/_fixtures/opt27_iv_data.csv": "b5e1d2d58cd64f199f36357b4884118d56413a004ec0bb781f2aabbef6688310",
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py": "cf201f80a8cb192acb9a163966b0a2195624e7293e8d57cffd98e33b1843b834"
+    }
+  }
+}

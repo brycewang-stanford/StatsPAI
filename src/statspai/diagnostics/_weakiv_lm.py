@@ -267,6 +267,10 @@ class WeakIVLM:
     vcov : {'iid', 'robust', 'cluster'}
     cluster_codes : (n,) integer cluster codes ``0 .. G-1``, required for
         'cluster'.
+    scale : finite-sample factor on the 'robust' / 'cluster' variance.
+        ``weakiv ..., robust`` has none; ``robust small`` uses ``n / (n - L)``
+        with ``L`` the number of all exogenous variables (constant, controls,
+        absorbed effects and instruments).
 
     Notes
     -----
@@ -285,6 +289,7 @@ class WeakIVLM:
         *,
         vcov: str = "iid",
         cluster_codes: Optional[np.ndarray] = None,
+        scale: float = 1.0,
     ) -> None:
         if vcov not in _VCOV_TYPES:
             raise MethodIncompatibility(
@@ -349,7 +354,7 @@ class WeakIVLM:
                     )
             meat = scores.T @ scores
             bread = np.kron(np.eye(m), zz_inv)
-            V = bread @ meat @ bread
+            V = scale * (bread @ meat @ bread)
             self._V4 = (0.5 * (V + V.T)).reshape(m, k, m, k)
             self._Sigma = None
 
