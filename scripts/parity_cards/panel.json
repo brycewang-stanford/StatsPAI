@@ -2,33 +2,45 @@
   "programs": {
     "R": {
       "status": "compared",
-      "reference": "plm::piest (minimum_distance, both robust=); plm::plm(model='random') with the regressors of every period added by hand (gls)",
-      "version": "plm 2.6.7",
+      "reference": "cre_estimator=: plm::piest (minimum_distance, both robust=); plm::plm(model='random') with the regressors of every period added by hand (gls). alpha=: confint(level=) after fixest::feols, plm::plm and lm",
+      "version": "plm 2.6.7, fixest 0.14.0, ivreg 0.6.7 (R 4.5.2)",
       "evidence": [
         "tests/reference_parity/test_chamberlain_parity.py::test_minimum_distance_matches_piest",
-        "tests/reference_parity/test_chamberlain_parity.py::test_gls_matches_plm_random"
+        "tests/reference_parity/test_chamberlain_parity.py::test_gls_matches_plm_random",
+        "tests/reference_parity/test_level90_parity.py::test_panel_levels_match_R"
       ],
       "fixtures": [
         "tests/reference_parity/_fixtures/chamberlain_R.json",
-        "tests/reference_parity/_fixtures/chamberlain_data.csv"
+        "tests/reference_parity/_fixtures/chamberlain_data.csv",
+        "tests/reference_parity/_fixtures/level90_R.csv",
+        "tests/reference_parity/_fixtures/level90_panel.csv"
       ],
-      "generator": "tests/reference_parity/_fixtures/_generate_chamberlain.R"
+      "generator": [
+        "tests/reference_parity/_fixtures/_generate_chamberlain.R",
+        "tests/reference_parity/_fixtures/_generate_level90_R.R"
+      ]
     },
     "Stata": {
       "status": "compared",
-      "reference": "xtreg, re with the regressors of every period added by hand (gls); restricted gmm with the inverse variance of the reduced form as weight (minimum_distance; its standard errors are (R' V^-1 R)^-1 from e(V) of the reduced form). SSC randcoef, method(CRE), is not used: its weight sets the covariances between the T equations to zero, checked on its own output 2026-12-28",
+      "reference": "cre_estimator=: xtreg, re with the regressors of every period added by hand (gls); restricted gmm with the inverse variance of the reduced form as weight (minimum_distance; its standard errors are (R' V^-1 R)^-1 from e(V) of the reduced form). SSC randcoef, method(CRE), is not used: its weight sets the covariances between the T equations to zero, checked on its own output 2026-12-28. alpha=: xtreg and regress, level()",
       "version": "18 MP",
       "evidence": [
         "tests/reference_parity/test_chamberlain_parity.py::test_gls_matches_xtreg",
         "tests/reference_parity/test_chamberlain_parity.py::test_gls_with_period_dummies_matches_xtreg",
         "tests/reference_parity/test_chamberlain_parity.py::test_gls_balance_keeps_the_complete_units",
-        "tests/reference_parity/test_chamberlain_parity.py::test_minimum_distance_matches_stata_gmm"
+        "tests/reference_parity/test_chamberlain_parity.py::test_minimum_distance_matches_stata_gmm",
+        "tests/reference_parity/test_level90_parity.py::test_panel_levels_match_Stata"
       ],
       "fixtures": [
         "tests/reference_parity/_fixtures/chamberlain_Stata.csv",
-        "tests/reference_parity/_fixtures/chamberlain_data.csv"
+        "tests/reference_parity/_fixtures/chamberlain_data.csv",
+        "tests/reference_parity/_fixtures/level90_Stata.csv",
+        "tests/reference_parity/_fixtures/level90_panel.csv"
       ],
-      "generator": "tests/reference_parity/_fixtures/_generate_chamberlain.do",
+      "generator": [
+        "tests/reference_parity/_fixtures/_generate_chamberlain.do",
+        "tests/reference_parity/_fixtures/_generate_level90_Stata.do"
+      ],
       "exceptions": [
         {
           "kind": "convention",
@@ -128,9 +140,173 @@
         "n": 42,
         "worst": 1.6431579334392586e-11,
         "outcome": "passed"
+      },
+      "tests/reference_parity/test_level90_parity.py::test_panel_levels_match_R[panel_fe]": {
+        "n": 4,
+        "worst": 4.2129474375257e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_level90_parity.py::test_panel_levels_match_R[panel_pooled]": {
+        "n": 4,
+        "worst": 1.1033408770956647e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_level90_parity.py::test_panel_levels_match_R[panel_re]": {
+        "n": 4,
+        "worst": 4.086268010245421e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_level90_parity.py::test_panel_levels_match_R[panel_twoway]": {
+        "n": 4,
+        "worst": 1.7159305762562254e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_level90_parity.py::test_panel_levels_match_Stata[panel_be]": {
+        "n": 4,
+        "worst": 8.017336487690279e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_level90_parity.py::test_panel_levels_match_Stata[panel_fd]": {
+        "n": 4,
+        "worst": 6.230119577665344e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_level90_parity.py::test_panel_levels_match_Stata[panel_fe]": {
+        "n": 4,
+        "worst": 8.425894875051389e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_level90_parity.py::test_panel_levels_match_Stata[panel_fe_cluster]": {
+        "n": 4,
+        "worst": 4.553594141488665e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_level90_parity.py::test_panel_levels_match_Stata[panel_pooled]": {
+        "n": 4,
+        "worst": 7.607511840651702e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_level90_parity.py::test_panel_levels_match_Stata[panel_re]": {
+        "n": 4,
+        "worst": 4.0862680102454176e-16,
+        "outcome": "passed"
       }
     },
     "calls": [
+      {
+        "data": "<DataFrame>",
+        "formula": "'y ~ x'",
+        "entity": "'i'",
+        "time": "'t'",
+        "method": "'be'",
+        "alpha": "0.01"
+      },
+      {
+        "data": "<DataFrame>",
+        "formula": "'y ~ x'",
+        "entity": "'i'",
+        "time": "'t'",
+        "method": "'be'",
+        "alpha": "0.1"
+      },
+      {
+        "data": "<DataFrame>",
+        "formula": "'y ~ x'",
+        "entity": "'i'",
+        "time": "'t'",
+        "method": "'fd'",
+        "alpha": "0.01"
+      },
+      {
+        "data": "<DataFrame>",
+        "formula": "'y ~ x'",
+        "entity": "'i'",
+        "time": "'t'",
+        "method": "'fd'",
+        "alpha": "0.1"
+      },
+      {
+        "data": "<DataFrame>",
+        "formula": "'y ~ x'",
+        "entity": "'i'",
+        "time": "'t'",
+        "method": "'fe'",
+        "alpha": "0.01",
+        "cluster": "'i'"
+      },
+      {
+        "data": "<DataFrame>",
+        "formula": "'y ~ x'",
+        "entity": "'i'",
+        "time": "'t'",
+        "method": "'fe'",
+        "alpha": "0.01"
+      },
+      {
+        "data": "<DataFrame>",
+        "formula": "'y ~ x'",
+        "entity": "'i'",
+        "time": "'t'",
+        "method": "'fe'",
+        "alpha": "0.1",
+        "cluster": "'i'"
+      },
+      {
+        "data": "<DataFrame>",
+        "formula": "'y ~ x'",
+        "entity": "'i'",
+        "time": "'t'",
+        "method": "'fe'",
+        "alpha": "0.1"
+      },
+      {
+        "data": "<DataFrame>",
+        "formula": "'y ~ x'",
+        "entity": "'i'",
+        "time": "'t'",
+        "method": "'pooled'",
+        "alpha": "0.01"
+      },
+      {
+        "data": "<DataFrame>",
+        "formula": "'y ~ x'",
+        "entity": "'i'",
+        "time": "'t'",
+        "method": "'pooled'",
+        "alpha": "0.1"
+      },
+      {
+        "data": "<DataFrame>",
+        "formula": "'y ~ x'",
+        "entity": "'i'",
+        "time": "'t'",
+        "method": "'re'",
+        "alpha": "0.01"
+      },
+      {
+        "data": "<DataFrame>",
+        "formula": "'y ~ x'",
+        "entity": "'i'",
+        "time": "'t'",
+        "method": "'re'",
+        "alpha": "0.1"
+      },
+      {
+        "data": "<DataFrame>",
+        "formula": "'y ~ x'",
+        "entity": "'i'",
+        "time": "'t'",
+        "method": "'twoway'",
+        "alpha": "0.01"
+      },
+      {
+        "data": "<DataFrame>",
+        "formula": "'y ~ x'",
+        "entity": "'i'",
+        "time": "'t'",
+        "method": "'twoway'",
+        "alpha": "0.1"
+      },
       {
         "data": "<DataFrame>",
         "formula": "'y ~ x1 + x2 + h + C(t)'",
@@ -420,10 +596,16 @@
     "inputs": {
       "tests/reference_parity/_fixtures/_generate_chamberlain.R": "93331d9f6e8edf8194238d5fc80cb27ed60f9edfe136b1decdefce5ede098116",
       "tests/reference_parity/_fixtures/_generate_chamberlain.do": "e17be7f3e79f55ff26163130125d3965f2aa94dd2157aa30a519bdea04e15e96",
+      "tests/reference_parity/_fixtures/_generate_level90_R.R": "5f14cc20c433de8290ff066df5938705d2d1c910ff2176528312322594b8ddb4",
+      "tests/reference_parity/_fixtures/_generate_level90_Stata.do": "1ffe3073d02258bae519bde9d6f459c8e43fe1b3f2c11f5f57aa36e4407e7942",
       "tests/reference_parity/_fixtures/chamberlain_R.json": "ced9105249bb1ca2c81588d2c5f234514a05e32ca32d008e0164d418a565d3a5",
       "tests/reference_parity/_fixtures/chamberlain_Stata.csv": "15ebf6a7addc70bfce844db8888a4d4334f1d10d8b7c5858fb5824e0a5b81903",
       "tests/reference_parity/_fixtures/chamberlain_data.csv": "86b4f591d3af354d0cc023fe8877a4de1500f604fceb01b8b598550469ca2063",
-      "tests/reference_parity/test_chamberlain_parity.py": "c55b6987da9ddff6d5de3275c08c71b15044def539343226a4ee06421131cc0f"
+      "tests/reference_parity/_fixtures/level90_R.csv": "1841ad8761833de27c979f90c43529ada6df474bab3b32555e70e8aa95bda3a2",
+      "tests/reference_parity/_fixtures/level90_Stata.csv": "2bff140a9b2c81ecd6e127c2012c9dc0fa09e4252f29ef6ed8090fbed35370f5",
+      "tests/reference_parity/_fixtures/level90_panel.csv": "74aa3aa4c1d23b3d296399420fa1b9b59c64d471c64c6c8ac95d87a1a8f3afa1",
+      "tests/reference_parity/test_chamberlain_parity.py": "c55b6987da9ddff6d5de3275c08c71b15044def539343226a4ee06421131cc0f",
+      "tests/reference_parity/test_level90_parity.py": "1dd8343f0bf44b9e34ab2152388717147480002359a50638c4ad69adf30166f7"
     }
   }
 }
