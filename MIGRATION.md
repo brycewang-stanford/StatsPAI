@@ -47,6 +47,7 @@ number was an error and cannot be asked for.
 | `sp.rdplot` | the shaded confidence band only, not the points and curves | none |
 | `sp.iv.iv_diag` with `ltz_gamma_sd=`, or CLR and K sets with `cluster=` | the intervals | `sp.iv(method="plausibly_exog_ltz")`; leave `cluster=` out |
 | `sp.shift_share_political_panel(cluster="twoway")` where the covariance is not positive semi-definite | standard errors | none |
+| `sp.stl` with an odd period, **ordinary data** | trend and season, up to 1.6e-2 | `low_pass=period + 2` |
 | `sp.cointreg(prewhite=)` with FMOLS or CCR | coefficients, up to 5e-3 | none |
 | `sp.single_index` with a compact kernel | coefficients | none |
 | weighted likelihood models with rows of weight zero | robust and clustered standard errors | none |

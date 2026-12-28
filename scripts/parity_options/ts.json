@@ -1182,6 +1182,30 @@
    "reference": "R forecast::mstl(iterate=)",
    "worst": 1e-09,
    "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_passes_over_two_seasonal_periods_match_mstl"
+  },
+  "period": {
+   "status": "compared",
+   "reference": "R stats::stl, odd periods 3, 5, 7, 15 and windows below the period (robust fits on 179 observations: with an even number R misses the median in its weights)",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_stl_odd_period_R_parity.py::test_one_period"
+  },
+  "low_pass": {
+   "status": "compared",
+   "reference": "R stats::stl, odd periods 3, 5, 7, 15 and windows below the period (robust fits on 179 observations: with an even number R misses the median in its weights)",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_stl_odd_period_R_parity.py::test_one_period"
+  },
+  "trend": {
+   "status": "compared",
+   "reference": "R stats::stl, odd periods 3, 5, 7, 15 and windows below the period (robust fits on 179 observations: with an even number R misses the median in its weights)",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_stl_odd_period_R_parity.py::test_one_period"
+  },
+  "robust": {
+   "status": "compared",
+   "reference": "R stats::stl, odd periods 3, 5, 7, 15 and windows below the period (robust fits on 179 observations: with an even number R misses the median in its weights)",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_stl_odd_period_R_parity.py::test_one_period"
   }
  },
  "structural_break": {

@@ -3,17 +3,18 @@ loess), its extension to several seasonal periods, and the classical
 moving-average decomposition.
 
 The loess recursion is the one of Cleveland, Cleveland, McRae and
-Terpenning (1990), run by ``statsmodels.tsa.seasonal.STL``; this module
-sets its windows, degrees, iteration counts and interpolation jumps the
-way R's ``stats::stl`` and ``forecast::mstl`` do, adds the periodic
-seasonal option, the multiple-seasonality loop of Bandara, Hyndman and
-Bergmeir, the strength-of-trend and strength-of-seasonality measures
-and forecasting from the decomposition.
+Terpenning (1990), in :mod:`._stl_core`; this module sets its windows,
+degrees, iteration counts and interpolation jumps the way R's
+``stats::stl`` and ``forecast::mstl`` do, adds the periodic seasonal
+option, the multiple-seasonality loop of Bandara, Hyndman and Bergmeir, the
+strength-of-trend and strength-of-seasonality measures and forecasting
+from the decomposition.
 """
 
 from __future__ import annotations
 
 import math
+import warnings
 from dataclasses import dataclass, field
 from typing import Any, ClassVar, Dict, List, Optional, Sequence, Tuple, Union
 
@@ -250,7 +251,7 @@ def _stl_once(
     jumps: Tuple[Optional[int], Optional[int], Optional[int]],
 ) -> Tuple[np.ndarray, np.ndarray, Dict[str, Any]]:
     """One STL pass with R's rules for everything left unset."""
-    from statsmodels.tsa.seasonal import STL
+    from ._stl_core import stl_fit
 
     n = x.shape[0]
     periodic = isinstance(seasonal, str)
@@ -273,23 +274,14 @@ def _stl_once(
     t_win = (
         int(trend) if trend is not None else _next_odd(1.5 * m / (1.0 - 1.5 / s_win))
     )
-    # the engine (statsmodels) needs an odd low-pass window above the
-    # period. For an even period that is R's default, period + 1; for an
-    # odd period R takes the period itself and the nearest window the
-    # engine accepts is period + 2.
-    l_min = _next_odd(m + 1)
-    if low_pass is None:
-        l_win = l_min
-    else:
-        l_win = int(low_pass)
-        if l_win != low_pass or l_win < l_min or l_win % 2 == 0:
-            raise MethodIncompatibility(
-                f"stl: low_pass={low_pass!r} is not an odd integer above the "
-                f"period ({m}); the smallest window available is {l_min}.",
-                recovery_hint=f"Use low_pass={l_min} or leave it unset. R's "
-                "stats::stl takes the period itself when it is odd; that "
-                "window is not available here.",
-            )
+    l_win = _next_odd(m) if low_pass is None else int(low_pass)
+    if low_pass is not None and (l_win != low_pass or l_win < 3 or l_win % 2 == 0):
+        raise MethodIncompatibility(
+            f"stl: low_pass={low_pass!r} must be an odd integer of at least 3.",
+            recovery_hint=f"Leave low_pass unset for R's default, {_next_odd(m)} "
+            "with this period.",
+        )
+    l_win = max(l_win, 3)
     if t_win % 2 == 0 or t_win < 3:
         raise MethodIncompatibility(
             f"stl: trend={trend!r} must be an odd integer of at least 3.",
@@ -300,22 +292,37 @@ def _stl_once(
     l_jump = jumps[2] if jumps[2] is not None else int(math.ceil(l_win / 10))
     inner = inner_iter if inner_iter is not None else (1 if robust else 2)
     outer = outer_iter if outer_iter is not None else (15 if robust else 0)
-    fit = STL(
+    degrees = (s_deg, int(trend_deg), int(low_pass_deg))
+    if not set(degrees) <= {0, 1}:
+        raise MethodIncompatibility(
+            "stl: seasonal_deg, trend_deg and low_pass_deg must be 0 or 1; got "
+            f"{degrees}.",
+            recovery_hint="Use 0 (local constant) or 1 (local line).",
+        )
+    if min(s_jump, t_jump, l_jump, inner) < 1 or outer < 0:
+        raise MethodIncompatibility(
+            "stl: the jumps and inner_iter must be at least 1 and outer_iter at "
+            f"least 0; got jumps {(s_jump, t_jump, l_jump)}, inner_iter={inner}, "
+            f"outer_iter={outer}.",
+            recovery_hint="Leave them unset for R's defaults.",
+        )
+    seas, tr, done = stl_fit(
         x,
-        period=m,
-        seasonal=s_win,
-        trend=t_win,
-        low_pass=l_win,
-        seasonal_deg=s_deg,
-        trend_deg=int(trend_deg),
-        low_pass_deg=int(low_pass_deg),
-        robust=bool(robust),
-        seasonal_jump=int(s_jump),
-        trend_jump=int(t_jump),
-        low_pass_jump=int(l_jump),
-    ).fit(inner_iter=int(inner), outer_iter=int(outer))
-    seas = np.asarray(fit.seasonal, dtype=float)
-    tr = np.asarray(fit.trend, dtype=float)
+        m,
+        (s_win, t_win, l_win),
+        degrees,
+        (int(s_jump), int(t_jump), int(l_jump)),
+        int(inner),
+        int(outer),
+    )
+    if done < outer:
+        warnings.warn(
+            f"stl: after {done} of {outer} robustness iterations at least half of "
+            "the remainder is zero up to rounding, so the robustness weights are "
+            "not defined and the iteration stopped there.",
+            UserWarning,
+            stacklevel=3,
+        )
     if periodic:
         pos = np.arange(n) % m
         means = np.array([seas[pos == j].mean() for j in range(m)])
@@ -329,7 +336,7 @@ def _stl_once(
         "low_pass_deg": int(low_pass_deg),
         "robust": bool(robust),
         "inner_iter": int(inner),
-        "outer_iter": int(outer),
+        "outer_iter": done,
         "jumps": (int(s_jump), int(t_jump), int(l_jump)),
     }
     return seas, tr, settings
@@ -374,10 +381,8 @@ def stl(
         Trend smoothing window (odd). Default: the smallest odd integer
         of at least ``1.5 * period / (1 - 1.5 / seasonal)``.
     low_pass : int, optional
-        Low-pass filter window: an odd integer above ``period``. Default
-        the smallest one, ``period + 1`` for an even period (R's default)
-        and ``period + 2`` for an odd period, where R takes ``period``
-        itself (see Notes). Any other value is refused.
+        Low-pass filter window, odd. Default, as in R: the smallest odd
+        integer of at least ``period``.
     seasonal_deg, trend_deg, low_pass_deg : {0, 1}
         Degree of the local polynomials; defaults 0, 1, 1.
     robust : bool, default False
@@ -406,20 +411,21 @@ def stl(
     The defaults are those of R: ``stats::stl`` for everything but the
     seasonal window, which that function leaves to the user and which is
     set to 11 as in ``forecast::mstl`` and ``feasts::STL``. With the same
-    arguments and an even period the components equal R's to rounding
-    error.
+    arguments the components equal R's to rounding error.
+    An exception is ``robust=True`` on a series of even length: R 4.5.2
+    then misses the median of the absolute remainders in about one series
+    of ten, and its weights, and components, are off. The weights here
+    follow the definition.
 
-    For an **odd** period the low-pass window differs from R's: R uses
-    the period itself, the smoother behind this function needs a window
-    above the period and gets ``period + 2``. The components then agree
-    with R's only approximately: on a series of 84 observations with
-    period 7 and values around 20 the seasonal component differs by up
-    to 2e-5 and the trend by up to 2.5e-4.
+    .. versionchanged:: 1.67.0
+       For an odd period the low-pass window is the period itself, as in R.
+       It was ``period + 2``; pass ``low_pass=period + 2`` for the old numbers.
 
     ``statsmodels.tsa.seasonal.STL`` runs the same algorithm with other
     defaults; ``sp.stl(y, period, seasonal=7, seasonal_deg=1,
     inner_iter=5, seasonal_jump=1, trend_jump=1, low_pass_jump=1)``
-    reproduces ``STL(y, period=period).fit()``.
+    reproduces ``STL(y, period=period).fit()`` for an even period; for an odd
+    one add ``low_pass=period + 2``.
 
     STL is additive. For a series whose seasonal swings grow with its
     level, decompose its logarithm (or a Box-Cox transform, see

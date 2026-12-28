@@ -207,7 +207,7 @@ class TestSTL:
         with pytest.raises(MethodIncompatibility, match="horizon must be at least 1"):
             dec.forecast(0, method="naive")
 
-    def test_odd_period_differs_from_r_by_the_documented_low_pass_window(self):
+    def test_odd_period_has_the_low_pass_window_of_r(self):
         t = np.arange(84.0)
         y = (
             20
@@ -217,9 +217,7 @@ class TestSTL:
             + 0.5 * np.sin(0.3 * t * t)
         )
         dec = sp.stl(y, 7)
-        # R takes the low-pass window equal to an odd period; the smoother
-        # used here needs a window above the period and gets period + 2.
-        assert dec.settings["low_pass"] == 9
+        assert dec.settings["low_pass"] == 7
         assert (dec.settings["seasonal"], dec.settings["trend"]) == (11, 13)
         # stats::stl(ts(y, frequency = 7), s.window = 11), R 4.x, rows
         # 1, 2, 3, 40 and 84; windows reported by R: 11, 13, 7.
@@ -238,29 +236,15 @@ class TestSTL:
             22.084096258946,
             24.072669905343,
         ]
-        # The documented difference: close to R (1e-3 on values around 20;
-        # the docstring quotes 2e-5 to 2.5e-4 for these rows) ...
-        np.testing.assert_allclose(dec.seasonal[rows], seasonal, atol=1e-3)
-        np.testing.assert_allclose(dec.trend[rows], trend, atol=1e-3)
-        # ... and explicitly not equal to it, as an even period is (1e-9
-        # in the parity suite). If this starts to hold, R's window has
-        # become available: drop the paragraph in the docstring.
-        gap = max(
-            np.max(np.abs(dec.seasonal[rows] - seasonal)),
-            np.max(np.abs(dec.trend[rows] - trend)),
-        )
-        assert gap > 1e-5
+        np.testing.assert_allclose(dec.seasonal[rows], seasonal, atol=1e-11)
+        np.testing.assert_allclose(dec.trend[rows], trend, atol=1e-11)
 
-    def test_low_pass_window_the_smoother_cannot_honour_is_refused(self):
+    def test_low_pass_window_must_be_odd(self):
         y = _monthly()
-        # Not replaced silently: an odd period's own value (R's default), an
-        # even window, a window below the period.
-        for period, bad, smallest in ((7, 7, 9), (12, 14, 13), (12, 11, 13)):
-            with pytest.raises(MethodIncompatibility, match=f"available is {smallest}"):
-                sp.stl(y, period, low_pass=bad)
-        # The smallest accepted value is the default.
-        for period, smallest in ((7, 9), (12, 13)):
-            a, b = sp.stl(y, period), sp.stl(y, period, low_pass=smallest)
+        with pytest.raises(MethodIncompatibility, match="odd integer of at least 3"):
+            sp.stl(y, 12, low_pass=14)
+        for period, default in ((7, 7), (12, 13)):
+            a, b = sp.stl(y, period), sp.stl(y, period, low_pass=default)
             np.testing.assert_array_equal(a.trend, b.trend)
         assert sp.stl(y, 12, low_pass=15).settings["low_pass"] == 15
 

@@ -228,6 +228,13 @@ which ones also move results on ordinary data.
 
 #### Time series
 
+- `sp.stl` with an odd period (7 for daily data) used a low-pass window of the period
+  plus 2, where R uses the period. The components now equal those of `stats::stl` and
+  `forecast::mstl` to 1e-9; they were off by up to 1.6e-2. Even periods do not change.
+  `low_pass=` and `trend=` accept any odd window of at least 3, also below the period.
+  With `robust=True` the iteration stops, with a warning, once half of the remainder is
+  zero. For an even number of observations R 4.5.2 itself misses the median in the
+  robustness weights in about one series of ten; `sp.stl` follows the definition.
 - `sp.cointreg(prewhite=)` with FMOLS or CCR computed the one-sided long-run
   covariance in a form that let the drift of the regressors in. The coefficients now
   equal those of Stata `cointreg, vlag(1)`; they were off by up to 5e-3. Results

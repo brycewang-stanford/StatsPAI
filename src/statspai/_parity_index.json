@@ -40379,7 +40379,8 @@
         "tests/external_parity/test_hyndman_fpp_pythonic.py",
         "tests/reference_parity/test_opt27_ts_univariate_R_parity.py",
         "tests/reference_parity/test_option_values_ts_R_parity.py",
-        "tests/reference_parity/test_side_s4_ts_Stata_parity.py"
+        "tests/reference_parity/test_side_s4_ts_Stata_parity.py",
+        "tests/reference_parity/test_stl_odd_period_R_parity.py"
       ],
       "also_verified_by": [
         "external_parity",
