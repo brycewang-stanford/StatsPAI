@@ -132,6 +132,7 @@ DYDX_CASES = [
     ("ivprobit", "ivprobit_pr", {"predict": "pr"}, None),
     ("ivprobit", "ivprobit_fixedasf", {"predict": "pr fixedasf"}, None),
     ("heckprobit", "heckprobit_pmargin", {}, None),
+    ("heckprobit", "heckprobit_pmargin", {"predict": "pmargin"}, None),
     ("heckprobit", "heckprobit_pcond", {"predict": "pcond"}, None),
     ("heckprobit", "heckprobit_p11", {"predict": "p11"}, None),
     ("heckprobit", "heckprobit_p10", {"predict": "p10"}, None),

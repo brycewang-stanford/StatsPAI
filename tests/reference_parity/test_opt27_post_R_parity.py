@@ -159,6 +159,9 @@ def test_yu_elwert_cluster_bootstrap(wage):
     assert other.se == got.se
     with pytest.raises(sp.exceptions.DataInsufficient, match="only one group"):
         sp.yu_elwert_decompose(d[d["female"] == 1], *args, cluster="c", **kw)
+    # two "clusters", one of which is each group: standard errors of zero
+    with pytest.raises(sp.exceptions.MethodIncompatibility, match="sampled"):
+        sp.yu_elwert_decompose(d, *args, cluster="female", **kw)
 
 
 # -- count models, dose response, trees -----------------------------------------------

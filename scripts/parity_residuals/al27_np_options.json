@@ -28,5 +28,15 @@
     "worst": null,
     "reason": "isotone::gpava(ties = 'secondary') with weights ends above the minimum of its own sum of squares; gpava on the weighted cell means and quadprog both give ours.",
     "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_isotonic_weights_and_ties"
+  },
+  {
+    "functions": [
+      "single_index"
+    ],
+    "topic": "kernels of bounded support, a row without a neighbour",
+    "kind": "reference_numerics",
+    "worst": null,
+    "reason": "npindex predicts zero for a row that has no neighbour within the bandwidth, so its optimum can isolate a row whose outcome is near zero, and it moves when a constant is added to the outcome. On s + 10 np ends at our optimum (criterion 1e-8, parameters 1e-4); on s its criterion is reproduced to 1e-12 with that prediction. We ask for a neighbour for every row.",
+    "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_a_row_without_neighbours_is_not_predicted_to_be_zero"
   }
 ]

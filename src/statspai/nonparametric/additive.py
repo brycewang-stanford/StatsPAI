@@ -321,7 +321,7 @@ def npadditive(
         ``"rot"`` is ``1.06 sd n^(-1/5)``.
     bandwidth_first : "rot", number, sequence or dict, default "rot"
         Bandwidths of the first stage of ``"integration"`` (of the other
-        regressors) and ``"two-step"``.
+        regressors) and ``"two-step"``; refused with ``"backfitting"``.
     degree : {0, 1, 2}, default 1
         Degree of the smoothers.
     kernel : str, default "gaussian"
@@ -400,6 +400,12 @@ def npadditive(
             first = joint.rule()
         else:
             first = joint.given(bandwidth_first)
+    elif not (isinstance(bandwidth_first, str) and bandwidth_first == "rot"):
+        raise MethodIncompatibility(
+            f"{fn}: method='backfitting' has no first stage, so bandwidth_first= "
+            "has no use.",
+            recovery_hint="Use bandwidth=, or method='integration' or 'two-step'.",
+        )
     ok = True
     ops: List[np.ndarray]  # f_j = ops[j] y, centred
     others: List[np.ndarray]  # partial residuals P_j y that S_j smooths

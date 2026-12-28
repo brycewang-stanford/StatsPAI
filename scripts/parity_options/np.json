@@ -473,25 +473,28 @@
   },
   "inferences": {
     "conf_type=perc": {
-      "status": "compared",
+      "status": "convention",
       "reference": "R marginaleffects 0.32.0 inferences(method = \"boot\", conf_type = \"perc\") with boot 1.3-32, on the resamples of the same seed",
       "worst": 1.3e-10,
-      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_bootstrap_intervals_on_the_resamples_of_r",
-      "reason": "With newdata= as in marginaleffects, which averages every refit over the original rows; without it the average is over the drawn rows."
+      "switch": "newdata=<the estimation sample>",
+      "reason": "By default every refit is averaged over the rows drawn, so that the interval covers the sampling of the regressors as well; marginaleffects averages over the original rows, which is newdata=.",
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_bootstrap_intervals_on_the_resamples_of_r"
     },
     "conf_type=basic": {
-      "status": "compared",
+      "status": "convention",
       "reference": "R marginaleffects 0.32.0 inferences(method = \"boot\", conf_type = \"basic\") with boot 1.3-32, on the resamples of the same seed",
       "worst": 1e-09,
-      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_bootstrap_intervals_on_the_resamples_of_r",
-      "reason": "With newdata= as in marginaleffects, which averages every refit over the original rows; without it the average is over the drawn rows."
+      "switch": "newdata=<the estimation sample>",
+      "reason": "By default every refit is averaged over the rows drawn, so that the interval covers the sampling of the regressors as well; marginaleffects averages over the original rows, which is newdata=.",
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_bootstrap_intervals_on_the_resamples_of_r"
     },
     "conf_type=bca": {
-      "status": "compared",
+      "status": "convention",
       "reference": "R marginaleffects 0.32.0 inferences(method = \"boot\", conf_type = \"bca\") with boot 1.3-32, on the resamples of the same seed",
       "worst": 1.3e-10,
-      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_bootstrap_intervals_on_the_resamples_of_r",
-      "reason": "With newdata= as in marginaleffects, which averages every refit over the original rows; without it the average is over the drawn rows."
+      "switch": "newdata=<the estimation sample>",
+      "reason": "By default every refit is averaged over the rows drawn, so that the interval covers the sampling of the regressors as well; marginaleffects averages over the original rows, which is newdata=.",
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_bootstrap_intervals_on_the_resamples_of_r"
     },
     "cluster": {
       "status": "stochastic",

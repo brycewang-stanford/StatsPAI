@@ -51,7 +51,7 @@ import pandas as pd
 
 from .._aliases import accepts_aliases
 from ..core._critical import level_label
-from ..exceptions import DataInsufficient
+from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._common import (
     add_constant,
     bootstrap_ci,
@@ -591,6 +591,12 @@ def yu_elwert_decompose(
             "needs method='efficient'; use inference='bootstrap' for 'plugin'."
         )
 
+    if cluster and cluster in (y, treatment, group):
+        raise MethodIncompatibility(
+            f"yu_elwert_decompose: cluster={cluster!r} is the outcome, the "
+            "treatment or the group; its values are not sampled units.",
+            recovery_hint="Name a column that identifies the sampled clusters.",
+        )
     # the cluster may be one of the covariates (a year, a region number)
     extra = [cluster] if cluster and cluster not in x else []
     cols = [y, treatment, group] + list(x) + extra

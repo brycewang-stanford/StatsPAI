@@ -249,7 +249,11 @@ def single_index(
         Kernel of the index; not ``"uniform"``, whose link estimate has no
         slope. With ``"triangular"`` and ``"epanechnikov"`` the criterion
         has many small local minima: the search takes about thirty times as
-        long, and the standard errors are settled to about 1%.
+        long, and the standard errors are settled to about 1%. With a kernel
+        of bounded support every row must have a neighbour within the
+        bandwidth. ``npindex`` predicts zero for a row that has none, so its
+        optimum can be a smaller bandwidth that isolates rows with an outcome
+        near zero, and changes when a constant is added to the outcome.
     vce : str, optional
         ``"robust"`` (default for ``"ichimura"``), ``"nonrobust"`` (error
         variance constant; for ``"klein-spady"``, its default, the inverse
@@ -291,6 +295,10 @@ def single_index(
         The bandwidth search runs in rescaled units. It stopped on absolute
         tolerances, so that with an outcome or a regressor in very large or
         very small units it could end away from the minimum.
+
+    .. versionchanged:: 1.67.0
+        With a kernel of bounded support the search could stop far from the
+        minimum. ``kernel="uniform"`` is refused.
 
     References
     ----------
@@ -583,10 +591,10 @@ def _past_the_kinks(f: Any, stop: Any, rounds: int, tol: float) -> Any:
     """The simplex search from where a gradient search stopped.
 
     With a triangular or Epanechnikov kernel the slope of the criterion jumps
-    wherever a pair of observations enters the support. A gradient search can stop at such a kink, and
-    the lowest of several stops need not lead to the lowest minimum, so every
-    start is followed to its end. The size of the simplex alternates: a small
-    one stays between two kinks.
+    wherever a pair of observations enters the support. A gradient search can
+    stop at such a kink, and the lowest of several stops need not lead to the
+    lowest minimum, so every start is followed to its end. The size of the
+    simplex alternates: a small one stays between two kinks.
     """
     best, idle = stop, 0
     for i in range(rounds):

@@ -482,7 +482,7 @@ def npsig_test(
         Bandwidths of the regression on ``x``.
     bandwidth_null : same, default "cv"
         Bandwidths of the regression on the kept variables
-        (``"lavergne-vuong"``).
+        (``"lavergne-vuong"`` only; refused otherwise).
     pivot : bool, default True
         Divide each partial effect by its standard error (``"racine"``).
         With ``False`` the test rejects too often: a true null 22% of the
@@ -562,6 +562,12 @@ def npsig_test(
     rng = np.random.default_rng(seed)
     asy = float("nan")
     if method == "racine":
+        if not (isinstance(bandwidth_null, str) and bandwidth_null == "cv"):
+            raise MethodIncompatibility(
+                f"{fn}: method='racine' estimates no regression on the kept "
+                "variables alone, so bandwidth_null= has no use.",
+                recovery_hint="Drop it, or use method='lavergne-vuong'.",
+            )
         if n_boot == 0:
             raise MethodIncompatibility(
                 f"{fn}: method='racine' has bootstrap p-values only.",

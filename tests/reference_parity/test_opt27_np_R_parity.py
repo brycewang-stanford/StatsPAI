@@ -262,6 +262,37 @@ def test_single_index_with_the_epanechnikov_kernel(data):
     close(_index_covariance(*at), vcov, 1e-9)
 
 
+def test_a_row_without_neighbours_is_not_predicted_to_be_zero():
+    """np predicts zero for a row with no neighbour within the bandwidth. On
+    ``s`` its optimum isolates a row and has a bandwidth of 0.231; on
+    ``s + 10``, where a prediction of zero is costly, it is the optimum found
+    here, 0.572. Ours asks for a neighbour for every row and is the same for
+    both outcomes."""
+    from statspai.nonparametric.single_index import _Index
+
+    want = json.loads((HERE / "opt27_index_gap_R.json").read_text(encoding="utf-8"))
+    q, far, near = pd.read_csv(HERE / "opt27_index_gap.csv"), *(
+        want[k] for k in ("plus10", "plus0")
+    )
+    for up in (0, 10):
+        r = sp.single_index(
+            q.assign(s=q["s"] + up), "s", ["a", "w", "z"], kernel="epan"
+        )
+        # a minimum on a kink: tolerances as in the test above
+        close(r.diagnostics["Criterion"], far["value"], 1e-8)
+        close([*r.params, r.bandwidth], [*far["beta"], far["bw"]], 1e-4)
+    y, h = q["s"].to_numpy(), near["bw"]
+    e = _Index(y, q[["a", "w", "z"]].to_numpy(), "epan", False)
+    b = np.array(near["beta"])
+    assert e.criterion(b, np.log(h))[0] == np.inf
+    K = e._kernel(e.index(b), h)[0]
+    np.fill_diagonal(K, 0.0)
+    alone = K.sum(axis=1) == 0
+    assert alone.sum() == 1
+    fit = np.where(alone, 0.0, K @ y / np.where(alone, 1.0, K.sum(axis=1)))
+    close(np.mean((y - fit) ** 2), near["value"], 1e-12)
+
+
 def test_rule_of_thumb_of_the_smooth_coefficients(d):
     """``1.06 sd n^(-1/(4 + q))``; at given numbers the fit is compared with
     ``npscoef`` in ``test_option_values_np_R_parity.py``."""
@@ -328,6 +359,18 @@ def test_uniform_kernel_has_no_slope(d):
     with pytest.raises(MethodIncompatibility, match="uniform") as err:
         sp.single_index(d, "s", ["a", "w", "z"], kernel="uniform")
     assert "gaussian" in err.value.recovery_hint
+
+
+def test_bandwidths_of_a_stage_that_is_not_there_are_refused(d):
+    """They were ignored without a word."""
+    with pytest.raises(MethodIncompatibility, match="bandwidth_null") as err:
+        sp.npsig_test(d, "y", ["a", "w"], "a", bandwidth_null=0.5, n_boot=9)
+    assert "lavergne-vuong" in err.value.recovery_hint
+    with pytest.raises(MethodIncompatibility, match="bandwidth_first") as err:
+        sp.npadditive(d, "y", ["a", "z"], bandwidth_first=[0.5, 0.4])
+    assert "two-step" in err.value.recovery_hint
+    with pytest.raises(MethodIncompatibility, match="'stata'"):
+        sp.semipar(d, "y", ["a"], "z", bandwidth="lpoly")
 
 
 # -- isotonic regression, histogram, modes -----------------------------------------

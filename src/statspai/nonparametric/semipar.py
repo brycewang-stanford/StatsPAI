@@ -478,6 +478,8 @@ def _bandwidths(
                 f"{fn}: {v!r} does not vary.",
                 recovery_hint="Drop it; the constant is part of g(z).",
             )
+        if isinstance(how, str):
+            check_choice(how, ("cv", "aicc", "rot", "stata"), "bandwidth", fn)
         if isinstance(how, str) and how == "stata":
             out[v] = _lpoly_rule(regs, col, degree)
         else:
