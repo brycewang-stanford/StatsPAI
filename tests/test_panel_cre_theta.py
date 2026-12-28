@@ -91,3 +91,20 @@ def _linearmodels_version():
     import linearmodels
 
     return tuple(int(p) for p in linearmodels.__version__.split(".")[:2])
+
+
+def test_mundlak_joint_test_needs_enough_clusters(panel):
+    """Two clusters, two means: the variance has rank one. It was inverted
+    all the same, and the chi-square came out as -3.8e16 with p = 1 and
+    "RE is efficient" on one data set."""
+    data = panel.reset_index()
+    data["half"] = data["id"] % 2
+    how = dict(entity="id", time="t", method="mundlak", cluster="half")
+    with pytest.warns(RuntimeWarning, match="could not be computed"):
+        fit = sp.panel(data, "y ~ x1 + x2", **how)
+    assert "rank 1" in fit.diagnostics["CRE Wald error"]
+    assert "CRE Wald chi2" not in fit.diagnostics
+    # with enough clusters it is the Wald test of the two means
+    fit = sp.panel(data, "y ~ x1 + x2", **dict(how, cluster="st"))
+    ref = sp.test(fit, "_mean_x1 _mean_x2")
+    assert fit.diagnostics["CRE Wald chi2"] == pytest.approx(ref["chi2"], rel=1e-10)

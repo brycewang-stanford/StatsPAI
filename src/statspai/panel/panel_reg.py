@@ -3350,46 +3350,50 @@ def _fit_cre(
         result.model_info["cre_means_omitted"] = [
             m[len("_mean_") :] for m in cre_means_omitted
         ]
-        mundlak_params = {
-            k: v for k, v in lm_result.params.items() if k.startswith("_mean_")
-        }
-        if mundlak_params:
-            result.diagnostics["Mundlak terms"] = len(mundlak_params)
-            # Wald test for joint significance of means
-            try:
-                mean_coefs = np.array(list(mundlak_params.values()))
-                mean_idx = [
-                    i
-                    for i, name in enumerate(lm_result.params.index)
-                    if name.startswith("_mean_")
-                ]
-                vcov = result.data_info["vcov"]
-                V_sub = vcov.values[np.ix_(mean_idx, mean_idx)]
-                wald = float(mean_coefs @ np.linalg.pinv(V_sub) @ mean_coefs)
-                wald_df = len(mean_coefs)
-                wald_p = float(stats.chi2.sf(wald, wald_df))
-                result.diagnostics["CRE Wald chi2"] = wald
-                result.diagnostics["CRE Wald df"] = wald_df
-                result.diagnostics["CRE Wald p-value"] = wald_p
-                result.diagnostics["CRE interpretation"] = (
-                    "Reject H0: use FE"
-                    if wald_p < 0.05
-                    else "Cannot reject H0: RE is efficient"
-                )
-            except Exception as exc:
-                # The Mundlak/CRE Wald test IS the FE-vs-RE decision the
-                # user runs CRE for; don't drop it silently (CLAUDE.md §7).
-                result.diagnostics["CRE Wald error"] = f"{type(exc).__name__}: {exc}"
-                warnings.warn(
-                    f"CRE/Mundlak Wald test (FE-vs-RE diagnostic) could not "
-                    f"be computed ({type(exc).__name__}: {exc}); it is absent "
-                    f"from result.diagnostics. The coefficient estimates are "
-                    f"unaffected.",
-                    RuntimeWarning,
-                    stacklevel=2,
-                )
-
+        _cre_wald(result, "_mean_", "Mundlak terms")
     return result
+
+
+def _cre_wald(result: PanelResults, prefix: str, label: str) -> None:
+    """Wald test that the unit-level terms of a CRE fit are zero (the
+    regressors are unrelated to the unit effect, so RE is consistent)."""
+    names = [str(k) for k in result.params.index if str(k).startswith(prefix)]
+    if not names:
+        return
+    diagnostics = result.diagnostics
+    diagnostics[label] = len(names)
+    coefs = result.params[names].to_numpy(dtype=float)
+    try:
+        v_sub = result.data_info["vcov"].loc[names, names].to_numpy(dtype=float)
+        scale = np.sqrt(np.diag(v_sub))
+        # with fewer clusters than terms the variance is singular and the
+        # joint test does not exist
+        rank = int(np.linalg.matrix_rank(v_sub / np.outer(scale, scale), tol=1e-10))
+        if rank < len(names):
+            raise np.linalg.LinAlgError(
+                f"the variance of the {len(names)} terms has rank {rank}"
+            )
+        wald = float(coefs @ np.linalg.solve(v_sub, coefs))
+        wald_p = float(stats.chi2.sf(wald, len(names)))
+    except Exception as exc:
+        # This Wald test IS the FE-vs-RE decision the user runs CRE for;
+        # don't drop it silently (CLAUDE.md §7).
+        diagnostics["CRE Wald error"] = f"{type(exc).__name__}: {exc}"
+        warnings.warn(
+            f"CRE/Mundlak Wald test (FE-vs-RE diagnostic) could not "
+            f"be computed ({type(exc).__name__}: {exc}); it is absent "
+            f"from result.diagnostics. The coefficient estimates are "
+            f"unaffected.",
+            RuntimeWarning,
+            stacklevel=3,
+        )
+        return
+    diagnostics["CRE Wald chi2"] = wald
+    diagnostics["CRE Wald df"] = len(names)
+    diagnostics["CRE Wald p-value"] = wald_p
+    diagnostics["CRE interpretation"] = (
+        "Reject H0: use FE" if wald_p < 0.05 else "Cannot reject H0: RE is efficient"
+    )
 
 
 # ======================================================================
