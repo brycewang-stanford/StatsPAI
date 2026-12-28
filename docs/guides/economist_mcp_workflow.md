@@ -260,7 +260,7 @@ StatsPAI ships translator tools for one command at a time:
 | Source | MCP tool | Examples |
 | --- | --- | --- |
 | Stata | `from_stata` | `regress`, `xtreg`, `reghdfe`, `ivreg2`, `ivreghdfe`, `csdid`, `did_imputation`, `synth`, `rdrobust`, `psmatch2`, count-panel commands |
-| R | `from_r` | `feols`, `felm`, `lm`, `glm`, `plm`, `matchit`, `att_gt`, `did`, `synth` |
+| R | `from_r` | `feols`, `felm`, `lm`, `glm`, `plm`, `matchit`, `att_gt`, `did`, `synth`, `lmer`, `glmer`, `coxph` and about 40 more ([table](translator.md)) |
 
 Use the built-in prompts:
 

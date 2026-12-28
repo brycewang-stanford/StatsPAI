@@ -39,8 +39,6 @@ SUPPLEMENT: Dict[str, Tuple[str, Tuple[str, ...]]] = {
     "csdid2": ("stata", ("callaway_santanna",)),
     # R functions without a translator handler.
     "sunab": ("r", ("sun_abraham",)),
-    "bacon": ("r", ("bacon_decomposition",)),
-    "lm_robust": ("r", ("regress",)),
     # The R / Python package name; its estimator is synthdid_estimate().
     "synthdid": ("r", ("sdid",)),
 }

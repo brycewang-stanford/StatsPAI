@@ -3688,6 +3688,11 @@ SOURCE_FAILURE_MODES: Dict[str, List[Dict[str, str]]] = {
     ],
     "signrank": [
         {
+            "exception": "statspai.MethodIncompatibility",
+            "remedy": "'rank' is Stata's rule, 'drop' R's.",
+            "symptom": "signrank: zeros=<zeros> is not 'rank' or 'drop'.",
+        },
+        {
             "exception": "statspai.DataInsufficient",
             "remedy": "Check the columns.",
             "symptom": "signrank: fewer than two pairs.",

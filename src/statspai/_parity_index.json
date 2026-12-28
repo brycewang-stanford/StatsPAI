@@ -15904,7 +15904,9 @@
       "source": "reference_parity",
       "status": "analytical-only",
       "test": [
-        "tests/reference_parity/test_accounting_research_parity.py"
+        "tests/reference_parity/test_accounting_research_parity.py",
+        "tests/reference_parity/test_r_calls_designs_parity.py",
+        "tests/reference_parity/test_r_calls_parity.py"
       ],
       "tolerance": ""
     },
@@ -33629,6 +33631,7 @@
     {
       "additional_tests": [
         "tests/reference_parity/test_probe_econ_parity.py",
+        "tests/reference_parity/test_rank_options_parity.py",
         "tests/reference_parity/test_side_s4_classic_R_parity.py"
       ],
       "also_verified_by": [
@@ -38647,7 +38650,11 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_rank_options_parity.py",
         "tests/test_book_dec08_rank.py"
+      ],
+      "also_verified_by": [
+        "reference_parity"
       ],
       "function": "signrank",
       "notes": [

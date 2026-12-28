@@ -1,0 +1,374 @@
+{
+  "programs": {
+    "R": {
+      "status": "compared",
+      "reference": "stats::wilcox.test",
+      "version": "R 4.5.2",
+      "evidence": [
+        "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/rank_options_R.csv",
+        "tests/reference_parity/_fixtures/rank_options_data.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_rank_options.R"
+    },
+    "Stata": {
+      "status": "compared",
+      "reference": "ranksum, exact",
+      "version": "18 MP",
+      "evidence": [
+        "tests/reference_parity/test_rank_options_parity.py::test_stata_exact"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/rank_options_Stata.csv",
+        "tests/reference_parity/_fixtures/rank_options_data.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_rank_options.do"
+    }
+  },
+  "quantities": {
+    "estimate": "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test",
+    "std_error": "none: a rank test has no standard error",
+    "interval": "none: the new options change the p-value only; neither function reports an interval",
+    "p_value": "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test"
+  },
+  "options_not_compared": {},
+  "measured": {
+    "tests": {
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[mid-corrected]": {
+        "n": 2,
+        "worst": 5.093883383294798e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[mid-default]": {
+        "n": 2,
+        "worst": 5.257424927042177e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[mid-exact]": {
+        "n": 2,
+        "worst": 5.257424927042177e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[mid-greater]": {
+        "n": 2,
+        "worst": 1.1210155453645025e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[mid-less]": {
+        "n": 2,
+        "worst": 5.257424927042177e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[mid-normal]": {
+        "n": 2,
+        "worst": 6.883716763769915e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[pmid-corrected]": {
+        "n": 2,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[pmid-default]": {
+        "n": 2,
+        "worst": 1.3158855305469506e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[pmid-exact]": {
+        "n": 2,
+        "worst": 1.3158855305469506e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[pmid-greater]": {
+        "n": 2,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[pmid-less]": {
+        "n": 2,
+        "worst": 1.3158855305469506e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[pmid-normal]": {
+        "n": 2,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[pones-corrected]": {
+        "n": 2,
+        "worst": 2.0465861280136415e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[pones-default]": {
+        "n": 2,
+        "worst": 2.0465861280136415e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[pones-normal]": {
+        "n": 2,
+        "worst": 2.089900732534576e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[psmall-corrected]": {
+        "n": 2,
+        "worst": 1.3317596196101622e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[psmall-default]": {
+        "n": 2,
+        "worst": 8.982030068299227e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[psmall-exact]": {
+        "n": 2,
+        "worst": 8.982030068299227e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[psmall-greater]": {
+        "n": 2,
+        "worst": 8.982030068299227e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[psmall-less]": {
+        "n": 2,
+        "worst": 1.2273882615019276e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[psmall-normal]": {
+        "n": 2,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[pties-corrected]": {
+        "n": 2,
+        "worst": 4.21071314823198e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[pties-default]": {
+        "n": 2,
+        "worst": 4.21071314823198e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[pties-normal]": {
+        "n": 2,
+        "worst": 2.254591113681834e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[pwide-corrected]": {
+        "n": 2,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[pwide-default]": {
+        "n": 2,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[pwide-exact]": {
+        "n": 2,
+        "worst": 2.4667253415013023e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[pwide-greater]": {
+        "n": 2,
+        "worst": 2.4667253415013023e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[pwide-less]": {
+        "n": 2,
+        "worst": 1.6751628619617538e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[pwide-normal]": {
+        "n": 2,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[small-corrected]": {
+        "n": 2,
+        "worst": 9.119729875988415e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[small-default]": {
+        "n": 2,
+        "worst": 1.770441914214802e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[small-exact]": {
+        "n": 2,
+        "worst": 1.770441914214802e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[small-greater]": {
+        "n": 2,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[small-less]": {
+        "n": 2,
+        "worst": 1.770441914214802e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[small-normal]": {
+        "n": 2,
+        "worst": 1.2948048774742448e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[ties-corrected]": {
+        "n": 2,
+        "worst": 7.194916635313705e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[ties-default]": {
+        "n": 2,
+        "worst": 7.194916635313705e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[ties-normal]": {
+        "n": 2,
+        "worst": 1.2415790111825541e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[tiesmid-corrected]": {
+        "n": 2,
+        "worst": 2.69221939721014e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[tiesmid-default]": {
+        "n": 2,
+        "worst": 2.69221939721014e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[tiesmid-normal]": {
+        "n": 2,
+        "worst": 4.0630433023166707e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[wide-corrected]": {
+        "n": 2,
+        "worst": 2.35052061183656e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[wide-default]": {
+        "n": 2,
+        "worst": 2.35052061183656e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[wide-exact]": {
+        "n": 2,
+        "worst": 7.265760536317214e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[wide-greater]": {
+        "n": 2,
+        "worst": 2.3229874449519086e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[wide-less]": {
+        "n": 2,
+        "worst": 7.265760536317214e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_r_wilcox_test[wide-normal]": {
+        "n": 2,
+        "worst": 1.1790826884600404e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_stata_exact[mid]": {
+        "n": 6,
+        "worst": 1.5316631287447203e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_stata_exact[pmid]": {
+        "n": 6,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_stata_exact[pones]": {
+        "n": 6,
+        "worst": 2.0847405887325232e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_stata_exact[psmall]": {
+        "n": 6,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_stata_exact[pties]": {
+        "n": 6,
+        "worst": 8.032571070539103e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_stata_exact[pwide]": {
+        "n": 6,
+        "worst": 2.7408059350014464e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_stata_exact[small]": {
+        "n": 6,
+        "worst": 3.473607035690647e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_stata_exact[ties]": {
+        "n": 6,
+        "worst": 1.2415790111825541e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_stata_exact[tiesmid]": {
+        "n": 6,
+        "worst": 4.0630433023166707e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rank_options_parity.py::test_stata_exact[wide]": {
+        "n": 6,
+        "worst": 1.8750349771141298e-15,
+        "outcome": "passed"
+      }
+    },
+    "calls": [
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "by": "'g'",
+        "exact": "'auto'",
+        "correction": "True"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "by": "'g'",
+        "exact": "False",
+        "correction": "False"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "by": "'g'",
+        "exact": "False",
+        "correction": "True"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "by": "'g'",
+        "exact": "True"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "by": "'g'"
+      }
+    ],
+    "unread": [],
+    "inputs": {
+      "tests/reference_parity/_fixtures/_generate_rank_options.R": "11421d3b86fe24529d24e9dfd075423e84423bb4deb15e8c47af1677720209d7",
+      "tests/reference_parity/_fixtures/_generate_rank_options.do": "cc960754ace161cbf23767afbe50c8ee0c00404634be3677c9266b2e8dd450a4",
+      "tests/reference_parity/_fixtures/rank_options_R.csv": "bf706a816444e69e6bb33a917e2372d1d088f077813680748239fd0516e1cdd8",
+      "tests/reference_parity/_fixtures/rank_options_Stata.csv": "6d083d4981fb992759eb5bb6fb7fd6fbaa33fb321f507ccf903163e8b2c9e400",
+      "tests/reference_parity/_fixtures/rank_options_data.csv": "f26d8d5cca090b7befae7bc7386b9b51a9de487c76363dba652b315e6e2d49fe",
+      "tests/reference_parity/test_rank_options_parity.py": "52e6ce5113c00b80151beb5fdd04e50f43d35f13f46fa8b4469fa1f1e2eef0d0"
+    }
+  }
+}

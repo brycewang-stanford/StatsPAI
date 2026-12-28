@@ -1,0 +1,103 @@
+call	term	b	se
+t.test(yy ~ bb, data = df)	statistic	-15.538521414628145	
+t.test(yy ~ bb, data = df)	p	3.0533142125100931e-37	
+t.test(yy ~ bb, data = df)	low	-3.5291213308395877	
+t.test(yy ~ bb, data = df)	high	-2.7346624795987093	
+t.test(yy ~ bb, data = df, var.equal = TRUE, conf.level = 0.9)	statistic	-15.182917302180718	
+t.test(yy ~ bb, data = df, var.equal = TRUE, conf.level = 0.9)	p	7.2653730666104072e-37	
+t.test(yy ~ bb, data = df, var.equal = TRUE, conf.level = 0.9)	low	-3.4725138033208358	
+t.test(yy ~ bb, data = df, var.equal = TRUE, conf.level = 0.9)	high	-2.7912700071174616	
+t.test(df$yy, mu = 0.5)	statistic	6.7691038854572056	
+t.test(df$yy, mu = 0.5)	p	9.9388516684467311e-11	
+t.test(df$yy, mu = 0.5)	low	1.1918510157146482	
+t.test(df$yy, mu = 0.5)	high	1.7598267892853519	
+t.test(df$x1, df$x2, paired = TRUE)	statistic	-4.0759178820953972	
+t.test(df$x1, df$x2, paired = TRUE)	p	6.2420237241173499e-05	
+t.test(df$x1, df$x2, paired = TRUE)	low	-0.53913441320032762	
+t.test(df$x1, df$x2, paired = TRUE)	high	-0.18779892013300573	
+t.test(df$x1, df$x2)	statistic	-4.2022960675790166	
+t.test(df$x1, df$x2)	p	3.1711782112967159e-05	
+t.test(df$x1, df$x2)	low	-0.53343274525005846	
+t.test(df$x1, df$x2)	high	-0.19350058808327522	
+t.test(yy ~ bb, data = df, alternative = "less")	statistic	-15.538521414628145	
+t.test(yy ~ bb, data = df, alternative = "less")	p	1.5266571062550466e-37	
+wilcox.test(yy ~ bb, data = df)	statistic	               972	
+wilcox.test(yy ~ bb, data = df)	p	7.023552902487291e-31	
+wilcox.test(yy ~ bb, data = df, exact = FALSE, correct = FALSE)	statistic	               972	
+wilcox.test(yy ~ bb, data = df, exact = FALSE, correct = FALSE)	p	6.9478224910473641e-31	
+wilcox.test(t ~ bb, data = df[df$tt <= 60, ])	statistic	               406	
+wilcox.test(t ~ bb, data = df[df$tt <= 60, ])	p	0.59899341748228452	
+wilcox.test(df$x1, df$x2, paired = TRUE)	statistic	           10261.5	
+wilcox.test(df$x1, df$x2, paired = TRUE)	p	9.6561044683724005e-05	
+wilcox.test(df$yy, mu = 1, exact = TRUE)	statistic	             16951	
+wilcox.test(df$yy, mu = 1, exact = TRUE)	p	0.020525841347186474	
+kruskal.test(yy ~ g, data = df)	statistic	1.9942986322356546	
+kruskal.test(yy ~ g, data = df)	p	0.36892964535384226	
+kruskal.test(df$yy, df$g)	statistic	1.9942986322356546	
+kruskal.test(df$yy, df$g)	p	0.36892964535384226	
+oneway.test(yy ~ g, data = df, var.equal = TRUE)	statistic	1.0080027308822117	
+oneway.test(yy ~ g, data = df, var.equal = TRUE)	p	0.36650626044980655	
+shapiro.test(df$yy)	statistic	0.97516554751738149	
+shapiro.test(df$yy)	p	0.00032346353971571409	
+cor.test(df$x1, df$yy)	statistic	5.3479418131521239	
+cor.test(df$x1, df$yy)	p	2.0854697838008912e-07	
+cor.test(df$x1, df$yy)	low	0.20959711489977612	
+cor.test(df$x1, df$yy)	high	0.43607721823946533	
+cor.test(~ x1 + yy, data = df, conf.level = 0.9)	statistic	5.3479418131521239	
+cor.test(~ x1 + yy, data = df, conf.level = 0.9)	p	2.0854697838008912e-07	
+cor.test(~ x1 + yy, data = df, conf.level = 0.9)	low	0.22908021982847634	
+cor.test(~ x1 + yy, data = df, conf.level = 0.9)	high	0.41935404769356466	
+var.test(yy ~ bb, data = df)	statistic	0.43350079981609291	
+var.test(yy ~ bb, data = df)	p	9.0063939437185868e-06	
+var.test(yy ~ bb, data = df)	low	0.30251723204461234	
+var.test(yy ~ bb, data = df)	high	0.62362201678608775	
+var.test(df$x1, df$x2, alternative = "greater")	statistic	 1.434983158968353	
+var.test(df$x1, df$x2, alternative = "greater")	p	0.0027078152127479882	
+prop.test(c(40, 60), c(100, 120))	statistic	1.8151527777777781	
+prop.test(c(40, 60), c(100, 120))	p	0.17789133989728539	
+prop.test(c(40, 60), c(100, 120))	low	-0.24040134340816402	
+prop.test(c(40, 60), c(100, 120))	high	0.040401343408164064	
+prop.test(c(40, 60), c(100, 120), correct = FALSE)	statistic	2.2000000000000002	
+prop.test(c(40, 60), c(100, 120), correct = FALSE)	p	0.13801073756865995	
+prop.test(c(40, 60), c(100, 120), correct = FALSE)	low	-0.23123467674149736	
+prop.test(c(40, 60), c(100, 120), correct = FALSE)	high	0.031234676741497408	
+rddensity(X = rdd$x, c = 0)	p	0.62743918026826329	
+rddensity(X = rdd$x, c = 0)	statistic	0.48533436796936713	
+rddensity(X = rdd$x, c = 0)	h_left	0.40595446857128015	
+rddensity(X = rdd$x, c = 0)	h_right	0.36390612407176748	
+rddensity(rdd$x, c = 0.5, p = 3)	p	0.67171332472922818	
+rddensity(rdd$x, c = 0.5, p = 3)	statistic	-0.42379774238367213	
+rddensity(rdd$x, c = 0.5, p = 3)	h_left	 1.010390549607044	
+rddensity(rdd$x, c = 0.5, p = 3)	h_right	0.80336588531784392	
+rddensity(rdd$x, c = 0, h = c(0.5, 0.6))	p	0.7409392430025652	
+rddensity(rdd$x, c = 0, h = c(0.5, 0.6))	statistic	0.33060979973173066	
+rddensity(rdd$x, c = 0, h = c(0.5, 0.6))	h_left	               0.5	
+rddensity(rdd$x, c = 0, h = c(0.5, 0.6))	h_right	0.59999999999999998	
+did2s(panel, yname = "y", first_stage = ~ 0 | id + year, second_stage = ~ i(treat, ref = FALSE), treatment = "treat", cluster_var = "id")	treat::1	0.51576201684989031	0.15790254804207773
+did2s(panel, yname = "y", first_stage = ~ x1 | id + year, second_stage = ~ treat, treatment = "treat", cluster_var = "state")	treat	0.54682947671271875	0.14853269447228612
+did2s(panel, "y", ~ 0 | id + year, ~ i(rel, ref = 0), "treat", "state", weights = "w")	rel::1	0.45932470009937021	0.23334170494985484
+did2s(panel, "y", ~ 0 | id + year, ~ i(rel, ref = 0), "treat", "state", weights = "w")	rel::2	0.36834065883175959	0.19871507270133068
+did2s(panel, "y", ~ 0 | id + year, ~ i(rel, ref = 0), "treat", "state", weights = "w")	rel::3	0.7915952821408293	0.25801512122300685
+did2s(panel, "y", ~ 0 | id + year, ~ i(rel, ref = 0), "treat", "state", weights = "w")	rel::4	0.60441948647215582	0.26313291840968467
+did2s(panel, "y", ~ 0 | id + year, ~ i(rel, ref = 0), "treat", "state", weights = "w")	rel::5	1.0396453149716112	0.47843781571956795
+did2s(panel, "y", ~ 0 | id + year, ~ i(rel, ref = 0), "treat", "state", weights = "w")	rel::6	0.2364516119479651	0.41145057457342699
+did2s(panel, "y", ~ 0 | id + year, ~ i(rel, ref = 0), "treat", "state", weights = "w")	rel::7	0.84421696160579629	0.48793999494514789
+did_imputation(data = panel, yname = "y", gname = "g", tname = "year", idname = "id")	treat	0.51576201684989043	0.15800034158089035
+did_imputation(panel, "y", "g", "year", "id", first_stage = ~ x1 | id + year, cluster_var = "state")	treat	0.54682947671271875	0.14848795026214631
+did_imputation(panel, "y", "g", "year", "id", horizon = c(0, 1, 2))	0	0.41094306277231785	0.19757683068259918
+did_imputation(panel, "y", "g", "year", "id", horizon = c(0, 1, 2))	1	0.26092624853762919	0.17881889122797867
+did_imputation(panel, "y", "g", "year", "id", horizon = c(0, 1, 2))	2	0.71503305898426417	0.22087603091409863
+did_imputation(panel, "y", "g", "year", "id", wname = "w")	treat	0.61268027307474748	0.16641407034366515
+drdid(yname = "y", tname = "post", idname = "id", dname = "d", xformla = ~ z1 + z2, data = two)	att	0.72734659321354578	0.17617480017844905
+drdid(yname = "y", tname = "post", idname = "id", dname = "d", xformla = ~ z1 + z2, data = two, estMethod = "trad")	att	0.72560202181220446	0.17675378078885645
+drdid(yname = "y", tname = "post", idname = "id", dname = "d", xformla = ~ z1 + z2, data = two, panel = FALSE)	att	0.72734659321354622	0.24328523498715307
+drdid("y", "post", "id", "d", ~ z1, two, weightsname = "sw")	att	0.78677635080103225	0.17262074728533419
+bacon(y ~ treat, data = panel, id_var = "id", time_var = "year")	twfe	0.44660992454584864	
+bacon(y ~ treat, data = panel, id_var = "id", time_var = "year")	Treated vs Untreated	0.55131555740832783	
+bacon(y ~ treat, data = panel, id_var = "id", time_var = "year")	Later vs Earlier Treated	0.22504769997915633	
+bacon(y ~ treat, data = panel, id_var = "id", time_var = "year")	Earlier vs Later Treated	0.22363674261251582	
+gsynth(Y ~ D, data = sim, index = c("unit", "time"), force = "two-way", CV = TRUE, r = c(0, 5), se = FALSE)	att	2.1685601914042865	
+gsynth(Y ~ D, data = sim, index = c("unit", "time"), force = "two-way", CV = TRUE, r = c(0, 5), se = FALSE)	factors	                 2	
+gsynth(Y ~ D + X1, data = sim, index = c("unit", "time"), force = "two-way", CV = FALSE, r = 2)	att	2.1183190283335276	
+gsynth(Y ~ D + X1, data = sim, index = c("unit", "time"), force = "two-way", CV = FALSE, r = 2)	factors	                 2	
+gsynth(Y ~ D + X1, data = sim, index = c("unit", "time"), force = "two-way", CV = FALSE, r = 2)	beta	0.31850281992440832	

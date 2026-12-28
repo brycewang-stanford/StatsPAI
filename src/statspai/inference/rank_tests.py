@@ -17,7 +17,8 @@
 * :func:`oneway` -- one-way analysis of variance with Bartlett's test and
   pairwise comparisons (Stata ``oneway``).
 
-Every p-value is the large-sample one the Stata command prints; the
+Every p-value is the large-sample one the Stata command prints, unless
+``exact=`` asks for the exact one (:func:`ranksum`, :func:`signrank`); the
 statistics are corrected for ties as stated in each function. The rows
 with a missing value in a variable the test uses are left out.
 """
@@ -26,7 +27,7 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass, field
-from typing import Any, ClassVar, Dict, List, Optional, Sequence, Tuple
+from typing import Any, ClassVar, Dict, List, Literal, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -86,7 +87,7 @@ class ClassicTestResult(ResultProtocolMixin):
     >>> type(res).__name__, res.statistic_name, res.n_obs
     ('ClassicTestResult', 'z', 8)
     >>> sorted(res.estimates)[:2]
-    ['adjusted_variance', 'porder']
+    ['adjusted_variance', 'correction']
     """
 
     method: str
@@ -237,8 +238,77 @@ def _tie_sizes(values: np.ndarray) -> np.ndarray:
     return np.asarray(np.unique(values, return_counts=True)[1], dtype=float)
 
 
+#: rows up to which the exact null distribution is worked out
+_MAX_EXACT = 400
+
+
+def _use_exact(exact: Any, sizes: Sequence[int], ties: bool, who: str) -> bool:
+    """``exact='auto'`` is R's rule: small samples whose ranks have no ties."""
+    if exact == "auto" and not isinstance(exact, bool):
+        return max(sizes) < 50 and not ties
+    if not isinstance(exact, (bool, np.bool_)):
+        raise MethodIncompatibility(
+            f"{who}: exact={exact!r} is not True, False or 'auto'.",
+            recovery_hint="exact='auto' is the default of R's wilcox.test.",
+        )
+    if exact and sum(sizes) > _MAX_EXACT:
+        raise MethodIncompatibility(
+            f"{who}: exact=True with {sum(sizes)} observations; the exact "
+            f"distribution is worked out up to {_MAX_EXACT}.",
+            recovery_hint="Use exact=False: the normal approximation is accurate "
+            "in samples of this size.",
+        )
+    return bool(exact)
+
+
+def _exact_pvalues(
+    ranks: np.ndarray, observed: float, size: Optional[int] = None
+) -> Tuple[float, float, float]:
+    """``(two-sided, lower, upper)`` permutation p-values of a sum of ranks.
+
+    ``size=None``: each rank is in the sum or not, independently (signed ranks);
+    otherwise every subset of ``size`` ranks is equally likely (rank sum). Ranks
+    are doubled when ties make them half-integers, so that the sums are counted
+    without rounding. The two-sided value is twice the smaller tail, as in R and
+    Stata.
+    """
+    scale = 1 if np.all(ranks == np.round(ranks)) else 2
+    r = np.round(ranks * scale).astype(int)
+    target = int(round(observed * scale))
+    total = int(r.sum())
+    if size is None:
+        prob = np.zeros(total + 1)
+        prob[0] = 1.0
+        for v in r:
+            prob[v:] = 0.5 * prob[v:] + 0.5 * prob[: total + 1 - v]
+            prob[:v] *= 0.5
+    else:
+        # P(the rows seen so far put j ranks with this sum in the group)
+        n = r.size
+        table = np.zeros((size + 1, total + 1))
+        table[0, 0] = 1.0
+        for i, v in enumerate(r):
+            left = n - i  # sequential sampling: row i enters with (size - j) / left
+            j = np.arange(size + 1)[:, None]
+            enter = np.clip((size - j) / left, 0.0, 1.0)
+            moved = table * enter
+            table = table * (1.0 - enter)
+            table[1:, v:] += moved[:-1, : total + 1 - v]
+        prob = table[size]
+    lower = float(prob[: target + 1].sum())
+    upper = float(prob[target:].sum())
+    return min(1.0, 2.0 * min(lower, upper)), min(1.0, lower), min(1.0, upper)
+
+
 # ------------------------------------------------------------------ ranksum
-def ranksum(data: pd.DataFrame, y: str, by: str) -> ClassicTestResult:
+def ranksum(
+    data: pd.DataFrame,
+    y: str,
+    by: str,
+    *,
+    exact: Union[bool, Literal["auto"]] = False,
+    correction: bool = False,
+) -> ClassicTestResult:
     """Wilcoxon rank-sum (Mann-Whitney) test that two groups have the same
     distribution.
 
@@ -247,8 +317,8 @@ def ranksum(data: pd.DataFrame, y: str, by: str) -> ClassicTestResult:
     Its variance under the null is ``n1 n2 (N + 1) / 12`` less the
     correction for ties ``n1 n2 sum(t^3 - t) / (12 N (N - 1))``, and
     ``z = (T - n1 (N + 1) / 2) / sd`` is referred to the standard normal
-    without a continuity correction (Stata ``ranksum``; R's
-    ``wilcox.test(correct = FALSE)`` gives the same p-value).
+    without a continuity correction (Stata ``ranksum``, R
+    ``wilcox.test(exact = FALSE, correct = FALSE)``).
 
     Parameters
     ----------
@@ -257,12 +327,25 @@ def ranksum(data: pd.DataFrame, y: str, by: str) -> ClassicTestResult:
         The variable to compare.
     by : str
         Grouping column with exactly two values.
+    exact : bool or 'auto', default False
+        ``True`` takes the p-value from the exact distribution of the rank
+        sum over all assignments of the observed ranks to the two groups,
+        as Stata's ``ranksum, exact``; without ties that is R's
+        ``exact = TRUE``. ``'auto'`` is R's default rule: exact when both
+        groups have fewer than 50 observations and no two values are equal.
+        Up to 400 observations.
+    correction : bool, default False
+        Continuity correction of the normal approximation: half a unit is
+        taken off ``|T - E(T)|``. It plays no part in an exact p-value.
+        ``exact='auto', correction=True`` is R's ``wilcox.test(y ~ g)``.
 
     Returns
     -------
     ClassicTestResult
         ``statistic`` is z. ``estimates`` holds the rank sums, the
-        variances and ``porder``, the estimate of P(y1 > y2) + P(y1 = y2)/2.
+        variances and ``porder``, the estimate of P(y1 > y2) + P(y1 = y2)/2;
+        ``estimates['w']`` is the statistic W that R prints. With an exact
+        p-value, ``p_lower`` and ``p_upper`` are the one-sided ones.
 
     Examples
     --------
@@ -273,6 +356,8 @@ def ranksum(data: pd.DataFrame, y: str, by: str) -> ClassicTestResult:
     >>> res = sp.ranksum(df, "y", by="g")
     >>> round(res.statistic, 3)
     -0.98
+    >>> round(sp.ranksum(df, "y", by="g", exact=True).pvalue, 4)
+    0.4127
     """
     levels, (a, b) = _groups(data, y, by, "ranksum", exactly=2)
     n1, n2 = a.size, b.size
@@ -290,7 +375,24 @@ def ranksum(data: pd.DataFrame, y: str, by: str) -> ClassicTestResult:
             "ranksum: every value is the same, so the ranks carry no " "information.",
             recovery_hint="Check the variable.",
         )
-    z = (t1 - expected) / np.sqrt(variance)
+    centred = t1 - expected
+    if correction:
+        centred -= 0.5 * float(np.sign(centred))
+    z = centred / np.sqrt(variance)
+    pvalue = float(2 * stats.norm.sf(abs(z)))
+    estimates = {
+        "unadjusted_variance": unadjusted,
+        "tie_adjustment": adjustment,
+        "adjusted_variance": variance,
+        "porder": float((t1 - n1 * (n1 + 1) / 2.0) / (n1 * n2)),
+        "w": t1 - n1 * (n1 + 1) / 2.0,
+        "correction": bool(correction),
+        "exact": _use_exact(exact, (n1, n2), bool(np.any(ties > 1)), "ranksum"),
+    }
+    if estimates["exact"]:
+        pvalue, estimates["p_lower"], estimates["p_upper"] = _exact_pvalues(
+            ranks, t1, n1
+        )
     table = pd.DataFrame(
         {
             "obs": [n1, n2, n],
@@ -302,15 +404,10 @@ def ranksum(data: pd.DataFrame, y: str, by: str) -> ClassicTestResult:
     return ClassicTestResult(
         method="Two-sample Wilcoxon rank-sum (Mann-Whitney) test",
         statistic=float(z),
-        pvalue=float(2 * stats.norm.sf(abs(z))),
+        pvalue=pvalue,
         statistic_name="z",
         n_obs=n,
-        estimates={
-            "unadjusted_variance": unadjusted,
-            "tie_adjustment": adjustment,
-            "adjusted_variance": variance,
-            "porder": float((t1 - n1 * (n1 + 1) / 2.0) / (n1 * n2)),
-        },
+        estimates=estimates,
         table=table,
     )
 
@@ -322,6 +419,9 @@ def signrank(
     other: Optional[str] = None,
     value: float = 0.0,
     correction: bool = False,
+    *,
+    exact: Union[bool, Literal["auto"]] = False,
+    zeros: Literal["rank", "drop"] = "rank",
 ) -> ClassicTestResult:
     """Wilcoxon matched-pairs signed-rank test.
 
@@ -344,24 +444,32 @@ def signrank(
         Apply a continuity correction: half a unit is taken off
         ``|T+ - E(T+)|`` before it is divided by the standard deviation,
         as R's ``wilcox.test(..., exact = FALSE, correct = TRUE)`` does.
-        The default is Stata's ``signrank``, which has no correction.
+        The default is Stata's ``signrank``, which has no correction. It
+        plays no part in an exact p-value.
+    exact : bool or 'auto', default False
+        ``True`` takes the p-value from the exact distribution of the rank
+        sum over all signs of the observed ranks, as Stata's ``signrank,
+        exact``; without ties and zeros that is R's ``exact = TRUE``.
+        ``'auto'`` is R's default rule: exact with fewer than 50 differences
+        and no ties or zeros. Up to 400 observations.
+    zeros : {'rank', 'drop'}, default 'rank'
+        ``'rank'`` ranks the zero differences with the others and adjusts the
+        mean and the variance for them, as Stata does. ``'drop'`` leaves them
+        out before ranking, as R's ``wilcox.test`` does.
+        ``correction=True, exact='auto', zeros='drop'`` is R's
+        ``wilcox.test(x, y, paired = TRUE)``.
 
     Returns
     -------
     ClassicTestResult
-        ``statistic`` is z; ``estimates['correction']`` records whether
-        the continuity correction was applied.
+        ``statistic`` is z; ``estimates['correction']`` and
+        ``estimates['exact']`` record what was applied, and
+        ``estimates['v']`` is the statistic V that R prints. With an exact
+        p-value, ``p_lower`` and ``p_upper`` are the one-sided ones.
 
     Notes
     -----
-    With ``correction=True`` and no zero differences, z and the two-sided
-    p-value are those of R's ``wilcox.test(x, y, paired = TRUE, exact =
-    FALSE)``. R first drops zero differences and ranks the rest, whereas
-    Stata (and this function) ranks the zeros with the other differences
-    and adjusts the mean and variance for them, so with zeros the two
-    differ even with the correction; drop the zero differences beforehand
-    to reproduce R. R's default ``exact = NULL`` computes an exact p-value
-    when there are fewer than 50 differences and no ties or zeros. The
+    The
     Hodges-Lehmann estimate and its interval are in
     ``sp.rosenbaum_bounds(treated, control, gamma_grid=[1], estimates=True)``.
 
@@ -383,6 +491,14 @@ def signrank(
         else pd.Series(float(value), index=a.index)
     )
     d = (a - b).dropna().to_numpy(dtype=float)
+    if zeros not in ("rank", "drop"):
+        raise MethodIncompatibility(
+            f"signrank: zeros={zeros!r} is not 'rank' or 'drop'.",
+            recovery_hint="'rank' is Stata's rule, 'drop' R's.",
+        )
+    any_zero = bool(np.any(d == 0))
+    if zeros == "drop":
+        d = d[d != 0]
     n = d.size
     if n < 2:
         raise DataInsufficient(
@@ -407,6 +523,22 @@ def signrank(
     if correction:
         centred -= 0.5 * float(np.sign(centred))
     z = centred / np.sqrt(variance)
+    pvalue = float(2 * stats.norm.sf(abs(z)))
+    estimates = {
+        "unadjusted_variance": unadjusted,
+        "tie_adjustment": tie_adjustment,
+        "zero_adjustment": zero_adjustment,
+        "adjusted_variance": variance,
+        "v": positive,
+        "correction": bool(correction),
+        "exact": _use_exact(
+            exact, (n,), any_zero or bool(np.any(ties > 1)), "signrank"
+        ),
+    }
+    if estimates["exact"]:
+        pvalue, estimates["p_lower"], estimates["p_upper"] = _exact_pvalues(
+            ranks[d != 0], positive
+        )
     table = pd.DataFrame(
         {
             "obs": [int(np.sum(d > 0)), int(np.sum(d < 0)), n0, n],
@@ -418,16 +550,10 @@ def signrank(
     return ClassicTestResult(
         method="Wilcoxon signed-rank test",
         statistic=float(z),
-        pvalue=float(2 * stats.norm.sf(abs(z))),
+        pvalue=pvalue,
         statistic_name="z",
         n_obs=n,
-        estimates={
-            "unadjusted_variance": unadjusted,
-            "tie_adjustment": tie_adjustment,
-            "zero_adjustment": zero_adjustment,
-            "adjusted_variance": variance,
-            "correction": bool(correction),
-        },
+        estimates=estimates,
         table=table,
     )
 

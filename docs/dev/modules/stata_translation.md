@@ -38,3 +38,14 @@
 - `lomodrs` 拒绝并指向 `sp.rescaled_range_test`（样本口径不同）。
 - `level(#)`（2026-12-18）：`_report_options` 统一处理。目标函数有 `alpha` 就进参数；没有时 `_carry_level` 写 `report_alpha`，`sp.stata` 拟合后由 `_stata_run._apply_report_level` 把水平设到 `EconometricResults` 上（`alpha` + 重算 `conf_int_lower/upper`），其他结果或带 `stored_ci` 的结果保留原区间并 `UserWarning` + `diagnostics["level_not_applied"]`。**不要**再把 level 只写成一条 semantics（曾经静默给 95%）。`jackknife` / `bootstrap` 前缀与 `vce()` 重抽样把这个水平（或前缀自己的 `level()`）传给 `sp.jackknife` / `sp.bootstrap`，`estat bootstrap` 读结果的 `alpha`。Stata 18 对照在 `tests/test_stata_level_and_regtable_labels.py`。
 - `xtswitchdid`（StataNow，2026-12-19 起）：`_stata_switchdid.py` → `sp.did_multiplegt_dyn`。`neffects(k)` 是 `dynamic=k-1`，没写就拒绝（命令默认取数据允许的最多期数）；不写 `raw` 即 `normalized=True`；`group()` 比面板变量粗时拒绝；`supergroup()` 加协变量、`path()`、`nolistwise`、重抽样方差进 `untranslated_options`。口径差别见 `did.md`。
+
+## R 调用的翻译（`sp.from_r`，2026-12-29）
+
+- 处理器在 `_r.py`、`_r_more.py`、`_r_models.py`。新加的 R 函数必须进 `tests/reference_parity/_fixtures/_generate_r_calls_R.R`，由 R 实跑，再由 `test_r_calls_parity.py` 执行翻译出的代码逐项比较。只检查「翻译出了什么字符串」的测试不算证据：`lmer` 丢掉随机斜率时，那类测试一直是绿的。
+- `lmer` / `glmer` 的公式**整条传给** `sp.mixed` / `sp.me*`（参数 `y`），不要再拆成列名。拆分就是当年丢项的来源。
+- R 的 `glm` 标准误用期望信息，非典型连接要写 `information='expected'`；`quasi*` 要写 `scale='x2'`。
+- `glmer` 的 probit 在 1 个积分点时与 `sp.meprobit` 差约 1%（lme4 的拉普拉斯近似用期望信息，这里与 glmmTMB、Stata 一样用观测信息），所以少于 9 点时拒绝。9 点起两边一致。
+- `geepack` 的 `ar1` 用簇内所有配对估计相关系数，`sp.gee` 与 `gee::gee` 只用相邻配对，因此拒绝，不要改成近似翻译。
+- 没写名字的参数按 R 的位置规则配名：`_r_formals.py` 是各函数 `names(formals(f))` 的清单，由 `_generate_r_formals.R` 生成。**新加一个 R 函数必须同时加进这张表**，否则位置参数会被悄悄丢掉（`test_every_function_with_a_formula_has_its_arguments_listed` 会拦）。
+- 经典检验在 `_r_tests.py`，DiD / 合成控制 / 密度检验在 `_r_designs.py`，对照见 `test_r_calls_designs_parity.py`。单侧检验只报告「p 值在哪个字段」，不算完整翻译。
+- `_finish(read=...)` 里只有 `_HARMLESS` 列出的选项（迭代次数、停止容差、是否存 Hessian）可以只声明不处理；其余没读到的选项会被列入 `untranslated_arguments`。

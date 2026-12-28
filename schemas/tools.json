@@ -47954,6 +47954,16 @@
           "description": "Grouping column with exactly two values",
           "type": "string"
         },
+        "correction": {
+          "default": false,
+          "description": "Continuity correction of the normal approximation, the default of R wilcox.test",
+          "type": "boolean"
+        },
+        "exact": {
+          "default": false,
+          "description": "Exact permutation p-value (Stata ranksum, exact). 'auto' is R's rule: exact when both groups have fewer than 50 observations and there are no ties",
+          "type": "boolean"
+        },
         "y": {
           "description": "Variable to compare",
           "type": "string",
@@ -56972,9 +56982,13 @@
       "properties": {
         "correction": {
           "default": false,
-          "description": "Apply a continuity correction: half a unit is taken off ``|T+ - E(T+)|`` before it is divided by the standard deviation, as R's ``wilcox.test(..., exact = FALSE, correct = TRUE)`` does. The default is Stata's ``signrank``, which has no correction.",
-          "type": "boolean",
-          "x-statspai-source": "signature"
+          "description": "Continuity correction, the default of R wilcox.test",
+          "type": "boolean"
+        },
+        "exact": {
+          "default": false,
+          "description": "Exact permutation p-value (Stata signrank, exact). 'auto' is R's rule: exact with fewer than 50 differences and no ties or zeros",
+          "type": "boolean"
         },
         "other": {
           "description": "Paired variable",
@@ -56989,6 +57003,15 @@
           "description": "First variable of the pair",
           "type": "string",
           "x-statspai-role": "column"
+        },
+        "zeros": {
+          "default": "rank",
+          "description": "Zero differences: 'rank' them with the others and adjust the variance (Stata) or 'drop' them first (R)",
+          "enum": [
+            "rank",
+            "drop"
+          ],
+          "type": "string"
         }
       },
       "required": [

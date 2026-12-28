@@ -159,7 +159,7 @@ StatsPAI 提供单命令翻译工具：
 | 来源 | MCP 工具 | 常见命令 |
 | --- | --- | --- |
 | Stata | `from_stata` | `regress`、`xtreg`、`reghdfe`、`ivreg2`、`ivreghdfe`、`csdid`、`did_imputation`、`synth`、`rdrobust`、`psmatch2` |
-| R | `from_r` | `feols`、`felm`、`lm`、`glm`、`plm`、`matchit`、`att_gt`、`did` |
+| R | `from_r` | `feols`、`felm`、`lm`、`glm`、`plm`、`matchit`、`att_gt`、`did`、`lmer`、`glmer`、`coxph` 等 50 多个（[对照表](translator.md)） |
 
 MCP prompts 中也有三个快捷入口：
 

@@ -1,0 +1,277 @@
+call	term	b	se
+lmer(yy ~ x1 + x2 + (1 | grp), data = df)	(Intercept)	-0.06491917053792895	0.39093756591507545
+lmer(yy ~ x1 + x2 + (1 | grp), data = df)	x1	0.72544144900263829	0.10099500234920201
+lmer(yy ~ x1 + x2 + (1 | grp), data = df)	x2	0.51969201948832366	0.11918582846799079
+lmer(yy ~ x1 + (x1 | grp), data = df, REML = FALSE)	(Intercept)	0.72342525446082251	0.22186809197619731
+lmer(yy ~ x1 + (x1 | grp), data = df, REML = FALSE)	x1	0.66603756407903503	0.22401732464880406
+lmer(yy ~ x1 + (1 + x1 | grp), data = df)	(Intercept)	0.72328469497816728	0.22824321367275455
+lmer(yy ~ x1 + (1 + x1 | grp), data = df)	x1	0.66570766938034109	0.22981593972997144
+lmer(yy ~ x1 + (x1 || grp), data = df)	(Intercept)	0.72321550227535114	0.22868767768170789
+lmer(yy ~ x1 + (x1 || grp), data = df)	x1	  0.66565071752978	0.23020939251931452
+lmer(yy ~ x1 + (0 + x1 | grp), data = df)	(Intercept)	0.72884659250419392	0.13140010140652256
+lmer(yy ~ x1 + (0 + x1 | grp), data = df)	x1	0.66741696631191305	0.25114609377128688
+lmer(yy ~ x1 + factor(g) + (1 | grp), data = df)	(Intercept)	0.47693428516987979	0.38725525355155921
+lmer(yy ~ x1 + factor(g) + (1 | grp), data = df)	x1	0.68666605838490258	0.10408382386352458
+lmer(yy ~ x1 + factor(g) + (1 | grp), data = df)	factor(g)2	0.47494735195430327	0.26318310345909057
+lmer(yy ~ x1 + factor(g) + (1 | grp), data = df)	factor(g)3	0.30394554226786802	0.26481068433140392
+lmer(yy ~ x1 * x2 + I(x1^2) + (1 | grp), data = df)	(Intercept)	0.24233094094008675	0.46080511972184934
+lmer(yy ~ x1 * x2 + I(x1^2) + (1 | grp), data = df)	x1	0.34951773054744706	0.30293734307975595
+lmer(yy ~ x1 * x2 + I(x1^2) + (1 | grp), data = df)	x2	0.33018367668673482	0.1975371537034965
+lmer(yy ~ x1 * x2 + I(x1^2) + (1 | grp), data = df)	I(x1^2)	0.06095965519832873	0.073841848670284149
+lmer(yy ~ x1 * x2 + I(x1^2) + (1 | grp), data = df)	x1:x2	0.1578265365781151	0.13237263702211452
+lmer(yy ~ x1 + (1 | sup/grp), data = df)	(Intercept)	0.73080823532591788	0.45879860201227396
+lmer(yy ~ x1 + (1 | sup/grp), data = df)	x1	0.68620831828998941	0.10428380691671633
+lmer(yy ~ x1 + (1 | grp) + (1 | id), data = df)	(Intercept)	0.72964972435941511	0.35559667903510478
+lmer(yy ~ x1 + (1 | grp) + (1 | id), data = df)	x1	0.68727536142938983	0.10427425260269316
+glmer(bb ~ x1 + x2 + (1 | grp), data = df, family = binomial)	(Intercept)	-0.87190643042962457	0.45582221559217068
+glmer(bb ~ x1 + x2 + (1 | grp), data = df, family = binomial)	x1	0.44981460722574823	0.16050357159181575
+glmer(bb ~ x1 + x2 + (1 | grp), data = df, family = binomial)	x2	0.36925522564182328	0.18420724331783259
+glmer(bb ~ x1 + factor(g) + (1 | grp), data = df, family = binomial(link = "probit"), nAGQ = 25)	(Intercept)	-0.33354931853532133	0.25646277547031415
+glmer(bb ~ x1 + factor(g) + (1 | grp), data = df, family = binomial(link = "probit"), nAGQ = 25)	x1	0.25021530343053455	0.092989048572859473
+glmer(bb ~ x1 + factor(g) + (1 | grp), data = df, family = binomial(link = "probit"), nAGQ = 25)	factor(g)2	0.45737827218050292	0.23375653801778043
+glmer(bb ~ x1 + factor(g) + (1 | grp), data = df, family = binomial(link = "probit"), nAGQ = 25)	factor(g)3	0.044495875133336964	0.23300404034950467
+glmer(bb ~ x1 + (1 | grp), data = df, family = binomial("logit"), nAGQ = 9)	(Intercept)	-0.30347250485118904	0.35876255311865263
+glmer(bb ~ x1 + (1 | grp), data = df, family = binomial("logit"), nAGQ = 9)	x1	0.41169132495241595	0.15788522634005342
+glmer(bb ~ x1 + (x1 | grp), data = df, family = "binomial")	(Intercept)	-0.35381280953529881	0.26316638062507064
+glmer(bb ~ x1 + (x1 | grp), data = df, family = "binomial")	x1	0.57014620127696769	0.34462799620154722
+glmer(cc ~ x1 + x2 + (1 | grp), data = df, family = poisson())	(Intercept)	-0.55477804243370188	0.22049059564104556
+glmer(cc ~ x1 + x2 + (1 | grp), data = df, family = poisson())	x1	0.46979764557863418	0.062087502478007171
+glmer(cc ~ x1 + x2 + (1 | grp), data = df, family = poisson())	x2	-0.044579903380420158	0.068644532031899297
+glmer(cbind(s10, n10 - s10) ~ x1 + (1 | grp), data = df, family = binomial)	(Intercept)	-2.9318152900167234	0.22500683502504581
+glmer(cbind(s10, n10 - s10) ~ x1 + (1 | grp), data = df, family = binomial)	x1	0.58218848694976666	0.07014164841325142
+glm.nb(nb ~ x1 + x2, data = df)	(Intercept)	0.40448044534184491	 0.297096104860119
+glm.nb(nb ~ x1 + x2, data = df)	x1	0.19921029663738682	0.12553307421935772
+glm.nb(nb ~ x1 + x2, data = df)	x2	0.22630842590441902	0.15045907348223111
+glm.nb(nb ~ x1 + factor(g), data = df)	(Intercept)	0.54250639380606125	0.25976336144689077
+glm.nb(nb ~ x1 + factor(g), data = df)	x1	0.17774590717037353	0.1248825337949484
+glm.nb(nb ~ x1 + factor(g), data = df)	factor(g)2	0.55824553554423773	0.31946174339919142
+glm.nb(nb ~ x1 + factor(g), data = df)	factor(g)3	0.09089818460266065	0.3100293267090295
+polr(factor(ord) ~ x1 + factor(g), data = df, Hess = TRUE)	x1	0.92834012794021603	0.14178052206419289
+polr(factor(ord) ~ x1 + factor(g), data = df, Hess = TRUE)	factor(g)2	0.41064171218065904	0.31809084746636235
+polr(factor(ord) ~ x1 + factor(g), data = df, Hess = TRUE)	factor(g)3	-0.18250114923983793	0.29659499548614454
+polr(factor(ord) ~ x1 + factor(g), data = df, Hess = TRUE)	1|2	-0.33505942265487332	0.25784638002882443
+polr(factor(ord) ~ x1 + factor(g), data = df, Hess = TRUE)	2|3	1.5213953034107122	0.27709770471303602
+polr(tf ~ x1 + x2, data = df, method = "probit", Hess = TRUE)	x1	0.57688043638753406	0.080378882419545369
+polr(tf ~ x1 + x2, data = df, method = "probit", Hess = TRUE)	x2	0.27653720281878341	0.089032150177298722
+polr(tf ~ x1 + x2, data = df, method = "probit", Hess = TRUE)	1|2	0.16321173360123298	0.17631810289297278
+polr(tf ~ x1 + x2, data = df, method = "probit", Hess = TRUE)	2|3	1.2926288341419179	0.18826323652780294
+multinom(ord ~ x1 + x2, data = df)	2:(Intercept)	-0.1961167130527714	0.38872789950696923
+multinom(ord ~ x1 + x2, data = df)	3:(Intercept)	-1.6833746751779406	0.45757782260189889
+multinom(ord ~ x1 + x2, data = df)	2:x1	0.80205843396972543	0.21607010865262585
+multinom(ord ~ x1 + x2, data = df)	3:x1	1.4560861267920395	0.23365461053939182
+multinom(ord ~ x1 + x2, data = df)	2:x2	0.053147736385444094	0.22002059392036535
+multinom(ord ~ x1 + x2, data = df)	3:x2	0.58990448920843352	0.23039684814047448
+survreg(Surv(t, event) ~ x1 + factor(g), data = df)	(Intercept)	0.52082625083037082	0.10389452529435819
+survreg(Surv(t, event) ~ x1 + factor(g), data = df)	x1	0.44615552460202901	0.052612908811467782
+survreg(Surv(t, event) ~ x1 + factor(g), data = df)	factor(g)2	-0.058902094451995929	0.13263287056258616
+survreg(Surv(t, event) ~ x1 + factor(g), data = df)	factor(g)3	0.014380685780503723	0.12480622186416926
+survreg(Surv(t, event) ~ x1 + factor(g), data = df)	Log(scale)	-0.39886348693931928	0.059164842573422485
+survreg(Surv(t, event) ~ x1 + x2, data = df, dist = "lognormal")	(Intercept)	-0.42893775620095087	0.13291094204769843
+survreg(Surv(t, event) ~ x1 + x2, data = df, dist = "lognormal")	x1	0.46018383511420041	0.057605031497275361
+survreg(Surv(t, event) ~ x1 + x2, data = df, dist = "lognormal")	x2	0.39157758328126957	0.069546066085438285
+survreg(Surv(t, event) ~ x1 + x2, data = df, dist = "lognormal")	Log(scale)	-0.2030647981807806	0.05500382678056337
+survreg(Surv(t, event) ~ x1 + x2, data = df, dist = "exponential")	(Intercept)	-0.23813439727695004	0.17134666051169958
+survreg(Surv(t, event) ~ x1 + x2, data = df, dist = "exponential")	x1	0.51638842355405568	0.079021543769811395
+survreg(Surv(t, event) ~ x1 + x2, data = df, dist = "exponential")	x2	0.45421562412491873	0.092383573271603472
+survreg(Surv(t, event) ~ x1 + x2, data = df, dist = "loglogistic")	(Intercept)	-0.37313997661349263	0.12344753770856791
+survreg(Surv(t, event) ~ x1 + x2, data = df, dist = "loglogistic")	x1	0.46134026625907493	0.055187802457719821
+survreg(Surv(t, event) ~ x1 + x2, data = df, dist = "loglogistic")	x2	0.38183198946430852	0.065015316327564521
+survreg(Surv(t, event) ~ x1 + x2, data = df, dist = "loglogistic")	Log(scale)	-0.8093983249529294	0.06380898394634367
+clogit(bb ~ x1 + x2 + strata(grp), data = df)	x1	0.44080207602605775	0.16254048817431374
+clogit(bb ~ x1 + x2 + strata(grp), data = df)	x2	0.3439352068210107	0.18622157875751602
+tobit(yc ~ x1 + x2, data = df)	(Intercept)	0.39651998625316559	0.1542893113629854
+tobit(yc ~ x1 + x2, data = df)	x1	0.56794314795405942	0.065508866423932569
+tobit(yc ~ x1 + x2, data = df)	x2	0.33864333875014418	0.077163028436934122
+tobit(yc ~ x1 + x2, data = df)	Log(scale)	0.01013570634328816	0.05079042941296405
+tobit(yc ~ x1 + factor(g), left = 0, right = 3, data = df)	(Intercept)	0.8173222331246861	0.16960976472723457
+tobit(yc ~ x1 + factor(g), left = 0, right = 3, data = df)	x1	0.68111945662020246	0.085534890292920676
+tobit(yc ~ x1 + factor(g), left = 0, right = 3, data = df)	factor(g)2	0.29568359224783042	 0.211019748706194
+tobit(yc ~ x1 + factor(g), left = 0, right = 3, data = df)	factor(g)3	-0.1080428775908014	0.20102615335976212
+tobit(yc ~ x1 + factor(g), left = 0, right = 3, data = df)	Log(scale)	0.22598047810708896	0.059199736629431024
+truncreg(y ~ x1 + x2, data = subset(df, y > 0), point = 0, direction = "left")	(Intercept)	0.18363785497026947	0.30080848633788854
+truncreg(y ~ x1 + x2, data = subset(df, y > 0), point = 0, direction = "left")	x1	0.63147960714220952	0.10651780585243657
+truncreg(y ~ x1 + x2, data = subset(df, y > 0), point = 0, direction = "left")	x2	0.53015562470650657	0.11884632120244572
+truncreg(y ~ x1 + x2, data = subset(df, y > 0), point = 0, direction = "left")	sigma	1.2326665373254884	0.08775440479068275
+zeroinfl(nb ~ x1 | x2, data = df)	count_(Intercept)	1.3898540940507917	0.067157810098562101
+zeroinfl(nb ~ x1 | x2, data = df)	count_x1	0.28163045684930271	0.037347498919396149
+zeroinfl(nb ~ x1 | x2, data = df)	zero_(Intercept)	-0.52204000458321231	0.2610890769375519
+zeroinfl(nb ~ x1 | x2, data = df)	zero_x2	0.4320492406643337	0.15686757066269019
+zeroinfl(nb ~ x1, data = df)	count_(Intercept)	1.3899566619106696	0.067193762987980021
+zeroinfl(nb ~ x1, data = df)	count_x1	0.28159426205789639	0.037366198876040126
+zeroinfl(nb ~ x1, data = df)	zero_(Intercept)	0.14144791609928439	0.19229527322894382
+zeroinfl(nb ~ x1, data = df)	zero_x1	-0.037547626025899956	0.12779020894584964
+zeroinfl(nb ~ x1 + x2 | 1, data = df, dist = "negbin")	count_(Intercept)	0.66043958023314608	0.22452293441463114
+zeroinfl(nb ~ x1 + x2 | 1, data = df, dist = "negbin")	count_x1	0.20607066011791203	0.082439185589242306
+zeroinfl(nb ~ x1 + x2 | 1, data = df, dist = "negbin")	count_x2	0.41811606786019168	0.13233799024729584
+zeroinfl(nb ~ x1 + x2 | 1, data = df, dist = "negbin")	zero_(Intercept)	-0.36096945099738875	0.26374827569389769
+zeroinfl(nb ~ x1 + factor(g) | x2, data = df)	count_(Intercept)	1.1186121369370956	0.092272498895426033
+zeroinfl(nb ~ x1 + factor(g) | x2, data = df)	count_x1	0.26397069700405579	0.036072319125943025
+zeroinfl(nb ~ x1 + factor(g) | x2, data = df)	count_factor(g)2	0.66781590287246462	0.098074992402287481
+zeroinfl(nb ~ x1 + factor(g) | x2, data = df)	count_factor(g)3	0.14393684179216001	 0.107516871332877
+zeroinfl(nb ~ x1 + factor(g) | x2, data = df)	zero_(Intercept)	-0.53477730546720392	0.2630213175878488
+zeroinfl(nb ~ x1 + factor(g) | x2, data = df)	zero_x2	0.43447186904081142	0.15782666610691889
+hurdle(nb ~ x1 | x2, data = df)	count_(Intercept)	  1.38945053630702	0.067299984259018036
+hurdle(nb ~ x1 | x2, data = df)	count_x1	0.28184949870872283	0.037409831927973362
+hurdle(nb ~ x1 | x2, data = df)	zero_(Intercept)	0.50292152905255727	0.25839262653901712
+hurdle(nb ~ x1 | x2, data = df)	zero_x2	-0.43043802143065812	0.15553868423673309
+hurdle(nb ~ x1 + x2, data = df, dist = "negbin")	count_(Intercept)	 0.345478652892098	0.2831758414861244
+hurdle(nb ~ x1 + x2, data = df, dist = "negbin")	count_x1	0.21817861775045388	0.089946988434905673
+hurdle(nb ~ x1 + x2, data = df, dist = "negbin")	count_x2	0.57597505256311587	0.14191846609288794
+hurdle(nb ~ x1 + x2, data = df, dist = "negbin")	zero_(Intercept)	0.46466256823697472	0.30043895335754162
+hurdle(nb ~ x1 + x2, data = df, dist = "negbin")	zero_x1	0.031891021028100347	0.12811065219335596
+hurdle(nb ~ x1 + x2, data = df, dist = "negbin")	zero_x2	-0.42789399067764067	0.15580664056900689
+betareg(frac ~ x1 + x2, data = df)	(Intercept)	0.019229731423361016	0.050230510749924087
+betareg(frac ~ x1 + x2, data = df)	x1	0.36231284917960282	0.022223937124777306
+betareg(frac ~ x1 + x2, data = df)	x2	-0.28493695669979441	0.025877949033633229
+betareg(frac ~ x1 + x2, data = df)	(phi)	34.645166691444601	3.1198502763876195
+betareg(frac ~ x1 | x2, data = df, link = "probit")	(Intercept)	-0.27527500623186724	0.024062235261658817
+betareg(frac ~ x1 | x2, data = df, link = "probit")	x1	0.22967056792496404	0.016274421510601669
+betareg(frac ~ x1 | x2, data = df, link = "probit")	(phi)_(Intercept)	2.8436682064625725	0.17487696404515593
+betareg(frac ~ x1 | x2, data = df, link = "probit")	(phi)_x2	0.20607280421929156	0.10417979036263171
+fepois(cc ~ x1 + x2 | grp, data = df)	x1	0.47961328016276605	0.066662719472556337
+fepois(cc ~ x1 + x2 | grp, data = df)	x2	-0.042944628484003357	0.072072458590479185
+fepois(cc ~ x1 + x2 | grp, data = df, cluster = ~grp)	x1	0.47961328016276605	0.033266897555238734
+fepois(cc ~ x1 + x2 | grp, data = df, cluster = ~grp)	x2	-0.042944628484003357	0.048201954908154793
+fepois(cc ~ x1 | grp + g, data = df, vcov = "hetero")	x1	0.47768842641881154	0.041890347259021042
+feglm(bb ~ x1 + x2 | sup, data = df, family = binomial)	x1	0.43883192234147522	0.14571343028006101
+feglm(bb ~ x1 + x2 | sup, data = df, family = binomial)	x2	0.36304601527550634	0.16828009799643245
+feglm(bb ~ x1 + x2 | sup, data = df, family = "logit", cluster = ~grp)	x1	0.43883192234147522	0.21318530741807212
+feglm(bb ~ x1 + x2 | sup, data = df, family = "logit", cluster = ~grp)	x2	0.36304601527550634	0.13452327942108466
+lm_robust(yy ~ x1 + factor(g), data = df)	(Intercept)	0.45274819523301751	0.25150842960277775
+lm_robust(yy ~ x1 + factor(g), data = df)	x1	0.70601286643761507	0.16311569210545146
+lm_robust(yy ~ x1 + factor(g), data = df)	factor(g)2	0.37513299314932314	0.33041427287509462
+lm_robust(yy ~ x1 + factor(g), data = df)	factor(g)3	0.39754849532472614	0.32494933726594649
+lm_robust(yy ~ x1 + x2, data = df, se_type = "HC1")	(Intercept)	-0.2637631734894953	0.27025960744208072
+lm_robust(yy ~ x1 + x2, data = df, se_type = "HC1")	x1	0.74542888713105571	0.15725649143344858
+lm_robust(yy ~ x1 + x2, data = df, se_type = "HC1")	x2	0.64192825528982722	0.14303735194399192
+lm_robust(yy ~ x1 + x2, data = df, se_type = "stata")	(Intercept)	-0.2637631734894953	0.27025960744208072
+lm_robust(yy ~ x1 + x2, data = df, se_type = "stata")	x1	0.74542888713105571	0.15725649143344858
+lm_robust(yy ~ x1 + x2, data = df, se_type = "stata")	x2	0.64192825528982722	0.14303735194399192
+lm_robust(yy ~ x1 + x2, data = df, se_type = "classical")	(Intercept)	-0.2637631734894953	0.30185535283405368
+lm_robust(yy ~ x1 + x2, data = df, se_type = "classical")	x1	0.74542888713105571	0.12890997525039891
+lm_robust(yy ~ x1 + x2, data = df, se_type = "classical")	x2	0.64192825528982722	0.15442226816836041
+lm_robust(yy ~ x1 + x2, data = df, clusters = grp)	(Intercept)	-0.2637631734894953	0.2907404853569735
+lm_robust(yy ~ x1 + x2, data = df, clusters = grp)	x1	0.74542888713105571	0.28095549378224743
+lm_robust(yy ~ x1 + x2, data = df, clusters = grp)	x2	0.64192825528982722	0.1275588269373514
+lm_robust(yy ~ x1 + x2, data = df, clusters = grp, se_type = "stata")	(Intercept)	-0.2637631734894953	0.28687281985128837
+lm_robust(yy ~ x1 + x2, data = df, clusters = grp, se_type = "stata")	x1	0.74542888713105571	0.27832114093329846
+lm_robust(yy ~ x1 + x2, data = df, clusters = grp, se_type = "stata")	x2	0.64192825528982722	0.12505460170796362
+lm_robust(yy ~ x1 + x2, data = df, clusters = grp, se_type = "CR0")	(Intercept)	-0.2637631734894953	0.2784366677186767
+lm_robust(yy ~ x1 + x2, data = df, clusters = grp, se_type = "CR0")	x1	0.74542888713105571	0.2701364705004129
+lm_robust(yy ~ x1 + x2, data = df, clusters = grp, se_type = "CR0")	x2	0.64192825528982722	 0.121377084801906
+lm_robust(yy ~ x1 + x2, data = df, weights = t)	(Intercept)	-0.48405383150881115	0.4369255636382478
+lm_robust(yy ~ x1 + x2, data = df, weights = t)	x1	1.0335009842448919	0.22637410938926369
+lm_robust(yy ~ x1 + x2, data = df, weights = t)	x2	0.63515286270534244	0.2245828306167747
+iv_robust(yy ~ x1 + x2 | x2 + frac, data = df)	(Intercept)	-0.28171253900297133	0.29688524711428327
+iv_robust(yy ~ x1 + x2 | x2 + frac, data = df)	x1	0.76042631451482467	0.18723726206963881
+iv_robust(yy ~ x1 + x2 | x2 + frac, data = df)	x2	0.64307810384739128	0.14239823955055864
+iv_robust(yy ~ x1 + x2 | x2 + frac, data = df, se_type = "HC1")	(Intercept)	-0.28171253900297133	0.29630127758404906
+iv_robust(yy ~ x1 + x2 | x2 + frac, data = df, se_type = "HC1")	x1	0.76042631451482467	0.18670646022335655
+iv_robust(yy ~ x1 + x2 | x2 + frac, data = df, se_type = "HC1")	x2	0.64307810384739128	0.14222337465632856
+iv_robust(yy ~ x1 + x2 | x2 + frac, data = df, clusters = grp)	(Intercept)	-0.28171253900297133	0.31901988024406769
+iv_robust(yy ~ x1 + x2 | x2 + frac, data = df, clusters = grp)	x1	0.76042631451482467	0.27574304007318667
+iv_robust(yy ~ x1 + x2 | x2 + frac, data = df, clusters = grp)	x2	0.64307810384739128	0.12712353485158254
+geeglm(yy ~ x1 + x2, id = grp, data = df, corstr = "exchangeable")	(Intercept)	-0.065872957497642437	0.2848449499666863
+geeglm(yy ~ x1 + x2, id = grp, data = df, corstr = "exchangeable")	x1	0.72555135834143669	 0.235803257188406
+geeglm(yy ~ x1 + x2, id = grp, data = df, corstr = "exchangeable")	x2	0.52026782910634117	0.10051453569831767
+geeglm(bb ~ x1, id = grp, data = df, family = binomial("logit"))	(Intercept)	-0.25948950047282154	0.21845201051307514
+geeglm(bb ~ x1, id = grp, data = df, family = binomial("logit"))	x1	0.35054130588215782	 0.199659818353075
+heckit(sel ~ x1 + frac, ys ~ x1, data = df)	(Intercept)	1.1901313873481332	0.48442238553335321
+heckit(sel ~ x1 + frac, ys ~ x1, data = df)	x1	 1.168860157270887	0.21290636622676803
+heckit(sel ~ x1 + frac, ys ~ x1, data = df)	frac	-1.8461978207439098	1.1569221642845136
+heckit(sel ~ x1 + frac, ys ~ x1, data = df)	(Intercept)	0.21317545151557968	0.64547822393809406
+heckit(sel ~ x1 + frac, ys ~ x1, data = df)	x1	0.93244415465694153	0.31580336084114868
+heckit(sel ~ x1 + frac, ys ~ x1, data = df)	invMillsRatio	1.3835751591372289	1.2720232386034123
+heckit(sel ~ x1 + frac, ys ~ x1, data = df)	sigma	2.3611550490419049	
+heckit(sel ~ x1 + frac, ys ~ x1, data = df)	rho	0.58597386889041769	
+selection(sel ~ x1 + frac, ys ~ x1, data = df)	(Intercept)	0.77520708865016597	0.38335209603633502
+selection(sel ~ x1 + frac, ys ~ x1, data = df)	x1	1.1099431106179696	0.17889601315422907
+selection(sel ~ x1 + frac, ys ~ x1, data = df)	frac	-0.94117546525176432	0.90229832312462344
+selection(sel ~ x1 + frac, ys ~ x1, data = df)	(Intercept)	-0.19889611911750063	0.27747885966021468
+selection(sel ~ x1 + frac, ys ~ x1, data = df)	x1	1.1183666906866396	0.1740829806907454
+selection(sel ~ x1 + frac, ys ~ x1, data = df)	sigma	2.5007286180132278	0.13713600943320423
+selection(sel ~ x1 + frac, ys ~ x1, data = df)	rho	0.93636616722167398	0.044991261702040077
+rq(yy ~ x1 + x2, data = df)	(Intercept)	-0.65474243175326818	0.27918028568102388
+rq(yy ~ x1 + x2, data = df)	x1	0.78053597666811481	0.15261484262872921
+rq(yy ~ x1 + x2, data = df)	x2	0.90279301809184953	0.18061131716111792
+rq(yy ~ x1 + factor(g), tau = 0.25, data = df)	(Intercept)	-0.38170791297096973	0.18960242985799114
+rq(yy ~ x1 + factor(g), tau = 0.25, data = df)	x1	0.23942730080296479	0.14217874310800271
+rq(yy ~ x1 + factor(g), tau = 0.25, data = df)	factor(g)2	0.20506365398394066	0.30012856561719731
+rq(yy ~ x1 + factor(g), tau = 0.25, data = df)	factor(g)3	-0.16099257418159355	0.38512715859104418
+plm(yy ~ x1 + x2, data = df, index = c("grp", "ti"), model = "within", effect = "twoways")	x1	0.68669329728714423	0.10612846938182745
+plm(yy ~ x1 + x2, data = df, index = c("grp", "ti"), model = "within", effect = "twoways")	x2	0.5296144680802729	0.12414604707985608
+plm(yy ~ x1 + x2, data = df, index = c("grp", "ti"), model = "within")	x1	0.72289213148712794	0.10154891174635668
+plm(yy ~ x1 + x2, data = df, index = c("grp", "ti"), model = "within")	x2	0.50655273382132993	0.11964553280312931
+plm(yy ~ x1 + x2, data = df, index = c("grp", "ti"), model = "random")	(Intercept)	-0.064543519352025597	0.39310043231509795
+plm(yy ~ x1 + x2, data = df, index = c("grp", "ti"), model = "random")	x1	0.72539812451479824	0.10093414062653851
+plm(yy ~ x1 + x2, data = df, index = c("grp", "ti"), model = "random")	x2	0.51946526284927363	0.11911067655272443
+plm(yy ~ x1 + x2, data = df, index = c("grp", "ti"), model = "pooling")	(Intercept)	-0.26376317348949574	0.30185535283405368
+plm(yy ~ x1 + x2, data = df, index = c("grp", "ti"), model = "pooling")	x1	0.74542888713105593	0.12890997525039891
+plm(yy ~ x1 + x2, data = df, index = c("grp", "ti"), model = "pooling")	x2	0.64192825528982722	0.15442226816836044
+plm(yy ~ x1 + x2, data = df, index = c("grp", "ti"), model = "between")	(Intercept)	-2.5719156436242594	2.1638730769776147
+plm(yy ~ x1 + x2, data = df, index = c("grp", "ti"), model = "between")	x1	0.5134405258779029	1.0388995734216688
+plm(yy ~ x1 + x2, data = df, index = c("grp", "ti"), model = "between")	x2	2.4084540271710857	1.4789059985146074
+lm(yy ~ x1 * x2 + factor(g), data = df)	(Intercept)	-0.070826429821070944	0.45860376052862195
+lm(yy ~ x1 * x2 + factor(g), data = df)	x1	0.4239533878035549	0.28481182186335979
+lm(yy ~ x1 * x2 + factor(g), data = df)	x2	0.38432206756681592	0.25176775308524058
+lm(yy ~ x1 * x2 + factor(g), data = df)	factor(g)2	0.22971534685855322	0.33285093402619959
+lm(yy ~ x1 * x2 + factor(g), data = df)	factor(g)3	0.38108986037315068	0.31884302975838519
+lm(yy ~ x1 * x2 + factor(g), data = df)	x1:x2	0.21289506428149566	0.17086846095916147
+lm(yy ~ x1 + I(x1^2), data = df, weights = t)	(Intercept)	0.72412263097454321	0.27984051985658287
+lm(yy ~ x1 + I(x1^2), data = df, weights = t)	x1	0.73483660320126309	0.34966878565770643
+lm(yy ~ x1 + I(x1^2), data = df, weights = t)	I(x1^2)	0.084008200021079768	0.10803385356572383
+glm(yy ~ x1 + x2, data = df)	(Intercept)	-0.26376317348949552	0.30185535283405368
+glm(yy ~ x1 + x2, data = df)	x1	0.74542888713105593	0.12890997525039893
+glm(yy ~ x1 + x2, data = df)	x2	0.64192825528982722	0.15442226816836047
+glm(yy ~ x1 + x2, data = df, weights = t)	(Intercept)	-0.48405383150881076	0.38291208648473668
+glm(yy ~ x1 + x2, data = df, weights = t)	x1	1.0335009842448919	0.13841002228049998
+glm(yy ~ x1 + x2, data = df, weights = t)	x2	0.63515286270534221	0.16705988901483507
+glm(bb ~ x1 + factor(g), data = df, family = binomial)	(Intercept)	-0.44871124579134736	0.26572573541839178
+glm(bb ~ x1 + factor(g), data = df, family = binomial)	x1	0.35682936081932171	0.13340148654286188
+glm(bb ~ x1 + factor(g), data = df, family = binomial)	factor(g)2	0.49949446736537484	0.33195468655479254
+glm(bb ~ x1 + factor(g), data = df, family = binomial)	factor(g)3	0.091352605504230494	0.3147629014523875
+glm(bb ~ x1 + x2, data = df, family = binomial("probit"))	(Intercept)	-0.4964219356735165	0.18951456668037295
+glm(bb ~ x1 + x2, data = df, family = binomial("probit"))	x1	0.23286801004644869	0.081668330754549531
+glm(bb ~ x1 + x2, data = df, family = binomial("probit"))	x2	0.22237429415272891	0.096837146653352274
+glm(bb ~ x1 + x2, data = df, family = binomial(link = "cloglog"))	(Intercept)	-0.95726202269062544	0.22464687640945791
+glm(bb ~ x1 + x2, data = df, family = binomial(link = "cloglog"))	x1	0.26430092751936335	0.089543536198033999
+glm(bb ~ x1 + x2, data = df, family = binomial(link = "cloglog"))	x2	0.25935170724728834	0.10728468631329424
+glm(cc ~ x1 + x2, data = df, family = poisson)	(Intercept)	-0.29109477989586957	0.14341268072862326
+glm(cc ~ x1 + x2, data = df, family = poisson)	x1	0.43409596222220626	0.055068653423499564
+glm(cc ~ x1 + x2, data = df, family = poisson)	x2	-0.048741936689711197	0.067626755200149116
+glm(cc ~ x1 + x2, data = df, family = poisson, weights = n10)	(Intercept)	-0.29109477989586946	0.045351071645298564
+glm(cc ~ x1 + x2, data = df, family = poisson, weights = n10)	x1	0.43409596222220614	0.01741423724966876
+glm(cc ~ x1 + x2, data = df, family = poisson, weights = n10)	x2	-0.048741936689711191	0.021385457719910735
+glm(cc ~ x1 + x2, data = df, family = poisson, weights = t)	(Intercept)	-0.20004706474585957	0.11276869216217464
+glm(cc ~ x1 + x2, data = df, family = poisson, weights = t)	x1	0.42708019109096607	0.037357419708874157
+glm(cc ~ x1 + x2, data = df, family = poisson, weights = t)	x2	-0.10555499707232703	0.04513011302943546
+glm(t ~ x1 + x2, data = df, family = Gamma(link = "log"))	(Intercept)	-0.2473578431474609	0.10220448837235674
+glm(t ~ x1 + x2, data = df, family = Gamma(link = "log"))	x1	0.36626590206748921	0.043647322940810342
+glm(t ~ x1 + x2, data = df, family = Gamma(link = "log"))	x2	0.29759034346356483	0.052285469723383479
+glm(t ~ x1, data = df, family = inverse.gaussian(link = "log"))	(Intercept)	0.23221939025579846	0.059260820504106276
+glm(t ~ x1, data = df, family = inverse.gaussian(link = "log"))	x1	0.35378772922865603	0.048364882630475621
+glm(cc ~ x1 + x2, data = df, family = quasipoisson, weights = t)	(Intercept)	-0.20004706474585957	0.15461180897082716
+glm(cc ~ x1 + x2, data = df, family = quasipoisson, weights = t)	x1	0.42708019109096607	0.051218987548113479
+glm(cc ~ x1 + x2, data = df, family = quasipoisson, weights = t)	x2	-0.10555499707232703	0.061875758960689496
+feols(yy ~ x1 + x2 | grp, data = df, vcov = "iid")	x1	0.72289213148712739	0.10154891174635665
+feols(yy ~ x1 + x2 | grp, data = df, vcov = "iid")	x2	0.50655273382132993	0.11964553280312933
+feols(yy ~ x1 | grp + ti, data = df, cluster = ~grp)	x1	0.64409733752099751	0.24070739200811367
+feols(yy ~ x2 | grp | x1 ~ frac, data = df, vcov = "hetero")	fit_x1	0.75700070700565492	0.15528411238400489
+feols(yy ~ x2 | grp | x1 ~ frac, data = df, vcov = "hetero")	x2	0.51040230893066985	0.11076968634490465
+ivreg(yy ~ x1 + x2 | x2 + frac, data = df)	(Intercept)	-0.28171253900297255	0.33416437166911839
+ivreg(yy ~ x1 + x2 | x2 + frac, data = df)	x1	0.76042631451482467	0.17595755247920541
+ivreg(yy ~ x1 + x2 | x2 + frac, data = df)	x2	0.64307810384739139	0.15469940693254183
+coxph(Surv(t, event) ~ x1 + factor(g), data = df)	x1	-0.63614888629787203	0.088545471532168629
+coxph(Surv(t, event) ~ x1 + factor(g), data = df)	factor(g)2	0.094639952424861853	0.20009157224698731
+coxph(Surv(t, event) ~ x1 + factor(g), data = df)	factor(g)3	-0.023821023594140817	0.18817661205267652
+coxph(Surv(t, event) ~ x1 * x2 + I(x1^2) + strata(g), data = df)	x1	-0.88707253996177216	0.25684936058742441
+coxph(Surv(t, event) ~ x1 * x2 + I(x1^2) + strata(g), data = df)	x2	-0.63400765145080817	0.14892424539256388
+coxph(Surv(t, event) ~ x1 * x2 + I(x1^2) + strata(g), data = df)	I(x1^2)	0.065513357459992247	0.067088297531852067
+coxph(Surv(t, event) ~ x1 * x2 + I(x1^2) + strata(g), data = df)	x1:x2	-0.00049950364266264358	0.11205156577529758
+coxph(Surv(t, event) ~ x1 + strata(g), data = df, ties = "breslow")	x1	-0.60033298137275493	0.089148270011656316
+glm(cc ~ x1 + x2, data = df, family = quasipoisson)	(Intercept)	-0.29109477989586957	0.13867948877553202
+glm(cc ~ x1 + x2, data = df, family = quasipoisson)	x1	0.43409596222220626	0.053251167647992016
+glm(cc ~ x1 + x2, data = df, family = quasipoisson)	x2	-0.048741936689711197	0.065394801847762404
+glm(frac ~ x1 + x2, data = df, family = quasibinomial())	(Intercept)	0.021663458716403929	0.051016875936111233
+glm(frac ~ x1 + x2, data = df, family = quasibinomial())	x1	0.36239817424652354	0.022601845342926093
+glm(frac ~ x1 + x2, data = df, family = quasibinomial())	x2	-0.28633919771041394	0.026284794615771323

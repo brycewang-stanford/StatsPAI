@@ -122,14 +122,18 @@ def _h_ivreg(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]
 # ---------------------------------------------------------------------------
 
 
+# terms that change the model, not the covariates
+_COX_SPECIAL = re.compile(r"\b(?:strata|cluster|frailty\w*|tt|ridge|pspline|offset)\(")
+
+
 def _h_coxph(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]:
     """``coxph(Surv([start,] time, event) ~ x1 + strata(s), data, ties,
     weights, robust, cluster, id)`` -> ``sp.cox``.
 
     Efron ties (both defaults; written out). ``ties = "exact"`` is
     ``ties='exact'``, which takes no weights or robust variance.
-    ``robust = TRUE`` is ``robust='hc0'`` (no small-sample factor in either). ``cluster = c`` /
-    a ``cluster(c)`` term / ``id = c`` with ``robust = TRUE`` is
+    ``robust = TRUE`` is ``robust='hc0'`` (no small-sample factor in either).
+    ``cluster = c`` / a ``cluster(c)`` term / ``id = c`` with ``robust = TRUE`` is
     ``cluster=c, ssc='r'``: coxph's clustered variance has no G/(G-1)
     factor. ``Surv(start, stop, event)`` is ``start=``. ``weights = w`` is
     ``weights=w``; coxph turns the robust variance on by itself when the
@@ -160,19 +164,19 @@ def _h_coxph(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]
     xs: List[str] = []
     strata: List[str] = []
     cluster_terms: List[str] = []
-    for term in (t.strip() for t in rhs.split("+")):
+    for term in (t.strip() for t in _split_top_level(rhs, "+")):
         s = re.fullmatch(rf"strata\(\s*({_NAME})\s*\)", term)
         c = re.fullmatch(rf"cluster\(\s*({_NAME})\s*\)", term)
         if s:
             strata.append(s.group(1))
         elif c:
             cluster_terms.append(c.group(1))
-        elif re.fullmatch(_NAME, term):
+        elif term and not _COX_SPECIAL.search(term):
             xs.append(term)
         else:
             return _emit_error(
-                f"coxph: the term {term!r} is not translated (only column "
-                "names and one strata(var)).",
+                f"coxph: the term {term!r} is not translated (columns, "
+                "factor(), I(), interactions and one strata(var) are).",
                 command="coxph",
                 suggestions=["cox"],
             )
@@ -189,7 +193,11 @@ def _h_coxph(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]
             "exact).",
             command="coxph",
         )
-    args: Dict[str, Any] = {"duration": duration, "event": event, "x": xs, "ties": ties}
+    if all(re.fullmatch(_NAME, x) for x in xs):
+        args: Dict[str, Any] = {"duration": duration, "event": event, "x": xs}
+    else:  # factor(g), x1 * x2, I(x^2): the formula of sp.cox reads them
+        args = {"formula": f"{duration} + {event} ~ {' + '.join(xs)}"}
+    args["ties"] = ties
     if start is not None:
         args["start"] = start
     if strata:

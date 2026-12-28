@@ -82,7 +82,10 @@ def _parse_call(line: str) -> Optional[Tuple[str, List[str], Dict[str, str]]]:
     line = line.strip().rstrip(";").strip()
     # ``pkg::fn(...)`` / ``pkg:::fn(...)``: the namespace only picks the package
     m = re.match(
-        r"^(?:[A-Za-z][\w.]*:::?)?([^\W\d][\w.]*)\s*\((.*)\)\s*$", line, flags=re.S
+        r"^(?:[^\W\d][\w.]*\s*<-\s*)?"  # fit <- f(...)
+        r"(?:[A-Za-z][\w.]*:::?)?([^\W\d][\w.]*)\s*\((.*)\)\s*$",
+        line,
+        flags=re.S,
     )
     if not m:
         return None
@@ -481,6 +484,22 @@ def _note_untranslated(
         del out["untranslated_arguments"]
 
 
+class _TrackedList(List[str]):
+    """Unnamed arguments of the R call that remember which were read."""
+
+    def __init__(self, *a: Any) -> None:
+        super().__init__(*a)
+        self.seen: set = set()
+
+    def __getitem__(self, i: Any) -> Any:
+        self.seen.update(range(len(self))[i] if isinstance(i, slice) else [i])
+        return super().__getitem__(i)
+
+    def __iter__(self) -> Any:
+        self.seen.update(range(len(self)))
+        return super().__iter__()
+
+
 def _unread(
     out: Dict[str, Any], kw: Dict[str, str], read: Tuple[str, ...]
 ) -> Dict[str, Any]:
@@ -643,8 +662,7 @@ def _h_glm(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]:
     The family is read the ways R accepts it: ``binomial``,
     ``binomial()``, ``"binomial"``, ``binomial("probit")``,
     ``binomial(link = "probit")``. ``quasibinomial`` and ``quasipoisson``
-    give the same coefficients as their parents and differ only in the
-    dispersion behind the standard errors, which a note says.
+    are ``sp.glm(..., scale='x2')``.
     """
     formula = pos[0] if pos else kw.get("formula")
     if not formula:
@@ -659,15 +677,10 @@ def _h_glm(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]:
     name = m.group("name").lower()
     link = _strip_quotes(m.group("link") or "") or _R_DEFAULT_LINK.get(name)
     notes: List[str] = []
-    quasi = name.startswith("quasi") and name != "quasi"
+    # R divides by the estimated dispersion (Pearson) in the two quasi families
+    quasi = name in ("quasibinomial", "quasipoisson")
     if quasi:
         name = name[len("quasi") :]
-        notes.append(
-            f"quasi{name} has the coefficients of {name}; R scales its "
-            "standard errors by the estimated dispersion. Add "
-            "robust='hc1' for standard errors that do not assume the "
-            "variance function."
-        )
     weights = _column(kw.get("weights"))
     extra = f", weights={weights!r}" if weights else ""
     read = ("formula", "family") + (("weights",) if weights else ())
@@ -677,11 +690,16 @@ def _h_glm(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]:
             args["weights"] = weights
         return _unread(_emit(tool, args, code, notes), kw, read)
 
-    if name == "binomial" and link in ("logit", "probit"):
-        return _out(
-            link, {"formula": formula}, f"sp.{link}({formula!r}, data=df{extra})"
-        )
-    if name == "poisson" and link == "log":
+    # R's standard errors come from Fisher scoring, the expected information.
+    # It equals the observed one for the canonical link only.
+    canonical = {**_R_DEFAULT_LINK, "gamma": "inverse"}.get(name) == link
+    info = "" if canonical else ", information='expected'"
+    if name == "binomial" and link in ("logit", "probit") and not quasi:
+        args = {"formula": formula}
+        if info:
+            args["information"] = "expected"
+        return _out(link, args, f"sp.{link}({formula!r}, data=df{info}{extra})")
+    if name == "poisson" and link == "log" and not quasi:
         return _out(
             "poisson", {"formula": formula}, f"sp.poisson({formula!r}, data=df{extra})"
         )
@@ -696,91 +714,18 @@ def _h_glm(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]:
         return _emit_error(
             f"glm family {raw!r} has no sp.glm counterpart", command="glm", family=raw
         )
-    args: Dict[str, Any] = {"formula": formula, "family": family}
+    args = {"formula": formula, "family": family}
     code = f"sp.glm({formula!r}, data=df, family={family!r}"
     if link and link != _R_DEFAULT_LINK.get(name):
         args["link"] = link
         code += f", link={link!r}"
+    if quasi:
+        args["scale"] = "x2"
+        code += ", scale='x2'"
+    if info:
+        args["information"] = "expected"
+        code += info
     return _out("glm", args, code + extra + ")")
-
-
-def _parse_lme4_formula(formula: str) -> Optional[Tuple[str, List[str], str]]:
-    """Parse an lme4 mixed-model formula into ``(y, x_fixed, group)``.
-
-    ``y ~ x1 + x2 + (1 | group)`` → ``("y", ["x1", "x2"], "group")``. Returns
-    ``None`` if there is no ``~`` or no ``(... | group)`` random-effect term.
-    Only the first grouping factor is captured (sp.mixed / sp.meglm take a
-    single ``group``); a second one is surfaced as a note by the caller.
-    """
-    if "~" not in formula:
-        return None
-    lhs, rhs = formula.split("~", 1)
-    y = lhs.strip()
-    re_terms = re.findall(r"\(([^)]*\|[^)]*)\)", rhs)
-    if not re_terms:
-        return None
-    # First random-effect grouping factor: right side of the first ``|``.
-    group = re_terms[0].split("|", 1)[1].strip()
-    # Fixed part = rhs with every (... | ...) term removed.
-    fixed_rhs = re.sub(r"\([^)]*\|[^)]*\)", "", rhs)
-    x_fixed = [
-        t.strip()
-        for t in fixed_rhs.split("+")
-        if t.strip() and t.strip() not in ("1", "0", "")
-    ]
-    return y, x_fixed, group
-
-
-def _h_glmer(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]:
-    """R `lme4::glmer(y ~ x + (1|group), family=binomial, data=df)` →
-    ``sp.meglm`` (or ``sp.melogit`` for a binomial family)."""
-    formula = pos[0] if pos else kw.get("formula")
-    if not formula:
-        return _emit_error("glmer requires a formula as the first argument")
-    parsed = _parse_lme4_formula(_strip_quotes(formula))
-    if parsed is None:
-        return _emit_error(
-            "glmer needs a mixed-model formula `y ~ x + (1|group)`",
-            command="glmer",
-        )
-    y, x_fixed, group = parsed
-    family = (
-        _strip_quotes(kw.get("family", "gaussian")) if kw.get("family") else "gaussian"
-    )
-    # Binomial → the dedicated sp.melogit; any other family → the general
-    # sp.meglm(family=...). Both take y / x_fixed / group explicitly.
-    if "binomial" in family.lower():
-        args: Dict[str, Any] = {"y": y, "x_fixed": x_fixed, "group": group}
-        python = f"sp.melogit(data=df, y={y!r}, x_fixed={x_fixed!r}, group={group!r})"
-        return _emit("melogit", args, python)
-    args = {"y": y, "x_fixed": x_fixed, "group": group, "family": family}
-    python = (
-        f"sp.meglm(data=df, y={y!r}, x_fixed={x_fixed!r}, "
-        f"group={group!r}, family={family!r})"
-    )
-    return _emit("meglm", args, python)
-
-
-def _h_lmer(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]:
-    """R `lme4::lmer(y ~ x + (1|group), data=df)` → ``sp.mixed`` (Gaussian
-    linear mixed model)."""
-    formula = pos[0] if pos else kw.get("formula")
-    if not formula:
-        return _emit_error("lmer requires a formula as the first argument")
-    parsed = _parse_lme4_formula(_strip_quotes(formula))
-    if parsed is None:
-        return _emit_error(
-            "lmer needs a mixed-model formula `y ~ x + (1|group)`",
-            command="lmer",
-        )
-    y, x_fixed, group = parsed
-    args: Dict[str, Any] = {"y": y, "x_fixed": x_fixed, "group": group}
-    python = f"sp.mixed(data=df, y={y!r}, x_fixed={x_fixed!r}, group={group!r}"
-    reml = _strip_quotes(kw.get("REML", "TRUE")).upper()
-    if reml in ("FALSE", "F"):
-        args["method"] = "ml"
-        python += ", method='ml'"
-    return _emit("mixed", args, python + ")")
 
 
 def _h_plm(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]:
@@ -812,16 +757,40 @@ def _h_plm(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]:
             "column names directly.",
             command="plm",
         )
+    effect = _strip_quotes(kw.get("effect", "individual")).lower()
+    method = {
+        ("within", "individual"): "within",
+        ("within", "twoways"): "twoway",
+        ("random", "individual"): "random",
+        ("between", "individual"): "between",
+        ("pooling", "individual"): "pooled",
+    }.get((model, effect))
+    swar = _strip_quotes(kw.get("random.method", "swar")) == "swar"
+    if method is None or (model == "random" and not swar):
+        return _emit_error(
+            f"plm(model = {model!r}, effect = {effect!r}) is not translated. "
+            "model = 'fd' keeps a constant in R, which sp.panel(method='fd') "
+            "does not; time effects alone are sp.feols('y ~ x | t'); "
+            "random.method = 'swar' is the one used here.",
+            command="plm",
+            model=model,
+            effect=effect,
+        )
+    if method == "twoway" and len(panel_keys) < 2:
+        return _emit_error(
+            "plm(effect = 'twoways') needs index = c('id', 't')", command="plm"
+        )
     args: Dict[str, Any] = {"formula": formula, "entity": panel_keys[0]}
     if len(panel_keys) > 1:
         args["time"] = panel_keys[1]
-    args["method"] = model
+    args["method"] = method
     code_pairs = ["data=df", f"formula={formula!r}", f"entity={panel_keys[0]!r}"]
     if "time" in args:
         code_pairs.append(f"time={args['time']!r}")
-    code_pairs.append(f"method={model!r}")
+    code_pairs.append(f"method={method!r}")
     python = f"sp.panel({', '.join(code_pairs)})"
-    return _emit("panel", args, python)
+    read = ("formula", "model", "index", "effect", "random.method")
+    return _unread(_emit("panel", args, python), kw, read)
 
 
 def _h_matchit(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]:
@@ -1254,6 +1223,7 @@ def _h_linear_hypothesis(
             "linearHypothesis needs the fitted model and the hypothesis",
             command="linearHypothesis",
         )
+    kw.get("model"), pos[0]  # the fitted model is `result`
     hyps = _parse_c_vector(hyp)
     if not all(isinstance(h, str) and "=" in h for h in hyps) and not all(
         re.fullmatch(r"[\w.:()\[\]]+", h) for h in hyps
@@ -1405,8 +1375,6 @@ R_FUNCTION_MAP: Dict[
     "felm": _h_felm,
     "lm": _h_lm,
     "glm": _h_glm,
-    "glmer": _h_glmer,
-    "lmer": _h_lmer,
     "plm": _h_plm,
     "matchit": _h_matchit,
     "pmg": _h_pmg,
@@ -1480,10 +1448,27 @@ def from_r(line: str) -> Dict[str, Any]:
     # A few handlers serve several R entry points that differ only in which
     # StatsPAI function they map to (staggered / staggered_cs / staggered_sa,
     # didFF / distDD), so they need to know which name was called.
-    if handler in (_h_staggered, _h_didff):
+    if handler in (_h_staggered, _h_didff) or fn in ("heckit", "selection"):
         kw = {**kw, "__fn__": fn}
+    names = name_positionals(fn, pos, kw)
+    if pos and FORMALS.get(fn) and names[0] != FORMALS[fn][0]:
+        # f(df, formula = y ~ x): the first argument was named
+        kw = {**kw, **{n: v for n, v in zip(names, pos) if n}}
+        pos, names = [], []
+    given = _TrackedList(pos)
     tracked = _Tracked(kw)
-    out = handler(pos, tracked, [])
+    out = handler(given, tracked, [])
+    # An unnamed argument the handler did not look at gets the name R gives it,
+    # rq(y ~ x, 0.25, df) is tau = 0.25, and the call is read again.
+    left = [i for i in range(len(pos)) if i not in given.seen]
+    unnamed = [pos[i] for i in left if not names[i]]
+    named = {names[i]: pos[i] for i in left if names[i] not in DATA_NAMES | {""}}
+    if named:
+        kw = {**kw, **named}
+        tracked = _Tracked(kw)
+        out = handler(_TrackedList(pos), tracked, [])
+    if unnamed and out.get("ok") and fn in FORMALS:
+        _note_untranslated(out, {v: v for v in unnamed}, unnamed)
     if out.get("ok"):
         # Whatever the handler never looked at cannot be in the call it
         # emitted. Say so instead of returning a clean "ok".
@@ -1497,9 +1482,16 @@ def from_r(line: str) -> Dict[str, Any]:
 
 # Handlers kept in their own module import the helpers above, so the import
 # has to come after them.
+from ._r_designs import HANDLERS as _DESIGN_HANDLERS  # noqa: E402
+from ._r_formals import DATA_NAMES, FORMALS, name_positionals  # noqa: E402
+from ._r_models import HANDLERS as _MODEL_HANDLERS  # noqa: E402
 from ._r_more import HANDLERS as _MORE_HANDLERS  # noqa: E402
 from ._r_more import R_GUIDANCE  # noqa: E402
+from ._r_tests import HANDLERS as _TEST_HANDLERS  # noqa: E402
 
 R_FUNCTION_MAP.update(_MORE_HANDLERS)
+R_FUNCTION_MAP.update(_MODEL_HANDLERS)
+R_FUNCTION_MAP.update(_TEST_HANDLERS)
+R_FUNCTION_MAP.update(_DESIGN_HANDLERS)
 
 __all__ = ["from_r", "R_FUNCTION_MAP", "R_GUIDANCE"]

@@ -21,6 +21,9 @@ Internal version-to-version migrations are at the top; the long-form
 | `sp.psmatch2(trim=)` with scores that nearly coincide, constant control scores or a single control | support flags, or refused | none |
 | `sp.rreg` with regressors on very different scales | standard errors, by 3e-4 (relative) or less | none |
 | `sp.match(method="nnmatch", weights=, dtol=0)` | matched sets where weights add up to the target or distances tie | none; the default `dtol` does not change |
+| `sp.from_r` of `lmer` / `glmer` with random slopes, several groups or a probit link; of `glm` with a non-canonical link or a `quasi` family | the translated call; run it again | none; the old call was another model or other standard errors |
+| `sp.from_r` of a call with unnamed arguments after the data or formula, `glm(y ~ x, binomial, df)`, `rq(y ~ x, 0.25, df)` | the translated call; run it again | none; the argument was lost |
+| `sp.from_r` of `plm(model = "fd")`, or `effect = "time"` | refused | `sp.panel(method="fd")`, which has no constant; `sp.feols("y ~ x \| t")` |
 
 ## 1.66.0 → 1.67.0: ⚠️ options compared with R and Stata one by one (2026-12-28)
 

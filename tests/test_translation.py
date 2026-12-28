@@ -359,18 +359,17 @@ R_ROUND_TRIPS = [
         "glm",
         {"formula": "y ~ x", "family": "gaussian"},
     ),
-    # Multilevel / GLMM — parsed into y / x_fixed / group (the sp.mixed /
-    # sp.melogit signature), targeting the real callables (sp.multilevel is a
-    # package, sp.glmer does not exist).
+    # Multilevel / GLMM: sp.mixed and sp.melogit read the lme4 formula as it is
+    # (in ``y``), random slopes, nesting and factors included.
     (
         "lmer(y ~ x + (1|group), data = df)",
         "mixed",
-        {"y": "y", "x_fixed": ["x"], "group": "group"},
+        {"y": "y ~ x + (1|group)"},
     ),
     (
         "glmer(y ~ x + (1|group), family = binomial, data = df)",
         "melogit",
-        {"y": "y", "x_fixed": ["x"], "group": "group"},
+        {"y": "y ~ x + (1|group)"},
     ),
     # Panel — sp.panel uses keyword args entity/time (not id/time); entity must
     # be supplied (error otherwise) so the test case keeps index=c("id","t").
@@ -2770,15 +2769,22 @@ def test_r_lm_weights_reach_the_code():
 def test_r_glm_family_spellings(family, tool):
     out = from_r(f"glm(y ~ x, data = d, family = {family})")
     assert out["ok"] and out["tool"] == tool
-    assert out["python_code"] == f"sp.{tool}('y ~ x', data=df)"
+    # R's standard errors use the expected information, which is not the observed
+    # one for a non-canonical link
+    info = ", information='expected'" if tool == "probit" else ""
+    assert out["python_code"] == f"sp.{tool}('y ~ x', data=df{info})"
 
 
 def test_r_glm_links_quasi_families_and_weights():
     out = from_r('glm(y ~ x, data = d, family = Gamma(link = "log"))')
-    assert out["python_code"] == "sp.glm('y ~ x', data=df, family='gamma', link='log')"
+    assert out["python_code"] == (
+        "sp.glm('y ~ x', data=df, family='gamma', link='log', information='expected')"
+    )
     out = from_r("glm(y ~ x, data = d, weights = w, family = quasibinomial())")
-    assert out["python_code"] == "sp.logit('y ~ x', data=df, weights='w')"
-    assert any("dispersion" in n for n in out["notes"])
+    # the dispersion behind the standard errors is part of the call
+    assert out["python_code"] == (
+        "sp.glm('y ~ x', data=df, family='binomial', scale='x2', weights='w')"
+    )
     out = from_r("glm(y ~ x, data = d, family = tweedie(1.5))")
     assert out["ok"] is False
 
@@ -2830,9 +2836,9 @@ def test_r_unread_arguments_are_reported_for_every_handler():
     """A handler that never looks at an argument cannot have translated it."""
     cases = {
         "feols(y ~ x | id, data = d, subset = ~z > 0)": ["subset"],
-        'plm(y ~ x, data = d, index = c("id","t"), effect = "twoways")': ["effect"],
+        'plm(y ~ x, data = d, index = c("id","t"), subset = z > 0)': ["subset"],
         "lmer(y ~ x + (1 | g), data = d, weights = w)": ["weights"],
-        "glmer(y ~ x + (1|g), data = d, family = binomial, nAGQ = 10)": ["nAGQ"],
+        "glmer(y ~ x + (1|g), data = d, family = binomial, offset = o)": ["offset"],
         "felm(y ~ x | id | 0 | id, data = d, weights = d$w)": ["weights"],
     }
     for line, expected in cases.items():

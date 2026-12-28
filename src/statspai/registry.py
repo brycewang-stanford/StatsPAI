@@ -12547,6 +12547,23 @@ def _build_registry() -> None:
                 ParamSpec(
                     "by", "str", True, None, "Grouping column with exactly two values"
                 ),
+                ParamSpec(
+                    "exact",
+                    "bool|str",
+                    False,
+                    False,
+                    "Exact permutation p-value (Stata ranksum, exact). 'auto' is "
+                    "R's rule: exact when both groups have fewer than 50 "
+                    "observations and there are no ties",
+                ),
+                ParamSpec(
+                    "correction",
+                    "bool",
+                    False,
+                    False,
+                    "Continuity correction of the normal approximation, the "
+                    "default of R wilcox.test",
+                ),
             ],
             returns="ClassicTestResult",
             example='sp.ranksum(df, "wage", by="female")',
@@ -12580,6 +12597,31 @@ def _build_registry() -> None:
                     False,
                     0.0,
                     "Value to compare with when other is not given",
+                ),
+                ParamSpec(
+                    "correction",
+                    "bool",
+                    False,
+                    False,
+                    "Continuity correction, the default of R wilcox.test",
+                ),
+                ParamSpec(
+                    "exact",
+                    "bool|str",
+                    False,
+                    False,
+                    "Exact permutation p-value (Stata signrank, exact). 'auto' is "
+                    "R's rule: exact with fewer than 50 differences and no ties "
+                    "or zeros",
+                ),
+                ParamSpec(
+                    "zeros",
+                    "str",
+                    False,
+                    "rank",
+                    "Zero differences: 'rank' them with the others and adjust the "
+                    "variance (Stata) or 'drop' them first (R)",
+                    enum=["rank", "drop"],
                 ),
             ],
             assumptions=[

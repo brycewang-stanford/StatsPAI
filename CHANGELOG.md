@@ -50,6 +50,23 @@ All notable changes to StatsPAI will be documented in this file.
 - `sp.from_stata` called `summarize y, foobar(3)` a complete translation, and
   accepted a `level()` that Stata refuses. Both are reported as untranslated.
 
+- **R calls that `sp.from_r` translated into another model**, marked as
+  complete. `lmer` and `glmer` lost the random slopes, the second grouping
+  factor and the probit link: `lmer(y ~ x + (x | g))` came back as a random
+  intercept. `glm` with a non-canonical link (`binomial("probit")`,
+  `Gamma("log")`, cloglog) gave the coefficients of R with standard errors
+  from the observed information, where R uses the expected one (0.3% to 4%
+  apart in our example). `glm(family = quasipoisson)` left out the dispersion;
+  the standard errors were those of `poisson`. `plm(effect = "twoways")` kept
+  the individual effects only (reported as untranslated), and
+  `plm(model = "fd")`, which has a constant in R, went to a function without
+  one. All are translated in full now, or refused with the reason.
+- **`sp.from_r` lost arguments without a name.** R matches them by position:
+  `glm(y ~ x, binomial, df)` came back as a Gaussian model and
+  `rq(y ~ x, 0.25, df)` as the median, both marked as complete. They now get
+  the name R gives them, for every translated function
+  (`names(formals(f))`), and one that has no translation is reported.
+
 ### Changed
 
 - **Five modules rewritten from public sources.** They said they followed the
@@ -89,6 +106,33 @@ All notable changes to StatsPAI will be documented in this file.
   `teffects`, `streg` and others), where a product used to raise an error.
   Checked against Stata 18 on 33 commands to 1e-6
   (`tests/reference_parity/test_stata_factor_variables_parity.py`).
+
+- **`sp.from_r` translates 19 more R functions**: `fepois`, `feglm`,
+  `glm.nb`, `polr`, `multinom`, `survreg`, `clogit`, `tobit`, `censReg`,
+  `truncreg`, `zeroinfl`, `hurdle`, `betareg`, `rq`, `lm_robust`,
+  `iv_robust`, `geeglm`, `heckit` and `selection`. `lmer` and `glmer` take
+  any formula the mixed models read (factors, interactions, slopes, nested
+  and crossed groups), and `coxph` takes factors and interactions. Each of 85
+  calls is run in R and through the translation, and every coefficient and
+  standard error agrees to 1e-6 (`glmer`: 1e-5 and 1e-4, because `lme4` stops
+  its inner step earlier; `glmmTMB` gives our numbers). What R fits
+  differently is refused, for example `geeglm(corstr = "ar1")` and `glmer`
+  with the probit link below nine quadrature points. See
+  `tests/reference_parity/test_r_calls_parity.py`.
+
+- **R's classic tests and causal packages in `sp.from_r`**: `t.test`,
+  `wilcox.test`, `kruskal.test`, `oneway.test`, `shapiro.test`, `cor.test`,
+  `var.test`, `prop.test`, `did2s`, `did_imputation`, `drdid`, `bacon`,
+  `gsynth` and `rddensity`. 38 calls equal R to 1e-6, with one exception that
+  the translation points out: the standard error of `did_imputation(wname=)`,
+  where `didimputation` 0.5.1 is not consistent with its own estimate.
+  `fit <- f(...)` is accepted. See
+  `tests/reference_parity/test_r_calls_designs_parity.py`.
+- **`sp.ranksum(exact=, correction=)` and `sp.signrank(exact=, zeros=)`.**
+  Exact p-values, with ties as in Stata's option `exact`; `'auto'` is the rule
+  of R's `wilcox.test`, and `zeros='drop'` its treatment of zero differences.
+  Equal to R 4.5.2 and Stata 18 on ten samples to 1e-10. The defaults do not
+  change.
 
 ### Fixed
 

@@ -273,8 +273,23 @@ Flagship R mappings:
 | R | → StatsPAI |
 | --- | --- |
 | `feols` / `felm` (fixest / lfe) | `sp.feols` |
-| `lm` / `glm` | `sp.regress` / `sp.glm` |
-| `plm`, `lmer` / `glmer` | `sp.panel` / `sp.mixed` / `sp.melogit` (or `sp.meglm`) |
+| `fepois`, `feglm` (fixest) | `sp.fepois`, `sp.feglm` |
+| `lm` / `glm` | `sp.regress` / `sp.logit`, `sp.probit`, `sp.poisson`, `sp.glm` (expected information for non-canonical links, `scale='x2'` for the `quasi` families) |
+| `lm_robust`, `iv_robust` (estimatr) | `sp.regress`, `sp.iv` with `robust='hc2'` or `vce='CR2'` |
+| `ivreg` (AER) | `sp.iv` |
+| `plm` | `sp.panel`; `effect = "twoways"` is `method='twoway'` |
+| `lmer` / `glmer` (lme4) | `sp.mixed` / `sp.melogit`, `sp.meprobit`, `sp.mepoisson`, with the lme4 formula as written |
+| `geeglm` (geepack) | `sp.gee`; `corstr = "ar1"` is refused (another estimator of the correlation) |
+| `glm.nb`, `polr` (MASS), `multinom` (nnet) | `sp.nbreg`, `sp.ologit` / `sp.oprobit`, `sp.mlogit` |
+| `zeroinfl`, `hurdle` (pscl), `betareg` | `sp.zip_model` / `sp.zinb`, `sp.hurdle`, `sp.betareg` |
+| `tobit` (AER), `censReg`, `truncreg` | `sp.tobit`, `sp.truncreg` |
+| `heckit`, `selection` (sampleSelection) | `sp.heckman` |
+| `coxph`, `survreg`, `clogit` (survival) | `sp.cox`, `sp.survreg`, `sp.clogit` |
+| `rq` (quantreg) | `sp.qreg(vce='nid')` |
+| `did2s`, `did_imputation`, `drdid`, `bacon` | `sp.gardner_did`, `sp.did_imputation(parity='r')`, `sp.drdid`, `sp.bacon_decomposition` |
+| `gsynth` with `force = "two-way"` | `sp.gsynth` |
+| `rdrobust`, `rddensity` | `sp.rdrobust`, `sp.rddensity` |
+| `t.test`, `wilcox.test`, `kruskal.test`, `oneway.test`, `shapiro.test`, `cor.test`, `var.test`, `prop.test`, `binom.test` | `sp.ttest`, `sp.ranksum` / `sp.signrank`, `sp.kwallis`, `sp.oneway`, `sp.swilk`, `sp.cor_test`, `sp.sdtest`, `sp.prtest`, `sp.bitest` |
 | `att_gt` / `did` | `sp.callaway_santanna` |
 | `matchit` (MatchIt) | `sp.match` |
 

@@ -1459,7 +1459,7 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `ecdf` | [`test_ecdf_parity.py`](../tests/reference_parity/test_ecdf_parity.py) |
 | `evidence_without_injustice` | [`test_fairness_parity.py`](../tests/reference_parity/test_fairness_parity.py) |
 | `expected_instrument` | [`test_expected_instrument_known_truth.py`](../tests/reference_parity/test_expected_instrument_known_truth.py) |
-| `from_r` | [`test_accounting_research_parity.py`](../tests/reference_parity/test_accounting_research_parity.py) |
+| `from_r` | [`test_accounting_research_parity.py`](../tests/reference_parity/test_accounting_research_parity.py) (+2) |
 | `from_stata` | [`test_bitest_stata_parity.py`](../tests/reference_parity/test_bitest_stata_parity.py) (+22) |
 | `general_bunching` | [`test_bunching_closure_R_parity.py`](../tests/reference_parity/test_bunching_closure_R_parity.py) (+1) |
 | `gnn_causal` | [`test_neural_aipw_core_r_parity.py`](../tests/reference_parity/test_neural_aipw_core_r_parity.py) (+1) |
