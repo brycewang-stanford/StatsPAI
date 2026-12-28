@@ -1013,7 +1013,7 @@ def ri_test(
     df = df.dropna()
     n_dropped = n_before - len(df)
     if n_dropped:
-        cols = [y, treat] + ([cluster] if cluster else [])
+        cols = [y, treat, *covariates, *extra, *(c for c in (cluster, strata) if c)]
         na_counts = {c: int(data[c].isna().sum()) for c in cols if data[c].isna().any()}
         warnings.warn(
             f"ri_test: dropped {n_dropped} of {n_before} rows with NaN in an "

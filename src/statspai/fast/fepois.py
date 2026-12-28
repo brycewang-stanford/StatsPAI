@@ -1063,11 +1063,29 @@ def _fepois_fit(
     # ----- Variance-covariance -----
     # IID:  Var(beta) = sigma^2 * (X_tilde' W X_tilde)^-1 with sigma^2 = 1
     # for canonical Poisson. We use the more conservative HC1 by default.
-    # (X_tilde, w from the final iter are still in scope: they belong to the
-    # iterate before the last step. Without absorbed effects X_tilde is X, so
-    # the information can be taken at the estimate itself for nothing.)
-    if not fe_codes:
-        w = mu * obs_weights
+    # X_tilde and w from the loop belong to the iterate before the last step.
+    # At the default tolerance that is 1e-5 off in a robust standard error,
+    # so both are taken at the estimate itself. X_tilde differs from X by the
+    # absorbed effects only, and is the better start for the residualisation.
+    w = mu * obs_weights
+    if fe_codes:
+        X_tilde, _, vcov_ok = _weighted_ap_demean(
+            X_tilde,
+            fe_codes,
+            counts_list,
+            w,
+            max_iter=fe_maxiter,
+            tol=fe_tol,
+            state={"suits": slow_graph},
+        )
+        if converged and not vcov_ok:
+            warnings.warn(
+                "fepois: the fixed-effect residualisation at the estimate did "
+                f"not converge within fe_maxiter={fe_maxiter} sweeps; the "
+                "standard errors may be inaccurate.",
+                ConvergenceWarning,
+                stacklevel=2,
+            )
     XtWX = X_tilde.T @ (X_tilde * w[:, None])
     try:
         XtWX_inv = np.linalg.inv(XtWX)

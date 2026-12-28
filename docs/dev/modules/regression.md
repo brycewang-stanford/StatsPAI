@@ -231,5 +231,6 @@
 
 ## 线性与广义线性模型的选项对照（1.66.0 之后，2026-12-27）
 
-- **均值可能越出有效域的连接（2026-12-27，⚠️，`_glm_fit.py` / `gee.py`，`test_opt27_linear_R_parity.py`）**：gamma、逆高斯、泊松的恒等或幂连接，二项族的对数或恒等连接。步长减半后还要求偏差不高于出发点（`_halve_inside`）；只要求"在域内"时，减半后的点会紧贴边界，一个权重压过其余全部，迭代停在离极大值很远的地方（gamma 恒等连接 x1 报 0.350，Stata 是 0.476）。非典范连接的迭代来回摆动时取中点。极大值在边界上时不存在内部解，R 报 `boundary = TRUE`，Stata 报不收敛：`sp.glm` 发 `ConvergenceWarning`，`sp.gee` 抛 `ConvergenceFailure`。`PowerLink(1)` 必须是真正的恒等函数，不能把负值截到 1e-20。
+- **均值可能越出有效域的连接（2026-12-27，⚠️，`_glm_fit.py` / `gee.py`，`test_opt27_linear_R_parity.py`）**：gamma、逆高斯、泊松的恒等或幂连接，二项族的对数或恒等连接。步长减半后还要求偏差不高于出发点（`_halve_inside`）；只要求"在域内"时，减半后的点会紧贴边界，一个权重压过其余全部，迭代停在离极大值很远的地方（gamma 恒等连接 x1 报 0.350，Stata 是 0.476）。非典范连接的迭代来回摆动时取中点。极大值在边界上时不存在内部解，R 报 `boundary = TRUE`，Stata 报不收敛：`sp.glm` 发 `ConvergenceWarning`，`sp.gee` 抛 `ConvergenceFailure`。`PowerLink(1)` 必须是真正的恒等函数，不能把负值截到 1e-20。极大值离边界很近时 Fisher 迭代每步只前进百分之几，100 步走不完，所以 30 步之后改用观测信息的牛顿步（`_newton_point`，`test_opt27_glm_edge_Stata_parity.py`）；logit、probit 这类会变平的连接不用牛顿步，否则发散的拟合会被当成收敛。
 - **`sp.interflex(weights=)`（2026-12-27，⚠️）**：核估计的自适应带宽用加权密度，与 R interflex 一致。处理组平均效应的算法与 R 不同（我们对曲线插值，R 沿最近两个格点的局部直线取值），差 0.1%，没有改，见 `scripts/parity_residuals/al27_linear_options.json`。
+- **`fepois` 的标准误取在最终估计处（2026-12-28）**：循环结束时的权重和去均值后的 X 属于倒数第二步，默认停止规则下稳健标准误能差 1.6e-5，所以循环后用最终的 `mu` 再去一次均值。fixest 自己也停在那一步，默认设置下离精确值 6e-6，不能当这一项的参考；参考是 R `glm` 写出虚拟变量再配 sandwich（`opt27_fepois_dummies_R.json`）。

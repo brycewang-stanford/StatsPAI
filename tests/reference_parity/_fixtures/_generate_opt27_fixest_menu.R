@@ -38,4 +38,15 @@ for (k in c("poisson", "logit")) {
           ssc = ssc(K.adj = FALSE, G.adj = FALSE))
   out[[k]]$conley <- unname(s[c("x1", "x2")])
 }
+# a coordinate missing on every ninth row: given with the fit, fixest leaves the
+# rows out of the estimation too (acreg stops)
+d$lat[seq(1, nrow(d), 9)] <- NA
+for (fe in c("none", "firm")) {
+  m <- feols(if (fe == "none") y ~ x1 + x2 else y ~ x1 + x2 | firm, d,
+             fixef.tol = 3e-12, fixef.rm = "singleton",
+             vcov = vcov_conley(lat = "lat", lon = "lon", cutoff = 100,
+                                distance = "spherical"),
+             ssc = ssc(K.adj = FALSE, G.adj = FALSE))
+  out$missing_lat[[fe]] <- list(n = nobs(m), coef = unname(coef(m)), se = unname(se(m)[names(coef(m))]))
+}
 write_json(out, paste0(here, "opt27_fixest_menu_R.json"), auto_unbox = TRUE, digits = 16)

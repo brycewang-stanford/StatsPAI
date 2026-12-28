@@ -119,9 +119,17 @@ def complete_for_pyfixest(ssc: Any) -> Any:
     """A partial ``ssc`` dict with pyfixest's defaults filled in.
 
     The docs accept any subset of the four switches; pyfixest 0.60 reads
-    all four and raises ``KeyError`` on a missing one. Anything other than
-    a dict of known switches is passed through unchanged.
+    all four and raises ``KeyError`` on a missing one. A preset given by name
+    is refused; anything else is passed through unchanged.
     """
+    if isinstance(ssc, str):
+        raise MethodIncompatibility(
+            f"ssc={ssc!r}: ssc= takes the small-sample switches, not a name.",
+            recovery_hint="Pass sp.ssc('areg') (or 'reghdfe', 'xtreg', "
+            "'ivregress', 'xtpoisson' ...), or a dict of the switches "
+            f"{list(_SWITCHES)}.",
+            diagnostics={"ssc": ssc},
+        )
     if not isinstance(ssc, dict) or not ssc or not set(ssc) <= set(_SWITCHES):
         return ssc
     if set(ssc) == set(_SWITCHES):

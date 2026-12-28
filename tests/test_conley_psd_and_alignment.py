@@ -10,7 +10,8 @@ Two ways it used to:
    Stata ``acreg`` reports those terms as missing; so do we now.
 
 2. **Coordinates paired positionally with a shorter design.** When the
-   estimator drops rows, coordinate *i* stops describing observation *i*.
+   estimator drops rows, coordinate *i* stops describing observation *i*, so
+   the incomplete rows have to go before the fit.
 
 Both are pinned here as behaviour, not as numbers.
 """
@@ -22,7 +23,7 @@ import pandas as pd
 import pytest
 
 import statspai as sp
-from statspai.exceptions import MethodIncompatibility, NumericalInstability
+from statspai.exceptions import NumericalInstability
 from statspai.inference._psd import psd_diagnostics, se_from_vcov
 
 pytest.importorskip("pyfixest")
@@ -120,47 +121,20 @@ def test_psd_diagnostics_separates_noise_from_failure():
 # --------------------------------------------------------------------------- #
 
 
-def test_dropped_rows_refuse_rather_than_mispair(collinear_coords_panel):
+@pytest.mark.parametrize("column", ["x", "lat"])
+def test_dropped_rows_take_their_coordinates_along(collinear_coords_panel, column):
+    """A row with a missing regressor or coordinate leaves the data before the
+    fit, so coordinate *i* still describes observation *i*: the numbers are
+    those of the data without the row (until 1.66 the call was refused)."""
     df = collinear_coords_panel.copy()
-    df.loc[5, "x"] = np.nan  # pyfixest drops this row; coords still have 600
-    with pytest.raises(MethodIncompatibility, match="rows were dropped"):
-        sp.feols(
-            "y ~ d + x | county",
-            data=df,
-            vce="conley",
-            conley_lat="lat",
-            conley_lon="lon",
-            conley_cutoff=500,
-        )
-
-
-def test_error_tells_the_caller_how_to_recover(collinear_coords_panel):
-    df = collinear_coords_panel.copy()
-    df.loc[5, "x"] = np.nan
-    with pytest.raises(MethodIncompatibility) as exc:
-        sp.feols(
-            "y ~ d + x | county",
-            data=df,
-            vce="conley",
-            conley_lat="lat",
-            conley_lon="lon",
-            conley_cutoff=500,
-        )
-    assert "dropna" in str(exc.value)
-
-
-def test_missing_coordinate_is_rejected(collinear_coords_panel):
-    df = collinear_coords_panel.copy()
-    df.loc[7, "lat"] = np.nan
-    with pytest.raises(MethodIncompatibility, match="missing values"):
-        sp.feols(
-            "y ~ d + x | county",
-            data=df,
-            vce="conley",
-            conley_lat="lat",
-            conley_lon="lon",
-            conley_cutoff=500,
-        )
+    df["lat"] += np.random.default_rng(1).uniform(0, 3, len(df))
+    df.loc[5, column] = np.nan
+    kw = dict(vce="conley", conley_lat="lat", conley_lon="lon", conley_cutoff=100)
+    a = sp.feols("y ~ d + x | county", data=df, **kw)
+    b = sp.feols("y ~ d + x | county", data=df.drop(index=5), **kw)
+    assert a.data_info["nobs"] == b.data_info["nobs"] == len(df) - 1
+    assert np.isfinite(a.std_errors["x"]) and a.std_errors["x"] > 0
+    pd.testing.assert_series_equal(a.std_errors, b.std_errors)
 
 
 # --------------------------------------------------------------------------- #

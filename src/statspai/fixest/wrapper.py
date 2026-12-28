@@ -2210,7 +2210,14 @@ def _feglm_conley(
     return base
 
 
-_IDENT_RE = re.compile(r"[^\W\d][\w.]*")
+# a name in a formula, but not a function (``C(``, ``log(``) or a keyword
+# (``ref=``): a column may carry the same name without being in the model
+_IDENT_RE = re.compile(r"[^\W\d][\w.]*(?![\w.])(?!\s*(?:\(|=(?!=)))")
+
+
+def _formula_columns(fml: str, data: pd.DataFrame) -> List[str]:
+    """The columns of ``data`` that the formula names, in order."""
+    return [c for c in dict.fromkeys(_IDENT_RE.findall(fml)) if c in data.columns]
 
 
 def _without_fe_singletons(
@@ -2237,7 +2244,7 @@ def _without_fe_singletons(
     codes: List[np.ndarray] = []
     # singletons are counted among the rows the fit keeps: those with every
     # formula variable present (fixest drops missing values first)
-    used = [c for c in dict.fromkeys(_IDENT_RE.findall(fml)) if c in data.columns]
+    used = _formula_columns(fml, data)
     # a copy: under pandas 3 copy-on-write .to_numpy() is read-only, and
     # the loop narrows this mask in place
     rows = data[used].notna().all(axis=1).to_numpy().copy()
@@ -2279,7 +2286,7 @@ def _complete_menu_rows(
     """
     if not isinstance(data, pd.DataFrame) or not isinstance(fml, str):
         return data
-    used = [c for c in dict.fromkeys(_IDENT_RE.findall(fml)) if c in data.columns]
+    used = _formula_columns(fml, data)
     used += [c for c in columns if c is not None and c in data.columns]
     ok = data[list(dict.fromkeys(used))].notna().all(axis=1).to_numpy()
     return data if ok.all() else data.loc[ok]
@@ -3637,6 +3644,7 @@ def feglm(
                 "extended SE menu (wild / CR2 / CR3 / Conley) is unweighted.",
                 recovery_hint="Drop weights= or use cluster= (CRV1).",
             )
+        _refuse_unused_ssc(kwargs.get("ssc"), vcov, "sp.feglm")
         spatial = (conley_lat, conley_lon) if vcov.lower() == "conley" else (cluster,)
         data = _complete_menu_rows(fml, data, *spatial)
 
