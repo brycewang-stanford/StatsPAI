@@ -35,6 +35,7 @@ import pandas as pd
 from scipy import stats
 
 from .._aliases import accepts_aliases, accepts_formula_first
+from .._frame_input import accepts_frames
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
 from ..core.results import EconometricResults
@@ -228,6 +229,7 @@ class PanelResults(EconometricResults):
             return text + "\n" + note
         return "\n".join(lines[:at] + [note] + lines[at:])
 
+    @accepts_frames
     def predict(
         self,
         data: Optional[pd.DataFrame] = None,
@@ -3510,6 +3512,9 @@ def _fit_cre(
         _cre_wald(result, "_mean_", "Mundlak terms")
     else:
         result.model_info["cre_estimator"] = "gls"
+        result.model_info["projection_periods"] = [
+            period_label(p) for p in layout.periods
+        ]
         result.model_info["projection_omitted"] = cre_means_omitted
         result.model_info["omitted"] = omitted
         _cre_wald(result, PREFIX, "Chamberlain terms")
@@ -3677,6 +3682,7 @@ def _fit_chamberlain_md(
             else "; errors homoskedastic across units, any covariance over time"
         ),
         "vce_type": "robust" if is_robust else "unadjusted",
+        "projection_periods": labels,
         "period_intercepts": dict(zip(labels, map(float, fit["intercepts"]))),
         "projection_omitted": [n for n in wide_names if n not in fit["names"]],
         "omitted": omitted,

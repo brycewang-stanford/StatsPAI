@@ -308,16 +308,18 @@ def projection_predict(result: Any, new: pd.DataFrame, what: str) -> np.ndarray:
     for var in slopes:
         x = new[var].to_numpy(dtype=float)
         out = out + params.get(var, 0.0) * x
-        stem = f"{PREFIX}{var}_t"
-        for name in [k for k in params if k.startswith(stem)]:
-            at = labels == name[len(stem) :]
+        for period in result.model_info["projection_periods"]:
+            name = lambda_name(var, period)
+            if name not in params:  # collinear with the others
+                continue
+            at = labels == period
             source = pd.Series(x[at], index=pd.Index(new[entity].to_numpy()[at]))
             value = source.reindex(new[entity].to_numpy()).to_numpy()
             if np.isnan(value).any():
                 n_units = int(new[entity][np.isnan(value)].nunique())
                 raise MethodIncompatibility(
                     f"predict(): {n_units} unit(s) have no value of {var!r} in "
-                    f"period {name[len(stem):]}, which the projection uses.",
+                    f"period {period}, which the projection uses.",
                     recovery_hint="Pass every period of the fit for each unit.",
                     diagnostics={"regressor": var, "n_units": n_units},
                 )

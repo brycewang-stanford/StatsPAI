@@ -130,6 +130,37 @@ def test_predict(d, how):
 
 
 @BOTH
+@pytest.mark.parametrize("names", [("tax", "tax_total"), ("x", "x_t1")])
+def test_predict_with_a_name_that_continues_another(d, how, names):
+    """``_lambda_tax_t...`` is also the start of ``_lambda_tax_total_t1``."""
+    base = sp.panel(d, "y ~ x1 + x2", **how)
+    other = d.rename(columns=dict(zip(("x1", "x2"), names)))
+    fit = sp.panel(other, "y ~ " + " + ".join(names), **how)
+    np.testing.assert_allclose(fit.predict(other), base.predict(), rtol=1e-10)
+
+
+@BOTH
+def test_predict_leaves_out_the_omitted_columns(d, how):
+    """``2 * x1`` has no coefficient, nor have its copies."""
+    base = sp.panel(d, "y ~ x1", **how)
+    twice = d.assign(x3=2 * d["x1"])
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        fit = sp.panel(twice, "y ~ x1 + x3", **how)
+    np.testing.assert_allclose(fit.predict(twice), base.predict(), rtol=1e-9)
+
+
+@BOTH
+def test_predict_takes_a_polars_frame(d, how):
+    pl = pytest.importorskip("polars")
+    pytest.importorskip("pyarrow")
+    fit = sp.panel(d, "y ~ x1 + x2", **how)
+    np.testing.assert_allclose(
+        fit.predict(pl.from_pandas(d)), fit.predict(), rtol=1e-10
+    )
+
+
+@BOTH
 def test_refusals(d, how):
     with pytest.raises(MethodIncompatibility, match="1 of 120 units"):
         sp.panel(d.iloc[1:], "y ~ x1", **how)
