@@ -3034,6 +3034,18 @@ def _note_iv_diagnostics(fit: Any, out: Any) -> None:
                 f1 = pf_get(fit, "_f_stat_1st_stage")
             p1 = pf_get(fit, "_p_value_1st_stage")
             first = (float(f1), None if p1 is None else float(p1))
+            if first[0] < 0:
+                # pyfixest inverts the raw multiway matrix of the first
+                # stage: a negative variance gives a negative "F"
+                first = (float("nan"), float("nan"))
+                from ..inference._psd import warn_multiway
+
+                warn_multiway(
+                    f"feols, first stage of {names[endo[0]]!r}",
+                    1,
+                    np.array([[np.nan]]),
+                    also="The first-stage F is NaN for the same reason.",
+                )
         _iv_diagnostics_core(
             out,
             Y=np.asarray(pf_get(fit, "_Y"), dtype=float).ravel(),

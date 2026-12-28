@@ -1237,7 +1237,17 @@ def fit_feols_iv(p: Plan, fml: str, *, lean: bool = False) -> EconometricResults
             if isinstance(p.cluster, list):
                 from ..inference.jackknife import psd_adjust
 
-                V1, _ = psd_adjust(V1)
+                V1, n_neg1 = psd_adjust(V1)
+                if not np.isfinite(V1[k_ex:, k_ex:]).all():
+                    from ..inference._psd import warn_multiway
+
+                    warn_multiway(
+                        f"feols, first stage of {p.endog[0]!r}",
+                        n_neg1,
+                        V1,
+                        list(p.rhs) + list(p.instr),
+                        also="The first-stage F is NaN for the same reason.",
+                    )
         b_z = Pi[k_ex:, 0]
         V_zz = V1[k_ex:, k_ex:]
         if np.isfinite(V_zz).all():

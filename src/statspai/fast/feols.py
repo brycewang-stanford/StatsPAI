@@ -43,6 +43,7 @@ import pandas as pd
 from .._input_validation import weight_rule
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
+from ..inference._psd import se_or_nan, warn_multiway
 from ._result_protocol import jsonable as _jsonable
 from ._result_protocol import tidy_records as _tidy_records
 from ._validation import nonempty_sample as _nonempty_sample
@@ -107,7 +108,7 @@ class FeolsResult(ResultProtocolMixin):
 
     def se(self) -> pd.Series:
         return pd.Series(
-            np.sqrt(np.diag(self.vcov_matrix)),
+            se_or_nan(self.vcov_matrix),
             index=self.coef_names,
             name="Std. Error",
         )
@@ -121,7 +122,7 @@ class FeolsResult(ResultProtocolMixin):
 
     def tidy(self) -> pd.DataFrame:
         b = self.coef_vec
-        s = np.sqrt(np.diag(self.vcov_matrix))
+        s = se_or_nan(self.vcov_matrix)
         with np.errstate(divide="ignore", invalid="ignore"):
             t = np.where(s > 0, b / s, np.nan)
         # Two-sided t-test on t(df_t): df_resid, or G - 1 under clustering
@@ -157,7 +158,7 @@ class FeolsResult(ResultProtocolMixin):
         from ..core.results import _validate_probability
 
         a = _validate_probability(alpha, name="alpha")
-        half = critical_value(a, float(self.df_t)) * np.sqrt(np.diag(self.vcov_matrix))
+        half = critical_value(a, float(self.df_t)) * se_or_nan(self.vcov_matrix)
         return pd.DataFrame(
             {
                 f"{a / 2:.3f}": self.coef_vec - half,
@@ -358,7 +359,7 @@ def feols(
     >>> type(fit.se()).__name__
     'Series'
     """
-    return _feols_fit(
+    fit = _feols_fit(
         formula,
         data,
         vcov=vcov,
@@ -370,6 +371,10 @@ def feols(
         fe_maxiter=fe_maxiter,
         weights_as=weights_as,
     )[0]
+    if cluster is not None and not isinstance(cluster, str):
+        lost = int((np.diag(fit.vcov_matrix) < 0).sum())
+        warn_multiway("sp.fast.feols", lost, np.diag(fit.se()), fit.coef_names)
+    return fit
 
 
 def _feols_fit(

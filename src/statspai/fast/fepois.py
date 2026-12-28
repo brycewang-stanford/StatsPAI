@@ -50,6 +50,7 @@ from ..exceptions import (
     MethodIncompatibility,
     NumericalInstability,
 )
+from ..inference._psd import se_or_nan, warn_multiway
 from ._result_protocol import jsonable as _jsonable
 from ._result_protocol import tidy_records as _tidy_records
 from ._validation import nonempty_sample as _nonempty_sample
@@ -103,7 +104,7 @@ class FePoisResult(ResultProtocolMixin):
 
     def se(self) -> pd.Series:
         return pd.Series(
-            np.sqrt(np.diag(self.vcov_matrix)), index=self.coef_names, name="Std. Error"
+            se_or_nan(self.vcov_matrix), index=self.coef_names, name="Std. Error"
         )
 
     def vcov(self) -> pd.DataFrame:
@@ -113,7 +114,7 @@ class FePoisResult(ResultProtocolMixin):
 
     def tidy(self) -> pd.DataFrame:
         b = self.coef_vec
-        s = np.sqrt(np.diag(self.vcov_matrix))
+        s = se_or_nan(self.vcov_matrix)
         with np.errstate(divide="ignore", invalid="ignore"):
             t = np.where(s > 0, b / s, np.nan)
         # Two-sided z-test; large-sample for fepois.
@@ -618,7 +619,7 @@ def fepois(
     -------
     FePoisResult
     """
-    return _fepois_fit(
+    fit = _fepois_fit(
         formula,
         data,
         vcov=vcov,
@@ -633,6 +634,10 @@ def fepois(
         ssc=ssc,
         weights_as=weights_as,
     )[0]
+    if cluster is not None and not isinstance(cluster, str):
+        lost = int((np.diag(fit.vcov_matrix) < 0).sum())
+        warn_multiway("sp.fast.fepois", lost, np.diag(fit.se()), fit.coef_names)
+    return fit
 
 
 def _fepois_fit(

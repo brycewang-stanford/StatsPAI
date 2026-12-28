@@ -290,3 +290,33 @@ def test_overall_f_is_that_of_the_two_way_covariance(model: int, case: str) -> N
         np.testing.assert_allclose(
             smallest.diagnostics["F-statistic"], smallest.tvalues["x"] ** 2, rtol=1e-9
         )
+
+
+def test_no_silent_nan_for_the_same_reason() -> None:
+    """First-stage F, the fast engine and ``iv_twoway_vcov`` say why too."""
+    from statspai.inference.iv_wild import iv_twoway_vcov
+
+    for backend in ("native", "pyfixest"):
+        with pytest.warns(RuntimeWarning, match="first stage of 'x'"):
+            fit = sp.feols("y ~ 1 | g | x ~ z", _case("b"), vcov=CRV, backend=backend)
+        assert np.isnan(fit.diagnostics["First-stage F (x)"])
+        assert fit.std_errors["x"] > 0
+    calls = {
+        "sp.fast.feols": lambda: sp.fast.feols(
+            "y ~ x | g", _case("a"), vcov="cr1", cluster=TWO
+        ),
+        "sp.fast.fepois": lambda: sp.fast.fepois(
+            "c ~ x | g", _case("b"), vcov="cr1", cluster=TWO
+        ),
+    }
+    for who, call in calls.items():
+        with pytest.warns(RuntimeWarning, match=f"{who}: the multiway"):
+            fast = call()
+        with warnings.catch_warnings():  # numpy's "invalid value in sqrt"
+            warnings.simplefilter("error")
+            assert fast.tidy().loc["x", ["Std. Error"]].isna().all()
+            assert np.isnan(fast.se()["x"])
+    ols = sp.ivreg("y ~ (x ~ z) - 1", _case("a"))
+    with pytest.warns(RuntimeWarning, match="iv_twoway_vcov: the multiway"):
+        out = iv_twoway_vcov(ols, _case("a"), "g", "t", psd_correct=True)
+    assert np.isnan(out["std_errors"]["x"])

@@ -32,6 +32,7 @@ __all__ = [
     "psd_diagnostics",
     "without_variance",
     "warn_multiway",
+    "se_or_nan",
 ]
 
 #: A diagonal entry counts as rounding noise if it is negative but smaller in
@@ -129,6 +130,16 @@ def se_from_vcov(
     ok = ~negative
     se[ok] = np.sqrt(diag[ok])
     return se
+
+
+def se_or_nan(vcov: np.ndarray) -> np.ndarray:
+    """Square roots of the variances, NaN for a negative one.
+
+    For accessors that may be called many times on a fit that has already
+    warned; numpy's "invalid value encountered in sqrt" explains nothing.
+    """
+    diag = np.diag(np.asarray(vcov, dtype=float))
+    return np.asarray(np.sqrt(np.where(diag < 0, np.nan, diag)))
 
 
 def without_variance(raw: np.ndarray, fixed: np.ndarray, tol: float) -> np.ndarray:

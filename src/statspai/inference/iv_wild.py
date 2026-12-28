@@ -91,7 +91,8 @@ def _two_way_se(V: np.ndarray, names: List[str]) -> np.ndarray:
             f"{bad}; their standard errors are reported as nan, as ivreg2 "
             "reports them as missing. sp.iv(formula, data, cluster=[a, b]) "
             "sets the negative eigenvalues to zero (Cameron, Gelbach and "
-            "Miller 2011; fixest's default) and gives finite standard errors.",
+            "Miller 2011; fixest's default), which usually leaves a positive "
+            "variance when the model has several coefficients.",
             RuntimeWarning,
             stacklevel=3,
         )
@@ -162,9 +163,11 @@ def iv_twoway_vcov(
     corr = (g_min / (g_min - 1)) * ((n - 1) / (n - k))
     V = corr * bread @ meat @ bread
     if psd_correct:
+        from ._psd import warn_multiway
         from .jackknife import psd_adjust
 
-        V, _ = psd_adjust(V)
+        V, n_negative = psd_adjust(V)
+        warn_multiway("iv_twoway_vcov", n_negative, V, names)
     se = pd.Series(_two_way_se(V, names), index=names)
     return {
         "vcov": V,
