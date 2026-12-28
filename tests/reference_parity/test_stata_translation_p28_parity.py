@@ -84,7 +84,9 @@ def test_reg3_reads_equations_as_stata():
     }
     # every dependent variable is endogenous; instruments: the rest + exog()
     assert out["arguments"]["instruments"] == ["x", "z", "w"]
-    assert sp.from_stata("reg3 (y1 x1) (y2 x2), ireg3")["ok"] is False
+    iterated = sp.from_stata("reg3 (y1 x1) (y2 x2), ireg3 iterate(40)")
+    assert iterated["arguments"]["method"] == "iterative"
+    assert iterated["arguments"]["maxiter"] == 40
     assert sp.from_stata("reg3 (y1 x1), 2sls")["ok"] is False  # one equation
     assert sp.from_stata("reg3 (y1 x1) (y2 i.g)")["ok"] is False
     sure = sp.from_stata("reg3 (y1 x1) (y2 x2), sure")

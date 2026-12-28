@@ -42,7 +42,6 @@ UNREAD = {
     ("immortal_time_check", "time_col"): SYMMETRY,
     ("getis_ord_local", "permutations"): SYMMETRY,
     ("getis_ord_local", "seed"): DETERMINISTIC,
-    ("three_sls", "maxiter"): DETERMINISTIC,
     ("icc", "seed"): DETERMINISTIC,
     ("scpi", "cores"): DETERMINISTIC,
     ("discos", "seed"): DETERMINISTIC,

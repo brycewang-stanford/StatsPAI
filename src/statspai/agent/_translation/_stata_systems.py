@@ -1,6 +1,7 @@
 """Translations of the system estimators ``reg3`` and ``sureg``.
 
-``reg3 (y1 p x1 x2) (y2 p x3), exog(z) endog(p)`` is ``sp.three_sls``;
+``reg3 (y1 p x1 x2) (y2 p x3), exog(z) endog(p)`` is ``sp.three_sls``
+(``ireg3`` is its ``method="iterative"``);
 ``sureg (y1 x1 x2) (y2 x2 x3)`` (and ``reg3, sure``) is ``sp.sureg``.
 
 Equations are read as Stata's ``[R] reg3`` describes them: ``([eqname:]
@@ -164,7 +165,6 @@ def _h_reg3(cmd: StataCommand) -> Dict[str, Any]:
         return _emit_error(err, command="reg3", suggestions=["three_sls"])
     opts = cmd.options
     for refused, why in (
-        ("ireg3", "iterated 3SLS (sp.three_sls is the two-step estimator)"),
         ("allexog", "every right-hand-side variable exogenous"),
         ("mvreg", "the mvreg small-sample covariance"),
     ):
@@ -181,6 +181,8 @@ def _h_reg3(cmd: StataCommand) -> Dict[str, Any]:
         args["equations"] = {name: (dep, rhs) for name, dep, rhs in eqs}
         if "ols" in opts:
             args["method"] = "ols"
+        elif "ireg3" in opts:
+            args["method"] = "iterative"
         err = _common(cmd, args, notes)
         if err is not None:
             return _emit_error(err, command="reg3", suggestions=["sureg"])
@@ -211,6 +213,11 @@ def _h_reg3(cmd: StataCommand) -> Dict[str, Any]:
     args["instruments"] = instruments
     if "2sls" in opts:
         args["method"] = "2sls"
+    elif "ireg3" in opts:
+        args["method"] = "iterative"
+        steps = str(opts.get("iterate") or "")
+        if steps.isdigit() and int(steps) > 0:
+            args["maxiter"] = int(steps)
     err = _common(cmd, args, notes)
     if err is not None:
         return _emit_error(err, command="reg3", suggestions=["three_sls"])

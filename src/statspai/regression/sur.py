@@ -33,6 +33,7 @@ from ..exceptions import (
     DataInsufficient,
     IdentificationFailure,
     MethodIncompatibility,
+    StatsPAIWarning,
     warn,
 )
 
@@ -117,7 +118,9 @@ class SURResult(ResultProtocolMixin):
         self.df_resid = df_resid
         # the constant was ``_cons`` before 1.48: ``eq:_cons`` (and
         # ``params["_cons"]`` of one equation) still name it for a while
-        self._term_owner = "sp.three_sls" if method == "3SLS" else "sp.sureg"
+        self._term_owner = (
+            "sp.three_sls" if method in ("3SLS", "2SLS", "I3SLS") else "sp.sureg"
+        )
         self._term_aliases: Dict[str, str] = {}
         for eq_name, eq_info in self.equations.items():
             for key in ("params", "se"):
@@ -273,6 +276,7 @@ class SURResult(ResultProtocolMixin):
             "df_resid": self.df_resid,
             "constraints": list(getattr(self, "constraints", []) or []),
             "omitted": list(getattr(self, "omitted", []) or []),
+            **getattr(self, "iteration", {}),
         }
 
     def summary(self) -> str:
@@ -346,10 +350,36 @@ def _sigma_settled(new: np.ndarray, old: np.ndarray, tol: float) -> bool:
     return bool(np.all(np.abs(new - old) <= tol * np.outer(sd, sd)))
 
 
-def _warn_not_settled(maxiter: int) -> None:
+def _check_distinct(Sigma: np.ndarray, eq_names: List[str]) -> None:
+    """Refuse an iterated 3SLS whose equations have become the same one.
+
+    The criterion of iterated 3SLS falls without bound as the residual
+    covariance becomes singular. When one equation contains every variable of
+    another, the iteration can turn it into the other equation solved for its
+    own outcome; ``reg3, ireg3`` and ``systemfit`` then report that equation
+    twice, with digits that depend on the iteration they stop at.
+    """
+    sd = np.sqrt(np.diag(Sigma))
+    corr = Sigma / np.outer(sd, sd)
+    if float(np.linalg.eigvalsh(corr)[0]) > 1e-7:
+        return
+    off = np.abs(np.triu(corr, k=1))
+    i, j = np.unravel_index(int(np.argmax(off)), off.shape)
+    raise IdentificationFailure(
+        "three_sls: method='iterative' drove the residual covariance to a "
+        f"singular matrix (equations {eq_names[i]!r} and {eq_names[j]!r}: "
+        f"correlation {corr[i, j]:.8f}). The equations have become linear "
+        "combinations of one another and are not separate estimates.",
+        recovery_hint="Use method='3sls', or restrict the system so that no "
+        "equation contains every variable of another.",
+        diagnostics={"equations": [eq_names[i], eq_names[j]]},
+    )
+
+
+def _warn_not_settled(maxiter: int, caller: str = "sureg") -> None:
     warn(
         ConvergenceWarning,
-        f"sureg: the residual covariance did not settle in {maxiter} "
+        f"{caller}: the residual covariance did not settle in {maxiter} "
         "iterations; the estimates are the last iterate.",
         recovery_hint="Raise maxiter=, or loosen tol=.",
         diagnostics={"maxiter": maxiter},
@@ -812,6 +842,8 @@ def _sureg_constrained(
     M = len(eq_names)
     k_total = sum(k_list)
     off = np.concatenate([[0], np.cumsum(k_list)])
+    three = Z_list is not None
+    n_iter, settled = 0, False
 
     def resid(b: np.ndarray) -> np.ndarray:
         return np.column_stack(
@@ -836,16 +868,19 @@ def _sureg_constrained(
         b, V = _constrained_gls(A, c, R, q)
         if method != "iterative":
             break
+        n_iter += 1
         Sigma_new = _resid_cov(resid(b), k_list, dfk)
-        done = _sigma_settled(Sigma_new, Sigma, tol)
+        settled = _sigma_settled(Sigma_new, Sigma, tol)
         Sigma = Sigma_new
-        if done:
+        if three:
+            _check_distinct(Sigma, eq_names)
+        if settled:
             A, c = _system_info(X_list, Y_list, np.linalg.inv(Sigma), Z_list)
             b, V = _constrained_gls(A, c, R, q)
             break
     else:
         if method == "iterative":
-            _warn_not_settled(maxiter)
+            _warn_not_settled(maxiter, "three_sls" if three else "sureg")
     se = np.sqrt(np.clip(np.diag(V), 0.0, None))
     # Stata's e(chi2_bp): the first-step residuals for the two-step
     # estimator, the last iterate under isure
@@ -863,7 +898,7 @@ def _sureg_constrained(
         se_all=se,
         n_obs=n,
         n_equations=M,
-        method=method.upper(),
+        method="I3SLS" if three and method == "iterative" else method.upper(),
         breusch_pagan={
             "chi2": bp_stat,
             "df": bp_df,
@@ -876,6 +911,11 @@ def _sureg_constrained(
     )
     out.alpha = alpha  # type: ignore[attr-defined]
     out.constraints = constraints  # type: ignore[attr-defined]
+    if three and method == "iterative":
+        out.iteration = {  # type: ignore[attr-defined]
+            "n_iter": n_iter,
+            "converged": settled,
+        }
     return out
 
 
@@ -889,6 +929,7 @@ def three_sls(
     small: bool = False,
     method: str = "3sls",
     constraints: Optional[Sequence[str]] = None,
+    tol: float = 1e-8,
 ) -> SURResult:
     """
     Three-Stage Least Squares (3SLS).
@@ -906,7 +947,9 @@ def three_sls(
     instruments : list of str
         Full set of instruments (all exogenous variables in the system).
     maxiter : int, default 100
-        Not used: the estimator is the two-step 3SLS of ``reg3``.
+        With ``method='iterative'``, the largest number of three-stage steps;
+        ``1`` is the two-step estimate (Stata ``iterate()``, R systemfit
+        ``maxit``). The other methods do not iterate, and warn when it is set.
     alpha : float, default 0.05
     dfk : bool, default False
         Divide element ``(i, j)`` of the 2SLS residual covariance by
@@ -918,7 +961,14 @@ def three_sls(
         t statistics, p-values and intervals with ``M * n - sum(k_m)``
         degrees of freedom (``result.df_resid``), as Stata
         ``reg3 ..., small``. Coefficients and standard errors unchanged.
-    method : {'3sls', '2sls'}, default '3sls'
+    method : {'3sls', '2sls', 'iterative'}, default '3sls'
+        ``'3sls'`` weights the system once, with the residual covariance of
+        the 2SLS estimates. ``'iterative'`` recomputes that covariance from
+        the 3SLS residuals and repeats until it settles: Stata's
+        ``reg3 ..., ireg3``, R ``systemfit("3SLS", maxit = )``. It is not
+        full-information maximum likelihood. If one equation contains every
+        variable of another, the iteration can turn the two into the same
+        equation; that is refused.
         ``'2sls'`` is Stata's ``reg3 ..., 2sls``: equation-by-equation
         two-stage least squares reported as one system, with a block-
         diagonal covariance (each equation's ``sigma_ii (Xhat'Xhat)^-1``;
@@ -932,10 +982,15 @@ def three_sls(
         ``sp.sureg``: ``"[demand]price = [supply]price"`` or
         ``"demand:price = supply:price"``. As in Stata the first-step 2SLS
         estimates that give the residual covariance are constrained too.
+    tol : float, default 1e-8
+        With ``method='iterative'``: stop when no element of the residual
+        covariance moves by more than ``tol``, in correlation units.
 
     Returns
     -------
     SURResult
+        With ``method='iterative'``, ``result.model_info`` has the number of
+        steps, ``n_iter``, and ``converged``.
 
     Examples
     --------
@@ -967,9 +1022,30 @@ def three_sls(
     """
     dfk = _check_bool(dfk, "dfk")
     small = _check_bool(small, "small")
-    if method not in ("3sls", "2sls"):
+    if method not in ("3sls", "2sls", "iterative"):
         raise MethodIncompatibility(
-            f"three_sls: method must be '3sls' or '2sls', got {method!r}.",
+            "three_sls: method must be '3sls', '2sls' or 'iterative', got "
+            f"{method!r}.",
+            recovery_hint="'iterative' is Stata's reg3 ..., ireg3.",
+        )
+    if method == "iterative":
+        if int(maxiter) != maxiter or maxiter < 1:
+            raise MethodIncompatibility(
+                f"three_sls: maxiter must be a positive integer, got {maxiter!r}."
+            )
+        if not tol >= 0:
+            raise MethodIncompatibility(
+                f"three_sls: tol must not be negative, got {tol!r}."
+            )
+    elif maxiter != 100 or tol != 1e-8:
+        warn(
+            StatsPAIWarning,
+            f"three_sls: maxiter= and tol= have no effect with method={method!r}, "
+            "which does not iterate.",
+            recovery_hint="Pass method='iterative' for iterated 3SLS "
+            "(Stata reg3 ..., ireg3).",
+            diagnostics={"method": method, "maxiter": maxiter, "tol": tol},
+            stacklevel=3,
         )
     eq_names = list(equations.keys())
     M = len(eq_names)
@@ -1083,8 +1159,8 @@ def three_sls(
             q_c,
             list(constraints),
             method,
-            1,
-            0.0,
+            int(maxiter) if method == "iterative" else 1,
+            tol,
             alpha,
             dfk,
             small,
@@ -1164,6 +1240,29 @@ def three_sls(
         var_cov = None
         se_all = np.full(k_total, np.nan)
 
+    iteration: Dict[str, Any] = {}
+    if method == "iterative":
+        cuts = np.cumsum(k_list)[:-1]
+        n_iter = 1
+        while True:
+            E = np.column_stack(
+                [y - X @ b for y, X, b in zip(Y_list, X_list, np.split(beta_all, cuts))]
+            )
+            Sigma_new = _resid_cov(E, k_list, dfk)
+            settled = _sigma_settled(Sigma_new, Sigma, tol)
+            Sigma = Sigma_new
+            _check_distinct(Sigma, eq_names)
+            if settled or n_iter >= maxiter:
+                break
+            XtSX, XtSY = _system_info(X_list, Y_list, np.linalg.inv(Sigma), X_hat_list)
+            beta_all = np.linalg.solve(XtSX, XtSY)
+            var_cov = np.linalg.inv(XtSX)
+            se_all = np.sqrt(np.abs(np.diag(var_cov)))
+            n_iter += 1
+        if not settled:
+            _warn_not_settled(int(maxiter), "three_sls")
+        iteration = {"n_iter": n_iter, "converged": settled}
+
     # Build equation results
     eq_results = {}
     offset = 0
@@ -1190,7 +1289,7 @@ def three_sls(
         se_all=se_all,
         n_obs=n,
         n_equations=M,
-        method="3SLS",
+        method="I3SLS" if method == "iterative" else "3SLS",
         breusch_pagan=None,
         var_cov=var_cov,
         small=small,
@@ -1198,4 +1297,5 @@ def three_sls(
         df_resid=M * n - k_total,
     )
     _out.alpha = alpha  # type: ignore[attr-defined]
+    _out.iteration = iteration  # type: ignore[attr-defined]
     return _out

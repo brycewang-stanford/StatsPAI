@@ -524,8 +524,10 @@
   },
   "three_sls": {
     "maxiter": {
-      "status": "not_numeric",
-      "reason": "Documented as not used: the estimator is the two-step 3SLS of reg3."
+      "status": "compared",
+      "reference": "Stata 18 reg3, ireg3 iterate(); R systemfit 1.1-30 systemfit(\"3SLS\", maxit = ), at 1, 2, 3 steps and converged",
+      "worst": 2.9e-12,
+      "evidence": "tests/reference_parity/test_i3sls_parity.py::test_the_first_iterations"
     }
   },
   "xtnbreg": {

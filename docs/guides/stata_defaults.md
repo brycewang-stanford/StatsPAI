@@ -79,6 +79,7 @@ Checked against Stata 18 by the tests in `tests/test_book_dec05_*.py`.
 | `rdrandinf`, `rdwinselect`: the randomization p-value | `pvalue="doubled"` | Twice the smaller one-sided p-value, the rule of Stata's `permute` since the Stata 16 update of 28 April 2020. The default `"abs"` is R `rdlocrand`'s. |
 | `ivregress gmm y w (x = z1 z2), wmatrix(hac bartlett 2)` | `sp.iv(..., method="gmm", wmatrix="hac", hac_lags=2, small=False)` | The kernel argument is `j / (hac_lags + 1)`. Without `small=False` the result is `ivregress ..., small`. |
 | `sureg ..., dfk small` / `reg3 ..., dfk small` | `sp.sureg(..., dfk=True, small=True)` / `sp.three_sls(..., dfk=True, small=True)` | `dfk=True` alone gives R systemfit's default estimates. |
+| `reg3 ..., ireg3` | `sp.three_sls(..., method="iterative")` | Iterated 3SLS; `iterate(#)` is `maxiter=`. The default is the two-step estimate, as in Stata. |
 | `reg3 ..., constraints(1 2)` | `sp.three_sls(..., constraints=["[y1]p = [y2]p"])` | With `method="2sls"` pass `dfk=True, small=True` for the numbers of `reg3, 2sls`. |
 | `gmm (a: ...) (b: ...), instruments(a: ...) instruments(b: ...) winitial(unadjusted, independent)` | `sp.gmm_system({"a": ("y1", ["x1"], ["p"], ["z1", "z2"]), ...}, data=df)` | Linear equations. Stata's `vce(unadjusted)` without `wmatrix()` also switches the weight; here that is `wmatrix="unadjusted"`. |
 | `cointreg y x, est(fmols) nodivn` | `sp.cointreg(df, "y", ["x"])` | Its `dlead(p) dlag(q)` are `lags=p, leads=q` here. `df_adjust=True` without `nodivn`. |

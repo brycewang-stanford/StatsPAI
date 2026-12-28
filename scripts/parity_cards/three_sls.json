@@ -1,0 +1,166 @@
+{
+  "programs": {
+    "R": {
+      "status": "compared",
+      "reference": "systemfit::systemfit(method = \"3SLS\", maxit = , tol = , methodResidCov = )",
+      "version": "systemfit 1.1-30",
+      "evidence": [
+        "tests/reference_parity/test_i3sls_parity.py::test_converged_estimates",
+        "tests/reference_parity/test_i3sls_parity.py::test_the_first_iterations"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/i3sls_R.json",
+        "tests/reference_parity/_fixtures/i3sls_data.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_i3sls_R.R"
+    },
+    "Stata": {
+      "status": "compared",
+      "reference": "reg3, ireg3 iterate() tolerance()",
+      "version": "18 MP",
+      "evidence": [
+        "tests/reference_parity/test_i3sls_parity.py::test_converged_estimates",
+        "tests/reference_parity/test_i3sls_parity.py::test_the_first_iterations",
+        "tests/reference_parity/test_i3sls_parity.py::test_small_changes_the_reference_distribution_only",
+        "tests/reference_parity/test_i3sls_parity.py::test_default_stopping_rule_and_the_two_step_estimate"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/i3sls_Stata.csv",
+        "tests/reference_parity/_fixtures/i3sls_data.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_i3sls_Stata.do"
+    }
+  },
+  "quantities": {
+    "estimate": "tests/reference_parity/test_i3sls_parity.py::test_converged_estimates",
+    "std_error": "tests/reference_parity/test_i3sls_parity.py::test_converged_estimates",
+    "interval": "none: a fixed function of the estimate, the standard error and the degrees of freedom, as with the other methods",
+    "p_value": "none: a fixed function of the estimate, the standard error and the degrees of freedom, as with the other methods"
+  },
+  "options_not_compared": {},
+  "measured": {
+    "tests": {
+      "tests/reference_parity/test_i3sls_parity.py::test_converged_estimates[con]": {
+        "n": 56,
+        "worst": 1.897717312989422e-12,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_i3sls_parity.py::test_converged_estimates[dfk]": {
+        "n": 56,
+        "worst": 2.0988596496338522e-12,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_i3sls_parity.py::test_converged_estimates[plain]": {
+        "n": 56,
+        "worst": 8.83662923077027e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_i3sls_parity.py::test_default_stopping_rule_and_the_two_step_estimate": {
+        "n": 56,
+        "worst": 1.508509893885533e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_i3sls_parity.py::test_small_changes_the_reference_distribution_only": {
+        "n": 28,
+        "worst": 8.83662923077027e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_i3sls_parity.py::test_the_first_iterations[1]": {
+        "n": 56,
+        "worst": 1.880690310328815e-12,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_i3sls_parity.py::test_the_first_iterations[2]": {
+        "n": 56,
+        "worst": 8.644981971085311e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_i3sls_parity.py::test_the_first_iterations[3]": {
+        "n": 56,
+        "worst": 2.872922422151663e-12,
+        "outcome": "passed"
+      }
+    },
+    "calls": [
+      {
+        "equations": "<dict>",
+        "data": "<DataFrame>",
+        "instruments": "<list>",
+        "maxiter": "1",
+        "method": "'iterative'",
+        "tol": "0"
+      },
+      {
+        "equations": "<dict>",
+        "data": "<DataFrame>",
+        "instruments": "<list>",
+        "maxiter": "1000",
+        "dfk": "True",
+        "method": "'iterative'",
+        "tol": "1e-13"
+      },
+      {
+        "equations": "<dict>",
+        "data": "<DataFrame>",
+        "instruments": "<list>",
+        "maxiter": "1000",
+        "method": "'iterative'",
+        "constraints": "<list>",
+        "tol": "1e-13"
+      },
+      {
+        "equations": "<dict>",
+        "data": "<DataFrame>",
+        "instruments": "<list>",
+        "maxiter": "1000",
+        "method": "'iterative'",
+        "tol": "1e-13"
+      },
+      {
+        "equations": "<dict>",
+        "data": "<DataFrame>",
+        "instruments": "<list>",
+        "maxiter": "1000",
+        "small": "True",
+        "method": "'iterative'",
+        "tol": "1e-13"
+      },
+      {
+        "equations": "<dict>",
+        "data": "<DataFrame>",
+        "instruments": "<list>",
+        "maxiter": "2",
+        "method": "'iterative'",
+        "tol": "0"
+      },
+      {
+        "equations": "<dict>",
+        "data": "<DataFrame>",
+        "instruments": "<list>",
+        "maxiter": "3",
+        "method": "'iterative'",
+        "tol": "0"
+      },
+      {
+        "equations": "<dict>",
+        "data": "<DataFrame>",
+        "instruments": "<list>",
+        "method": "'iterative'"
+      },
+      {
+        "equations": "<dict>",
+        "data": "<DataFrame>",
+        "instruments": "<list>"
+      }
+    ],
+    "unread": [],
+    "inputs": {
+      "tests/reference_parity/_fixtures/_generate_i3sls_R.R": "f322edcd1fdb0066267c53a82523bd658ea75cd7609b7c35531407b30b21c8e5",
+      "tests/reference_parity/_fixtures/_generate_i3sls_Stata.do": "7654e1de862d2dadb1e6afcbe5137a53a6da4ff9970234b787a36e336b18ae41",
+      "tests/reference_parity/_fixtures/i3sls_R.json": "2dd1a1e80c9f3c6bb491d7aa15575d10117a8d0aeb7e787e41bc776c9a38dc4a",
+      "tests/reference_parity/_fixtures/i3sls_Stata.csv": "be28871acc22ec522fb38d55a900fb1317e5c67662a5cb2e3ae78f74dcd5ceff",
+      "tests/reference_parity/_fixtures/i3sls_data.csv": "8c966c68f644e3bd87225d745fa9b1fd11a1114ba59e3a760a0de4cdf9f17a21",
+      "tests/reference_parity/test_i3sls_parity.py": "36bb07afe85544ae6b18efa2e4f6aecfbc861cdcf6877e005287a070cdc7cec1"
+    }
+  }
+}
