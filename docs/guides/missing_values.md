@@ -39,12 +39,18 @@ or exposure drops its row like any other missing value; through 1.43.0,
 A row of weight zero is treated in the same way. It leaves the sample with a
 warning, so `N`, the degrees of freedom and the standard errors are those of the
 data without it. Stata does this for every weighted command except `svy`, and R
-`lm`, `glm` and `fixest` do it too. A few functions keep the row because their
-reference counts it: `sp.rdrobust` and `sp.rdplot`, `sp.kdensity`, `sp.loess`,
-the `grf` forests and `sp.svydesign`. On a panel `sp.lp_did`,
-`sp.did_multiplegt_dyn` and `sp.bacon_decomposition` drop whole units without a
-positive weight, because a single row also serves as the base period of others.
-Negative and infinite weights are refused.
+`lm`, `glm` and `fixest` do it too. Weights may be a column name or, where the
+function takes one, an array with one value per row.
+
+Some functions keep the row because their reference counts it: `sp.rdrobust`,
+`sp.rdplot`, `sp.kdensity`, `sp.loess`, `sp.interflex`, `sp.noisy_covariates`,
+`sp.functional_form_test`, `sp.distributional_did`, `sp.callaway_santanna`,
+`sp.kitagawa_decompose`, `sp.tmle`, `sp.ltmle`, the `grf` forests and
+`sp.svydesign`. Delete the rows yourself to keep them out there as well.
+
+On a panel `sp.lp_did`, `sp.did_multiplegt_dyn` and `sp.bacon_decomposition`
+drop whole units without a positive weight, because a single row also serves as
+the base period of others. Negative and infinite weights are refused.
 
 Two kinds of missing value carry meaning and are not counted:
 

@@ -60,10 +60,10 @@ scikit-learn 1.10 删掉了 `LogisticRegression(penalty=)`（1.8 起弃用），
 
 权重缺失的行退出样本并警告；权重为零的行也退出，结果（`N` 和自由度在内）与删掉这些行完全一样，并警告；负权重、无穷权重、没有一个正权重时拒绝。Stata 除 `svy` 外的加权命令和 R `lm` / `glm` / `fixest` 都是这样。`tests/test_weights_contract.py` 对每个带权重的函数逐一检查，单个函数用 `python -m tests._weights_scan <名字>` 查。
 
-- **写法。** 不挂 `checks_input` 的函数在 `def` 正上方加 `@weight_rule("函数名")`（`_input_validation.py`）。`weights=` 写权重参数名，`rows=` 写其他逐行参数，`bad="refuse"` 表示函数自己不查负值和无穷。函数把所有列拼成一张表再统一删缺失时，用 `without_zero_weights`。
+- **写法。** 不挂 `checks_input` 的函数在 `def` 正上方加 `@weight_rule("函数名")`（`_input_validation.py`）。`weights=` 写权重参数名，`rows=` 写其他逐行参数，`bad="refuse"` 表示函数自己不查负值和无穷。函数把所有列拼成一张表再统一删缺失时，用 `without_zero_weights`。按索引标签和数据对齐的参数（`bartik` 的 `shares`）写进 `by_label=`，不写 `rows=`，后者按位置删。
 - **面板按单位删。** 长差分里一行同时是别人的基期，删一行会悄悄改变样本。`unit="<单位参数名>"` 只删整个权重都不为正的单位，个别行缺权重只警告。
 - **逐行返回结果的函数不删行。** `demean`、`orthog`、`rake` 等返回值和输入一样长：零权重行留着，不进任何求和。
-- **参考软件另有数法的照参考软件。** R `rdrobust`、`density`、`loess`、`grf` 和 `survey` 都把零权重行算进带宽、跨度、抽样或自由度。这些函数写在契约测试的 `EXCEPTIONS` 里，每条有理由；例外不再成立时测试也会失败。
+- **参考软件另有数法的照参考软件。** R `rdrobust`、`density`、`loess`、`grf` 和 `survey` 都把零权重行算进带宽、跨度、抽样或自由度；`interflex` 用全部行定切点，`didFF` 用全部单位定分箱，`tmle` / `ltmle` 把这些行算进 `sd(IC) / sqrt(n)` 的 `n`，`DasGuptR` 保留零人口单元格的比率。**给函数加规则之前，先把带零权重行的同一份数据喂给参考软件**，看它的数是「删掉这些行」还是「没删」，两边都跑一遍再决定。这些函数写在契约测试的 `EXCEPTIONS` 里，每条有理由；例外不再成立时测试也会失败。
 - **新函数必须登记。** 任何名字里带 weight / wts 的参数，要么在 `tests/_weights_calls.py` 的 `CALLS` 里有一次调用，要么在 `NOT_ROW_WEIGHTS` 里写明它是什么。
 
 ## 结果不能随数据的单位变（2026-12-21，随 1.62.0）
