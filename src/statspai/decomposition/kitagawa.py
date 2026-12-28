@@ -27,7 +27,7 @@ from typing import Any, ClassVar, Optional, Sequence, Tuple, Union
 import numpy as np
 import pandas as pd
 
-from .._input_validation import require_choice
+from .._input_validation import require_choice, weight_rule
 from ._results import DecompResultMixin
 
 # ════════════════════════════════════════════════════════════════════════
@@ -108,6 +108,7 @@ class KitagawaResult(DecompResultMixin):
 # ════════════════════════════════════════════════════════════════════════
 
 
+@weight_rule("kitagawa_decompose", bad="refuse")
 def kitagawa_decompose(
     data: pd.DataFrame,
     rate: str,

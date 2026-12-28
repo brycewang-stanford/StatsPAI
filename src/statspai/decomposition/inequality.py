@@ -38,6 +38,7 @@ from typing import Any, ClassVar, List, Literal, Optional, Sequence, Tuple, Unio
 import numpy as np
 import pandas as pd
 
+from .._input_validation import weight_rule
 from ..exceptions import MethodIncompatibility
 from ._common import (
     add_constant,
@@ -134,6 +135,7 @@ _INDEX_FN = {
 }
 
 
+@weight_rule("inequality_index", rows=("y",), bad="refuse")
 def inequality_index(
     y: np.ndarray,
     index: str = "theil_t",
@@ -263,6 +265,7 @@ class SubgroupDecompResult(DecompResultMixin):
         )
 
 
+@weight_rule("subgroup_decompose", bad="refuse")
 def subgroup_decompose(
     data: pd.DataFrame,
     y: str,
@@ -516,6 +519,7 @@ class SourceDecompResult(DecompResultMixin):
         )
 
 
+@weight_rule("source_decompose", bad="refuse")
 def source_decompose(
     data: pd.DataFrame,
     sources: Sequence[str],
@@ -694,6 +698,7 @@ class ShapleyInequalityResult(DecompResultMixin):
         )
 
 
+@weight_rule("shapley_inequality", bad="refuse")
 def shapley_inequality(
     data: pd.DataFrame,
     y: str,

@@ -34,7 +34,7 @@ from typing import Any, ClassVar, Dict, Optional, Sequence, Tuple, Union
 import numpy as np
 import pandas as pd
 
-from .._input_validation import require_choice
+from .._input_validation import require_choice, weight_rule
 from ._common import (
     add_constant,
     bootstrap_ci,
@@ -207,6 +207,7 @@ _statistic_value_generic = _statistic_value
 # ════════════════════════════════════════════════════════════════════════
 
 
+@weight_rule("ffl_decompose", bad="refuse")
 def ffl_decompose(
     data: pd.DataFrame,
     y: str,

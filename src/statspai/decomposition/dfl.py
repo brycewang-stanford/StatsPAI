@@ -25,7 +25,7 @@ from typing import Any, ClassVar, Dict, Optional, Sequence, Tuple, Union
 import numpy as np
 import pandas as pd
 
-from .._input_validation import require_choice
+from .._input_validation import require_choice, weight_rule
 from ..core._critical import level_label
 from ._common import (
     add_constant,
@@ -219,6 +219,7 @@ def _dfl_core(
     return gap, composition, structure, stat_a, stat_b, stat_cf, w_cf, beta_ps
 
 
+@weight_rule("dfl_decompose", bad="refuse")
 def dfl_decompose(
     data: pd.DataFrame,
     y: str,

@@ -32,6 +32,7 @@ from typing import Any, ClassVar, Dict, List, Mapping, Optional, Sequence, Tuple
 import numpy as np
 import pandas as pd
 
+from .._input_validation import weight_rule
 from ..exceptions import (
     ColumnNotFound,
     DataInsufficient,
@@ -388,6 +389,7 @@ def _resolve_groups(
 # ════════════════════════════════════════════════════════════════════════
 
 
+@weight_rule("shapley_r2", bad="refuse")
 def shapley_r2(
     data: pd.DataFrame,
     y: str,
