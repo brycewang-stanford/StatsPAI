@@ -215,9 +215,9 @@ class NormalMixture:
 
     def start(self, x: np.ndarray, parts: int) -> None:
         """Split ``x`` into ``parts`` slices along its first principal
-        axis."""
+        axis; the last slot of a process stays empty (``_reallocate``)."""
         n = len(x)
-        parts = max(1, min(parts, self.cap))
+        parts = max(1, min(parts, self.cap - 1 if self.dp else self.cap))
         dev = x - x.mean(axis=0)
         sd = dev.std(axis=0)
         dev = dev / np.where(sd > 0, sd, 1.0)

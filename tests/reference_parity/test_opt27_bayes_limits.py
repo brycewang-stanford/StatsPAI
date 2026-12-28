@@ -661,6 +661,20 @@ def test_cap_and_concentration_of_the_multivariate_mixture():
     assert abs(t.loc["n_clusters", "mean"] - k) < 4 * t.loc["n_clusters", "mcse"]
 
 
+@pytest.mark.parametrize("cap", [2, 5])
+def test_a_chain_does_not_start_above_the_cap(cap):
+    """Seven groups far apart: no cluster empties, so a chain that starts with
+    one cluster too many keeps it. The third chain starts with six slices."""
+    rng = np.random.default_rng(3)
+    x = np.repeat(np.arange(7.0), 12)[:, None] * [30.0, 20.0]
+    x = x + rng.normal(0, 0.1, x.shape)
+    d = pd.DataFrame(x, columns=["u", "v"])
+    kw = dict(components="dp", max_components=cap, draws=100, burnin=50, seed=1)
+    tight = (5.0, 0.05 * np.eye(2))
+    fit = sp.bayes_mvn_mixture(d, ["u", "v"], scale_prior=tight, chains=3, **kw)
+    assert set(fit.draws["n_clusters"]) == {cap}
+
+
 def test_cap_and_concentration_in_the_models_built_on_the_mixture(data):
     """A Gamma(40000, 20000) prior holds the concentration at 2."""
     kw = dict(draws=300, burnin=200, seed=1)
