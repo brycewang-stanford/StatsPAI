@@ -24,7 +24,7 @@ import pandas as pd
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
 from ..core._call_record import records_call
-from ..core._collinear import largest_columns, scaled_lstsq, warn_omitted
+from ..core._collinear import largest_columns, scaled_lstsq, scaled_qr, warn_omitted
 from ..core.results import EconometricResults
 from ..core.utils import refuse_label_columns
 from ..exceptions import (
@@ -94,7 +94,7 @@ def xtpcse(
     x : str or list of str
         Regressors (a constant is added unless ``noconstant``). Collinear
         ones are omitted with a note and listed in
-        ``model_info['omitted']``; the choice is Stata's, see Notes.
+        ``model_info['omitted']``; which one goes follows Stata, see Notes.
     id, time : str
         Panel and time identifiers (integer-spaced time; a gap breaks the
         AR(1) chain, as in Stata).
@@ -139,6 +139,13 @@ def xtpcse(
     choice is made on the transformed data, where the constant can be the
     column that goes. Fitted values and the other coefficients do not depend
     on the choice when the dependence does not involve them.
+
+    When two columns have exactly the same variation (a dummy and its
+    complement) Stata's choice is decided by rounding error. The one written
+    first is kept here, which is what Stata does for most pairs of dummies
+    but not for all, so the omitted column can differ. The fit is the same.
+    Only an exact dependence is acted on: the square and the cube of a calendar
+    year are estimated, where Stata omits one of them as too close.
 
     Examples
     --------
@@ -284,15 +291,16 @@ def xtpcse(
         names = [names[j] for j in kept]
         k = X.shape[1]
     info["omitted"] = omitted
-    XtX = Xs.T @ Xs
-    XtX_inv = np.linalg.inv(XtX)
-    beta = XtX_inv @ (Xs.T @ ys)
+    # orthonormal columns Q = Xs G: a design close to collinear (powers of a
+    # calendar year) is beyond the normal equations
+    Q, G = scaled_qr(Xs)
+    beta = G @ (Q.T @ ys)
     e = ys - Xs @ beta
     denom_adj = (N - k) if nmk else N
 
     if independent:
         s2 = float(e @ e) / denom_adj
-        V = s2 * XtX_inv
+        V = s2 * (G @ G.T)
         info["sigma2"] = s2
     else:
         E = np.full((m, nT), np.nan)
@@ -342,9 +350,9 @@ def xtpcse(
         for t in range(nT):
             sel = tcodes == t
             Xt[:] = 0.0
-            Xt[pcodes[sel]] = Xs[sel]
+            Xt[pcodes[sel]] = Q[sel]
             meat += Xt.T @ S @ Xt
-        V = XtX_inv @ meat @ XtX_inv
+        V = G @ meat @ G.T
         info["sigma"] = S
     se = np.sqrt(np.clip(np.diag(V), 0.0, None))
     with np.errstate(divide="ignore", invalid="ignore"):
