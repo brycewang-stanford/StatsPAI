@@ -45,7 +45,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from .._input_validation import check_columns, require_choice
+from .._input_validation import check_columns, require_choice, weight_rule
 from ..core._binned_kde import binned_gaussian_kde
 from ..core._call_record import records_call
 from ..core.results import CausalResult
@@ -350,6 +350,7 @@ def _kernel_cv(
 
 
 @records_call("interflex")
+@weight_rule("interflex", bad="refuse")
 def interflex(
     data: pd.DataFrame,
     y: str,
