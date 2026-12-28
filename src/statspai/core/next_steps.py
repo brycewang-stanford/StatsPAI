@@ -93,6 +93,10 @@ _CTX_BY_FUNCTION = {
     "did_imputation": {"id": "group"},
 }
 
+#: Defaults of ``sp.rkd`` that shape the estimate (checked against its signature
+#: in ``tests/test_next_steps_families.py``).
+_RKD_DEFAULTS = {"treatment": None, "p": 2, "kernel": "triangular", "cluster": None}
+
 _BARE_NAME = re.compile(r"[^\W\d]\w*\Z")
 
 
@@ -878,9 +882,18 @@ def causal_next_steps(result: Any) -> List[Step]:
             # estimate a change in slope; the kink fit is re-run instead.
             h = (result.model_info or {}).get("bandwidth")
             if isinstance(h, (int, float)) and not isinstance(h, bool) and h > 0:
+                # The same fit at another bandwidth: whatever departs from the
+                # defaults of sp.rkd goes along (without treatment= a fuzzy
+                # design came back as the sharp reduced form).
+                asked = getattr(getattr(result, "_provenance", None), "params", None)
+                same = "".join(
+                    f", {name}={asked[name]!r}"
+                    for name, default in _RKD_DEFAULTS.items()
+                    if asked and asked.get(name, default) != default
+                )
                 steps.append(
                     Step(
-                        f"sp.rkd({rd_args}, h={float(h) / 2!r})",
+                        f"sp.rkd({rd_args}, h={float(h) / 2!r}{same})",
                         "Bandwidth sensitivity: re-estimate the kink at half the "
                         "bandwidth",
                         priority="recommended",
