@@ -16,6 +16,7 @@ import pandas as pd
 
 from .._input_validation import check_columns
 from ..core._call_record import records_call
+from ..core._collinear import independent_columns, warn_omitted
 from ..core._label_guard import refuses_label_columns
 from ..core.results import EconometricResults
 from ..exceptions import (
@@ -84,8 +85,9 @@ def xttobit_fe(
     y : str
         Outcome, with the censored rows recorded at the limit.
     x : str or list of str
-        Regressors that vary over time. Those that do not are dropped and
-        listed in ``model_info['omitted']``. There is no constant; put the
+        Regressors that vary over time. Those that do not, and those that
+        depend within units on the ones before them, are omitted with a note
+        and listed in ``model_info['omitted']``. There is no constant; put the
         time variable in ``x`` for a common trend.
     id : str
         Unit identifier.
@@ -243,13 +245,15 @@ def xttobit_fe(
             "time-invariant regressors.",
         )
     dx = dx[:, varies]
+    dropped = [{"variable": v, "reason": "no within-unit variation"} for v in omitted]
+    kept, dependent = independent_columns(dx, names)
+    if dependent:
+        dropped += dependent
+        dx, names = dx[:, kept], [names[j] for j in kept]
+        omitted += [o["variable"] for o in dependent]
+    if dropped:
+        warn_omitted(_FN, dropped, stacklevel=5)
     scale = np.sqrt(np.mean(dx**2, axis=0))
-    if np.linalg.matrix_rank(dx / scale) < len(names):
-        raise IdentificationFailure(
-            f"{_FN}: the regressors are collinear within units.",
-            recovery_hint="Drop one of them.",
-            diagnostics={"regressors": names},
-        )
     p = Pairs(yv[i1], yv[i2], dx / scale, np.ones(len(i1)))
     b = minimise(p, sample, loss)
 
