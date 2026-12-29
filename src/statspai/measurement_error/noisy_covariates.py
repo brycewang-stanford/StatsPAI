@@ -45,6 +45,7 @@ from scipy import stats
 
 from .._input_validation import check_columns, weight_rule
 from ..core._label_guard import refuses_label_columns
+from ..core._units import unit_scale
 from ..core._validate import require_binary_treatment
 from ..core.results import CausalResult
 from ..exceptions import AssumptionWarning, DataInsufficient, MethodIncompatibility
@@ -425,6 +426,12 @@ def noisy_covariates(
     on the minimum-norm regression coefficients; shift along a loading
     direction (or rescale all covariates) instead.
 
+    The estimate does not depend on a common unit of all covariates, but it
+    does depend on the unit and the origin of each one relative to the
+    others: principal components of uncentred data are taken as they are,
+    as in the paper and the authors' code. Bring covariates in different
+    units, or far from zero (a calendar year), to a common scale first.
+
     ``estimate_without_cleaning`` uses the full, untruncated filled
     covariates. When ``p`` is close to the number of training rows it is
     numerically erratic, which is the failure the cleaning step fixes.
@@ -556,6 +563,15 @@ def noisy_covariates(
             f"covariates with no observed value: {empty}.",
             recovery_hint="Drop these columns; they carry no information.",
         )
+
+    # A common unit of all covariates is free. With covariates in the billions
+    # the cut-off of the pseudo-inverse took the constant for rounding error.
+    size = float(np.sqrt(np.nanmean(Z * Z)))
+    unit = unit_scale(size, 2.0**-13, 2.0**17)
+    if unit != 1.0:
+        Z = Z / unit
+        if pol is not None:
+            pol["shift"] = pol["shift"] / unit
 
     U: Optional[np.ndarray] = None
     if estimand in ("ATE", "LATE"):
@@ -713,8 +729,8 @@ def noisy_covariates(
         "rank_by_fold": ranks,
         "rank_rule": "user" if rank is not None else "gavish_donoho",
         "rank_full_sample_rule": int(k_full),
-        "singular_values": s_full,
-        "threshold": tau,
+        "singular_values": s_full * unit,
+        "threshold": tau * unit,
         "observed_fraction": dict(zip(covariates, obs_frac.tolist())),
         "rho_min": float(obs_frac.min()),
         "n_covariates": len(covariates),

@@ -27,6 +27,7 @@ from scipy.special import gammaln, loggamma
 
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
+from ..core._units import unit_scale
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from . import _garch_complex as _gx
 from . import _garch_numerics as _gn
@@ -332,6 +333,10 @@ def acd(
     r0 = max(r, s)
     if T < r0 + 20:
         raise DataInsufficient(f"acd: {T} durations are too few for ACD({r},{s}).")
+    # The search for omega is in the units of the durations; at 1e12 it ended
+    # at another point, with standard errors of zero.
+    unit = unit_scale(float(dur.mean()), 2.0**-10, 2.0**10)
+    dur = dur / unit
     start = float(dur.mean())
     t0 = r0 if presample == "tsay" else 0
     n_extra = {"exponential": 0, "weibull": 1, "gengamma": 2}[dist]
@@ -419,6 +424,8 @@ def acd(
         else:
             V = H_inv @ (scores.T @ scores) @ H_inv
         V = (V + V.T) / 2.0
+        by = np.concatenate([[unit], np.ones(K - 1)])
+        V = by[:, None] * V * by
         se = np.sqrt(np.clip(np.diag(V), 0.0, None))
     except np.linalg.LinAlgError:
         V = None
@@ -441,14 +448,17 @@ def acd(
     psi = _psi_path(
         dur, theta[0], theta[1 : 1 + r], theta[1 + r : 1 + r + s], r0, start
     )
-    ll = float(terms(theta).sum())
     n_used = T - t0
+    ll = float(terms(theta).sum()) - n_used * float(np.log(unit))
+    residuals = dur / psi
+    if unit != 1.0:  # back to the units of the data
+        theta, psi, dur = theta * np.r_[unit, np.ones(K - 1)], psi * unit, dur * unit
     return ACDResult(
         params=pd.Series(theta, index=names),
         std_errors=pd.Series(se, index=names),
         vcov=None if V is None else pd.DataFrame(V, index=names, columns=names),
         psi=psi,
-        residuals=dur / psi,
+        residuals=residuals,
         log_likelihood=ll,
         aic=-2.0 * ll + 2.0 * K,
         bic=-2.0 * ll + K * np.log(n_used),

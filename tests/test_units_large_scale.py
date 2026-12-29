@@ -330,3 +330,105 @@ def test_pate_does_not_depend_on_the_origin(trial, method):
     w = np.exp(X @ lam)
     means = [np.average(e.y[e.d == a], weights=w[e.d == a]) for a in (0, 1)]
     assert base == pytest.approx(means[1] - means[0], rel=1e-9)
+
+
+# --------------------------------------------------------------------
+# Choice, peers, mixed models, durations, noisy covariates
+# --------------------------------------------------------------------
+
+
+def test_nlogit():
+    rng = np.random.default_rng(6)
+    n, J = 500, 4
+    x, z = rng.normal(8.0, 1.0, (n, J)), rng.normal(size=(n, J))
+    pick = (0.8 * x - 0.5 * z + rng.gumbel(size=(n, J))).argmax(axis=1)
+    d = pd.DataFrame({"case": np.repeat(np.arange(n), J), "x": x.ravel()})
+    d["z"], d["alt"] = z.ravel(), np.tile(list("abcd"), n)
+    d["y"] = (np.arange(J)[None, :] == pick[:, None]).ravel().astype(int)
+    _invariant(
+        lambda f: sp.nlogit(
+            f,
+            y="y",
+            x=["x", "z"],
+            chid="case",
+            alt="alt",
+            nests={"one": ["a", "b"], "two": ["c", "d"]},
+        ),
+        d,
+        "x",
+        ["x", "z", "lambda:one", "_cons:b"],
+        ["x"],
+    )
+
+
+def test_peer_effects(ring):
+    W, d = ring
+    rng = np.random.default_rng(7)
+    links = (rng.random(W.shape) < 0.05).astype(float) + W
+    np.fill_diagonal(links, 0.0)
+
+    def fit(f):
+        r = sp.peer_effects(f, y="y", covariates=["x", "z"], W=links)
+        return [r.direct["x"], r.se["x"], r.contextual_peer["x"], r.se["W*x"]] + [
+            r.endogenous_peer,
+            r.se["WY"],
+        ]
+
+    _values(fit, d, "x", back=[0, 1, 2, 3])
+
+
+@pytest.mark.parametrize("vce", ["oim", "robust"])
+@pytest.mark.parametrize("name", ["meologit", "meoprobit"])
+def test_mixed_ordered(cross, name, vce):
+    def fit(f):
+        r = getattr(sp, name)(f, y="ord", x_fixed=["x", "z"], group="g", vce=vce)
+        return [r.fixed_effects["x"], r._se_fixed["x"], r.fixed_effects["z"]] + [
+            r._se_fixed["z"],
+            r.log_likelihood,
+        ]
+
+    _values(fit, cross, "x", back=[0, 1], rtol=1e-5)
+    d = cross.assign(x=_grid(cross.x))
+    a = getattr(sp, name)(d, y="ord", x_fixed=["x"], group="g", vce=vce)
+    b = getattr(sp, name)(d.assign(x=d.x + 2.0**20), y="ord", x_fixed=["x"], group="g")
+    np.testing.assert_allclose(
+        b.thresholds, a.thresholds + 2.0**20 * a.fixed_effects["x"], rtol=1e-6
+    )
+    # a calendar year: the default fit reported a slope of zero as converged
+    c = getattr(sp, name)(d.assign(x=d.x + 1000.0), y="ord", x_fixed=["x"], group="g")
+    np.testing.assert_allclose(
+        [c.fixed_effects["x"], c._se_fixed["x"], c.log_likelihood],
+        [b.fixed_effects["x"], b._se_fixed["x"], b.log_likelihood],
+        rtol=1e-5,
+    )
+
+
+def test_acd():
+    rng = np.random.default_rng(8)
+    x = 1.0 + 0.125 * rng.normal(size=800)  # no clustering: a flat likelihood in omega
+    a, b = sp.acd(x, dist="weibull"), sp.acd(x * BIG, dist="weibull")
+    np.testing.assert_allclose(b.params[1:], a.params[1:], rtol=1e-9)
+    np.testing.assert_allclose(b.std_errors[1:], a.std_errors[1:], rtol=1e-9)
+    np.testing.assert_allclose(b.params.iloc[0], BIG * a.params.iloc[0], rtol=1e-9)
+    np.testing.assert_allclose(b.psi, BIG * a.psi, rtol=1e-9)
+    assert b.log_likelihood == pytest.approx(a.log_likelihood - 799 * np.log(BIG))
+    np.testing.assert_allclose(b.forecast(3), BIG * a.forecast(3), rtol=1e-9)
+
+
+@pytest.mark.parametrize("estimand", ["ATE", "partially_linear", "policy_effect"])
+def test_noisy_covariates_common_unit(estimand):
+    rng = np.random.default_rng(9)
+    n, p = 200, 30
+    X = rng.normal(size=(n, 3)) @ rng.normal(size=(3, p)) + 4.0
+    d = pd.DataFrame(X + rng.normal(size=(n, p)), columns=[f"z{j}" for j in range(p)])
+    d["d"] = (rng.random(n) < 1 / (1 + np.exp(-0.3 * (X[:, 0] - 4.0)))).astype(int)
+    d["y"] = 2.0 * d.d + X[:, 0] + rng.normal(size=n)
+    names = list(d.columns[:p])
+
+    def fit(unit):
+        kw = {"policy": {"z0": unit}} if estimand == "policy_effect" else {}
+        f = d.assign(**{c: d[c] * unit for c in names})
+        r = sp.noisy_covariates(f, "y", "d", names, estimand=estimand, **kw)
+        return [r.estimate, r.se, r.model_info["threshold"] / unit]
+
+    np.testing.assert_allclose(fit(BIG), fit(1.0), rtol=1e-9)

@@ -60,6 +60,7 @@ from scipy import special
 from scipy.optimize import minimize
 
 from ..core._call_record import records_call
+from ..core._reframe import NARROW, reframe
 from ..core._units import unscale_matrix
 from ..exceptions import MethodIncompatibility
 from . import _glmm_ri as _ri
@@ -581,6 +582,11 @@ def _meologit_impl(
     fixed_names = list(x_fixed)
     random_names = ["_cons"] + list(x_random_cols)
 
+    # The cut-points take up a shift of a regressor. Beside them, a calendar
+    # year is nearly a second constant: the search stopped 10% short of its
+    # slope, and at zero with a Unix timestamp.
+    centre = reframe(df[x_fixed].to_numpy(dtype=float), "absorbed", NARROW).centre
+
     grouped = df.groupby(group, sort=False)
     # Positions, not index labels: get_indexer fails on repeated labels.
     where = grouped.indices
@@ -589,6 +595,8 @@ def _meologit_impl(
         y_c = sub[y].to_numpy(dtype=int)
         if x_fixed:
             X_j = sub[list(x_fixed)].to_numpy(dtype=float)
+            if centre.any():
+                X_j = X_j - centre
         else:
             X_j = np.zeros((len(sub), 0))
         if x_random_cols:
@@ -826,7 +834,7 @@ def _meologit_impl(
             df,
             group=group,
             cluster=str(cluster_name),
-            X=df[x_fixed].to_numpy(dtype=float),
+            X=df[x_fixed].to_numpy(dtype=float) - centre,
             codes=codes,
             K=K,
             off=df[offset].to_numpy(dtype=float) if offset else np.zeros(len(df)),
@@ -840,6 +848,13 @@ def _meologit_impl(
             cov_full=cov_full,
             loglik=-fun_hat,
         )
+    if centre.any():  # cut-points for the regressors as given
+        kappa_hat = kappa_hat + centre @ beta_hat
+        delta_hat[0] = kappa_hat[0]
+        if cov_full is not None:
+            T = np.eye(len(theta_hat))
+            T[p_fixed, :p_fixed] = centre
+            cov_full = T @ cov_full @ T.T
     threshold_se = np.full(n_thr, np.nan)
     if cov_full is not None and np.all(np.isfinite(cov_full)):
         cov_beta = cov_full[:p_fixed, :p_fixed]

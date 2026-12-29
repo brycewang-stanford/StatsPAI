@@ -42,6 +42,7 @@ from scipy import stats
 from .._result_serialize import ResultProtocolMixin
 from ..core._linalg import matrix_rank as _matrix_rank
 from ..core._linalg import pinv as _pinv
+from ..core._reframe import reframe
 
 
 @dataclass
@@ -202,6 +203,13 @@ def peer_effects(
         instr_list += [X, WX, W2X, W3X]
     instruments = np.column_stack(instr_list) if instr_list else np.ones((n, 1))
 
+    # W^3 X of a Unix timestamp beside a constant leaves no digits in Z'Z.
+    # Two-stage least squares depends on the span of the instruments only, and
+    # the coefficients are mapped back from regressors of ordinary size.
+    frame = reframe(full, intercept=0)
+    full = frame.Z
+    instruments = reframe(instruments, intercept=0).Z
+
     # 2SLS
     # Projection applied, not formed (the n x n PZ was O(n^2) memory).
     X_hat = instruments @ (_pinv(instruments.T @ instruments) @ (instruments.T @ full))
@@ -235,6 +243,7 @@ def peer_effects(
         @ ((X_hat * (resid**2)[:, None]).T @ X_hat)
         @ _pinv(X_hat.T @ full).T
     )
+    beta, vcov = frame.coef(beta), frame.vcov(vcov)
     se = np.sqrt(np.diag(vcov))
 
     crit = float(stats.norm.ppf(1 - alpha / 2))

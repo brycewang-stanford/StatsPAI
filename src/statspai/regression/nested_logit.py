@@ -29,6 +29,7 @@ from scipy import optimize, stats
 from .._aliases import accepts_aliases
 from .._input_validation import missing_named_columns
 from ..core._call_record import records_call
+from ..core._reframe import reframe
 from ..core._vcov import ml_vcov
 from ..core.results import CausalResult, EconometricResults
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
@@ -279,6 +280,10 @@ def nlogit(
     if cvs:
         X = np.concatenate([X, X_case.reshape(n, J, -1)], axis=2)
     kx = X.shape[2]
+    # Utilities take up a shift of a regressor. BFGS started from zero stops
+    # at once on a column in the billions or far from its origin.
+    frame = reframe(X.reshape(n * J, kx), "absorbed")
+    X = frame.Z.reshape(n, J, kx)
     with_constant = [j for j in range(J) if alts[j] != base]
     free = [
         k
@@ -376,6 +381,8 @@ def nlogit(
         kind=se_kind,
         clusters=clusters,
     )
+    llobs = np.real(obs(theta))
+    theta, V = frame.coef(theta), frame.vcov(V)
     se = se_from_vcov(V)
     lam_names = (
         ["lambda"] if common_lambda else [f"lambda:{nest_names[k]}" for k in free]
@@ -446,7 +453,7 @@ def nlogit(
             "var_names": names,
             "inference": "z",
             "y": chosen,
-            "llobs": np.real(obs(theta)),
+            "llobs": llobs,
         },
         diagnostics={
             "Log-Likelihood": ll,
