@@ -8495,7 +8495,7 @@
     }
   },
   {
-    "description": "Multinomial probit choice model for long data (one row per case and alternative): regressors that vary over alternatives, case-specific regressors with one coefficient per alternative, and jointly normal errors with an independent or unstructured covariance. The choice probabilities are integrated by Gauss-Legendre quadrature when there are at most four alternatives, so the likelihood has no simulation noise and no seed. Parameterised and normalised as Stata cmmprobit, whose simulated estimates it reproduces to three or four digits. Validation: certified parity evidence. Do NOT use when: Independence of irrelevant alternatives is acceptable -- sp.clogit is far cheaper and its coefficients are odds ratios; More than four alternatives with an unstructured covariance -- the probabilities are then simulated and the covariance is rarely identified in practice.",
+    "description": "Multinomial probit choice model for long data (one row per case and alternative) or wide data (one row per case, as Stata mprobit): regressors that vary over alternatives, case-specific regressors with one coefficient per alternative, and jointly normal errors with an independent or unstructured covariance. The choice probabilities are integrated by Gauss-Legendre quadrature when there are at most four alternatives, so the likelihood has no simulation noise and no seed. Parameterised and normalised as Stata cmmprobit, whose simulated estimates it reproduces to three or four digits. Validation: certified parity evidence. Do NOT use when: Independence of irrelevant alternatives is acceptable -- sp.clogit is far cheaper and its coefficients are odds ratios; More than four alternatives with an unstructured covariance -- the probabilities are then simulated and the covariance is rarely identified in practice.",
     "name": "mprobit",
     "parameters": {
       "properties": {
@@ -8505,7 +8505,7 @@
           "type": "number"
         },
         "alt": {
-          "description": "Alternatives variable",
+          "description": "Alternatives variable (long data)",
           "type": "string"
         },
         "base": {
@@ -8528,7 +8528,7 @@
           "x-statspai-role": "columns"
         },
         "chid": {
-          "description": "Case identifier",
+          "description": "Case identifier (long data)",
           "type": "string"
         },
         "cluster": {
@@ -8542,8 +8542,7 @@
           "type": "boolean"
         },
         "correlation": {
-          "default": "unstructured",
-          "description": "Correlation of the errors",
+          "description": "Correlation of the errors (default: unstructured for long data, independent for wide data)",
           "enum": [
             "unstructured",
             "independent"
@@ -8551,7 +8550,7 @@
           "type": "string"
         },
         "data": {
-          "description": "Long-form choice data",
+          "description": "Choice data, long or wide",
           "type": "object",
           "x-statspai-role": "dataframe"
         },
@@ -8576,8 +8575,7 @@
           "type": "array"
         },
         "stddev": {
-          "default": "heteroskedastic",
-          "description": "Standard deviations of the errors",
+          "description": "Standard deviations of the errors (default: heteroskedastic for long data, homoskedastic for wide data)",
           "enum": [
             "heteroskedastic",
             "homoskedastic"
@@ -8608,16 +8606,14 @@
           "description": "Alternative-specific regressors"
         },
         "y": {
-          "description": "1 on the chosen alternative",
+          "description": "1 on the chosen alternative (wide data: the alternative chosen)",
           "type": "string",
           "x-statspai-role": "column"
         }
       },
       "required": [
         "data",
-        "y",
-        "chid",
-        "alt"
+        "y"
       ],
       "type": "object"
     }
@@ -90883,7 +90879,7 @@
           "type": "boolean"
         },
         "group": {
-          "description": "Binary group indicator (0 = Group A, 1 = Group B).",
+          "description": "Column with two distinct values. The lower one is Group A, the higher one Group B (0 and 1, 1 and 2, or two words in alphabetical order), as ``by()`` of Stata ``oaxaca``.",
           "type": "string",
           "x-statspai-role": "column"
         },

@@ -422,6 +422,20 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Added
 
+- **Four more Stata commands in `sp.stata` and `sp.from_stata`**: `oaxaca`,
+  `xtunitroot` (`llc`, `ips`, `fisher, dfuller`, `hadri`), `sqreg` and
+  `mprobit`, with `margins` after it. Each was compared with Stata 18 on data
+  with and without missing values. `sp.from_stata("hausman a b")` now says how
+  to run the comparison; `sp.stata` ran it already after `estimates store`.
+- **`sp.mprobit` takes data with one row per case**, as Stata `mprobit`: leave
+  out `chid=` and `alt=`, name the outcome in `y=` and the regressors in
+  `case_vars=`. The errors are then independent standard normal unless asked
+  otherwise, and the base is the most frequent outcome. Coefficients and
+  standard errors equal Stata's to 1e-7. Data in long form are computed as
+  before.
+- **`sp.oaxaca(group=)` takes any column with two values** (1 and 2, two
+  words), the lower one being Group A, as `by()` of Stata `oaxaca`. Only 0 and
+  1 were accepted.
 - **Six more Stata commands in `sp.stata` and `sp.from_stata`**: `frontier`
   (three distributions, `uhet()`, `vhet()`, `cm()`, `cost`), `xtfrontier`
   (`ti`, `tvd`), `xtgls`, `xtpcse`, `xtivreg` and `logistic`. 59 command lines

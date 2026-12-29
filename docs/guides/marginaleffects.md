@@ -147,7 +147,7 @@ raise an error that names them. After `sp.tpoisson` / `sp.tnbreg`,
 `predict="cm"` is the conditional mean and `"cpr(k)"` the conditional
 probability; after `sp.clogit(alt=)` and `sp.mprobit`, `sp.margins` gives the
 average dy/dx of each alternative's probability, as Stata `margins` after
-`cmclogit` and `cmmprobit`.
+`cmclogit`, `cmmprobit` and `mprobit`.
 
 Two-part count models, parametric survival models and choice models have
 their own statistics:

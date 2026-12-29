@@ -392,6 +392,11 @@ _INTERCEPT_NAMES = ("_cons", "Intercept", "const", "(Intercept)")
 
 
 def _params(result: Any) -> pd.Series:
+    if not hasattr(result, "params"):
+        raise MethodIncompatibility(
+            f"{type(result).__name__} has no coefficient vector to test.",
+            recovery_hint="Pass a fitted model with params and a covariance.",
+        )
     params = result.params
     if isinstance(params, pd.Series):
         aliases = getattr(params, "_term_aliases", None)

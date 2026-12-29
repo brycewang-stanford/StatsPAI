@@ -31793,7 +31793,7 @@
     "name": "lasso_select"
   },
   {
-    "description": "Per-row mean of a variable over the other rows of its group (peer / coworker average), excluding the row itself and the rows flagged by exclude= from every peer pool; NaN with a warning when no peer is left. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Failure modes: leave_out_mean: group= needs at least one column -> Pass the column(s) that define the peer groups; leave_out_mean: column(s) <missing> not in data -> Pass existing column names; leave_out_mean: weights must be non-negative -> Drop or fix the negative weights. Alternatives: sp.egen.",
+    "description": "Per-row mean of a variable over the other rows of its group (peer / coworker average), excluding the row itself and the rows flagged by exclude= from every peer pool; NaN with a warning when no peer is left. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Failure modes: leave_out_mean: group= needs at least one column -> Pass the column(s) that define the peer groups; leave_out_mean: column(s) <missing> not in data -> Pass existing column names. Alternatives: sp.egen.",
     "input_schema": {
       "properties": {
         "exclude": {
@@ -38590,7 +38590,7 @@
     "name": "moulton"
   },
   {
-    "description": "Multinomial probit choice model for long data (one row per case and alternative): regressors that vary over alternatives, case-specific regressors with one coefficient per alternative, and jointly normal errors with an independent or unstructured covariance. The choice probabilities are integrated by Gauss-Legendre quadrature when there are at most four alternatives, so the likelihood has no simulation noise and no seed. Parameterised and normalised as Stata cmmprobit, whose simulated estimates it reproduces to three or four digits. Validation: certified parity evidence. Do NOT use when: Independence of irrelevant alternatives is acceptable -- sp.clogit is far cheaper and its coefficients are odds ratios; More than four alternatives with an unstructured covariance -- the probabilities are then simulated and the covariance is rarely identified in practice. Assumptions: Every case faces the same set of alternatives; Errors are jointly normal across alternatives and independent across cases. Failure modes: ConvergenceWarning, or NumericalInstability: the information matrix is singular -> The covariance parameters of an unstructured model are weakly identified; use correlation='indepe...",
+    "description": "Multinomial probit choice model for long data (one row per case and alternative) or wide data (one row per case, as Stata mprobit): regressors that vary over alternatives, case-specific regressors with one coefficient per alternative, and jointly normal errors with an independent or unstructured covariance. The choice probabilities are integrated by Gauss-Legendre quadrature when there are at most four alternatives, so the likelihood has no simulation noise and no seed. Parameterised and normalised as Stata cmmprobit, whose simulated estimates it reproduces to three or four digits. Validation: certified parity evidence. Do NOT use when: Independence of irrelevant alternatives is acceptable -- sp.clogit is far cheaper and its coefficients are odds ratios; More than four alternatives with an unstructured covariance -- the probabilities are then simulated and the covariance is rarely identified in practice. Assumptions: Every case faces the same set of alternatives; Errors are jointly normal across alternatives and independent across cases. Failure modes: ConvergenceWarning, or NumericalInstability: the information matrix is singular -> The covariance parameters of an unstructured mo...",
     "input_schema": {
       "properties": {
         "alpha": {
@@ -38599,7 +38599,7 @@
           "type": "number"
         },
         "alt": {
-          "description": "Alternatives variable",
+          "description": "Alternatives variable (long data)",
           "type": "string"
         },
         "base": {
@@ -38622,7 +38622,7 @@
           "x-statspai-role": "columns"
         },
         "chid": {
-          "description": "Case identifier",
+          "description": "Case identifier (long data)",
           "type": "string"
         },
         "cluster": {
@@ -38636,8 +38636,7 @@
           "type": "boolean"
         },
         "correlation": {
-          "default": "unstructured",
-          "description": "Correlation of the errors",
+          "description": "Correlation of the errors (default: unstructured for long data, independent for wide data)",
           "enum": [
             "unstructured",
             "independent"
@@ -38665,8 +38664,7 @@
           "type": "array"
         },
         "stddev": {
-          "default": "heteroskedastic",
-          "description": "Standard deviations of the errors",
+          "description": "Standard deviations of the errors (default: heteroskedastic for long data, homoskedastic for wide data)",
           "enum": [
             "heteroskedastic",
             "homoskedastic"
@@ -38697,14 +38695,12 @@
           "description": "Alternative-specific regressors"
         },
         "y": {
-          "description": "1 on the chosen alternative",
+          "description": "1 on the chosen alternative (wide data: the alternative chosen)",
           "type": "string",
           "x-statspai-role": "column"
         }
       },
       "required": [
-        "alt",
-        "chid",
         "y"
       ],
       "type": "object"
@@ -40949,7 +40945,7 @@
           "type": "boolean"
         },
         "group": {
-          "description": "Binary group indicator (0 = Group A, 1 = Group B).",
+          "description": "Column with two distinct values. The lower one is Group A, the higher one Group B (0 and 1, 1 and 2, or two words in alphabetical order), as ``by()`` of Stata ``oaxaca``.",
           "type": "string",
           "x-statspai-role": "column"
         },
@@ -57039,7 +57035,7 @@
     "name": "shrinkage"
   },
   {
-    "description": "Wilcoxon matched-pairs signed-rank test (Stata signrank). Ranks the absolute differences y - other (or y - value), zeros and ties included, and tests that their distribution is symmetric about zero; the variance is adjusted for ties and for zero differences. Validation: certified parity evidence. Assumptions: Paired observations whose differences are independent; Under the null the differences are symmetric about zero; Differences on an interval scale, so that their absolute values can be ranked. Failure modes: signrank: fewer than two pairs -> Check the columns; signrank: every difference is zero -> Check the columns. Alternatives: sp.ttest, sp.ranksum.",
+    "description": "Wilcoxon matched-pairs signed-rank test (Stata signrank). Ranks the absolute differences y - other (or y - value), zeros and ties included, and tests that their distribution is symmetric about zero; the variance is adjusted for ties and for zero differences. Validation: certified parity evidence. Assumptions: Paired observations whose differences are independent; Under the null the differences are symmetric about zero; Differences on an interval scale, so that their absolute values can be ranked. Failure modes: signrank: zeros=<zeros> is not 'rank' or 'drop' -> 'rank' is Stata's rule, 'drop' R's; signrank: fewer than two pairs -> Check the columns; signrank: every difference is zero -> Check the columns. Alternatives: sp.ttest, sp.ranksum.",
     "input_schema": {
       "properties": {
         "correction": {
@@ -68155,7 +68151,7 @@
     "name": "xtlsdvc"
   },
   {
-    "description": "Mean group, demeaned mean group and common correlated effects (mean group or pooled) estimators for heterogeneous panels (Stata xtmg / xtdcce2, plm pmg / pcce). Validation: certified parity evidence. Assumptions: Heterogeneous slopes; Common factors are captured by cross-sectional means (CCE); N and T moderately large. Failure modes: <fn>: the regressors of unit <design.unit_labels[i]> are collinear, so its coefficients are not identified -> Drop that unit or the term that is constant in it. Alternatives: sp.xtrc, sp.panel.",
+    "description": "Mean group, demeaned mean group and common correlated effects (mean group or pooled) estimators for heterogeneous panels (Stata xtmg / xtdcce2, plm pmg / pcce). Validation: certified parity evidence. Assumptions: Heterogeneous slopes; Common factors are captured by cross-sectional means (CCE); N and T moderately large. Failure modes: <fn>: the regressors of unit <units_partial[0]> are collinear, so no slope can be averaged over the units -> Drop that unit or the term that is constant in it. Alternatives: sp.xtrc, sp.panel.",
     "input_schema": {
       "properties": {
         "alpha": {
@@ -68427,7 +68423,7 @@
     "name": "xtpcse"
   },
   {
-    "description": "Random-effects Poisson panel model with gamma heterogeneity (Stata xtpoisson, re), from the closed-form panel likelihood, with exposure / offset and the boundary test of alpha = 0. Validation: certified parity evidence. Assumptions: Heterogeneity is gamma with mean one and independent of x; Counts are Poisson given the heterogeneity. Failure modes: sp.xtpoisson: pass offset= or exposure=, not both -> Use offset=log(exposure) or exposure= alone; sp.xtpoisson: the regressors are collinear (with the constant) -> Drop collinear regressors. Alternatives: sp.poisson, sp.fepois.",
+    "description": "Random-effects Poisson panel model with gamma heterogeneity (Stata xtpoisson, re), from the closed-form panel likelihood, with exposure / offset and the boundary test of alpha = 0. Validation: certified parity evidence. Assumptions: Heterogeneity is gamma with mean one and independent of x; Counts are Poisson given the heterogeneity. Failure modes: sp.xtpoisson: pass offset= or exposure=, not both -> Use offset=log(exposure) or exposure= alone. Alternatives: sp.poisson, sp.fepois.",
     "input_schema": {
       "properties": {
         "alpha": {
@@ -68497,7 +68493,7 @@
     "name": "xtpoisson"
   },
   {
-    "description": "Swamy random-coefficients panel regression combining unit OLS slopes by GLS, with the parameter-constancy chi-square test (Stata xtrc, plm::pvcm). Validation: certified parity evidence. Assumptions: Slopes are random around a common mean; Unit errors are independent; Each unit has more periods than regressors. Failure modes: <fn>: no unit can estimate <bad>; the term is collinear in every unit -> Remove the term from the formula. Alternatives: sp.xtmg, sp.panel.",
+    "description": "Swamy random-coefficients panel regression combining unit OLS slopes by GLS, with the parameter-constancy chi-square test (Stata xtrc, plm::pvcm). Validation: certified parity evidence. Assumptions: Slopes are random around a common mean; Unit errors are independent; Each unit has more periods than regressors. Failure modes: <fn>: no unit can estimate <[o['variable'] for o in omitted]>; the terms do not vary within units, or are collinear -> Add a regressor that varies within units. Alternatives: sp.xtmg, sp.panel.",
     "input_schema": {
       "properties": {
         "alpha": {

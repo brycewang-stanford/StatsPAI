@@ -256,6 +256,11 @@ always-current list):
 | `etpoisson` | `sp.etpoisson` |
 | `frontier`, `xtfrontier` | `sp.frontier`, `sp.xtfrontier` (Stata's `lnsig2u` is twice our `ln_sigma_u`) |
 | `xtgls`, `xtpcse`, `xtivreg` | `sp.panel_fgls`, `sp.xtpcse`, `sp.xtivreg` |
+| `oaxaca y x, by(g)` | `sp.oaxaca` (`weight(1)`, `weight(0)`, `weight(.5)`, `omega`, `fixed`, `suest`, `vce(robust)`; the threefold parts are in `result.overall`; `pooled` and `swap` are refused) |
+| `xtunitroot llc`, `ips`, `fisher, dfuller`, `hadri` | `sp.panel_unitroot` (`ips` needs `lags(#)`; `ht`, `breitung`, `demean`, `kernel()` are refused) |
+| `sqreg y x, quantiles() reps()` | `sp.sqreg` (same coefficients; the bootstrap draws are numpy's) |
+| `mprobit y x, baseoutcome()` | `sp.mprobit(df, y, case_vars=[...])`, one row per person |
+| `hausman a b` | `sp.hausman`, in one `sp.stata` call that also has the two `estimates store` lines |
 | `stset t, failure(d)` then `streg, dist() time` | `sp.survreg` (accelerated failure-time metric only; `frailty(gamma)` carried, `shared()` refused) |
 | `ivprobit`, `ivtobit`, `ivpoisson gmm` | `sp.ivprobit` / `sp.ivtobit` / `sp.ivpoisson` (`twostep` is `method='twostep'`; `ivtobit` without `ll()` is written as `ll=None`; `ivpoisson cfunction` is refused) |
 | `newey y x, lag(m)` | `sp.regress(robust='hac', hac_lags=m, hac_small=True)` |

@@ -10028,7 +10028,8 @@ def _build_registry() -> None:
             category="regression",
             description=(
                 "Multinomial probit choice model for long data (one row per "
-                "case and alternative): regressors that vary over "
+                "case and alternative) or wide data (one row per case, as Stata "
+                "mprobit): regressors that vary over "
                 "alternatives, case-specific regressors with one coefficient "
                 "per alternative, and jointly normal errors with an "
                 "independent or unstructured covariance. The choice "
@@ -10039,32 +10040,42 @@ def _build_registry() -> None:
                 "reproduces to three or four digits."
             ),
             params=[
-                ParamSpec("data", "DataFrame", True, None, "Long-form choice data"),
-                ParamSpec("y", "str", True, None, "1 on the chosen alternative"),
+                ParamSpec("data", "DataFrame", True, None, "Choice data, long or wide"),
+                ParamSpec(
+                    "y",
+                    "str",
+                    True,
+                    None,
+                    "1 on the chosen alternative (wide data: the alternative chosen)",
+                ),
                 ParamSpec(
                     "x", "str | list", False, None, "Alternative-specific regressors"
                 ),
                 ParamSpec(
                     "case_vars", "str | list", False, None, "Case-specific regressors"
                 ),
-                ParamSpec("chid", "str", True, None, "Case identifier"),
-                ParamSpec("alt", "str", True, None, "Alternatives variable"),
+                ParamSpec("chid", "str", False, None, "Case identifier (long data)"),
+                ParamSpec(
+                    "alt", "str", False, None, "Alternatives variable (long data)"
+                ),
                 ParamSpec("base", "any", False, None, "Alternative fixing location"),
                 ParamSpec("scale", "any", False, None, "Alternative fixing scale"),
                 ParamSpec(
                     "correlation",
                     "str",
                     False,
-                    "unstructured",
-                    "Correlation of the errors",
+                    None,
+                    "Correlation of the errors (default: unstructured for long "
+                    "data, independent for wide data)",
                     ["unstructured", "independent"],
                 ),
                 ParamSpec(
                     "stddev",
                     "str",
                     False,
-                    "heteroskedastic",
-                    "Standard deviations of the errors",
+                    None,
+                    "Standard deviations of the errors (default: heteroskedastic "
+                    "for long data, homoskedastic for wide data)",
                     ["heteroskedastic", "homoskedastic"],
                 ),
                 ParamSpec(

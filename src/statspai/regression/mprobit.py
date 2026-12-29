@@ -1,4 +1,4 @@
-"""Multinomial probit for choice data in long form.
+"""Multinomial probit for choice data in long or wide form.
 
 Each case chooses one of ``J`` alternatives; the utility of alternative
 ``j`` is ``x_ij'b + z_i'g_j + e_ij`` with jointly normal errors. Only
@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import functools
 import warnings
-from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, List, Literal, Mapping, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -171,6 +171,76 @@ def _start_vector(start: Any, names: List[str]) -> np.ndarray:
     return out
 
 
+#: Columns of the long frame made from wide data: chosen, case, alternative.
+_WIDE = ("__sp_chosen__", "__sp_case__", "__sp_alternative__")
+
+
+def _wide_to_long(
+    data: pd.DataFrame,
+    y: str,
+    xs: List[str],
+    zs: List[str],
+    case_vars: Any,
+    cluster: Optional[str],
+    base: Any,
+    constants: bool,
+) -> Tuple[pd.DataFrame, pd.Index, Any]:
+    """One row per case to one row per case and alternative.
+
+    Returns the long frame (columns ``_WIDE``, the case variables and the
+    cluster), the row labels of the cases that were kept, and the base
+    alternative: the one given, or the most frequent outcome.
+    """
+    if xs:
+        raise MethodIncompatibility(
+            "sp.mprobit: x= holds regressors that vary over alternatives, which "
+            "data with one row per case do not have.",
+            recovery_hint="Put the regressors in case_vars=, or reshape the data "
+            "to one row per case and alternative and give chid= and alt=.",
+        )
+    if not zs and not constants:
+        raise MethodIncompatibility(
+            "sp.mprobit: the model has no regressor and no constant.",
+            recovery_hint="Give case_vars=, or constants=True.",
+        )
+    check_columns(
+        data,
+        {
+            "y": y,
+            "case_vars": case_vars if isinstance(case_vars, str) else zs,
+            "cluster": cluster,
+        },
+        function="sp.mprobit",
+    )
+    kept = data[list(dict.fromkeys([y, *zs, *([cluster] if cluster else [])]))].dropna()
+    outcome = kept[y]
+    if pd.api.types.is_float_dtype(outcome) and (outcome % 1 == 0).all():
+        # an integer code stored as float because of missing values
+        outcome = outcome.astype("int64")
+    if isinstance(outcome.dtype, pd.CategoricalDtype):
+        outcome = outcome.astype(outcome.cat.categories.dtype)
+    alts = sorted(pd.unique(outcome).tolist())
+    if len(alts) > 50:
+        raise MethodIncompatibility(
+            f"sp.mprobit: y={y!r} has {len(alts)} distinct values, which is not "
+            "a set of alternatives.",
+            recovery_hint="y is the alternative each case chose. For long data "
+            "give chid= and alt=.",
+        )
+    if base is None and alts:
+        counts = outcome.value_counts()
+        base = max(alts, key=lambda a: counts[a])  # the first of equal counts
+    J, n = len(alts), len(kept)
+    long = kept.iloc[np.repeat(np.arange(n), J)].reset_index(drop=True)
+    long[_WIDE[1]] = np.repeat(np.arange(n), J)
+    long[_WIDE[2]] = np.tile(np.asarray(alts, dtype=object), n)
+    if all(isinstance(a, (int, np.integer)) for a in alts):
+        long[_WIDE[2]] = long[_WIDE[2]].astype("int64")
+    chosen = np.repeat(outcome.to_numpy(dtype=object), J)
+    long[_WIDE[0]] = (chosen == np.tile(np.asarray(alts, dtype=object), n)).astype(int)
+    return long, kept.index, base
+
+
 @records_call("mprobit")
 def mprobit(
     data: pd.DataFrame,
@@ -181,8 +251,8 @@ def mprobit(
     alt: Optional[str] = None,
     base: Optional[Any] = None,
     scale: Optional[Any] = None,
-    correlation: str = "unstructured",
-    stddev: str = "heteroskedastic",
+    correlation: Optional[Literal["unstructured", "independent"]] = None,
+    stddev: Optional[Literal["heteroskedastic", "homoskedastic"]] = None,
     constants: bool = True,
     n_points: Optional[int] = None,
     alpha: float = 0.05,
@@ -197,28 +267,34 @@ def mprobit(
     Parameters
     ----------
     data : pandas.DataFrame
-        Long form: one row per case and alternative.
+        Long form, one row per case and alternative; or wide form, one row
+        per case, when ``chid`` and ``alt`` are both left out.
     y : str
-        1 for the chosen alternative, 0 otherwise.
+        Long form: 1 for the chosen alternative, 0 otherwise. Wide form: the
+        alternative chosen, two or more distinct values.
     x : str or sequence of str, optional
-        Regressors that vary over alternatives (one coefficient each).
+        Regressors that vary over alternatives (one coefficient each). Long
+        form only.
     case_vars : str or sequence of str, optional
         Regressors that are constant within a case (one coefficient per
         alternative but the base).
-    chid : str
-        Case identifier.
-    alt : str
+    chid : str, optional
+        Case identifier. Give both ``chid`` and ``alt``, or neither.
+    alt : str, optional
         The variable naming the alternatives.
     base : optional
         Alternative that fixes the location. Default: the first in sorted
-        order.
+        order; in wide form the most frequent outcome (the smallest of
+        equally frequent ones), as Stata ``mprobit``.
     scale : optional
         Alternative that fixes the scale. Default: the first one that is
         not the base.
-    correlation : {'unstructured', 'independent'}, default 'unstructured'
-    stddev : {'heteroskedastic', 'homoskedastic'}, default 'heteroskedastic'
-        Structure of the error covariance. ``('independent',
-        'homoskedastic')`` has no covariance parameter;
+    correlation : {'unstructured', 'independent'}, optional
+    stddev : {'heteroskedastic', 'homoskedastic'}, optional
+        Defaults: ``'unstructured'`` and ``'heteroskedastic'`` in long form
+        (Stata ``cmmprobit``), ``'independent'`` and ``'homoskedastic'`` in
+        wide form (Stata ``mprobit``). Structure of the error covariance.
+        ``('independent', 'homoskedastic')`` has no covariance parameter;
         ``('independent', 'heteroskedastic')`` estimates a standard
         deviation for each alternative but the base and the scale;
         ``('unstructured', 'heteroskedastic')`` estimates the whole
@@ -271,6 +347,11 @@ def mprobit(
     little. Check ``model_info['correlation']`` for values at the boundary
     before reading the coefficients.
 
+    The wide form is the model of Stata ``mprobit``: every regressor is
+    constant within a case, and the errors are independent standard normal.
+    Without a regressor that varies over alternatives a free error covariance
+    is hardly identified, so it has to be asked for.
+
     Stata's ``cmmprobit`` simulates the same probabilities (Hammersley
     points by default), so its estimates carry simulation error that
     shrinks with ``intpoints()``; with a few thousand points the two agree
@@ -279,6 +360,9 @@ def mprobit(
     .. versionchanged:: 1.62.0
         Estimates and standard errors no longer depend on the units of the
         covariates.
+
+    .. versionchanged:: 1.68.0
+        Data in wide form are accepted.
 
     Examples
     --------
@@ -298,12 +382,28 @@ def mprobit(
     >>> bool(abs(fit.params["cost"] + 1.0) < 0.3)
     True
 
+    One row per person, as Stata ``mprobit travel age, baseoutcome(1)``:
+
+    >>> age = rng.normal(size=n)
+    >>> v = np.column_stack([np.zeros(n), 0.8 * age, -0.5 * age])
+    >>> wide = pd.DataFrame({"age": age})
+    >>> wide["travel"] = 1 + (v + rng.normal(size=(n, 3))).argmax(axis=1)
+    >>> fit = sp.mprobit(wide, y="travel", case_vars="age", base=1)
+    >>> list(fit.params.index)
+    ['2:age', '2:_cons', '3:age', '3:_cons']
+
     References
     ----------
     [@hansen2022econometrics]
     """
     xs, zs = _as_list(x), _as_list(case_vars)
-    correlation, stddev = str(correlation).lower(), str(stddev).lower()
+    wide = chid is None and alt is None
+    correlation = str(
+        correlation or ("independent" if wide else "unstructured")
+    ).lower()  # type: ignore[assignment]
+    stddev = str(
+        stddev or ("homoskedastic" if wide else "heteroskedastic")
+    ).lower()  # type: ignore[assignment]
     structure = (correlation, stddev)
     allowed = (
         ("independent", "homoskedastic"),
@@ -316,12 +416,13 @@ def mprobit(
             "is not available.",
             recovery_hint=f"Available combinations: {allowed}.",
         )
-    if chid is None or alt is None:
+    if not wide and (chid is None or alt is None):
         raise MethodIncompatibility(
             "sp.mprobit: chid= (case identifier) and alt= (alternatives "
-            "variable) are required.",
-            recovery_hint="The data are in long form, one row per case and "
-            "alternative.",
+            "variable) go together; only one was given.",
+            recovery_hint="Give both for long data (one row per case and "
+            "alternative), neither for wide data (one row per case, y the "
+            "alternative chosen).",
         )
     from ..core._vcov_spec import parse_se_request
 
@@ -333,6 +434,13 @@ def mprobit(
             f"sp.mprobit: maxiter={maxiter} is negative.",
             recovery_hint="Use 0 to evaluate the likelihood at start=.",
         )
+    outcome, row_labels = y, None
+    if wide:
+        data, row_labels, base = _wide_to_long(
+            data, y, xs, zs, case_vars, req.cluster, base, constants
+        )
+        y, chid, alt = _WIDE
+    assert chid is not None and alt is not None
     cols = [y, chid, alt] + xs + zs + ([req.cluster] if req.cluster else [])
     check_columns(
         data,
@@ -364,6 +472,8 @@ def mprobit(
             f"{J} alternatives exactly once.",
             recovery_hint="Drop the incomplete cases first.",
         )
+    if row_labels is not None:
+        sizes.index = row_labels
     n = len(sizes)
     Y = df[y].to_numpy(dtype=float).reshape(n, J)
     if not (np.all(np.isin(Y, (0.0, 1.0))) and np.all(Y.sum(axis=1) == 1.0)):
@@ -738,11 +848,11 @@ def mprobit(
         std_errors=pd.Series(se, index=names),
         model_info=info,
         data_info={
-            "nobs": int(n * J),
+            "nobs": int(n if wide else n * J),
             "n_cases": int(n),
             "df_model": k_total,
             "df_resid": int(n - k_total),
-            "dependent_var": y,
+            "dependent_var": outcome,
             "var_names": names,
             "var_cov": cov,
         },
@@ -768,6 +878,8 @@ def mprobit(
         "zs": list(zs),
         "chid": chid,
         "alt": alt,
+        # wide data: the other columns a row must have to be in the sample
+        "wide": [c for c in (outcome, req.cluster) if c] if wide else None,
         "constants": bool(constants),
         "design": design,
         "case_index": sizes.index,

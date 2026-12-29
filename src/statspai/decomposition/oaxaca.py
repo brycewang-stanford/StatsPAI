@@ -121,6 +121,11 @@ class OaxacaResult(DecompResultMixin):
         self.reference = reference
         self.var_names = var_names
 
+    def _group_labels(self) -> List[str]:
+        """``<column>=<value>`` of Group A and Group B."""
+        values = self.group_stats.get("group_values", (0, 1))
+        return [f"{self.group_stats['group_var']}={v}" for v in values]
+
     @property
     def group_means(self) -> pd.DataFrame:
         """Mean outcome of each group and their difference, with the
@@ -146,7 +151,7 @@ class OaxacaResult(DecompResultMixin):
                 "ci_lower": est - crit * se,
                 "ci_upper": est + crit * se,
             },
-            index=[f"{gs['group_var']}=0", f"{gs['group_var']}=1", "difference"],
+            index=[*self._group_labels(), "difference"],
         )
 
     # ── Pretty text summary ──────────────────────────────────────────
@@ -182,12 +187,12 @@ class OaxacaResult(DecompResultMixin):
         lines.append("  Oaxaca-Blinder Decomposition")
         lines.append("━" * w)
         lines.append(
-            f"  Group A ({gs['group_var']}=0): "
+            f"  Group A ({self._group_labels()[0]}): "
             f"mean {gs['y_var']} = {gs['mean_a']:.4f}"
             f" (SE {gs['mean_a_se']:.4f})    N = {gs['n_a']}"
         )
         lines.append(
-            f"  Group B ({gs['group_var']}=1): "
+            f"  Group B ({self._group_labels()[1]}): "
             f"mean {gs['y_var']} = {gs['mean_b']:.4f}"
             f" (SE {gs['mean_b_se']:.4f})    N = {gs['n_b']}"
         )
@@ -375,9 +380,9 @@ class OaxacaResult(DecompResultMixin):
             "<div style='font-family: monospace; padding: 10px;'>"
             "<h3>Oaxaca-Blinder Decomposition</h3>"
             "<table style='border-collapse: collapse;'>"
-            f"<tr><td>Group A ({gs['group_var']}=0)</td>"
+            f"<tr><td>Group A ({self._group_labels()[0]})</td>"
             f"<td>mean = {gs['mean_a']:.4f}, N = {gs['n_a']}</td></tr>"
-            f"<tr><td>Group B ({gs['group_var']}=1)</td>"
+            f"<tr><td>Group B ({self._group_labels()[1]})</td>"
             f"<td>mean = {gs['mean_b']:.4f}, N = {gs['n_b']}</td></tr>"
             f"<tr><td><b>Raw gap</b></td><td><b>{gap:.4f}</b></td></tr>"
             f"<tr><td>Explained</td>"
@@ -643,7 +648,9 @@ def oaxaca(
     y : str
         Outcome variable name.
     group : str
-        Binary group indicator (0 = Group A, 1 = Group B).
+        Column with two distinct values. The lower one is Group A, the
+        higher one Group B (0 and 1, 1 and 2, or two words in alphabetical
+        order), as ``by()`` of Stata ``oaxaca``.
     x : list of str
         Covariate names.
     reference : {0, 1, 'pooled', 'cotton', 'reimers'}, default 0
@@ -757,15 +764,18 @@ def oaxaca(
     # Drop missing values
     data = data[required_cols].dropna()
 
-    group_vals = sorted(data[group].unique())
-    if set(group_vals) - {0, 1, 0.0, 1.0, True, False}:
-        raise ValueError(
-            f"Group variable '{group}' must be binary (0/1). "
-            f"Found values: {group_vals}"
+    group_vals = sorted(data[group].unique().tolist())
+    if len(group_vals) != 2:
+        shown = group_vals if len(group_vals) <= 10 else [*group_vals[:10], "..."]
+        raise MethodIncompatibility(
+            f"Group variable '{group}' must be binary: two distinct values in "
+            f"the complete rows. Found values: {shown}",
+            recovery_hint="Keep the two groups to compare, or recode the column.",
+            diagnostics={"n_values": len(group_vals)},
         )
 
     # ── Split into two groups ────────────────────────────────────────
-    mask_a = data[group].astype(int) == 0
+    mask_a = data[group] == group_vals[0]
     mask_b = ~mask_a
 
     y_a = data.loc[mask_a, y].values.astype(float)
@@ -940,6 +950,10 @@ def oaxaca(
     group_stats = {
         "y_var": y,
         "group_var": group,
+        "group_values": [
+            int(v) if isinstance(v, (bool, float)) and v == int(v) else v
+            for v in group_vals
+        ],
         "n_a": n_a,
         "n_b": n_b,
         "mean_a": mean_y_a,

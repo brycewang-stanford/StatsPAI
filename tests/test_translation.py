@@ -1844,7 +1844,11 @@ class TestStataHandlerCoverage:
         from pathlib import Path
 
         fixtures = Path(__file__).parent / "reference_parity" / "_fixtures"
-        for name in ("stata_more_commands_Stata.csv", "stata_panel_gls_Stata.csv"):
+        for name in (
+            "stata_more_commands_Stata.csv",
+            "stata_panel_gls_Stata.csv",
+            "stata_five_commands_Stata.csv",
+        ):
             with open(fixtures / name, encoding="utf-8") as handle:
                 for row in csv.DictReader(handle, delimiter=";"):
                     if row["term"] != "FAILED":

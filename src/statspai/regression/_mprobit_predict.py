@@ -189,7 +189,8 @@ def bound_mprobit_predict(
     data : DataFrame, optional
         Long-format data, one row per case and alternative, holding the
         case identifier, the alternatives variable and the regressors (the
-        outcome is not needed). Default: the estimation sample.
+        outcome is not needed). After a fit on wide data: one row per case
+        with the case variables. Default: the estimation sample.
     what : {'pr', 'xb'}, default 'pr'
         ``'pr'`` (also ``'mean'``): choice probabilities; ``'xb'`` (also
         ``'link'``): the deterministic utilities ``V``, zero for the base
@@ -263,13 +264,62 @@ def bound_mprobit_predict(
     )
 
 
+def wide_frame(data: pd.DataFrame, state: Dict[str, Any]) -> pd.DataFrame:
+    """The rows of wide ``data`` a fit on them uses."""
+    missing = [c for c in state["zs"] if c not in data.columns]
+    if missing:
+        raise MethodIncompatibility(
+            f"margins after mprobit: column(s) {missing} are not in data.",
+            recovery_hint="Pass the data the model was fitted on, one row per case.",
+            diagnostics={"missing": missing},
+        )
+    used = [*state["zs"], *(c for c in state["wide"] if c in data.columns)]
+    return data.dropna(subset=list(dict.fromkeys(used)))
+
+
+def repeat_cases(data: pd.DataFrame, state: Dict[str, Any]) -> pd.DataFrame:
+    """Each row of wide ``data`` once per alternative, with the case and
+    alternative columns of the fit."""
+    alts, n = list(state["alts"]), len(data)
+    long = data.iloc[np.repeat(np.arange(n), len(alts))].reset_index(drop=True)
+    long[state["chid"]] = np.repeat(np.arange(n), len(alts))
+    long[state["alt"]] = pd.Series(alts * n, index=long.index)
+    return long
+
+
+def _wide_design(data: pd.DataFrame, state: Dict[str, Any]) -> Tuple[np.ndarray, Any]:
+    """Design of new data with one row per case."""
+    zs, alts = list(state["zs"]), list(state["alts"])
+    missing = [c for c in zs if c not in data.columns]
+    if missing:
+        raise MethodIncompatibility(
+            f"predict(): column(s) {missing} are not in the new data.",
+            recovery_hint="Pass one row per case with the regressors of the fit.",
+            diagnostics={"missing": missing},
+        )
+    frame = data[zs]
+    if frame.isna().any().any():
+        raise MethodIncompatibility(
+            "predict(): the new data have missing values in "
+            f"{frame.columns[frame.isna().any()].tolist()}.",
+            recovery_hint="Drop or fill the incomplete cases first.",
+        )
+    long = frame.iloc[np.repeat(np.arange(len(frame)), len(alts))]
+    design = long_design(long, [], zs, alts, state["base"], state["constants"])
+    return design, data.index
+
+
 def _design_on(data: pd.DataFrame, state: Dict[str, Any]) -> Tuple[np.ndarray, Any]:
     if not isinstance(data, pd.DataFrame):
         raise MethodIncompatibility(
-            "predict(): new data after mprobit must be a long-format " "DataFrame.",
-            recovery_hint="One row per case and alternative.",
+            "predict(): new data after mprobit must be a DataFrame laid out as "
+            "the data of the fit.",
+            recovery_hint="One row per case and alternative; one row per case "
+            "after a fit on wide data.",
             diagnostics={"data_type": data.__class__.__name__},
         )
+    if state.get("wide"):
+        return _wide_design(data, state)
     chid, alt = state["chid"], state["alt"]
     xs, zs = list(state["xs"]), list(state["zs"])
     cols = list(dict.fromkeys([chid, alt] + xs + zs))

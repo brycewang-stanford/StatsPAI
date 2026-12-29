@@ -384,6 +384,21 @@ _COMMAND_OPTIONS: Dict[str, _Table] = {
     # c:orr(), rho:type(); [XT] xtpcse: c:orrelation(), rho:type(), het:only,
     # i:ndependent, p:airwise.
     "frontier": (("distribution", 1), ("uhet", 1), ("vhet", 1)),
+    # [R] mprobit, [R] sqreg, [XT] xtunitroot and the help file of oaxaca (SSC)
+    "mprobit": (("baseoutcome", 1), ("intpoints", 4), ("probitparam", 6)),
+    "sqreg": (("quantiles", 1), ("reps", 1)),
+    # t is left alone: a session passes the time variable as t()
+    "xtunitroot": (("trend", 2), ("lags", 1), ("kernel", 3)),
+    "oaxaca": (
+        ("weight", 1),
+        ("omega", 1),
+        ("pooled", 1),
+        ("threefold", 5),
+        ("fixed", 3),
+        ("nodetail", 3),
+        ("reference", 3),
+        ("adjust", 1),
+    ),
     "xtgls": (("panels", 1), ("corr", 1), ("rhotype", 3)),
     "xtpcse": (
         ("correlation", 1),
@@ -436,6 +451,8 @@ def canonicalise_options(
     if command == "areg":
         table = table + (("absorb", 1),)
     table = table + _COMMAND_OPTIONS.get(command, ())
+    if command == "sqreg":  # has no robust: r(#) is reps(#)
+        table = _COMMAND_OPTIONS[command]
     out: Dict[str, Optional[str]] = {}
     expanded: List[str] = []
     for name, value in options.items():

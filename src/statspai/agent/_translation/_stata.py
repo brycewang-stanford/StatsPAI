@@ -5357,6 +5357,7 @@ _VARLIST_COMMANDS = frozenset(
         "teffects", "psmatch2", "heckman", "truncreg", "etregress", "prais",
         "cnsreg", "pca", "factor", "intreg", "rreg", "tpoisson", "zip",
         "hetprobit", "betareg", "heckprobit", "clogit", "xtlogit",
+        "mprobit", "oaxaca", "sqreg",
     }
 )  # fmt: skip
 
@@ -5896,6 +5897,7 @@ def _apply_weight(payload: Dict[str, Any], weight: Tuple[str, str]) -> Dict[str,
 # above, so the import has to come after them.
 from . import _stata_akm as _akm  # noqa: E402
 from . import _stata_basics as _basics  # noqa: E402
+from . import _stata_decomp_tests as _decomp_tests  # noqa: E402
 from . import _stata_design as _design  # noqa: E402
 from . import _stata_did as _did  # noqa: E402
 from . import _stata_extra as _extra  # noqa: E402
@@ -5934,7 +5936,8 @@ STATA_COMMAND_MAP.update(_akm.HANDLERS)
 STATA_COMMAND_MAP.update(_systems.HANDLERS)  # type: ignore[has-type]
 STATA_COMMAND_MAP.update(_more_models.HANDLERS)  # type: ignore[has-type]
 STATA_COMMAND_MAP.update(_limited.HANDLERS)  # type: ignore[has-type]
-STATA_COMMAND_MAP.update(_panel_gls.HANDLERS)  # type: ignore[has-type]
+STATA_COMMAND_MAP.update(_panel_gls.HANDLERS)
+STATA_COMMAND_MAP.update(_decomp_tests.HANDLERS)  # type: ignore[has-type]
 STATA_COMMAND_MAP["treatreg"] = STATA_COMMAND_MAP["etregress"]
 
 _POSTEST_HANDLERS = frozenset(

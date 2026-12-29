@@ -42,6 +42,7 @@ from scipy import stats
 
 from ..exceptions import MethodIncompatibility
 from ..regression._choice_design import _same
+from ..regression._mprobit_predict import repeat_cases, wide_frame
 from ._mprobit_margins import _MProbit, mprobit_state
 
 __all__ = ["choice_margins", "choice_margins_at", "choice_state"]
@@ -263,6 +264,12 @@ class _Job:
 
         st = self.st
         frame = data if data is not None else st.get("frame")
+        if self.mprobit and st.get("wide") and frame is not None:
+            rows = wide_frame(frame, st)
+            if subset is not None:
+                rows, subset = _apply_subset(rows, frame, subset), None
+            frame = repeat_cases(rows, st)
+            st["wide"] = None  # the frame is in long form from here on
         if frame is None:
             raise MethodIncompatibility(
                 f"margins after {self.kind} with at=, method='mem' or subset= "

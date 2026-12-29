@@ -40380,6 +40380,7 @@
         "tests/reference_parity/test_native_factor_terms_stata.py",
         "tests/reference_parity/test_stata_did_commands_parity.py",
         "tests/reference_parity/test_stata_factor_variables_parity.py",
+        "tests/reference_parity/test_stata_five_commands_parity.py",
         "tests/reference_parity/test_stata_more_commands_parity.py",
         "tests/reference_parity/test_stata_panel_gls_parity.py",
         "tests/reference_parity/test_stata_translation_p28_parity.py",
