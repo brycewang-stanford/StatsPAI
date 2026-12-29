@@ -120,7 +120,7 @@ Citation: arXiv:2504.03063.
 
 ## TMLE
 
-### `sp.hal_tmle` — Qian & van der Laan (2025)
+### `sp.hal_tmle` — Li, Qiu, Wang & van der Laan (2025)
 
 TMLE with **Highly Adaptive Lasso** nuisance learners. HAL is a
 non-parametric sieve estimator that approximates càdlàg functions of
@@ -135,9 +135,7 @@ r = sp.hal_tmle(
 )
 ```
 
-On `n = 400` synthetic data with non-smooth heterogeneity, HAL-TMLE
-recovers the ATE within ~3% where generic TMLE can drift 10-15% on the
-same seed. Citation: arXiv:2506.17214.
+Citation: arXiv:2506.17214.
 
 ---
 

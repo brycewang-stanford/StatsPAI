@@ -32597,7 +32597,7 @@ def _build_registry() -> None:
             category="causal",
             description=(
                 "TMLE with Highly Adaptive Lasso (HAL) nuisance learners "
-                "(Qian & van der Laan 2025). The stable 'delta' variant plugs "
+                "(Li, Qiu, Wang & van der Laan 2025). The stable 'delta' variant plugs "
                 "HAL into standard TMLE. The reserved 'projection' variant "
                 "raises NotImplementedError until the Riesz-projection "
                 "targeting step has reference parity."

@@ -44,6 +44,7 @@ Two extensions, checked the same way:
 
 from __future__ import annotations
 
+import warnings
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
@@ -55,9 +56,12 @@ from .._aliases import accepts_aliases
 from ..core._learners import clone_learner, positive_class_proba
 from ..core._linalg import lstsq as _lstsq
 from ..core.results import CausalResult
-from ..exceptions import DataInsufficient, MethodIncompatibility
+from ..exceptions import AssumptionWarning, DataInsufficient, MethodIncompatibility
 
 Shift = Union[float, Callable[[np.ndarray], np.ndarray]]
+
+#: Share of units moved out of the observed range above which a warning is given.
+_OUTSIDE = 0.05
 
 
 def _logit_fit(
@@ -177,6 +181,41 @@ def _risk_sets(
             recovery_hint="Use fewer time points or a larger sample.",
         )
     return atrisk, observed
+
+
+def _share_outside(
+    nat: Dict[str, np.ndarray],
+    pol: Dict[str, np.ndarray],
+    treatments: List[str],
+    atrisk: List[np.ndarray],
+) -> List[float]:
+    """Share of the units at risk moved out of the observed range, per time.
+
+    Nobody received such a treatment, so the density ratio says nothing about
+    it and the outcome regression extrapolates.
+    """
+    share = []
+    for c, risk in zip(treatments, atrisk):
+        a, to = nat[c][risk], pol[c][risk]
+        low, high = float(a.min()), float(a.max())
+        tiny = 1e-9 * (high - low)
+        share.append(float(np.mean((to < low - tiny) | (to > high + tiny))))
+    far = [(c, v) for c, v in zip(treatments, share) if v > _OUTSIDE]
+    if far:
+        listed = ", ".join(f"{100 * v:.3g}% of {c!r}" for c, v in far)
+        warnings.warn(
+            AssumptionWarning(
+                "lmtp: the policy moves treatments outside the observed range: "
+                f"{listed}. The estimate there is an extrapolation of the "
+                "outcome regression, and its standard error does not cover that.",
+                recovery_hint="Use a smaller shift, or a policy that leaves a "
+                "unit alone when its new value would lie outside the observed "
+                "range.",
+                diagnostics={"share_outside_support": dict(zip(treatments, share))},
+            ),
+            stacklevel=4,
+        )
+    return share
 
 
 def _is_classifier(learner: Any) -> bool:
@@ -422,6 +461,10 @@ def lmtp(
         mean ``E[Y]``, the effect ``E[Y(d)] - E[Y]`` with its standard error
         (difference of influence functions, R ``lmtp_contrast``), the
         density ratios and the influence function.
+        ``model_info['diagnostics']['share_outside_support']`` has, for each
+        time point, the share of the units at risk whose treatment the policy
+        moves outside the observed range; above 5% an ``AssumptionWarning``
+        says so, because the estimate then extrapolates.
 
     Notes
     -----
@@ -531,6 +574,7 @@ def lmtp(
     pol = {a: _apply_shift(shift, np.nan_to_num(nat[a])) for a in treatments}
     if cens is not None:
         nat = {c: np.nan_to_num(v) for c, v in nat.items()}
+    outside = _share_outside(nat, pol, treatments, atrisk)
 
     if folds <= 1:
         splits = [(np.arange(n), np.arange(n))]
@@ -592,6 +636,7 @@ def lmtp(
         "K": K,
         "estimator": estimator,
         "n_censored": 0 if cens is None else int(n - observed[-1].sum()),
+        "diagnostics": {"share_outside_support": outside},
     }
     return CausalResult(
         method=(
