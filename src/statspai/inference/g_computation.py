@@ -40,6 +40,7 @@ import pandas as pd
 from scipy import stats
 
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
+from ..core._reframe import reframe
 from ..core._validate import treatment_as_float as _treatment_as_float
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
@@ -407,14 +408,17 @@ def g_computation(
 
             # has_constant="add": a constant column must not stand in for
             # the intercept that the prediction design below always gets
-            fit = sm.OLS(Y_, sm.add_constant(design, has_constant="add")).fit()
+            full = sm.add_constant(design, has_constant="add")
+            # OLS drops directions below 1e-15 of the largest one: with a
+            # covariate in the billions, the constant and the treatment
+            frame = reframe(full, intercept=0)
+            fit = sm.OLS(Y_, frame.Z).fit()
             preds = np.empty((X_.shape[0], len(grid_)))
             for k, d_val in enumerate(grid_):
                 d_col = np.full((X_.shape[0], 1), d_val)
                 new_design = _design(d_col, X_)
-                preds[:, k] = fit.predict(
-                    sm.add_constant(new_design, has_constant="add")
-                )
+                new_full = sm.add_constant(new_design, has_constant="add")
+                preds[:, k] = fit.predict(frame.apply(new_full))
             return preds
         else:
             from sklearn.base import clone
@@ -790,8 +794,12 @@ def _by_arm(
         )
     n = len(Y)
     ones = np.ones((n, 1))
+    # The means depend on the span of the covariates and the constant only
     X = np.column_stack([ones, df[covariates].to_numpy(dtype=float)])
+    X = reframe(X, intercept=0).Z
     Z = None if ps is None else np.column_stack([ones, df[ps].to_numpy(dtype=float)])
+    if Z is not None:
+        Z = reframe(Z, intercept=0).Z
 
     if outcome_model != "linear" or contrast != "difference":
         if ps is not None:

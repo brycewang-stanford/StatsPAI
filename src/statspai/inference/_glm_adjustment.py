@@ -22,6 +22,7 @@ from typing import Dict, Optional, Tuple
 
 import numpy as np
 
+from ..core._reframe import NARROW, reframe
 from ..exceptions import ConvergenceFailure, DataInsufficient, MethodIncompatibility
 
 __all__ = [
@@ -100,6 +101,9 @@ def glm_mean(eta: np.ndarray, model: str) -> Tuple[np.ndarray, np.ndarray]:
 
 def fit_glm(y: np.ndarray, X: np.ndarray, model: str, who: str) -> np.ndarray:
     """Maximum-likelihood coefficients by Newton's method (``X`` has the constant)."""
+    # The stopping rule is on the coefficients: it wants regressors of unit size
+    frame = reframe(X, "find", NARROW)
+    X = frame.Z
     k = X.shape[1]
     beta = np.zeros(k)
     if model == "poisson":
@@ -121,7 +125,7 @@ def fit_glm(y: np.ndarray, X: np.ndarray, model: str, who: str) -> np.ndarray:
             break
         beta = beta + step
         if np.max(np.abs(step)) < 1e-12:
-            return beta
+            return frame.coef(beta)
         if model != "linear" and np.max(np.abs(X @ beta)) > 500:
             break
     raise ConvergenceFailure(

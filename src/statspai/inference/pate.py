@@ -44,6 +44,7 @@ from scipy.optimize import minimize
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
 from ..core._linalg import lstsq as _lstsq
+from ..core._reframe import NARROW, reframe
 from ..core.results import CausalResult
 from ..exceptions import (
     AssumptionWarning,
@@ -664,6 +665,11 @@ class PATEEstimator:
         D = self.data_exp[self.treatment].values.astype(float)
         X_exp = self.data_exp[self.covariates].values.astype(float)
         X_tgt = self.data_tgt[self.covariates].values.astype(float)
+        # The covariates enter through their linear span (with a constant, or
+        # through differences from the target means), and nothing reported
+        # below is in their units: bring them to ordinary size and origin.
+        frame = reframe(np.vstack([X_exp, X_tgt]), "absorbed", NARROW)
+        X_exp, X_tgt = frame.apply(X_exp), frame.apply(X_tgt)
 
         # Point estimate
         self._fit_log = []

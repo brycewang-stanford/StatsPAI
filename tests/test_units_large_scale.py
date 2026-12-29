@@ -17,6 +17,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import pytest
+from scipy import optimize
 
 import statspai as sp
 
@@ -241,3 +242,91 @@ def test_panel_specification_tests(panel):
 
     _values(lm, panel, "x")
     _values(cd, panel, "x")
+
+
+# --------------------------------------------------------------------
+# Generalisation and regression adjustment
+# --------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def trial():
+    rng = np.random.default_rng(5)
+    n = 500
+    d = pd.DataFrame({"x": rng.normal(8.0, 1.0, n), "z": rng.normal(size=n)})
+    d["s"] = (rng.random(n) < 1 / (1 + np.exp(0.6 * (d.x - 8.0)))).astype(int)
+    d["d"] = rng.integers(0, 2, n)
+    d["y"] = 1.0 + d.d * (1.0 + 0.8 * (d.x - 8.0)) + d.x - d.z + rng.normal(size=n)
+    d["b"] = (d.y > d.y.median()).astype(int)
+    d["c"] = rng.poisson(np.exp(0.3 * d.d + 0.2 * (d.x - 8.0)))
+    return d
+
+
+@pytest.mark.parametrize("method", ["ipw", "aipw", "calibration"])
+def test_pate(trial, method):
+    def fit(f):
+        r = sp.pate(
+            f[f.s == 1],
+            f[f.s == 0],
+            y="y",
+            treatment="d",
+            covariates=["x", "z"],
+            method=method,
+            n_boot=20,
+            seed=0,
+        )
+        return [r.estimate, r.se]
+
+    _values(fit, trial, "x")
+
+
+@pytest.mark.parametrize("by_arm", [False, True])
+@pytest.mark.parametrize(
+    "model, y", [("linear", "y"), ("logit", "b"), ("poisson", "c")]
+)
+def test_g_computation(trial, by_arm, model, y):
+    def fit(f):
+        r = sp.g_computation(
+            f, y, "d", ["x", "z"], outcome_model=model, by_arm=by_arm, n_boot=20, seed=0
+        )
+        return [r.estimate, r.se]
+
+    _values(fit, trial, "x")
+
+
+@pytest.mark.parametrize("method", ["ipw", "aipw", "calibration"])
+def test_pate_does_not_depend_on_the_origin(trial, method):
+    """A calendar year (mean 400 standard deviations from zero) is enough.
+
+    The gradient search of the participation logit stopped early without a
+    word, and the index of the entropy weights was clipped at 30 in absolute
+    value, so that from a mean of 30 on they did not balance (that one warned).
+    """
+
+    def fit(origin):
+        f = trial.assign(x=_grid(trial.x) + origin)
+        return sp.pate(
+            f[f.s == 1],
+            f[f.s == 0],
+            y="y",
+            treatment="d",
+            covariates=["x", "z"],
+            method=method,
+            n_boot=2,
+            seed=0,
+        ).estimate
+
+    base = fit(-8.0)
+    np.testing.assert_allclose([fit(o) for o in (30, 100, 400, 2000)], base, rtol=1e-9)
+    if method != "calibration":
+        return
+    # the calibration equations sum w (X - target mean) = 0, w = exp(X'l),
+    # solved independently (R ebal::ebalance agrees to 12 digits)
+    names = ["x", "z"]
+    grid = trial.assign(x=_grid(trial.x) - 8.0)
+    e, t = grid[grid.s == 1], grid[grid.s == 0]
+    X = e[names].to_numpy() - t[names].to_numpy().mean(axis=0)
+    lam = optimize.root(lambda q: np.exp(X @ q) @ X / len(X), [0.0, 0.0], tol=1e-14).x
+    w = np.exp(X @ lam)
+    means = [np.average(e.y[e.d == a], weights=w[e.d == a]) for a in (0, 1)]
+    assert base == pytest.approx(means[1] - means[0], rel=1e-9)
