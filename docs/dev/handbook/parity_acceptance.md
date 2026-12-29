@@ -82,7 +82,6 @@
 
 | 选项 | 原因 |
 | --- | --- |
-| `did_had(bandwidth="ce-dpi")` | R 和 Stata 的 `did_had` 都没有这个带宽 |
 | `panel_match(refinement="cbps_match")` | `sp.cbps` 的过度识别 ATT 与 R `CBPS` 不同，只有筛查 |
 | `fect` 的交叉验证折、`gsynth(inference="nonparametric")`、`genmatch` 的变异率、wild 权重、`method="gbm"` | 随机，两边抽样不同；确定性部分已比 |
 | `gsynth(min_T0=2, n_factors=2)` 一类 | R 用 3 期拟合两个因子加截距，我们拒绝 |

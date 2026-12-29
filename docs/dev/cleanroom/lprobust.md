@@ -61,7 +61,8 @@ other row whose distance to `x_i` is at most the `nnmatch`-th smallest such
 distance (ties at the last neighbour all enter), computed within the
 estimation sample. Black-box: the reference's standard errors are reproduced
 to 1e-15 with ties matched whole and residuals computed inside the window,
-not on the full sample. Only `vce = "nn"` is implemented.
+not on the full sample. The estimator has `vce = "nn"` only; the residual
+choices `hc0`-`hc3` and `cr1`-`cr3` exist inside `lpbwselect_ce_dpi`.
 
 ## MSE-optimal direct plug-in (`mse-dpi`, paper Section 2.3, `p - nu` odd)
 
@@ -145,6 +146,88 @@ with `B = C1 m^(p+1)(x0)/(p+1)!` and `V = C2 sigma^2 / f(x0)`:
 `h_ce = h_mse n^(-p/((2p+3)(p+3)))`, `b_ce = b_mse n^(-(q+2)/((2q+5)(q+3)))`.
 Black-box: the exponent's parity is that of `o - nu` (for `b`, `q - (p+1)`
 is even), and the `bwcheck` floor acts before the rescaling.
+
+## Coverage-error direct plug-in (`ce-dpi`, 2026-12-29)
+
+Implementation: `_lprobust_ce.py`; the residual conventions are in
+`_lprobust_bw.py` (`fit_residuals`, `sandwich_sum`).
+
+Inputs: the supplement of [@calonico2018effect], S.II.1.2 and S.II.2.2 (terms of
+the expansion), Section 2.6 of [@calonico2019nprobust] (what is minimized), and
+the appendix of Calonico, Cattaneo and Farrell, "Coverage Error Optimal
+Confidence Intervals for Local Polynomial Regression", Bernoulli 28(4),
+2998-3022, 2022, doi 10.3150/21-BEJ1445 (arXiv:1808.01398), which prints the
+same terms; the help pages; and output of R `nprobust` 1.0.0 and Stata
+`lpbwselect` 1.0.0. No source was read. The terms were separated by running
+the programs on constructed data (twins at equal distance from `x0`, which fix
+the nearest-neighbour residuals; `bwcheck = n`, which fixes the pilot).
+
+Steps, for `p - nu` odd and `q = p + 1`:
+
+1. `h` of `mse-dpi`, same options. The expansion is evaluated at that `h` with
+   `rho = 1`, where the bias-corrected estimate is the order-`q` fit.
+2. Averages run over the `N` rows of the window (black box: not over `n`).
+   `G = mean(r r'K)/h`, `l0 = nu! e_nu' G^-1 r K`,
+   `l1(i,j) = h l0_i - l0_j r_j' G^-1 r_i K_i`. `v_i = e_i^2`, `e` the signed
+   residual. The averages over pairs leave out `i = j` (black box).
+3. `q1` is the sum of the printed terms, `q2 = -z/(2 s2)`,
+   `q3 = z^3/3 * mean(l0^3 e^3)/h / s2^2`, `s2 = mean(l0^2 v)/h`.
+4. `B1 = m^(p+2)/(p+2)! * mean(l0 u^(p+2))/h`, `B2` with `p + 3`. The
+   derivatives come from unweighted polynomials over the whole sample, of
+   degree `p + 4` and `p + 5` (black box).
+5. Boundary form: minimize
+   `|q1/(n h) + n h^(2p+5) (B1 + h B2)^2 q2 + h^(p+2) (B1 + h B2) q3|` over
+   `(0, range(x))`. Interior form: with `eta = B1/h_mse + B2`, minimize
+   `|q1/s + s^(2p+7) eta^2 q2 + s^(p+3) eta q3|` over the same interval and
+   return `s n^(-1/(p+4))`.
+6. Brent's line search, absolute tolerance `eps^(1/4)` (R's `optimize`
+   default; Stata lands on the same values). For `range(x) < 0.05` the
+   tolerance follows the range instead, which the programs do not do.
+7. The reported `b` is that of `ce-rot`. No cap or `bwcheck` floor on `h`.
+
+Black-box facts that differ from the printed formula or that it leaves open:
+
+- **`z` is 1.959964**, rounded. With the exact quantile the bandwidths are off
+  by 3e-9; with this value by 1e-13.
+- **The raw power inside `l1`.** The supplement prints `X^(p+1)` of row `i`
+  where the average over rows belongs. In the sums over pairs the programs
+  evaluate it as printed. The term with `l1(i,i)` uses the average.
+- **Units.** The squared skewness is multiplied by
+  `z^3/3 + 7z/4 + s2 z(z^2-3)/4`. The last part carries the variance `s2` and so
+  is not free of the units of `y`. Both papers print it and both programs have
+  it. `lpbwselect_ce_dpi` warns when it moves `h` by more than 10 percent.
+- **`B1`, `B2` with `nu > 0`.** The programs use `e_0' G^-1` (the weights of the
+  fitted value) where the formula has `nu! e_nu' G^-1`. The default follows
+  them; `bias_weights = "derivative"` follows the formula.
+  `test_derivative_weights_give_the_bias_of_the_estimate` shows which bias each
+  one is.
+- **`p - nu` even**: both programs return their `ce-rot`. Refused here, as for
+  the other selectors.
+- **Residuals.** `hc1` multiplies by `sqrt(N/(N-k))`. In the coverage-error
+  step the residual is that of the order-`q` fit and the leverage of `hc2` and
+  `hc3` that of the order-`p` fit. `cr1`, `cr2`, `cr3` take the pointwise
+  residuals of `hc1`, `hc2`, `hc3` (the help page describes block-adjusted
+  ones); clusters enter the `mse-dpi` stages through the sum by cluster times
+  `(N-1)/(N-k) G/(G-1)` with the counts of the window, and not the
+  coverage-error step.
+
+Known limits of the programs, checked by running them:
+
+- The global polynomials use raw powers of `x`. With `x` in `[30, 32]` R's
+  bandwidth differs from the one for `x - 30` by up to a factor of two; Stata's
+  is off by 2e-5 with an origin of 10 and by a factor of two with one of 100.
+  With `p = 5` R's own answer moves by up to 1e-4 when the origin moves by 0.5.
+  Here the fit is on centred `x`.
+- Where the objective reaches zero, the line search ends on a side that
+  rounding decides. On `ce_dpi_data.csv` one of 260 points is affected (7e-6).
+- Stata: the option `interior` stops with Mata error 3001 under `ce-dpi`; missing
+  values in `y` stop `lpbwselect` with error 3301.
+- R `lprobust` then widens `h` to the `bwcheck`-th neighbour, for every selector;
+  Stata `lprobust` does not. `sp.lprobust` and `sp.did_had` follow Stata.
+
+Verification: `tests/reference_parity/test_ce_dpi_parity.py`. R: 52 cases at five
+points, Stata: 36, worst 1.7e-8 outside the point above; R `DIDHAD` and Stata
+`did_had` end to end, worst 1e-9.
 
 ## Numerics
 
