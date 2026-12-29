@@ -59,11 +59,12 @@ def _pseudo_outcomes(
     trim: Optional[float] = None,
 ) -> Tuple[np.ndarray, np.ndarray, Dict[str, Any]]:
     """Pseudo-outcomes, the mask of the rows the smoother uses, diagnostics."""
-    from sklearn.linear_model import LinearRegression
     from sklearn.model_selection import KFold, cross_val_predict
 
+    from ..core._unit_learners import ols_learner
+
     n = len(Y)
-    tm = treatment_model if treatment_model is not None else LinearRegression()
+    tm = treatment_model if treatment_model is not None else ols_learner()
     om = outcome_model
     if om is None:
         from sklearn.ensemble import GradientBoostingRegressor
@@ -106,7 +107,7 @@ def _pseudo_outcomes(
             else fm.predict(X[tr])
         )
         r2 = (T[tr] - oof) ** 2
-        fv = LinearRegression().fit(X[tr], r2)
+        fv = ols_learner().fit(X[tr], r2)
         fo = _clone(om).fit(np.column_stack([X[tr], T[tr]]), Y[tr])
         mt = fm.predict(X[te])
         vt = fv.predict(X[te])

@@ -159,9 +159,8 @@ def focal_cate(
     >>> res.cate_grid.shape  # (n_test, n_function_points)
     (400, 2)
     """
-    from sklearn.linear_model import LinearRegression
 
-    from ..core._unit_learners import logit_learner
+    from ..core._unit_learners import logit_learner, ols_learner
 
     df = data[y_columns + [treat] + list(covariates)].dropna().reset_index(drop=True)
     if df[treat].nunique() != 2:
@@ -195,15 +194,15 @@ def focal_cate(
     se_grid = np.zeros((n_test, len(y_columns)))
     for j, ycol in enumerate(y_columns):
         Y = df[ycol].to_numpy(float)
-        m1 = LinearRegression().fit(X[D == 1], Y[D == 1])
-        m0 = LinearRegression().fit(X[D == 0], Y[D == 0])
+        m1 = ols_learner().fit(X[D == 1], Y[D == 1])
+        m0 = ols_learner().fit(X[D == 0], Y[D == 0])
         # DR pseudo-outcome
         mu1 = m1.predict(X)
         mu0 = m0.predict(X)
         psi = mu1 - mu0 + D * (Y - mu1) / ps - (1 - D) * (Y - mu0) / (1 - ps)
         # Regress psi on X to obtain τ̂(x); then predict on Xt
         try:
-            cate_model = LinearRegression().fit(X, psi)
+            cate_model = ols_learner().fit(X, psi)
             cate_grid[:, j] = cate_model.predict(Xt)
             se_grid[:, j] = _linear_prediction_se(X, psi - cate_model.predict(X), Xt)
         except Exception as exc:

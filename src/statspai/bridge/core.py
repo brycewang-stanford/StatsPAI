@@ -242,8 +242,10 @@ def _dr_combine(
             stacklevel=3,
         )
         return float(est_a), float(se_a)
-    var_a = max(se_a, 1e-12) ** 2
-    var_b = max(se_b, 1e-12) ** 2
+    # keeps the weights finite; relative, so that they are free of units
+    floor = 1e-12 * max(abs(est_a), abs(est_b), se_a, se_b) or 1.0
+    var_a = max(se_a, floor) ** 2
+    var_b = max(se_b, floor) ** 2
     w_a = 1.0 / var_a
     w_b = 1.0 / var_b
     est = (w_a * est_a + w_b * est_b) / (w_a + w_b)

@@ -157,10 +157,10 @@ def select_pci_proxies(
         )
         try:
             # Residualise v and Y on controls
-            from sklearn.linear_model import LinearRegression
+            from ..core._unit_learners import ols_learner
 
-            r_v = v - LinearRegression().fit(controls, v).predict(controls)
-            r_y = Y - LinearRegression().fit(controls, Y).predict(controls)
+            r_v = v - ols_learner().fit(controls, v).predict(controls)
+            r_y = Y - ols_learner().fit(controls, Y).predict(controls)
             partial_zy = float(np.corrcoef(r_v, r_y)[0, 1]) if r_v.std() > 0 else 0.0
             # Fisher z-test on the partial correlation: atanh(r) has
             # variance 1 / (N - |S| - 3) given |S| conditioning variables
@@ -190,7 +190,7 @@ def select_pci_proxies(
         # Score for W: strong correlation with Y, weak partial corr with D
         # (compute symmetric quantity)
         try:
-            r_v_w = v - LinearRegression().fit(
+            r_v_w = v - ols_learner().fit(
                 (
                     np.column_stack([df[c2].to_numpy(float) for c2 in cov])
                     if cov
@@ -202,7 +202,7 @@ def select_pci_proxies(
                 if cov
                 else np.zeros((len(df), 1))
             )
-            r_d = D - LinearRegression().fit(
+            r_d = D - ols_learner().fit(
                 (
                     np.column_stack([df[c2].to_numpy(float) for c2 in cov])
                     if cov

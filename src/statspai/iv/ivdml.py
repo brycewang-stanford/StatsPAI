@@ -91,10 +91,10 @@ def ivdml(
         The first-stage lasso is fitted on standardised columns, so the estimate
         does not depend on the units of the instruments and covariates.
     """
-    from sklearn.linear_model import LassoCV, LinearRegression
+    from sklearn.linear_model import LassoCV
     from sklearn.model_selection import KFold
 
-    from ..core._unit_learners import standardized
+    from ..core._unit_learners import ols_learner, standardized
 
     cov = list(covariates or [])
     df = data[[y, treat] + list(instruments) + cov].dropna().reset_index(drop=True)
@@ -130,7 +130,7 @@ def ivdml(
         # Outcome model: linear of Y on X (just controls; not Z)
         if X.shape[1] > 0:
             try:
-                lin_y = LinearRegression().fit(X[tr], Y[tr])
+                lin_y = ols_learner().fit(X[tr], Y[tr])
                 Y_hat[te] = lin_y.predict(X[te])
             except Exception as exc:  # pragma: no cover
                 from ..core._fallback import warn_fallback

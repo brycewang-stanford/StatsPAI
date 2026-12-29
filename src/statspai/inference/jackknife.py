@@ -1571,8 +1571,9 @@ def glm_conley_vcov(
     (IRLS weights ``w = d²/V`` at the MLE), scores
     ``s_i = X_i (d_i/V_i)(y_i - μ_i)``, and the uniform spatial kernel
     ``K_ij = 1(dist_ij <= cutoff)`` using R ``conleyreg``'s great-circle
-    distance (atan2-form haversine, earth radius **6371.01 km** — read from
-    ``conleyreg/src/distance_functions.cpp``). Matches
+    distance (atan2-form haversine, earth radius **6371.01 km**, the radius
+    that ``conleyreg::dist_mat`` returns for two points on the equator 60
+    degrees apart; conleyreg is MIT-licensed). Matches
     ``conleyreg::conleyreg(model="poisson"/"logit", kernel="uniform",
     dist_comp="spherical")`` to ~1e-7 absolute (the residual is conleyreg's
     internal accumulation order — verified by feeding conleyreg's own

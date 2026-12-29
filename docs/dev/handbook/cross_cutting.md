@@ -81,6 +81,8 @@ scikit-learn 1.10 删掉了 `LogisticRegression(penalty=)`（1.8 起弃用），
 - **迭代搜索不要在原始单位上设初值、步长、界或停止容差。** 用 `core/_units.py` 的 `column_scales` / `unit_scale` 除以 2 的幂，再用 `unscale_matrix` 精确换回。2 的幂只改指数，不产生舍入。尺度为 1 的列不要复制或相除，内存布局一变，结果会动 1e-9。
 - **退化、共线、方差为零的判断用相对阈值**，和该列自己的大小比，不和 `1e-10`、`1e-12` 比。不要往方差上加固定的小数。
 - **默认惩罚不能是一个固定的数。** 岭和 lasso 的默认值要乘以数据的方差，或者先标准化。用户传进来的惩罚按字面用。
+- **内置的最小二乘学习器用 `core/_unit_learners.py::ols_learner()`，不要直接写 `LinearRegression()`（2026-12-29）。** scikit-learn 1.9 起把 `tol=1e-6` 当作 `lstsq` 的奇异值截断，两列量纲差一百万倍时会不声不响丢掉小的那一列。用户自己传进来的学习器照原样用。
+- **协变量均值远大于标准差时，先用 `core/_projection.py::recentre(X, far=...)` 居中再拟合，最后用返回的矩阵换回常数项。** 最小二乘用默认的 1000 倍；带数值导数的似然用 1 到 10 倍（`glarma`、`slogit`、ERM 族）。写进这一步之前，`glarma` 的标准误在 1 万倍处悄悄错 20%。其余似然模型由 `inverse_information` 在有效数字将尽时警告。
 - **自带的学习器走 `core/_unit_learners.py`**：带惩罚的、神经网络、近邻用 `standardized(est)`，树用 `tree_units(est)`（scikit-learn 把小于 1e-7 的差看成相等，节点不纯度低于 2.2e-16 就停），不带惩罚的倾向得分用 `logit_learner()`。用户传的学习器原样拟合。`standardized` 剔除不变的列（2026-12-22）：scikit-learn 1.8 之前的 `RidgeCV` 遇到全零列会给出另一个解，tmle 的筛选器要读 `standardized_coef_`（按输入列展开），不要读内层 `estimator_.coef_`。
 - **SEM 缩放参数，不缩放数据**，否则跨方程的相等约束会被破坏。
 - **采样器的步长和默认先验也有单位**，步长按后验标准差的粗估来定。

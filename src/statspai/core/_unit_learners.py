@@ -21,6 +21,12 @@ function builds itself; a learner the user passes in is fitted as it is.
 
 Import this module inside the functions that build a learner: it imports
 scikit-learn, which ``import statspai`` must not.
+
+Least squares belongs here too. scikit-learn 1.9 and later uses
+``LinearRegression(tol=1e-6)`` as the singular-value cutoff of the solver, so
+a covariate whose spread is a million times that of another one (population
+counts next to a 0/1 covariate) removes the smaller one from the fit without a
+message. :func:`ols_learner` keeps every column that is not collinear.
 """
 
 from __future__ import annotations
@@ -29,7 +35,7 @@ from typing import Any, Optional, Tuple
 
 import numpy as np
 from sklearn.base import BaseEstimator, ClassifierMixin, RegressorMixin, clone
-from sklearn.linear_model import LassoCV
+from sklearn.linear_model import LassoCV, LinearRegression
 
 from ._units import binary_scale
 
@@ -38,6 +44,7 @@ __all__ = [
     "UnitFreeClassifier",
     "UnitFreeRegressor",
     "logit_learner",
+    "ols_learner",
     "standardized",
     "tree_units",
 ]
@@ -271,3 +278,12 @@ def logit_learner(C: float = np.inf) -> Any:
     from ._sklearn_compat import logistic_regression
 
     return standardized(logistic_regression(C=C, max_iter=10_000, tol=1e-10))
+
+
+def ols_learner(**kwargs: Any) -> LinearRegression:
+    """``LinearRegression`` that leaves out a column only if it is collinear."""
+    learner = LinearRegression(**kwargs)
+    if "tol" not in kwargs and "tol" in learner.get_params():
+        # far above rounding, far below any ratio of units met in data
+        learner.set_params(tol=1e-12)
+    return learner

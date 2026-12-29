@@ -132,7 +132,10 @@ def cnsreg(
     Degrees of freedom are ``n - k + q`` for ``k`` regressors and ``q``
     independent constraints: the constrained model has ``k - q`` free
     parameters. The HC1 and cluster factors use the same count, as Stata's
-    ``cnsreg`` does.
+    ``cnsreg`` does. With ``cluster=`` the tests and intervals use ``G - 1``
+    degrees of freedom for ``G`` clusters, as in :func:`regress`; Stata's
+    ``cnsreg`` keeps ``n - k + q`` there, so its p-values differ while the
+    standard errors are the same.
 
     The covariance of ``method='emd'`` is
     ``V - V R' (R V R')^{-1} R V`` with ``V`` the robust covariance of the

@@ -4,6 +4,59 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+### ⚠️ Correctness fixes
+
+- **`sp.glarma` had standard errors up to 20% off, without a warning, when a
+  regressor has a mean of 10,000 times its spread or more**, and NaN beyond
+  30,000 times. At 100 times they were off by 1e-5. The fit now runs on
+  centred regressors and agrees with the fit of the regressor measured from
+  its origin to 1e-9.
+- **The same control elsewhere.** `sp.conformal_regression` gave wrong
+  intervals and `sp.heckman(method="twostep")` wrong standard errors at a mean
+  of a million spreads. `sp.rolling` returned NaN, `sp.slogit` stopped from
+  10,000 on, and `sp.eoprobit` and the other extended regressions already at
+  1,000 (a calendar year in a sample of two or three years). All are now fitted on centred
+  columns. `sp.poisson` no longer says that such a regressor has "no finite
+  estimate (quasi-separation)", which was not true. Where the standard errors
+  of `sp.zip_model`, `sp.hurdle`, `sp.hetprobit`, `sp.survreg` and similar
+  models would have few correct digits, a warning now says so.
+- **`sp.blp` with a characteristic far from zero** returned wrong coefficients
+  without a warning: with a mean of 170,000 standard deviations the slope of
+  the characteristic was 0.90 for 0.97, with 1.7 million 0.59. The linear part
+  is now fitted on centred columns. A mean below 1,000 standard deviations
+  changes nothing.
+- **`sp.rlasso`, `sp.rlasso_effect` and `sp.rlasso_effects` could set
+  every coefficient to zero when a coefficient is small in the units of the data**,
+  such as an outcome in billions or a covariate in single dollars. The
+  absolute tolerances of R `hdm` are kept while `sd(y) / sd(x)` is above 0.01,
+  where the results still equal R, and shrink with it below that. R `hdm`
+  returns zeros there.
+- **The built-in least-squares learners dropped a covariate with
+  scikit-learn 1.9.** That version treats a column whose spread is a millionth
+  of another one's as collinear, so population counts next to a 0/1 covariate
+  removed the latter without a message. This concerns `sp.dml` with
+  `ml_g="ols"`, the default libraries of `sp.super_learner` and `sp.tmle`,
+  `sp.dose_response(method="dr")`, `sp.focal_cate`, `sp.q_learning`,
+  `sp.ltmle`, `sp.iv.ivdml`, `sp.select_pci_proxies` and several `sp.bridge` and
+  conformal functions. A `LinearRegression()` that you pass in is fitted as it
+  is; give it `tol=1e-12` for such data.
+- **`sp.mgwr` and `sp.gwr`** solve the local fits on columns of order one.
+  `sp.its`, `sp.bridge` and the wild bootstraps no longer compare standard
+  errors with fixed numbers such as 1e-12; only outcomes of that size change.
+
+### Added
+
+- **`sp.lprobust` and `sp.lprobust_at_point` take `vce=` and `cluster=`**:
+  nearest neighbours (default), `hc0` to `hc3`, and the clustered `cr1`. The
+  plug-in bandwidth selectors use the same variance. Bandwidths, estimates and
+  both standard errors equal R and Stata `lprobust` (nprobust 1.0.0) to 1e-6
+  or better. `cr2` and `cr3`, and `hc2` and `hc3` with clusters, are refused.
+
+### Documentation
+
+- `sp.cnsreg` with `cluster=`: the tests use `G - 1` degrees of freedom, where
+  Stata's `cnsreg` keeps `n - k + q`. The help text now says so.
+
 ## [1.68.0] — 2026-12-30
 
 ### ⚠️ Correctness fixes

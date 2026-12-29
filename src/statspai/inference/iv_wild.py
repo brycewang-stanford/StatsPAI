@@ -28,6 +28,7 @@ import pandas as pd
 
 from ..core._fit_rows import fit_rows
 from ..core._linalg import lstsq as _lstsq
+from ..core._units import column_sizes
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._psd import psd_diagnostics, se_from_vcov
 from .wild_bootstrap import _wild_weight_matrix
@@ -492,7 +493,10 @@ def iv_wild_bootstrap(
         return beta, V
 
     beta_hat, V_hat = _fit(X, y)
-    se = float(np.sqrt(max(V_hat[test_idx, test_idx], 1e-20)))
+    # an exact fit has a standard error of zero; the bound keeps the ratios
+    # finite and is relative, so that it does not depend on the units
+    floor = 1e-10 * abs(float(beta_hat[test_idx])) or 1e-10
+    se = max(float(np.sqrt(max(V_hat[test_idx, test_idx], 0.0))), floor)
     t_obs = (beta_hat[test_idx] - beta0) / se if se > 0 else 0.0
     other = [j for j in range(k) if j != test_idx]
     Xo = X[:, other]
@@ -556,7 +560,9 @@ def iv_wild_bootstrap(
     # among the instruments. By Frisch-Waugh-Lovell the tested 2SLS
     # coefficient and its CRV1 variance are then a few vector operations per
     # draw, so the draws are processed as matrices.
-    single = len(endog_cols) == 1 and np.allclose(AXo, Xo, atol=1e-9)
+    single = len(endog_cols) == 1 and np.allclose(
+        AXo / column_sizes(Xo), Xo / column_sizes(Xo), atol=1e-9
+    )
     corr = (n_clusters / (n_clusters - 1)) * ((n - 1) / (n - k))
     onehot_all = np.zeros((n_clusters, n))
     onehot_all[cl_codes, np.arange(n)] = 1.0
@@ -613,7 +619,7 @@ def iv_wild_bootstrap(
             row = bread_s[:, test_idx, :]  # (C, k)
             proj = np.einsum("ck,cgk->cg", row, sc)
             v_s = corr * np.sum(proj**2, axis=1)
-            se_s = np.sqrt(np.maximum(v_s, 1e-20))
+            se_s = np.sqrt(np.maximum(v_s, 1e-20 * float(v_s.max()) or 1e-300))
             out[lo : lo + C] = np.where(
                 se_s > 0, (beta_s[:, test_idx] - b0) / se_s, 0.0
             )
@@ -638,7 +644,7 @@ def iv_wild_bootstrap(
     # valid only at beta0 itself (ADH, AER 2013: [-0.496, -0.078] against
     # boottest's [-0.580, -0.112]).
     b_hat = float(beta_hat[test_idx])
-    tol = 1e-7 * max(se, 1e-12)
+    tol = 1e-7 * se
 
     def _edge(inside: float, outside: float) -> float:
         # bisect a bracket with p(inside) > alpha >= p(outside)

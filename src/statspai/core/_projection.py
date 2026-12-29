@@ -82,7 +82,9 @@ def weighted_gram(X: np.ndarray, weights: np.ndarray) -> np.ndarray:
 FAR_FROM_ZERO = 1e3
 
 
-def recentre(X: np.ndarray) -> Tuple[np.ndarray, Optional[np.ndarray]]:
+def recentre(
+    X: np.ndarray, far: float = FAR_FROM_ZERO
+) -> Tuple[np.ndarray, Optional[np.ndarray]]:
     """``(X T, T)`` for a design with an intercept and columns far from zero.
 
     A Unix timestamp has a mean of 1.7e9 and may vary by a few units only:
@@ -92,7 +94,9 @@ def recentre(X: np.ndarray) -> Tuple[np.ndarray, Optional[np.ndarray]]:
     ``V = T V_c T'`` are the numbers of the original columns.
 
     ``(X, None)`` where there is nothing to do, so that every other design
-    is computed as before to the last bit.
+    is computed as before to the last bit. ``far`` is the ratio of mean to
+    standard deviation from which a column counts as far from zero; an
+    estimator with numeric derivatives needs a smaller one than least squares.
     """
     X = np.asarray(X, dtype=np.float64)
     if X.ndim != 2 or X.shape[1] < 2 or X.shape[0] < 2:
@@ -103,16 +107,16 @@ def recentre(X: np.ndarray) -> Tuple[np.ndarray, Optional[np.ndarray]]:
         return X, None
     # sd >= range / sqrt(2 n): only candidates need the sd itself
     near = np.maximum(np.abs(low), np.abs(high)) * np.sqrt(2.0 * X.shape[0])
-    far = [
+    columns = [
         j
-        for j in np.flatnonzero((high > low) & (near > FAR_FROM_ZERO * (high - low)))
-        if abs(X[:, j].mean()) > FAR_FROM_ZERO * X[:, j].std()
+        for j in np.flatnonzero((high > low) & (near > far * (high - low)))
+        if abs(X[:, j].mean()) > far * X[:, j].std()
     ]
-    if not far:
+    if not columns:
         return X, None
     T = np.eye(X.shape[1])
     Z = X.copy(order="K")
-    for j in far:
+    for j in columns:
         m = float(X[:, j].mean())
         Z[:, j] -= m
         T[ones[0], j] = -m / low[ones[0]]

@@ -394,7 +394,8 @@ def _wcr_t_stats(
         num = c0 + Wc @ v - h0
         scores = Wc @ K.T  # (B, n_err)
         var_b = correction * np.sum(scores**2, axis=1)
-        se_b = np.sqrt(np.maximum(var_b, 1e-20))
+        floor = 1e-20 * float(var_b.max()) or 1e-300
+        se_b = np.sqrt(np.maximum(var_b, floor))
         out[start : start + chunk] = num / se_b
     return out
 

@@ -47,10 +47,11 @@ from typing import Dict, Optional
 
 import numpy as np
 
+from ..core._call_record import records_call
 from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
 from . import _lprobust_bw as _bw
 from . import _lprobust_select as _sel
-from ._lprobust_ce import lpbwselect_ce_dpi
+from ._lprobust_ce import _clean_with_cluster, lpbwselect_ce_dpi
 from ._lprobust_select import (  # noqa: F401  (private name kept)
     kernel_moment_constants as _kernel_moment_constants,
 )
@@ -126,11 +127,38 @@ class LProbustPoint:
         return self.tau_us - self.tau_bc
 
 
+def resolve_fit_vce(vce: str, clustered: bool) -> str:
+    """The variance :func:`lprobust_at_point` computes for ``vce``."""
+    plain = ("nn", "hc0", "hc1", "hc2", "hc3")
+    if clustered:
+        if vce in ("nn", "hc0", "hc1", "cr1"):
+            return "cr1"
+        if vce in ("hc2", "hc3", "cr2", "cr3"):
+            raise MethodIncompatibility(
+                f"lprobust: vce={vce!r} with cluster= is not available: the "
+                "block adjustment of the robust standard error in R and Stata "
+                "lprobust has not been reproduced.",
+                recovery_hint="Use vce='cr1' (the clustered default).",
+            )
+    elif vce in plain:
+        return vce
+    elif vce == "cr1":
+        raise MethodIncompatibility(
+            "lprobust: vce='cr1' is a clustered variance and needs cluster=.",
+            recovery_hint="Pass cluster=, or use vce='hc1'.",
+        )
+    raise MethodIncompatibility(
+        f"lprobust: vce must be one of {plain + ('cr1',)}; got {vce!r}.",
+        recovery_hint="Use 'nn' (the default) or 'hc3'; with cluster= use 'cr1'.",
+    )
+
+
 # ----------------------------------------------------------------------
 # Estimation at a supplied bandwidth
 # ----------------------------------------------------------------------
 
 
+@records_call("lprobust_at_point")
 def lprobust_at_point(
     x: np.ndarray,
     y: np.ndarray,
@@ -142,6 +170,8 @@ def lprobust_at_point(
     p: int = 1,
     deriv: int = 0,
     n_neighbors: int = 3,
+    vce: str = "nn",
+    cluster: Optional[np.ndarray] = None,
 ) -> LProbustPoint:
     """Local polynomial fit at ``eval_point`` with robust bias correction.
 
@@ -179,6 +209,15 @@ def lprobust_at_point(
     n_neighbors : int
         Minimum number of nearest neighbours in the variance estimate;
         ties with the last neighbour are all included. Default 3.
+    vce : {'nn', 'hc0', 'hc1', 'hc2', 'hc3', 'cr1'}
+        Residuals behind the standard errors: nearest neighbours (default),
+        or those of the local fits, as they are, with the degrees-of-freedom
+        factor, or divided by a function of the leverage. The leverage is
+        that of the order-``p`` fit in both standard errors, as in R
+        ``lprobust``. ``'cr1'`` is what ``'nn'``, ``'hc0'`` and ``'hc1'``
+        become with ``cluster``.
+    cluster : array-like, optional
+        Cluster identifier of every row. A row without one is dropped.
 
     Returns
     -------
@@ -223,7 +262,11 @@ def lprobust_at_point(
                 "one with sp.lpbwselect_mse_dpi.",
             )
     h_val, b_val = float(h), float(b_val)
+    vce = resolve_fit_vce(vce, cluster is not None)
     xs, ys = _bw.check_point_inputs(x, y, kernel, p, deriv, n_neighbors)
+    codes = None
+    if cluster is not None:
+        xs, ys, codes = _clean_with_cluster(x, y, cluster)
     q = p + 1
 
     u_h = (xs - x0) / h_val
@@ -271,7 +314,31 @@ def lprobust_at_point(
 
     scale = factorial(deriv) / h_val**deriv
     row_us, row_bc = op_p[deriv], op_bc[deriv]
-    sigma2 = _bw.nn_variance(xw, yw, int(n_neighbors))
+    if vce == "nn":
+        sigma2 = _bw.nn_variance(xw, yw, int(n_neighbors))
+        meat_us = float(np.sum(row_us**2 * sigma2))
+        meat_rb = float(np.sum(row_bc**2 * sigma2))
+    else:
+        # the bias-corrected estimate takes the residuals of the order-q fit
+        within = None if codes is None else codes[window]
+        basis_p = np.vander(u_h, p + 1, increasing=True)
+        res_p = yw - basis_p @ (op_p @ yw)
+        res_q = yw - np.vander(u_b, q + 1, increasing=True) @ (op_q @ yw)
+        if vce == "hc1":
+            res_p = res_p * np.sqrt(n_eff / (n_eff - p - 1))
+            res_q = res_q * np.sqrt(n_eff / (n_eff - q - 1))
+        elif vce in ("hc2", "hc3"):
+            slack = 1.0 - np.einsum("ij,ji->i", basis_p, op_p)
+            if slack.min() <= 1e-10:
+                raise NumericalInstability(
+                    f"vce={vce!r} divides by one minus the leverage, and an "
+                    "observation in the window has leverage one.",
+                    recovery_hint="Widen h, or use vce='nn' or 'hc1'.",
+                )
+            root = np.sqrt(slack) if vce == "hc2" else slack
+            res_p, res_q = res_p / root, res_q / root
+        meat_us = _bw.sandwich_sum(row_us, res_p, p, within)
+        meat_rb = _bw.sandwich_sum(row_bc, res_q, q, within)
     return LProbustPoint(
         eval_point=x0,
         h=h_val,
@@ -279,8 +346,8 @@ def lprobust_at_point(
         n_eff=n_eff,
         tau_us=scale * float(row_us @ yw),
         tau_bc=scale * float(row_bc @ yw),
-        se_us=scale * float(np.sqrt(np.sum(row_us**2 * sigma2))),
-        se_rb=scale * float(np.sqrt(np.sum(row_bc**2 * sigma2))),
+        se_us=scale * float(np.sqrt(meat_us)),
+        se_rb=scale * float(np.sqrt(meat_rb)),
     )
 
 

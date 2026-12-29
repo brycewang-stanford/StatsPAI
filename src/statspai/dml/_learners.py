@@ -99,7 +99,12 @@ def _is_estimator_like(obj: Any) -> bool:
 
 
 def _build_regressor(alias: str) -> Any:
-    from ..core._unit_learners import ExactLassoCV, standardized, tree_units
+    from ..core._unit_learners import (
+        ExactLassoCV,
+        ols_learner,
+        standardized,
+        tree_units,
+    )
 
     a = alias.lower()
     if a in {"rf", "random_forest", "randomforest"}:
@@ -134,9 +139,7 @@ def _build_regressor(alias: str) -> Any:
 
         return standardized(RidgeCV())
     if a in {"linear", "ols"}:
-        from sklearn.linear_model import LinearRegression
-
-        return LinearRegression()
+        return ols_learner()
     if a in {"xgb", "xgboost"}:
         try:
             from xgboost import XGBRegressor

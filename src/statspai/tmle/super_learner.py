@@ -676,15 +676,10 @@ class SuperLearner:
             RandomForestClassifier,
             RandomForestRegressor,
         )
-        from sklearn.linear_model import (
-            Lasso,
-            LinearRegression,
-            LogisticRegression,
-            Ridge,
-        )
+        from sklearn.linear_model import Lasso, LogisticRegression, Ridge
         from sklearn.neighbors import KNeighborsClassifier, KNeighborsRegressor
 
-        from ..core._unit_learners import standardized, tree_units
+        from ..core._unit_learners import ols_learner, standardized, tree_units
 
         if self.task == "classification":
             return [
@@ -708,7 +703,7 @@ class SuperLearner:
             ]
         else:
             return [
-                LinearRegression(),
+                ols_learner(),
                 standardized(Ridge(alpha=1.0, random_state=0)),
                 standardized(Lasso(alpha=0.1, max_iter=5000, random_state=0)),
                 tree_units(

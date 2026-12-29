@@ -18,7 +18,7 @@ from ..exceptions import (
     MethodIncompatibility,
 )
 from ._design_rebuild import columns_of, design_names, first_design, rebuild
-from ._erm_core import Equation, ERMModel, maximise, start_values
+from ._erm_core import Equation, ERMModel, maximise, recentred, start_values
 from ._erm_result import ERMResult, MainDesign
 from ._ml_engine import information_inverse
 from ._optim_helpers import require_two_clusters, se_from_vcov
@@ -340,14 +340,18 @@ def fit_erm(
             f"{who}: {n} rows for {model.size} parameters.",
             recovery_hint="Use fewer covariates.",
         )
+    inner, back = recentred(model)
     fit = maximise(
-        model, start_values(model, who), maxiter=int(maxiter), tol=float(tol), who=who
+        inner, start_values(inner, who), maxiter=int(maxiter), tol=float(tol), who=who
     )
     bread = information_inverse(fit.hessian, who)
     clusters = None if cluster is None else frame[cluster].to_numpy()
     if clusters is not None:
         require_two_clusters(clusters, who)
     V = _covariance(bread, fit.scores, w, vce_key, w_read == "sampling", clusters)
+    if back is not None:
+        fit = fit._replace(theta=back @ fit.theta)
+        bread, V = back @ bread @ back.T, back @ V @ back.T
     names, est, J = _report(model, fit.theta)
     Vr = J @ V @ J.T
     se = se_from_vcov(Vr)

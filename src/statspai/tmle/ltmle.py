@@ -195,9 +195,9 @@ def _predict_proba(model: Any, X: np.ndarray) -> np.ndarray:
 
 
 def _fit_linear(X: np.ndarray, y: np.ndarray) -> Any:
-    from sklearn.linear_model import LinearRegression
+    from ..core._unit_learners import ols_learner
 
-    lr = LinearRegression()
+    lr = ols_learner()
     lr.fit(X, y)
     return lr
 

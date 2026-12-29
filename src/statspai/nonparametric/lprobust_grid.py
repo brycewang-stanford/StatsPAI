@@ -25,8 +25,11 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._call_record import records_call
 from ..exceptions import MethodIncompatibility
 from . import _lprobust_bw as _bw
+from . import _lprobust_select as _sel
+from ._lprobust_ce import _clean_with_cluster
 from .lprobust import (
     lpbwselect_ce_dpi,
     lpbwselect_ce_rot,
@@ -35,6 +38,7 @@ from .lprobust import (
     lpbwselect_mse_dpi,
     lpbwselect_mse_rot,
     lprobust_at_point,
+    resolve_fit_vce,
 )
 
 __all__ = ["lprobust", "LProbustResult"]
@@ -154,6 +158,47 @@ def _weights_row(
     return {"us": us, "bc": bc, "win": win}
 
 
+def _select_with_vce(
+    xs: np.ndarray,
+    ys: np.ndarray,
+    codes: Optional[np.ndarray],
+    grid: np.ndarray,
+    method: str,
+    vce: str,
+    imsegrid: int,
+    n_neighbors: int,
+    bwcheck: int,
+    common: Dict[str, Any],
+) -> np.ndarray:
+    """``h`` at every point from a plug-in selector whose pilot variances
+    follow ``vce`` and the clusters."""
+    if method == "ce-dpi":
+        kw: Dict[str, Any] = dict(
+            vce=vce, cluster=codes, n_neighbors=n_neighbors, bwcheck=bwcheck
+        )
+        return np.array(
+            [lpbwselect_ce_dpi(xs, ys, float(g), **kw, **common)["h"] for g in grid]
+        )
+    p, deriv = common["p"], common["deriv"]
+    _sel.selector_inputs(xs, ys, common["kernel"], p, deriv, n_neighbors, method)
+    _bw.check_bwcheck(xs.size, bwcheck)
+    kwargs: Dict[str, Any] = dict(
+        common,
+        n_neighbors=int(n_neighbors),
+        bwcheck=int(bwcheck),
+        bwregul=1.0,
+        vce=vce,
+        cluster=codes,
+    )
+    if method == "imse-dpi":
+        h = _sel.imse_dpi(xs, ys, imsegrid=int(imsegrid), **kwargs)["h"]
+        return np.full(grid.size, h)
+    out = [_sel.run_plug_in(xs, ys, float(g), **kwargs)["h"] for g in grid]
+    factor = _sel.ce_rescale(p, deriv, xs.size) if method == "ce-rot" else 1.0
+    return np.asarray(out) * factor
+
+
+@records_call("lprobust")
 def lprobust(
     data: pd.DataFrame,
     y: str,
@@ -176,6 +221,8 @@ def lprobust(
     level: float = 95.0,
     covgrid: bool = False,
     widen: bool = False,
+    vce: Literal["nn", "hc0", "hc1", "hc2", "hc3", "cr1"] = "nn",
+    cluster: Optional[str] = None,
 ) -> LProbustResult:
     """Local polynomial regression with robust bias-corrected confidence
     intervals over a grid of points (Stata / R ``lprobust``).
@@ -242,6 +289,17 @@ def lprobust(
         the two differ where a bandwidth holds fewer than ``bwcheck``
         observations. The default is Stata's, which leaves the selected
         bandwidth as it is.
+    vce : {'nn', 'hc0', 'hc1', 'hc2', 'hc3', 'cr1'}, default 'nn'
+        Variance estimator, used for the standard errors and inside the
+        plug-in bandwidth selectors, as in R: nearest neighbours, or the
+        residuals of the local fits without correction, with the
+        degrees-of-freedom factor, or divided by the square root of (or by)
+        one minus the leverage. See :func:`sp.lprobust_at_point`.
+    cluster : str, optional
+        Cluster column; the variance is then ``'cr1'``. Rows without a
+        cluster are dropped. R also has ``cr2`` and ``cr3``; these are
+        refused here, with ``hc2`` and ``hc3`` next to ``cluster=``, which R
+        turns into them.
 
     Returns
     -------
@@ -281,10 +339,20 @@ def lprobust(
     """
     if not isinstance(data, pd.DataFrame):
         raise MethodIncompatibility("lprobust: data must be a pandas DataFrame.")
-    for col in (y, x):
+    for col in (y, x) if cluster is None else (y, x, cluster):
         if col not in data.columns:
             raise MethodIncompatibility(f"lprobust: column {col!r} not found.")
-    xs, ys = _bw.clean_xy(data[x].to_numpy(dtype=float), data[y].to_numpy(dtype=float))
+    fit_vce = resolve_fit_vce(vce, cluster is not None)
+    if covgrid and fit_vce != "nn":
+        raise MethodIncompatibility(
+            "lprobust: covgrid=True uses the nearest-neighbour variance.",
+            recovery_hint="Leave vce and cluster unset, or covgrid=False.",
+        )
+    xs, ys, codes = _clean_with_cluster(
+        data[x].to_numpy(dtype=float),
+        data[y].to_numpy(dtype=float),
+        None if cluster is None else data[cluster],
+    )
     if eval_points is None:
         if int(neval) < 1:
             raise MethodIncompatibility("lprobust: neval must be at least 1.")
@@ -312,7 +380,20 @@ def lprobust(
                 recovery_hint="Use 'mse-dpi', or pass h= directly.",
             )
         common: Dict[str, Any] = dict(kernel=kernel, p=p, deriv=deriv)
-        if method == "imse-dpi":
+        if fit_vce != "nn" and method not in ("mse-rot", "imse-rot"):
+            hv = _select_with_vce(
+                xs,
+                ys,
+                codes,
+                grid,
+                method,
+                fit_vce,
+                imsegrid,
+                n_neighbors,
+                bwcheck,
+                common,
+            )
+        elif method == "imse-dpi":
             sel = lpbwselect_imse_dpi(
                 xs,
                 ys,
@@ -357,6 +438,8 @@ def lprobust(
             p=p,
             deriv=deriv,
             n_neighbors=n_neighbors,
+            vce=fit_vce,
+            cluster=codes,
         )
         rows.append(
             {
@@ -405,5 +488,9 @@ def lprobust(
         "n_obs": int(xs.size),
         "rho": float(rho),
         "widen": bool(widen),
+        "vce": fit_vce,
+        "cluster": cluster,
     }
+    if codes is not None:
+        info["n_clusters"] = int(np.unique(codes).size)
     return LProbustResult(table, cov_us, cov_rb, info)

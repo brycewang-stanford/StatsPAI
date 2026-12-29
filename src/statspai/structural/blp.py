@@ -58,6 +58,7 @@ from scipy import optimize, stats
 from .._input_validation import check_columns
 from ..core._collinear import independent_columns
 from ..core._linalg import pinv as _pinv
+from ..core._projection import recentre
 from ..core._units import column_scales
 from ..core._validate import require_numeric_columns
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
@@ -657,6 +658,12 @@ def blp(
     X_linear = X_linear / c_linear
     X_random_mat = X_random_mat / c_random
     Z = Z / column_scales(Z)
+    # A characteristic far from zero (a model year) next to the constant costs
+    # the moments their digits. Both matrices hold the constant, so centring
+    # changes the constant only; the random part keeps its origin, which is
+    # part of the model.
+    X_linear, shift = recentre(X_linear)
+    Z, _ = recentre(Z)
 
     # without random coefficients there is nothing to integrate over
     n_nodes = n_draws if K_sigma > 0 else 1
@@ -902,7 +909,10 @@ def blp(
         draws,
         tol_inner,
         maxiter_inner=1000,
+        shift=shift,
     )
+    if shift is not None:
+        theta_final = shift @ theta_final
 
     # back to the units of the data
     theta_final, se_linear = theta_final / c_linear, se_linear / c_linear

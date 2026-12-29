@@ -1,7 +1,7 @@
 {
  "study": "se_screen/causal/treatment_effects",
  "flag_rule": "coverage outside the band, se_over_sd outside its band, or |bias_over_sd| above its limit; bands are stored per row",
- "statspai_version": "1.43.1",
+ "statspai_version": "1.67.0",
  "rows": [
   {
    "id": "ipw.ate.bootstrap",
@@ -998,7 +998,7 @@
    "truth": 1.0,
    "n_failed": 0,
    "first_error": "",
-   "seconds": 62.2,
+   "seconds": 449.7,
    "bands": {
     "coverage": [
      0.918,
@@ -1013,17 +1013,24 @@
      0.25
     ]
    },
+   "prefix": {
+    "draws": 20,
+    "ok": 20,
+    "sum": 39.63454482588783
+   },
    "n_nonfinite": 0,
-   "mean_estimate": 1.00368,
-   "sd_estimate": 0.07079,
-   "coverage": 0.9475,
-   "mean_se": 0.06948,
-   "se_over_sd": 0.982,
+   "target": "population",
+   "mean_estimate": 1.0036,
+   "sd_estimate": 0.06893,
+   "coverage": 0.9525,
+   "mean_se": 0.06686,
+   "se_over_sd": 0.97,
+   "median_se_over_iqr_sd": 0.929,
    "bias_over_sd": 0.052,
    "flag_reasons": [],
    "flagged": false,
-   "mechanism": "",
-   "statspai_version": "1.43.1"
+   "statspai_version": "1.67.0",
+   "mechanism": ""
   },
   {
    "id": "difference_in_means",

@@ -169,7 +169,9 @@ def multiway_cluster_vcov(
     psd_correct : bool, default True
         Project V onto PSD cone by zeroing negative eigenvalues. When the
         only coefficient has a negative variance nothing is left of it: the
-        entry is NaN and a ``RuntimeWarning`` says so.
+        entry is NaN and a ``RuntimeWarning`` says so. The repair works on
+        the matrix as it is, so its result depends on the units of ``X``
+        when an eigenvalue is negative, as in Stata and R.
 
     Returns
     -------

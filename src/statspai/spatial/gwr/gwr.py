@@ -23,6 +23,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 from ..._result_serialize import ResultProtocolMixin
+from ...core._units import column_sizes
 from ...exceptions import MethodIncompatibility, NumericalInstability
 
 KernelName = Literal["gaussian", "bisquare", "exponential", "gaussian_unscaled"]
@@ -229,6 +230,9 @@ def gwr(
     if add_constant:
         X = np.column_stack([np.ones(X.shape[0]), X])
     n, k = X.shape
+    # columns of order one keep the digits of the normal equations
+    size = column_sizes(X)
+    X = X / size
     tree = None
 
     params = np.empty((n, k))
@@ -264,6 +268,8 @@ def gwr(
         S_diag[i] = float(s_i[i])
         tr_StS += float(s_i @ s_i)
 
+    params /= size
+    CCt_diag /= size**2
     residuals = y - predicted
     resid_ss = float(residuals @ residuals)
     # Leave-one-out CV: for a local weighted least-squares fit, dropping

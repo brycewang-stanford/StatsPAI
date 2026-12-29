@@ -48,6 +48,7 @@ from typing import Any, Callable, Dict, List, Literal, Optional, Sequence, Tuple
 import numpy as np
 
 from ..._result_serialize import ResultProtocolMixin
+from ...core._units import column_sizes
 from ...exceptions import MethodIncompatibility, NumericalInstability
 from .gwr import KernelName, _kernel
 
@@ -182,13 +183,22 @@ def _gwr_uni(W: np.ndarray, y: np.ndarray, x: np.ndarray):
     return beta, predy, influ
 
 
+def _local_operator(X: np.ndarray, w: np.ndarray) -> np.ndarray:
+    """``(X'WX)^{-1} X'W`` (k x n), with the columns of ``X`` brought to
+    order one first: a covariate in single dollars next to the intercept
+    otherwise leaves the normal equations without a correct digit."""
+    size = column_sizes(X)
+    Z = X / size
+    zT = (Z * w[:, None]).T
+    return np.asarray(np.linalg.solve(zT @ Z, zT) / size[:, None])
+
+
 def _gwr_multi(W: np.ndarray, y: np.ndarray, X: np.ndarray):
     n, k = X.shape
     params = np.empty((n, k))
     influ = np.empty(n)
     for i in range(n):
-        xT = (X * W[i][:, None]).T
-        P = np.linalg.solve(xT @ X, xT)  # (k, n)
+        P = _local_operator(X, W[i])
         params[i] = P @ y
         influ[i] = X[i] @ P[:, i]
     predy = (X * params).sum(axis=1)
@@ -523,8 +533,7 @@ def mgwr(
     W0 = wts(bw_init)
     B = np.empty((k, n, n))
     for i in range(n):
-        xT = (X * W0[i][:, None]).T
-        B[:, i, :] = np.linalg.solve(xT @ X, xT)
+        B[:, i, :] = _local_operator(X, W0[i])
     R = X.T[:, :, None] * B  # (k, n, n)
     E = np.eye(n) - R.sum(axis=0)
     for row in bws_hist:

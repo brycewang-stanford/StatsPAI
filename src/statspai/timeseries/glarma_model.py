@@ -19,6 +19,7 @@ from scipy.special import logit
 
 from ..core._call_record import records_call
 from ..core._linalg import lstsq as _lstsq
+from ..core._projection import recentre
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 from . import _count_ts_core as core
 from ._forecast_common import Levels, read_series
@@ -352,6 +353,9 @@ def glarma(
             f"glarma: {n} observations for {size} parameters.",
             recovery_hint="Use fewer lags or regressors.",
         )
+    # far from zero, a regressor and the constant are nearly the same column
+    # and the numeric second derivatives lose their digits
+    X, shift = recentre(X, far=1.0)
     core.check_rank(X, labels, fn)
     if p + q + int(nb) == 0 and k == 0:
         raise MethodIncompatibility(
@@ -419,9 +423,14 @@ def glarma(
         at = at.copy()
         at[-1] = True
     V = core.covariance(terms, theta, at, scale, vce, fn)
+    W = predictor(theta)
+    eta = X @ theta[:k] + off
+    if shift is not None:
+        back = np.eye(theta.size)
+        back[:k, :k] = shift
+        theta, V = back @ theta, back @ V @ back.T
     labels += [f"L{j}.ar" for j in ar_l] + [f"L{j}.ma" for j in ma_l]
     labels += ["alpha"] if nb else []
-    W = predictor(theta)
     mu = core.logit_or_log(W, family, m)
     sh = float(theta[-1]) if nb else None
     e = core.scaled_error(values, mu, family, sh or 1.0, m, residuals)
@@ -456,7 +465,7 @@ def glarma(
             "offset": off,
             "names": names,
             "constant": bool(constant),
-            "Z": W - (X @ theta[:k] + off),
+            "Z": W - eta,
         },
     )
 

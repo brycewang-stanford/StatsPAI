@@ -23,6 +23,7 @@ covariance matrix.
 
 from __future__ import annotations
 
+import warnings
 from typing import Any, Callable, Optional, Tuple
 
 import numpy as np
@@ -492,11 +493,29 @@ def newton_converged(scores: np.ndarray, H: np.ndarray, tol: float = 1e-5) -> bo
 
 
 def inverse_information(H: np.ndarray) -> np.ndarray:
-    """``(-H)^{-1}`` with a pseudo-inverse fallback for a singular Hessian."""
+    """``(-H)^{-1}`` with a pseudo-inverse fallback for a singular Hessian.
+
+    Warns when the matrix is so close to singular that rounding reaches the
+    standard errors: a regressor whose mean is some hundred thousand standard
+    deviations next to a constant.
+    """
+    neg = -np.asarray(H, dtype=float)
+    size = np.sqrt(np.abs(np.diag(neg)))
+    if neg.size and np.all(np.isfinite(neg)) and np.all(size > 0):
+        w = np.linalg.eigvalsh(0.5 * (neg + neg.T) / np.outer(size, size))
+        if 0.0 < w[0] <= 1e-11 * w[-1]:
+            warnings.warn(
+                "The information matrix is singular but for rounding, so the "
+                "standard errors have few correct digits. A regressor far from "
+                "zero relative to its spread (a year, a timestamp, an ID) does "
+                "this: subtract its mean, which changes the constant only.",
+                RuntimeWarning,
+                stacklevel=3,
+            )
     try:
-        return np.linalg.inv(-H)
+        return np.linalg.inv(neg)
     except np.linalg.LinAlgError:
-        return _pinv(-H)
+        return _pinv(neg)
 
 
 def se_from_vcov(V: np.ndarray) -> np.ndarray:

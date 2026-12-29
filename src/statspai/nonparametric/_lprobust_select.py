@@ -7,7 +7,7 @@ a black box only. Specification: ``docs/dev/cleanroom/lprobust.md``.
 from __future__ import annotations
 
 from math import factorial
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
@@ -121,6 +121,8 @@ def imse_dpi(
     n_neighbors: int,
     bwcheck: int,
     bwregul: float,
+    vce: str = "nn",
+    cluster: Optional[np.ndarray] = None,
 ) -> Dict[str, float]:
     """Grid averages of the plug-in stages; see :func:`lpbwselect_imse_dpi`."""
     n, q = xs.size, p + 1
@@ -137,6 +139,8 @@ def imse_dpi(
             bwcheck=int(bwcheck),
             bwregul=float(bwregul),
             with_h=False,
+            vce=vce,
+            cluster=cluster,
         )
         stages_b.append(point["stage_b"])
         try:
@@ -152,6 +156,8 @@ def imse_dpi(
                     regularization=0.0,
                     kernel=kernel,
                     n_neighbors=int(n_neighbors),
+                    vce=vce,
+                    cluster=cluster,
                 )
             )
         except np.linalg.LinAlgError as exc:

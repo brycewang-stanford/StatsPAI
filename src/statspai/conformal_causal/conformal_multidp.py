@@ -188,7 +188,7 @@ def conformal_ite_multidp(
     cum_lower = np.zeros(n_test)
     cum_upper = np.zeros(n_test)
     for k in range(K):
-        from sklearn.linear_model import LinearRegression
+        from ..core._unit_learners import ols_learner
 
         Y = df[y_per_stage[k]].to_numpy(float)
         D = df[treat_per_stage[k]].to_numpy(int)
@@ -203,8 +203,8 @@ def conformal_ite_multidp(
         perm = rng.permutation(n)
         train = perm[: n // 2]
         cal = perm[n // 2 :]
-        m1 = LinearRegression().fit(X[train][D[train] == 1], Y[train][D[train] == 1])
-        m0 = LinearRegression().fit(X[train][D[train] == 0], Y[train][D[train] == 0])
+        m1 = ols_learner().fit(X[train][D[train] == 1], Y[train][D[train] == 1])
+        m0 = ols_learner().fit(X[train][D[train] == 0], Y[train][D[train] == 0])
         # Calibration residuals, one quantile per arm at 1 - alpha_k / 2:
         # the union bound over the two potential outcomes gives the
         # effect its 1 - alpha_k.

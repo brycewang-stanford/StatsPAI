@@ -74,13 +74,12 @@ def dr_calib_bridge(
         Xi: np.ndarray,
         calibrate: bool = False,
     ) -> float:
-        from sklearn.linear_model import LinearRegression
 
-        from ..core._unit_learners import logit_learner
+        from ..core._unit_learners import logit_learner, ols_learner
 
         # Outcome models
-        m1 = LinearRegression().fit(Xi[Di == 1], Yi[Di == 1])
-        m0 = LinearRegression().fit(Xi[Di == 0], Yi[Di == 0])
+        m1 = ols_learner().fit(Xi[Di == 1], Yi[Di == 1])
+        m0 = ols_learner().fit(Xi[Di == 0], Yi[Di == 0])
         mu1 = m1.predict(Xi)
         mu0 = m0.predict(Xi)
         # Propensity

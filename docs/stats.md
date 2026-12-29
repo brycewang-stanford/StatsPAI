@@ -12,8 +12,8 @@
 
 | Ecosystem / Project                  | Method     |  Files | Lines of code | Primary focus                      |
 | ------------------------------------ | ---------- | -----: | ------------: | ---------------------------------- |
-| **StatsPAI** `src/statspai/`         | measured   |  2,162 | **1,157,049** | validation-tiered causal inference |
-| StatsPAI tests (`tests/`)            | measured   |  3,925 |       828,012 | —                                  |
+| **StatsPAI** `src/statspai/`         | measured   |  2,162 | **1,157,511** | validation-tiered causal inference |
+| StatsPAI tests (`tests/`)            | measured   |  3,929 |       828,508 | —                                  |
 | statsmodels 0.14.x                   | measured   |    948 |   **381,981** | GLM / time series / general        |
 | linearmodels                         | measured   |    131 |        36,607 | panel / IV                         |
 | **Python causal-inference subtotal** |            |  1,079 |   **418,588** |                                    |
@@ -39,8 +39,8 @@ Sorted by LOC. This table is generated from the live source tree by `python scri
 
 | Module              | LOC    | Files | Registered functions (`sp.*`) |
 | ------------------- | -----: | ----: | ----------------------------: |
-| `timeseries` | 89,264 | 192 | 222 |
-| `regression` | 79,347 | 156 | 119 |
+| `timeseries` | 89,275 | 192 | 222 |
+| `regression` | 79,477 | 156 | 119 |
 | `did` | 76,948 | 125 | 107 |
 | `agent` | 65,780 | 106 | 4 |
 | `mcmc` | 48,851 | 97 | 113 |
@@ -48,23 +48,23 @@ Sorted by LOC. This table is generated from the live source tree by `python scri
 | `panel` | 29,600 | 57 | 48 |
 | `rd` | 28,653 | 48 | 57 |
 | `matching` | 28,101 | 51 | 54 |
-| `inference` | 26,216 | 54 | 76 |
-| `core` | 24,949 | 63 | 8 |
+| `inference` | 26,226 | 54 | 76 |
+| `core` | 24,969 | 63 | 8 |
 | `_specs` | 23,065 | 38 | 0 |
 | `postestimation` | 21,151 | 53 | 34 |
 | `diagnostics` | 20,341 | 38 | 59 |
 | `smart` | 19,030 | 24 | 32 |
-| `nonparametric` | 18,411 | 39 | 54 |
+| `nonparametric` | 18,571 | 39 | 54 |
 | `forest` | 18,168 | 20 | 35 |
 | `iv` | 16,893 | 28 | 31 |
-| `spatial` | 16,817 | 51 | 63 |
+| `spatial` | 16,832 | 51 | 63 |
 | `output` | 16,237 | 23 | 42 |
 | `multilevel` | 15,209 | 30 | 15 |
 | `survival` | 13,509 | 28 | 26 |
-| `dml` | 12,627 | 29 | 18 |
-| `tmle` | 11,869 | 21 | 26 |
+| `dml` | 12,630 | 29 | 18 |
+| `tmle` | 11,868 | 21 | 26 |
 | `decomposition` | 11,654 | 22 | 34 |
-| `structural` | 10,568 | 28 | 21 |
+| `structural` | 10,584 | 28 | 21 |
 | `fast` | 10,195 | 21 | 0 |
 | `frontier` | 9,764 | 18 | 24 |
 | `causal_discovery` | 9,693 | 24 | 37 |
@@ -73,14 +73,14 @@ Sorted by LOC. This table is generated from the live source tree by `python scri
 | `dag` | 8,464 | 15 | 29 |
 | `mediation` | 8,267 | 19 | 13 |
 | `selection` | 7,947 | 21 | 19 |
-| `fixest` | 7,769 | 12 | 4 |
+| `fixest` | 7,824 | 12 | 4 |
 | `experimental` | 7,202 | 16 | 31 |
 | `mendelian` | 7,131 | 15 | 41 |
 | `gmm` | 6,808 | 15 | 7 |
 | `bayes` | 5,986 | 12 | 20 |
 | `risk` | 5,985 | 19 | 25 |
 | `doe` | 5,904 | 14 | 24 |
-| `metalearners` | 5,739 | 10 | 25 |
+| `metalearners` | 5,738 | 10 | 25 |
 | `qte` | 5,609 | 11 | 12 |
 | `bounds` | 5,112 | 10 | 12 |
 | `ml` | 4,844 | 12 | 18 |
@@ -90,7 +90,7 @@ Sorted by LOC. This table is generated from the live source tree by `python scri
 | `datasets` | 4,375 | 9 | 5 |
 | `interference` | 4,120 | 12 | 23 |
 | `measurement_error` | 4,073 | 12 | 6 |
-| `rlasso` | 3,986 | 9 | 10 |
+| `rlasso` | 4,018 | 9 | 10 |
 | `neural_causal` | 3,984 | 8 | 19 |
 | `survey` | 3,977 | 10 | 12 |
 | `network` | 3,702 | 9 | 33 |
@@ -98,7 +98,7 @@ Sorted by LOC. This table is generated from the live source tree by `python scri
 | `epi` | 3,693 | 7 | 23 |
 | `policy_learning` | 3,518 | 8 | 8 |
 | `causal_text` | 3,501 | 6 | 8 |
-| `conformal_causal` | 3,457 | 11 | 22 |
+| `conformal_causal` | 3,461 | 11 | 22 |
 | `bartik` | 3,419 | 6 | 9 |
 | `adverse_selection` | 3,282 | 9 | 10 |
 | `causal_llm` | 3,155 | 10 | 15 |
@@ -106,7 +106,7 @@ Sorted by LOC. This table is generated from the live source tree by `python scri
 | `proximal` | 3,073 | 9 | 13 |
 | `crossval` | 3,016 | 7 | 2 |
 | `protocol` | 2,968 | 8 | 8 |
-| `dose_response` | 2,627 | 6 | 7 |
+| `dose_response` | 2,628 | 6 | 7 |
 | `ope` | 2,509 | 5 | 9 |
 | `causal_impact` | 2,271 | 7 | 3 |
 | `question` | 2,192 | 3 | 6 |
@@ -116,8 +116,8 @@ Sorted by LOC. This table is generated from the live source tree by `python scri
 | `bcf` | 2,011 | 5 | 8 |
 | `bunching` | 1,747 | 5 | 8 |
 | `target_trial` | 1,684 | 7 | 9 |
-| `bridge` | 1,547 | 8 | 2 |
-| `dtr` | 1,525 | 6 | 8 |
+| `bridge` | 1,548 | 8 | 2 |
+| `dtr` | 1,526 | 6 | 8 |
 | `fairness` | 1,518 | 3 | 9 |
 | `gformula` | 1,518 | 4 | 6 |
 | `imputation` | 1,329 | 4 | 4 |
@@ -138,7 +138,7 @@ Sorted by LOC. This table is generated from the live source tree by `python scri
 | `checks` | 154 | 2 | 0 |
 | `causal` | 124 | 1 | 0 |
 | `schemas` | 0 | 0 | 0 |
-| **Total** | **1,157,049** | **2162** | **2279** |
+| **Total** | **1,157,511** | **2162** | **2279** |
 
 ## 3 · Causal-inference coverage matrix (full)
 

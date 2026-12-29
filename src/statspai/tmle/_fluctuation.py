@@ -185,9 +185,8 @@ def default_library(task: str, seed: int, n: int) -> List[Any]:
     """
     from sklearn import ensemble
     from sklearn.dummy import DummyClassifier, DummyRegressor
-    from sklearn.linear_model import LinearRegression
 
-    from ..core._unit_learners import logit_learner, tree_units
+    from ..core._unit_learners import logit_learner, ols_learner, tree_units
 
     kind = "Classifier" if task == "classification" else "Regressor"
     trees: Any
@@ -207,7 +206,7 @@ def default_library(task: str, seed: int, n: int) -> List[Any]:
             trees,
             DummyClassifier(strategy="prior", random_state=0),
         ]
-    return [LinearRegression(), trees, DummyRegressor()]
+    return [ols_learner(), trees, DummyRegressor()]
 
 
 def fit_learner(

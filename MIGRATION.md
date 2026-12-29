@@ -5,6 +5,20 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.68.0 → next: ⚠️ regressors far from zero or in very small units in some more models
+
+Ordinary data keep their numbers, up to rounding.
+
+| Call | What changes | For the old numbers |
+| --- | --- | --- |
+| `sp.glarma` with a regressor whose mean is some thousand times its spread or more | standard errors, by up to 20% at 10,000 times | none; they were rounding error |
+| `sp.conformal_regression`, `sp.heckman(method="twostep")`, `sp.rolling` with a mean of about a million spreads | intervals, standard errors, values that were NaN | none |
+| `sp.blp` with a characteristic whose mean is some ten thousand standard deviations or more | coefficients and standard errors | none; they were rounding error |
+| `sp.slogit`, `sp.eoprobit` and the other extended regressions with such a regressor | they fit; they used to stop | none |
+| `sp.rlasso`, `sp.rlasso_effect`, `sp.rlasso_effects` when `sd(y) / sd(x)` is below 0.01 | coefficients, which could all be zero | none; R `hdm` still returns zeros there, and the same numbers as before come from R |
+| the built-in least-squares learners (`sp.dml(ml_g="ols")`, `sp.super_learner`, `sp.tmle`, `sp.q_learning` and others) with scikit-learn 1.9 or later and covariates of very different size | a covariate that had been dropped enters | pass your own `LinearRegression()` |
+| `sp.zip_model`, `sp.hurdle`, `sp.hetprobit`, `sp.survreg` and similar models with such a regressor | a warning that the standard errors have few correct digits; same numbers | `warnings.filterwarnings("ignore", message=".*few correct digits.*")` |
+
 ## 1.67.0 → 1.68.0: ⚠️ order of `sp.rkd`, the Chamberlain model, joint tests with few clusters, and others (2026-12-30)
 
 | Call | What changes | For the old numbers |

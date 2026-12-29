@@ -38,7 +38,6 @@ from typing import Any, Dict, List, Optional, Sequence
 
 import numpy as np
 import pandas as pd
-from sklearn.linear_model import LinearRegression
 
 from .._aliases import accepts_aliases
 from .._input_validation import require_complete
@@ -162,6 +161,8 @@ def q_learning(
     >>> res.K
     2
     """
+    from ..core._unit_learners import ols_learner
+
     actions = list(actions)
     stage_covs: List[List[str]] = [list(c) for c in stage_covariates]
     if len(actions) != len(stage_covs):
@@ -201,7 +202,7 @@ def q_learning(
             # coefficient layout: H-block, H*A-block
         else:
             design = np.column_stack([H, A])
-        reg = LinearRegression(fit_intercept=False).fit(design, Y_tilde)
+        reg = ols_learner(fit_intercept=False).fit(design, Y_tilde)
         coef = reg.coef_
 
         # Extract "advantage" A_k = Q(H, A=1) - Q(H, A=0)

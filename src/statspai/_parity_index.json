@@ -23574,6 +23574,7 @@
       "additional_tests": [
         "tests/reference_parity/test_ce_dpi_parity.py",
         "tests/reference_parity/test_lprobust_grid_parity.py",
+        "tests/reference_parity/test_lprobust_vce_parity.py",
         "tests/reference_parity/test_option_gaps_rd2_R_parity.py"
       ],
       "also_verified_by": [
@@ -23610,7 +23611,8 @@
     },
     {
       "additional_tests": [
-        "tests/reference_parity/test_ce_dpi_parity.py"
+        "tests/reference_parity/test_ce_dpi_parity.py",
+        "tests/reference_parity/test_lprobust_vce_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"

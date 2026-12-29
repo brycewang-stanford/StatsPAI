@@ -199,7 +199,7 @@ now has zero `standalone_unsafe` cells.
   `conleyreg` 0.1.9 natively supports `model="poisson"/"logit"/"probit"` —
   the reference `acreg` never was. New `inference.jackknife.glm_conley_vcov`
   reproduces its spherical uniform kernel (atan2 haversine, R=6371.01 km,
-  read from `conleyreg/src/distance_functions.cpp`) to ~1e-7 (residual =
+  the radius `conleyreg::dist_mat` implies; the package is MIT) to ~1e-7 (residual =
   conleyreg's accumulation order; verified by feeding its own coefficients
   back). Convention split documented: OLS menu = acreg planar; GLM menu =
   conleyreg spherical. Matrix fepois/feglm conley `na → native`

@@ -59,6 +59,7 @@ from scipy import stats
 from .._frame_input import accepts_frames
 from .._result_serialize import ResultProtocolMixin
 from ..core._linalg import lstsq as _lstsq
+from ..core._projection import recentre
 from ._core import _known_keys
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -161,6 +162,7 @@ def _glm_logit(
     """
     n, p = X.shape
     A = np.column_stack([np.ones(n), X]) if intercept else X
+    A, shift = recentre(A) if intercept else (A, None)
     k = A.shape[1]
     coef = np.zeros(k)
     if intercept:
@@ -183,6 +185,8 @@ def _glm_logit(
             break
         coef = new_coef
     fitted = 1.0 / (1.0 + np.exp(-(A @ coef)))
+    if shift is not None:
+        coef = shift @ coef
     if intercept:
         return coef[1:], float(coef[0]), fitted
     return coef, 0.0, fitted

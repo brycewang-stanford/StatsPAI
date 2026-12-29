@@ -24,6 +24,7 @@ from .._input_validation import MissingPolicy, checks_input, offset_rule, weight
 from ..core._call_record import records_call
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import pinv as _pinv
+from ..core._projection import recentre
 from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
@@ -1672,15 +1673,20 @@ def poisson(
 
     # Fit
     fit_info: Dict[str, Any] = {}
+    # A regressor far from zero next to the constant makes the constant drift
+    # in its last digits, which read as a separated sample.
+    X_fit, shift = recentre(X)
     beta, mu, converged, n_iter = _poisson_irls(
         y_arr,
-        X,
+        X_fit,
         offset=offset_arr,
         weights=w_arr,
         maxiter=maxiter,
         tol=tol,
         info=fit_info,
     )
+    if shift is not None:
+        beta = shift @ beta
     if not converged:
         warnings.warn(f"Poisson IRLS did not converge in {maxiter} iterations")
     drifting = [str(var_names[j]) for j in fit_info.get("drifting", [])]

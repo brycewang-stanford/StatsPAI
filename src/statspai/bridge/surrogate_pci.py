@@ -89,7 +89,7 @@ def surrogate_pci_bridge(
         Si: np.ndarray,
         Xi: np.ndarray,
     ) -> float:
-        from sklearn.linear_model import LinearRegression
+        from ..core._unit_learners import ols_learner
 
         Z = np.hstack([Si, Xi])
         idx_c = Di == 0
@@ -99,7 +99,7 @@ def surrogate_pci_bridge(
                 f"regression with {Z.shape[1] + 1} coefficients.",
                 recovery_hint="Use more rows or fewer surrogates and covariates.",
             )
-        model = LinearRegression().fit(Z[idx_c], Yi[idx_c])
+        model = ols_learner().fit(Z[idx_c], Yi[idx_c])
         # Predict for treated
         idx_t = Di == 1
         if idx_t.sum() == 0:
@@ -135,7 +135,7 @@ def surrogate_pci_bridge(
         Si: np.ndarray,
         Xi: np.ndarray,
     ) -> float:
-        from sklearn.linear_model import LinearRegression
+        from ..core._unit_learners import ols_learner
 
         Z = np.hstack([Si, Xi]) if Xi.shape[1] > 0 else Si
         idx_t = Di == 1
@@ -147,8 +147,8 @@ def surrogate_pci_bridge(
                 f"{Z.shape[1] + 1} coefficients each.",
                 recovery_hint="Use more rows or fewer surrogates and covariates.",
             )
-        m1 = LinearRegression().fit(Z[idx_t], Yi[idx_t])
-        m0 = LinearRegression().fit(Z[idx_c], Yi[idx_c])
+        m1 = ols_learner().fit(Z[idx_t], Yi[idx_t])
+        m0 = ols_learner().fit(Z[idx_c], Yi[idx_c])
         # Evaluate both regressions on the treated subpopulation.
         Zt = Z[idx_t]
         return float(np.mean(m1.predict(Zt) - m0.predict(Zt)))

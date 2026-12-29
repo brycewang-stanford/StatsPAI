@@ -508,6 +508,7 @@ def _compute_standard_errors(
     draws: np.ndarray,
     tol_inner: float,
     maxiter_inner: int,
+    shift: Optional[np.ndarray] = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """
     Heteroskedasticity-robust GMM standard errors for ``(beta, sigma)`` jointly.
@@ -527,6 +528,9 @@ def _compute_standard_errors(
     there up to simulation error and the sandwich would divide by it. Its
     standard error is NaN and the others are those of the model without
     that random coefficient.
+
+    ``shift`` takes the linear parameters of centred columns to those of the
+    columns as given (:func:`statspai.core._projection.recentre`).
 
     Returns
     -------
@@ -553,6 +557,8 @@ def _compute_standard_errors(
     except np.linalg.LinAlgError:
         bread_inv = _pinv(bread)
     V = bread_inv @ (G.T @ W @ S @ W @ G) @ bread_inv / N
+    if shift is not None:
+        V[:K_beta, :K_beta] = shift @ V[:K_beta, :K_beta] @ shift.T
     se = np.sqrt(np.maximum(np.diag(V), 0.0))
     se_sigma = np.full(K_sigma, np.nan)
     se_sigma[free] = se[K_beta:]

@@ -12,6 +12,7 @@ from scipy import stats
 from .._aliases import accepts_aliases
 from ..core._call_record import records_call
 from ..core._joint_wald import wald_or_nan
+from ..core._projection import recentre
 from ..core.results import EconometricResults
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._ml_engine import (
@@ -53,6 +54,22 @@ class _Layout:
         """Stacked ``[constant, slopes]`` of each non-base outcome."""
         b, phi, alpha = self.unpack(t)
         return np.column_stack([alpha, -phi @ b]).ravel()
+
+    def uncentre(self, t: np.ndarray, m: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+        """Parameters for the regressors as given, and the Jacobian, from
+        those for the regressors minus ``m``: ``alpha_j`` gains ``phi_j b m``."""
+        D, k = self.dim, self.k
+        b, phi, _ = self.unpack(t)
+        jac = np.eye(self.p)
+        first = D * k + self.n_phi
+        for j in range(self.m):
+            jac[first + j, : D * k] = np.outer(phi[j], m).ravel()
+            if j >= D:
+                cols = D * k + (j - D) * D + np.arange(D)
+                jac[first + j, cols] = b @ m
+        out = np.asarray(t, dtype=float).copy()
+        out[first:] += phi @ b @ m
+        return out, jac
 
     def wrap(self, derivs: Derivatives) -> Derivatives:
         D, k, m = self.dim, self.k, self.m
@@ -267,18 +284,23 @@ def slogit(
     y_idx = pd.Index(categories).get_indexer(np.asarray(Y_raw))
     layout = _Layout(J, k, dim)
     check_enough(n, layout.p, "slogit")
-    _, derivs = mlogit_derivatives(X, y_idx, J, base_pos)
-    ml = mlogit_newton(X, y_idx, J, base_pos, maxiter=200)
+    Xc, shift = recentre(X, far=10.0)
+    _, derivs = mlogit_derivatives(Xc, y_idx, J, base_pos)
+    ml = mlogit_newton(Xc, y_idx, J, base_pos, maxiter=200)
     model = layout.wrap(derivs)
     fits = [
         newton_maximise(model, s, maxiter=maxiter, tol=tol, who="slogit")
-        for s in layout.start(X, ml[0])
+        for s in layout.start(Xc, ml[0])
     ]
     fit = max(fits, key=lambda f: (f.converged, f.ll))
     if not fit.converged:
         warn_not_converged("slogit", fit.n_iter)
     clusters = df[cluster].to_numpy() if cluster else None
     V = ml_covariance(fit, kind, clusters, "slogit")
+    if shift is not None:
+        theta, back = layout.uncentre(fit.theta, -shift[0, 1:])
+        fit = fit._replace(theta=theta)
+        V = back @ V @ back.T
 
     non_base = [j for j in range(J) if j != base_pos]
     prefix = [""] if dim == 1 else [f"dim{d + 1}:" for d in range(dim)]

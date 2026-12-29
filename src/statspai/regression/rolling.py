@@ -16,6 +16,7 @@ import pandas as pd
 
 from ..core._call_record import records_call
 from ..core._linalg import matrix_rank as _matrix_rank
+from ..core._projection import recentre
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 __all__ = ["rolling"]
@@ -26,6 +27,7 @@ _VCE = ("nonrobust", "hc0", "hc1", "hc2", "hc3")
 def _window_fit(X: np.ndarray, y: np.ndarray, vce: str) -> Optional[dict]:
     """OLS on one window; None when the design is rank deficient there."""
     n, k = X.shape
+    X, shift = recentre(X)
     XtX = X.T @ X
     if _matrix_rank(XtX) < k:
         return None
@@ -44,6 +46,8 @@ def _window_fit(X: np.ndarray, y: np.ndarray, vce: str) -> Optional[dict]:
         V = XtX_inv @ ((X * w[:, None]).T @ X) @ XtX_inv
         if vce == "hc1":
             V = V * (n / df) if df > 0 else np.full((k, k), np.nan)
+    if shift is not None:  # back to the columns as given
+        beta, V = shift @ beta, shift @ V @ shift.T
     centred = y - y.mean()
     tss = float(centred @ centred)
     return {

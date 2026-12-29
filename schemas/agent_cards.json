@@ -33455,6 +33455,12 @@
       {
         "alternative": "",
         "exception": "statspai.MethodIncompatibility",
+        "remedy": "Leave vce and cluster unset, or covgrid=False.",
+        "symptom": "lprobust: covgrid=True uses the nearest-neighbour variance."
+      },
+      {
+        "alternative": "",
+        "exception": "statspai.MethodIncompatibility",
         "remedy": "Use 'mse-dpi', or pass h= directly.",
         "symptom": "lprobust: bwselect must be one of <_BWSELECT>; got <method>."
       }
@@ -33526,6 +33532,12 @@
               "ce-dpi"
             ],
             "type": "string",
+            "x-statspai-source": "signature"
+          },
+          "cluster": {
+            "description": "Cluster column; the variance is then ``'cr1'``. Rows without a cluster are dropped. R also has ``cr2`` and ``cr3``; these are refused here, with ``hc2`` and ``hc3`` next to ``cluster=``, which R turns into them.",
+            "type": "string",
+            "x-statspai-role": "column",
             "x-statspai-source": "signature"
           },
           "covgrid": {
@@ -33624,6 +33636,20 @@
             "type": "number",
             "x-statspai-source": "signature"
           },
+          "vce": {
+            "default": "nn",
+            "description": "Variance estimator, used for the standard errors and inside the plug-in bandwidth selectors, as in R: nearest neighbours, or the residuals of the local fits without correction, with the degrees-of-freedom factor, or divided by the square root of (or by) one minus the leverage. See :func:`sp.lprobust_at_point`.",
+            "enum": [
+              "nn",
+              "hc0",
+              "hc1",
+              "hc2",
+              "hc3",
+              "cr1"
+            ],
+            "type": "string",
+            "x-statspai-source": "signature"
+          },
           "widen": {
             "default": false,
             "description": "``True`` widens ``h`` and ``b`` at every point to its ``bwcheck``-th nearest observation, whether they were selected or supplied. R ``lprobust`` always does this and Stata ``lprobust`` never does, so the two differ where a bandwidth holds fewer than ``bwcheck`` observations. The default is Stata's, which leaves the selected bandwidth as it is.",
@@ -33657,6 +33683,7 @@
       "Cross-language parity (bit-exact) vs R nprobust::lprobust and Stata nprobust lprobust on a grid of evaluation points, covgrid [R version 4.5.2 (2025-10-31), Stata 18 MP, nprobust 1.0.0, nprobust (Stata) lprobust.ado 1.0.0 2026-05-17]; tolerance eval, h, b, N, tau_us, tau_bc, se_us, se_rb (and Stata's CI limits), cov_us and cov_rb at 1e-8 relative with 1e-10 absolute (observed <= 1e-14 at given bandwidths, <= 3e-11 with selected ones) -- tests/reference_parity/test_nonpar1_smooth_parity.py",
       "tests/reference_parity/test_ce_dpi_parity.py",
       "tests/reference_parity/test_lprobust_grid_parity.py",
+      "tests/reference_parity/test_lprobust_vce_parity.py",
       "tests/reference_parity/test_option_gaps_rd2_R_parity.py"
     ],
     "validation_status": "certified"
@@ -176488,7 +176515,7 @@
           },
           "psd_correct": {
             "default": true,
-            "description": "Project V onto PSD cone by zeroing negative eigenvalues. When the only coefficient has a negative variance nothing is left of it: the entry is NaN and a ``RuntimeWarning`` says so.",
+            "description": "Project V onto PSD cone by zeroing negative eigenvalues. When the only coefficient has a negative variance nothing is left of it: the entry is NaN and a ``RuntimeWarning`` says so. The repair works on the matrix as it is, so its result depends on the units of ``X`` when an eigenvalue is negative, as in Stata and R.",
             "type": "boolean"
           },
           "resid": {
@@ -204812,6 +204839,10 @@
             "description": "Bias bandwidth, for the order-``p+1`` fit that estimates the leading bias. Defaults to ``h`` (``rho = 1``), the reference's behaviour when only ``h`` is supplied.",
             "type": "number"
           },
+          "cluster": {
+            "description": "Cluster identifier of every row. A row without one is dropped.",
+            "type": "string"
+          },
           "deriv": {
             "default": 0,
             "description": "Order of the derivative estimated, ``0 <= deriv <= p``. Default 0.",
@@ -204846,6 +204877,19 @@
             "description": "Order of the local polynomial for the point estimate. Default 1.",
             "type": "integer"
           },
+          "vce": {
+            "default": "nn",
+            "description": "Residuals behind the standard errors: nearest neighbours (default), or those of the local fits, as they are, with the degrees-of-freedom factor, or divided by a function of the leverage. The leverage is that of the order-``p`` fit in both standard errors, as in R ``lprobust``. ``'cr1'`` is what ``'nn'``, ``'hc0'`` and ``'hc1'`` become with ``cluster``.",
+            "enum": [
+              "nn",
+              "hc0",
+              "hc1",
+              "hc2",
+              "hc3",
+              "cr1"
+            ],
+            "type": "string"
+          },
           "x": {
             "description": "Running variable (the regressor).",
             "type": "string"
@@ -204868,7 +204912,8 @@
     "typical_n_min": 500,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R nprobust::lprobust and Stata nprobust lprobust at supplied bandwidths (vce nn) [R version 4.5.2 (2025-10-31), Stata 18 MP, nprobust 1.0.0]; tolerance 1e-9 relative on tau_us, tau_bc, se_us, se_rb against R (192 cases); 1e-9 absolute against Stata (10 boundary cases); effective sample size exact -- tests/reference_parity/test_lprobust_cleanroom.py",
-      "tests/reference_parity/test_ce_dpi_parity.py"
+      "tests/reference_parity/test_ce_dpi_parity.py",
+      "tests/reference_parity/test_lprobust_vce_parity.py"
     ],
     "validation_status": "certified"
   },

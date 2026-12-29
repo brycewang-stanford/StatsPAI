@@ -77,10 +77,10 @@ def ewm_cate_bridge(
         Di: np.ndarray,
         Xi: np.ndarray,
     ) -> np.ndarray:
-        from sklearn.linear_model import LinearRegression
+        from ..core._unit_learners import ols_learner
 
-        m1 = LinearRegression().fit(Xi[Di == 1], Yi[Di == 1])
-        m0 = LinearRegression().fit(Xi[Di == 0], Yi[Di == 0])
+        m1 = ols_learner().fit(Xi[Di == 1], Yi[Di == 1])
+        m0 = ols_learner().fit(Xi[Di == 0], Yi[Di == 0])
         return np.asarray(m1.predict(Xi) - m0.predict(Xi), dtype=float)
 
     cate = _t_learner_cate(Y, D, X)

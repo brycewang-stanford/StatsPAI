@@ -1,0 +1,385 @@
+{
+  "programs": {
+    "R": {
+      "status": "compared",
+      "reference": "nprobust::lprobust(h =, b =, vce =, cluster =)",
+      "version": "nprobust 1.0.0",
+      "evidence": [
+        "tests/reference_parity/test_lprobust_vce_parity.py::test_one_point_matches_r"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/lprobust_vce_R.json",
+        "tests/reference_parity/_fixtures/lprobust_vce_data.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_lprobust_vce_R.R"
+    },
+    "Stata": {
+      "status": "compared",
+      "reference": "lprobust, h() b() vce()",
+      "version": "nprobust 1.0.0 (17may2026), Stata 18 MP",
+      "evidence": [
+        "tests/reference_parity/test_lprobust_vce_parity.py::test_one_point_matches_stata"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/lprobust_vce_Stata.csv",
+        "tests/reference_parity/_fixtures/lprobust_vce_data.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_lprobust_vce_Stata.do"
+    }
+  },
+  "quantities": {
+    "estimate": "tests/reference_parity/test_lprobust_vce_parity.py::test_one_point_matches_r",
+    "std_error": "tests/reference_parity/test_lprobust_vce_parity.py::test_one_point_matches_r",
+    "interval": "none: the function returns no interval; sp.lprobust forms it from the bias-corrected estimate and the robust standard error, both compared",
+    "p_value": "none: the function reports no test"
+  },
+  "options_not_compared": {},
+  "measured": {
+    "tests": {
+      "tests/reference_parity/test_lprobust_vce_parity.py::test_one_point_matches_r[cr1-True]": {
+        "n": 18,
+        "worst": 3.198443407838397e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_lprobust_vce_parity.py::test_one_point_matches_r[hc0-False]": {
+        "n": 18,
+        "worst": 1.3976354162731377e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_lprobust_vce_parity.py::test_one_point_matches_r[hc0-True]": {
+        "n": 18,
+        "worst": 3.198443407838397e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_lprobust_vce_parity.py::test_one_point_matches_r[hc1-False]": {
+        "n": 18,
+        "worst": 1.3976354162731377e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_lprobust_vce_parity.py::test_one_point_matches_r[hc1-True]": {
+        "n": 18,
+        "worst": 3.198443407838397e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_lprobust_vce_parity.py::test_one_point_matches_r[hc2-False]": {
+        "n": 18,
+        "worst": 1.3976354162731377e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_lprobust_vce_parity.py::test_one_point_matches_r[hc3-False]": {
+        "n": 18,
+        "worst": 1.7223585225871669e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_lprobust_vce_parity.py::test_one_point_matches_r[nn-False]": {
+        "n": 18,
+        "worst": 1.6010509346740384e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_lprobust_vce_parity.py::test_one_point_matches_r[nn-True]": {
+        "n": 18,
+        "worst": 3.198443407838397e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_lprobust_vce_parity.py::test_one_point_matches_stata[cr1-True]": {
+        "n": 18,
+        "worst": 5.771108335507117e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_lprobust_vce_parity.py::test_one_point_matches_stata[hc0-False]": {
+        "n": 18,
+        "worst": 5.80021967629916e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_lprobust_vce_parity.py::test_one_point_matches_stata[hc0-True]": {
+        "n": 18,
+        "worst": 5.771108335507117e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_lprobust_vce_parity.py::test_one_point_matches_stata[hc1-False]": {
+        "n": 18,
+        "worst": 5.771108335507117e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_lprobust_vce_parity.py::test_one_point_matches_stata[hc1-True]": {
+        "n": 18,
+        "worst": 5.771108335507117e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_lprobust_vce_parity.py::test_one_point_matches_stata[hc2-False]": {
+        "n": 18,
+        "worst": 5.771108335507117e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_lprobust_vce_parity.py::test_one_point_matches_stata[hc3-False]": {
+        "n": 18,
+        "worst": 5.771108335507117e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_lprobust_vce_parity.py::test_one_point_matches_stata[nn-False]": {
+        "n": 18,
+        "worst": 8.005254673370186e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_lprobust_vce_parity.py::test_one_point_matches_stata[nn-True]": {
+        "n": 18,
+        "worst": 5.771108335507117e-16,
+        "outcome": "passed"
+      }
+    },
+    "calls": [
+      {
+        "x": "<Series>",
+        "y": "<Series>",
+        "eval_point": "-0.8",
+        "h": "0.7",
+        "b": "1.1",
+        "vce": "'cr1'",
+        "cluster": "<Series>"
+      },
+      {
+        "x": "<Series>",
+        "y": "<Series>",
+        "eval_point": "-0.8",
+        "h": "0.7",
+        "b": "1.1",
+        "vce": "'hc0'",
+        "cluster": "<Series>"
+      },
+      {
+        "x": "<Series>",
+        "y": "<Series>",
+        "eval_point": "-0.8",
+        "h": "0.7",
+        "b": "1.1",
+        "vce": "'hc0'",
+        "cluster": "None"
+      },
+      {
+        "x": "<Series>",
+        "y": "<Series>",
+        "eval_point": "-0.8",
+        "h": "0.7",
+        "b": "1.1",
+        "vce": "'hc1'",
+        "cluster": "<Series>"
+      },
+      {
+        "x": "<Series>",
+        "y": "<Series>",
+        "eval_point": "-0.8",
+        "h": "0.7",
+        "b": "1.1",
+        "vce": "'hc1'",
+        "cluster": "None"
+      },
+      {
+        "x": "<Series>",
+        "y": "<Series>",
+        "eval_point": "-0.8",
+        "h": "0.7",
+        "b": "1.1",
+        "vce": "'hc2'",
+        "cluster": "None"
+      },
+      {
+        "x": "<Series>",
+        "y": "<Series>",
+        "eval_point": "-0.8",
+        "h": "0.7",
+        "b": "1.1",
+        "vce": "'hc3'",
+        "cluster": "None"
+      },
+      {
+        "x": "<Series>",
+        "y": "<Series>",
+        "eval_point": "-0.8",
+        "h": "0.7",
+        "b": "1.1",
+        "vce": "'nn'",
+        "cluster": "<Series>"
+      },
+      {
+        "x": "<Series>",
+        "y": "<Series>",
+        "eval_point": "-0.8",
+        "h": "0.7",
+        "b": "1.1",
+        "vce": "'nn'",
+        "cluster": "None"
+      },
+      {
+        "x": "<Series>",
+        "y": "<Series>",
+        "eval_point": "0.3",
+        "h": "0.7",
+        "b": "1.1",
+        "vce": "'cr1'",
+        "cluster": "<Series>"
+      },
+      {
+        "x": "<Series>",
+        "y": "<Series>",
+        "eval_point": "0.3",
+        "h": "0.7",
+        "b": "1.1",
+        "vce": "'hc0'",
+        "cluster": "<Series>"
+      },
+      {
+        "x": "<Series>",
+        "y": "<Series>",
+        "eval_point": "0.3",
+        "h": "0.7",
+        "b": "1.1",
+        "vce": "'hc0'",
+        "cluster": "None"
+      },
+      {
+        "x": "<Series>",
+        "y": "<Series>",
+        "eval_point": "0.3",
+        "h": "0.7",
+        "b": "1.1",
+        "vce": "'hc1'",
+        "cluster": "<Series>"
+      },
+      {
+        "x": "<Series>",
+        "y": "<Series>",
+        "eval_point": "0.3",
+        "h": "0.7",
+        "b": "1.1",
+        "vce": "'hc1'",
+        "cluster": "None"
+      },
+      {
+        "x": "<Series>",
+        "y": "<Series>",
+        "eval_point": "0.3",
+        "h": "0.7",
+        "b": "1.1",
+        "vce": "'hc2'",
+        "cluster": "None"
+      },
+      {
+        "x": "<Series>",
+        "y": "<Series>",
+        "eval_point": "0.3",
+        "h": "0.7",
+        "b": "1.1",
+        "vce": "'hc3'",
+        "cluster": "None"
+      },
+      {
+        "x": "<Series>",
+        "y": "<Series>",
+        "eval_point": "0.3",
+        "h": "0.7",
+        "b": "1.1",
+        "vce": "'nn'",
+        "cluster": "<Series>"
+      },
+      {
+        "x": "<Series>",
+        "y": "<Series>",
+        "eval_point": "0.3",
+        "h": "0.7",
+        "b": "1.1",
+        "vce": "'nn'",
+        "cluster": "None"
+      },
+      {
+        "x": "<Series>",
+        "y": "<Series>",
+        "eval_point": "1.4",
+        "h": "0.7",
+        "b": "1.1",
+        "vce": "'cr1'",
+        "cluster": "<Series>"
+      },
+      {
+        "x": "<Series>",
+        "y": "<Series>",
+        "eval_point": "1.4",
+        "h": "0.7",
+        "b": "1.1",
+        "vce": "'hc0'",
+        "cluster": "<Series>"
+      },
+      {
+        "x": "<Series>",
+        "y": "<Series>",
+        "eval_point": "1.4",
+        "h": "0.7",
+        "b": "1.1",
+        "vce": "'hc0'",
+        "cluster": "None"
+      },
+      {
+        "x": "<Series>",
+        "y": "<Series>",
+        "eval_point": "1.4",
+        "h": "0.7",
+        "b": "1.1",
+        "vce": "'hc1'",
+        "cluster": "<Series>"
+      },
+      {
+        "x": "<Series>",
+        "y": "<Series>",
+        "eval_point": "1.4",
+        "h": "0.7",
+        "b": "1.1",
+        "vce": "'hc1'",
+        "cluster": "None"
+      },
+      {
+        "x": "<Series>",
+        "y": "<Series>",
+        "eval_point": "1.4",
+        "h": "0.7",
+        "b": "1.1",
+        "vce": "'hc2'",
+        "cluster": "None"
+      },
+      {
+        "x": "<Series>",
+        "y": "<Series>",
+        "eval_point": "1.4",
+        "h": "0.7",
+        "b": "1.1",
+        "vce": "'hc3'",
+        "cluster": "None"
+      },
+      {
+        "x": "<Series>",
+        "y": "<Series>",
+        "eval_point": "1.4",
+        "h": "0.7",
+        "b": "1.1",
+        "vce": "'nn'",
+        "cluster": "<Series>"
+      },
+      {
+        "x": "<Series>",
+        "y": "<Series>",
+        "eval_point": "1.4",
+        "h": "0.7",
+        "b": "1.1",
+        "vce": "'nn'",
+        "cluster": "None"
+      }
+    ],
+    "unread": [],
+    "inputs": {
+      "tests/reference_parity/_fixtures/_generate_lprobust_vce_R.R": "d7fbdfabeb9375bd9e1b3dec53ce93417ca8514e741bff1e746b2458f8af3ecf",
+      "tests/reference_parity/_fixtures/_generate_lprobust_vce_Stata.do": "4b263c32853d6003dd637144d5154d99406a78ca29271f2ef25e8381caf665fe",
+      "tests/reference_parity/_fixtures/lprobust_vce_R.json": "6c72cfc2500d311fb70ed2086727fd8db3f31fa4bce3dacdd9876ceba58fc090",
+      "tests/reference_parity/_fixtures/lprobust_vce_Stata.csv": "9bfea8dd402a475c1c2c848403d26c658eb342e170c1508b6a06f1bbb2cf67d9",
+      "tests/reference_parity/_fixtures/lprobust_vce_data.csv": "060a3bf1d24aaa69e0a4e32132eceaaaa794132c0a3b4eb6cc33eb22fc368670",
+      "tests/reference_parity/test_lprobust_vce_parity.py": "0ead6e0199ff70eb38ae464dbfda27fbbb314c25828ff5f1891f89c1867ba3df"
+    }
+  }
+}

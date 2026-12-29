@@ -32,6 +32,7 @@ import pandas as pd
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import matrix_rank as _matrix_rank
 from ..core._linalg import pinv as _pinv
+from ..core._projection import recentre
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._conformal_core import fold_labels, plus_interval, split_quantile
 
@@ -287,6 +288,10 @@ def conformal_regression(
                 "conformal_regression: newdata has rows with missing " "regressors.",
                 recovery_hint="Drop or fill them before predicting.",
             )
+    # predictions do not depend on the origin of a regressor
+    X, shift = recentre(X)
+    if shift is not None:
+        X0 = X if in_sample else X0 @ shift
     m = X0.shape[0]
     lower = np.empty(m)
     upper = np.empty(m)

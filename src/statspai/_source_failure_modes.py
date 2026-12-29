@@ -2329,10 +2329,15 @@ SOURCE_FAILURE_MODES: Dict[str, List[Dict[str, str]]] = {
     "lprobust": [
         {
             "exception": "statspai.MethodIncompatibility",
+            "remedy": "Leave vce and cluster unset, or covgrid=False.",
+            "symptom": "lprobust: covgrid=True uses the nearest-neighbour " "variance.",
+        },
+        {
+            "exception": "statspai.MethodIncompatibility",
             "remedy": "Use 'mse-dpi', or pass h= directly.",
             "symptom": "lprobust: bwselect must be one of <_BWSELECT>; got "
             "<method>.",
-        }
+        },
     ],
     "lrvar": [
         {

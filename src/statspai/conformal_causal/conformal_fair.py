@@ -160,7 +160,7 @@ def conformal_fair_ite(
     True
     >>> print(res.summary())  # doctest: +SKIP
     """
-    from sklearn.linear_model import LinearRegression
+    from ..core._unit_learners import ols_learner
 
     cov_no_protected = [c for c in covariates if c != protected]
     df = data[[y, treat, protected] + cov_no_protected].dropna().reset_index(drop=True)
@@ -178,8 +178,8 @@ def conformal_fair_ite(
     train = perm[: n // 2]
     cal = perm[n // 2 :]
 
-    m1 = LinearRegression().fit(X[train][D[train] == 1], Y[train][D[train] == 1])
-    m0 = LinearRegression().fit(X[train][D[train] == 0], Y[train][D[train] == 0])
+    m1 = ols_learner().fit(X[train][D[train] == 1], Y[train][D[train] == 1])
+    m0 = ols_learner().fit(X[train][D[train] == 0], Y[train][D[train] == 0])
 
     # Per-group calibration. An interval for the effect Y(1) - Y(0) has to
     # hold both potential outcomes: each arm gets its own split-conformal

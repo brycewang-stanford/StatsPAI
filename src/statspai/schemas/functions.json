@@ -15260,6 +15260,12 @@
           "type": "string",
           "x-statspai-source": "signature"
         },
+        "cluster": {
+          "description": "Cluster column; the variance is then ``'cr1'``. Rows without a cluster are dropped. R also has ``cr2`` and ``cr3``; these are refused here, with ``hc2`` and ``hc3`` next to ``cluster=``, which R turns into them.",
+          "type": "string",
+          "x-statspai-role": "column",
+          "x-statspai-source": "signature"
+        },
         "covgrid": {
           "default": false,
           "description": "Also return the covariance matrices of the estimates across the grid (``cov_us``, ``cov_rb``), e.g. to form a standard error for a difference of estimates at two points.",
@@ -15354,6 +15360,20 @@
           "default": 1.0,
           "description": "Ratio ``h / b`` used when ``b`` is not given.",
           "type": "number",
+          "x-statspai-source": "signature"
+        },
+        "vce": {
+          "default": "nn",
+          "description": "Variance estimator, used for the standard errors and inside the plug-in bandwidth selectors, as in R: nearest neighbours, or the residuals of the local fits without correction, with the degrees-of-freedom factor, or divided by the square root of (or by) one minus the leverage. See :func:`sp.lprobust_at_point`.",
+          "enum": [
+            "nn",
+            "hc0",
+            "hc1",
+            "hc2",
+            "hc3",
+            "cr1"
+          ],
+          "type": "string",
           "x-statspai-source": "signature"
         },
         "widen": {
@@ -80724,7 +80744,7 @@
         },
         "psd_correct": {
           "default": true,
-          "description": "Project V onto PSD cone by zeroing negative eigenvalues. When the only coefficient has a negative variance nothing is left of it: the entry is NaN and a ``RuntimeWarning`` says so.",
+          "description": "Project V onto PSD cone by zeroing negative eigenvalues. When the only coefficient has a negative variance nothing is left of it: the entry is NaN and a ``RuntimeWarning`` says so. The repair works on the matrix as it is, so its result depends on the units of ``X`` when an eigenvalue is negative, as in Stata and R.",
           "type": "boolean"
         },
         "resid": {
@@ -95769,6 +95789,10 @@
           "description": "Bias bandwidth, for the order-``p+1`` fit that estimates the leading bias. Defaults to ``h`` (``rho = 1``), the reference's behaviour when only ``h`` is supplied.",
           "type": "number"
         },
+        "cluster": {
+          "description": "Cluster identifier of every row. A row without one is dropped.",
+          "type": "string"
+        },
         "deriv": {
           "default": 0,
           "description": "Order of the derivative estimated, ``0 <= deriv <= p``. Default 0.",
@@ -95802,6 +95826,19 @@
           "default": 1,
           "description": "Order of the local polynomial for the point estimate. Default 1.",
           "type": "integer"
+        },
+        "vce": {
+          "default": "nn",
+          "description": "Residuals behind the standard errors: nearest neighbours (default), or those of the local fits, as they are, with the degrees-of-freedom factor, or divided by a function of the leverage. The leverage is that of the order-``p`` fit in both standard errors, as in R ``lprobust``. ``'cr1'`` is what ``'nn'``, ``'hc0'`` and ``'hc1'`` become with ``cluster``.",
+          "enum": [
+            "nn",
+            "hc0",
+            "hc1",
+            "hc2",
+            "hc3",
+            "cr1"
+          ],
+          "type": "string"
         },
         "x": {
           "description": "Running variable (the regressor).",

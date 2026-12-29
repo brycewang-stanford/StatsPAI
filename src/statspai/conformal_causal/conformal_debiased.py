@@ -138,10 +138,9 @@ def conformal_debiased_ml(
     True
     >>> print(res.summary())  # doctest: +SKIP
     """
-    from sklearn.linear_model import LinearRegression
     from sklearn.model_selection import KFold
 
-    from ..core._unit_learners import logit_learner
+    from ..core._unit_learners import logit_learner, ols_learner
 
     df = data[[y, treat] + list(covariates)].dropna().reset_index(drop=True)
     if df[treat].nunique() != 2:
@@ -159,8 +158,8 @@ def conformal_debiased_ml(
     kf = KFold(n_splits=n_folds, shuffle=True, random_state=seed)
     for tr, te in kf.split(X):
         # Outcomes
-        m1 = LinearRegression().fit(X[tr][D[tr] == 1], Y[tr][D[tr] == 1])
-        m0 = LinearRegression().fit(X[tr][D[tr] == 0], Y[tr][D[tr] == 0])
+        m1 = ols_learner().fit(X[tr][D[tr] == 1], Y[tr][D[tr] == 1])
+        m0 = ols_learner().fit(X[tr][D[tr] == 0], Y[tr][D[tr] == 0])
         mu1[te] = m1.predict(X[te])
         mu0[te] = m0.predict(X[te])
         # Propensity
@@ -198,8 +197,8 @@ def conformal_debiased_ml(
         test_df = test_data[list(covariates)].dropna().reset_index(drop=True)
         Xt = test_df.to_numpy(float)
         # Refit on full data for prediction
-        m1_full = LinearRegression().fit(X[D == 1], Y[D == 1])
-        m0_full = LinearRegression().fit(X[D == 0], Y[D == 0])
+        m1_full = ols_learner().fit(X[D == 1], Y[D == 1])
+        m0_full = ols_learner().fit(X[D == 0], Y[D == 0])
         ite_test = m1_full.predict(Xt) - m0_full.predict(Xt)
     else:
         ite_test = ite_db

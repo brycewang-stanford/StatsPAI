@@ -31,13 +31,15 @@ designs gives scores and Hessian.
 
 from __future__ import annotations
 
+import copy
 import itertools
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 
 from ..core._linalg import lstsq as _lstsq
+from ..core._projection import recentre
 from ..exceptions import ConvergenceFailure, NumericalInstability
 from ._complex_special import norm_cdf
 from ._ml_engine import NewtonFit, _ascent_step
@@ -444,6 +446,39 @@ def maximise(
             },
         )
     return NewtonFit(theta, ll, S, H, it, converged)
+
+
+def recentred(model: ERMModel) -> Tuple[ERMModel, Optional[np.ndarray]]:
+    """The model with regressors far from zero measured from their mean.
+
+    A regressor whose mean is a thousand standard deviations is nearly a
+    multiple of the constant (or shifts all cutpoints together) and the
+    iteration stalls. Returns the model to maximise and the matrix that takes
+    its parameters to those of ``model``; ``None`` when nothing is far.
+    """
+    back = np.eye(model.size)
+    eqs = []
+    for k, e in enumerate(model.eqs):
+        at = model.beta[k]
+        if e.kind != "oprobit":
+            X, shift = recentre(e.X, far=10.0)
+            if shift is not None:
+                back[at, at] = shift
+        else:
+            X, shift = e.X, None
+            if e.cut_group is None and X.shape[1]:
+                # the cutpoints stand in for the constant, with the other sign
+                Z, shift = recentre(np.column_stack([np.ones(len(X)), X]), far=10.0)
+                if shift is not None:
+                    X = Z[:, 1:]
+                    first = model.n_beta + model._where[("cut", k, 0, 0)]
+                    back[first : first + e.n_cuts, at] = -shift[0, 1:]
+        eqs.append(e if shift is None else replace(e, X=X))
+    if all(new is old for new, old in zip(eqs, model.eqs)):
+        return model, None
+    inner = copy.copy(model)
+    inner.eqs = eqs
+    return inner, back
 
 
 def start_values(model: ERMModel, who: str) -> np.ndarray:

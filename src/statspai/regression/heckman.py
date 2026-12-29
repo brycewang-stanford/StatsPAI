@@ -31,6 +31,7 @@ from ..core._call_record import records_call
 from ..core._joint_wald import wald_or_nan
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import pinv as _pinv
+from ..core._projection import recentre
 from ..core._term_names import INTERCEPT, RENAMED_IN_SYSTEMS, attach_term_aliases
 from ..core.results import CausalResult
 from ..exceptions import AssumptionWarning, MethodIncompatibility
@@ -245,6 +246,9 @@ def heckman(
 
     # --- Step 1: Probit selection equation ---
     Z = np.column_stack([np.ones(n_total)] + [df[v].values.astype(float) for v in z])
+    # a regressor far from zero costs the normal equations their digits;
+    # both steps run on centred columns and are mapped back at the end
+    Z, z_shift = recentre(Z)
     valid_s = np.all(np.isfinite(Z), axis=1) & np.isfinite(D)
     D_v = D[valid_s]
     Z_v = Z[valid_s]
@@ -275,7 +279,7 @@ def heckman(
 
     valid_o = np.all(np.isfinite(X_sel), axis=1) & np.isfinite(Y_sel)
     Y_v = Y_sel[valid_o]
-    X_v = X_sel[valid_o]
+    X_v, x_shift = recentre(X_sel[valid_o])
     Z_v = Z_selected[valid_o]
     Zg_v = Z_gamma_sel[valid_o]
     imr_v = imr_sel[valid_o]
@@ -343,6 +347,10 @@ def heckman(
     Q = rho2 * (F @ V_gamma @ F.T)
 
     vcov = sigma2 * XtX_inv @ (M_het + Q) @ XtX_inv
+    if x_shift is not None:
+        beta, vcov = x_shift @ beta, x_shift @ vcov @ x_shift.T
+    if z_shift is not None:
+        gamma, V_gamma = z_shift @ gamma, z_shift @ V_gamma @ z_shift.T
     se = np.sqrt(np.maximum(np.diag(vcov), 0.0))
 
     if method == "ml":

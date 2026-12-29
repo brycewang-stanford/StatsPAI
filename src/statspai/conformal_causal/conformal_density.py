@@ -175,12 +175,12 @@ def conformal_density_ite(
     X = df[covariates].to_numpy(float)
 
     # Step 1: one linear outcome model per arm on the training half
-    from sklearn.linear_model import LinearRegression
+    from ..core._unit_learners import ols_learner
 
-    m1 = LinearRegression().fit(
+    m1 = ols_learner().fit(
         X[train_idx][D[train_idx] == 1], Y[train_idx][D[train_idx] == 1]
     )
-    m0 = LinearRegression().fit(
+    m0 = ols_learner().fit(
         X[train_idx][D[train_idx] == 0], Y[train_idx][D[train_idx] == 0]
     )
     # Calibration residuals from each arm

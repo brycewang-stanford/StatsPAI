@@ -320,6 +320,25 @@ def _init_values(
 # ═══════════════════════════════════════════════════════════════════════
 
 
+#: Size of a coefficient below which hdm's absolute tolerances are tightened.
+_SMALL_COEF = 0.01
+
+
+def _coef_units(X: np.ndarray, y: np.ndarray) -> np.ndarray:
+    """``rms(x_j) / rms(y)``: turns coefficients into unit-free numbers."""
+    size_y = float(np.sqrt(np.mean(np.asarray(y, dtype=float) ** 2)))
+    size_x = np.sqrt(np.mean(np.asarray(X, dtype=float) ** 2, axis=0))
+    if size_y == 0.0:
+        return np.ones_like(size_x)
+    return np.asarray(size_x / size_y)
+
+
+def _rmse_tolerance(tol: float, y: np.ndarray) -> float:
+    """``tol`` on a change of the residual spread, for an outcome near zero."""
+    size_y = float(np.sqrt(np.mean(np.asarray(y, dtype=float) ** 2)))
+    return tol * min(1.0, size_y / _SMALL_COEF) if size_y > 0 else tol
+
+
 def _lasso_shooting(
     X: np.ndarray,
     y: np.ndarray,
@@ -337,8 +356,15 @@ def _lasso_shooting(
     Minimizes ``‖y − Xβ‖² + Σⱼ λⱼ|βⱼ|`` (per-coordinate penalty ``λⱼ``).
     Stops when a sweep moves the coefficients, times ``scale``, by less than
     ``opt_tol`` in total.
+
+    hdm applies ``opt_tol`` and ``zero_threshold`` to the raw coefficients, so
+    an outcome in billions or a covariate in single dollars has all of its
+    coefficients set to zero. Both are kept as hdm has them while
+    ``sd(y) / sd(x_j)``, the size of a coefficient, is above 0.01, and shrink
+    with it below that.
     """
     p = X.shape[1]
+    tighten = np.maximum(1.0, _SMALL_COEF * _coef_units(X, y))
     beta: np.ndarray
     if beta_start is None:
         beta = _init_values(X, y, intercept=False)["coefficients"].astype(float).copy()
@@ -362,11 +388,11 @@ def _lasso_shooting(
                 beta[j] = (-lam[j] - S0) / XX2[j, j]
             else:
                 beta[j] = 0.0
-        if (np.abs(beta - beta_old) * scale).sum() < opt_tol:
+        if (np.abs(beta - beta_old) * scale * tighten).sum() < opt_tol:
             break
         m += 1
 
-    beta[np.abs(beta) < zero_threshold] = 0.0
+    beta[np.abs(beta) * tighten < zero_threshold] = 0.0
     return beta
 
 
@@ -861,6 +887,7 @@ def _hdm_iterate(
     Ups1 = np.atleast_1d(pencalc["Ups0"]).astype(float)
 
     s0 = float(np.sqrt(np.var(yc, ddof=1)))
+    tol = _rmse_tolerance(ctrl["tol"], yc)
     mm = 1
     coefTemp = np.zeros(p)
     ind1 = np.zeros(p, dtype=bool)
@@ -891,7 +918,7 @@ def _hdm_iterate(
         )
 
         mm += 1
-        if abs(s0 - s1) < ctrl["tol"]:
+        if abs(s0 - s1) < tol:
             break
         s0 = s1
 
@@ -1004,7 +1031,8 @@ def _lassopack_iterate(
     )
     it = 1
     delta = np.inf
-    while it < ctrl["numIter"] and delta > ctrl["tol"]:
+    tol = _rmse_tolerance(ctrl["tol"], yc)
+    while it < ctrl["numIter"] and delta > tol:
         s0 = s1
         s1 = float(np.sqrt(np.mean(e_psi**2)))
         delta = abs(s1 - s0)

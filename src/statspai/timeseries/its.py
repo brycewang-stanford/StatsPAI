@@ -369,15 +369,17 @@ def its(
     se_slope = float(se[idx_slope])
     ci_level = (level - crit * se_level, level + crit * se_level)
     ci_slope = (slope - crit * se_slope, slope + crit * se_slope)
-    p_level = float(2 * dist.sf(abs(level / max(se_level, 1e-12))))
-    p_slope = float(2 * dist.sf(abs(slope / max(se_slope, 1e-12))))
+    # a standard error of zero up to rounding; the bound is in units of y
+    floor = 1e-14 * float(np.max(np.abs(Y))) or 1.0
+    p_level = float(2 * dist.sf(abs(level / max(se_level, floor))))
+    p_slope = float(2 * dist.sf(abs(slope / max(se_slope, floor))))
 
     coef_df = pd.DataFrame(
         {
             "variable": coef_names,
             "coef": beta,
             "se": se,
-            "z": beta / np.maximum(se, 1e-12),
+            "z": beta / np.maximum(se, floor),
         }
     )
 
