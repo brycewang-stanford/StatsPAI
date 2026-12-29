@@ -36,6 +36,7 @@ from ..core._collinear import drop_collinear
 from ..core._label_guard import refuses_label_columns
 from ..core._linalg import lstsq as _lstsq
 from ..core._reframe import reframe
+from ..core._svd import svd as _svd
 from ..core._validate import require_bool_flag
 from ..core._vcov_spec import accepts_vce
 from ..core.results import EconometricResults
@@ -238,7 +239,7 @@ def interactive_fe(
         E_ = Y_mat.copy()
         for j_ in range(k):
             E_ -= beta_[j_] * X_mats[j_]
-        U_, S_, Vt_ = np.linalg.svd(E_, full_matrices=False)
+        U_, S_, Vt_ = _svd(E_, full_matrices=False)
         return E_, U_[:, :r] * S_[:r], Vt_[:r, :].T, S_
 
     # Iterated least squares (Bai 2009): start from pooled OLS.

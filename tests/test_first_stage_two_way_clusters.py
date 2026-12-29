@@ -95,3 +95,17 @@ def test_super_learner_refuses_weights_that_are_all_zero(data):
     X = data[["x", "z"]].to_numpy()
     with pytest.raises(DataInsufficient, match="no sample_weight is positive"):
         sp.SuperLearner(n_folds=2).fit(X, data["y"], sample_weight=np.zeros(600))
+
+
+@pytest.mark.parametrize("name", ["feols", "fepois", "feglm"])
+def test_bad_weights_are_named_before_a_missing_pyfixest(data, name, monkeypatch):
+    import statspai.fixest.wrapper as wrapper
+
+    def absent():
+        raise ImportError("pyfixest is not installed")
+
+    monkeypatch.setattr(wrapper, "_check_pyfixest", absent)
+    monkeypatch.setattr(wrapper, "_pyfixest_installed", lambda: False)
+    extra = {"family": "logit"} if name == "feglm" else {}
+    with pytest.raises(DataInsufficient, match="no weight is positive"):
+        getattr(sp, name)("b ~ x | g", data.assign(w=0.0), weights="w", **extra)

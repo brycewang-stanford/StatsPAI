@@ -27,6 +27,7 @@ from scipy import stats
 
 from .._input_validation import check_columns
 from ..core._linalg import lstsq as _lstsq
+from ..core._svd import svd as _svd
 from ..core.results import CausalResult
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 
@@ -55,7 +56,7 @@ def _ife_fit(
         col = E.mean(axis=0)
         dm = E - row[:, None] - col[None, :] + mu
         if r > 0:
-            U, s, Vt = np.linalg.svd(dm, full_matrices=False)
+            U, s, Vt = _svd(dm, full_matrices=False)
             F = Vt[:r].T
             L = U[:, :r] * s[:r]
             low = L @ F.T

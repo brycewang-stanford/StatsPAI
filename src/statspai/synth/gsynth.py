@@ -38,6 +38,7 @@ from scipy import stats
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
 from ..core._linalg import lstsq as _lstsq
+from ..core._svd import svd as _svd
 from ..core.results import CausalResult
 from ._core import placebo_rank_pvalue
 
@@ -687,7 +688,7 @@ def _fit_control_factor_model(
     time_fe = col_means - grand_mean
 
     if n_factors > 0:
-        U, S_full, Vt = np.linalg.svd(Y0_dm, full_matrices=False)
+        U, S_full, Vt = _svd(Y0_dm, full_matrices=False)
         factors = Vt[:n_factors].T
         control_loadings = U[:, :n_factors] * S_full[:n_factors]
         singular_values = S_full[:n_factors]
@@ -766,7 +767,7 @@ def _select_factors_cv(
             if r == 0:
                 recon = np.zeros_like(Y_train)
             else:
-                U, S, Vt = np.linalg.svd(Y_train, full_matrices=False)
+                U, S, Vt = _svd(Y_train, full_matrices=False)
                 recon = (U[:, :r] * S[:r]) @ Vt[:r]
 
             # MSE on held-out entries

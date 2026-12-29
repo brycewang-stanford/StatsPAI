@@ -1452,16 +1452,13 @@ def _refuse_bad_weights(data: pd.DataFrame, weights: Any, entry: str) -> None:
         refuse_weights(values, f"weights {weights!r}", entry)
 
 
-def _check_glm_weights(pf_fn: Any, data: pd.DataFrame, weights: Any) -> None:
-    """:func:`_refuse_bad_weights` for ``feglm``, and whether pyfixest can fit.
+def _check_glm_weights(pf_fn: Any, weights: Any) -> None:
+    """Can the installed pyfixest fit a weighted GLM?
 
     ``pyfixest.feglm`` has no ``weights`` up to 0.60, the newest version for
     Python 3.10.
     """
-    if weights is None:
-        return
-    _refuse_bad_weights(data, weights, "sp.feglm")
-    if "weights" not in inspect.signature(pf_fn).parameters:
+    if weights is not None and "weights" not in inspect.signature(pf_fn).parameters:
         raise MethodIncompatibility(
             "sp.feglm: the installed pyfixest cannot fit a weighted GLM, and "
             "this call needs it.",
@@ -2917,6 +2914,7 @@ def feols(
     if cluster is not None and vcov is None:
         vcov = {"CRV1": cluster}
 
+    _refuse_bad_weights(data, weights, "sp.feols")
     if not _pyfixest_installed():
         from ._formula_calls import no_native_route_error
 
@@ -2937,7 +2935,6 @@ def feols(
             entry="sp.feols",
         ) from cause
     pf = _check_pyfixest()
-    _refuse_bad_weights(data, weights, "sp.feols")
 
     data_fit, shifts = shift_data(fml, data, [vcov, cluster, weights, kwargs])
     pf_kwargs: Dict[str, Any] = {
@@ -3556,8 +3553,8 @@ def fepois(
     if cluster is not None and vcov is None:
         vcov = {"CRV1": cluster}
 
-    pf = _check_pyfixest()
     _refuse_bad_weights(data, weights, "sp.fepois")
+    pf = _check_pyfixest()
 
     data_fit, shifts = shift_data(fml, data, [vcov, weights, kwargs])
     pf_kwargs: Dict[str, Any] = {
@@ -3862,8 +3859,9 @@ def feglm(
     if cluster is not None and vcov is None:
         vcov = {"CRV1": cluster}
 
+    _refuse_bad_weights(data, kwargs.get("weights"), "sp.feglm")
     pf = _check_pyfixest()
-    _check_glm_weights(pf.feglm, data, kwargs.get("weights"))
+    _check_glm_weights(pf.feglm, kwargs.get("weights"))
 
     data_fit, shifts = shift_data(fml, data, [vcov, kwargs])
     pf_kwargs: Dict[str, Any] = {

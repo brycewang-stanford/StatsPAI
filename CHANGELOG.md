@@ -529,6 +529,11 @@ All notable changes to StatsPAI will be documented in this file.
   blamed the outcome for the second, and on Python 3.10 both ended in a
   `TypeError` about an unexpected argument. `sp.SuperLearner` refuses weights
   that are all zero itself, whatever the scikit-learn version.
+- `sp.synth(method="gsynth")`, `sp.fect`, `sp.geolift(method="factor")`,
+  `sp.interactive_fe` and matrix completion could stop with "SVD did not
+  converge" on sound data, depending on the processor: a bootstrap decomposes
+  thousands of matrices with repeated rows, and LAPACK's fast algorithm fails on
+  one now and then. A second algorithm takes over. Other results do not change.
 - `sp.mprobit`: standard errors no longer move with the last digit of the data
   (by up to 3e-7 in relative terms). They now agree with Stata to 5e-8.
 - `sp.tmle_shift` and `sp.lmtp` warn when a policy moves more than 5% of the

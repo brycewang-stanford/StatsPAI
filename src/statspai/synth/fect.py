@@ -52,6 +52,7 @@ from .._input_validation import check_columns, require_choice
 from ..core._call_record import records_call
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core._linalg import lstsq as _lstsq
+from ..core._svd import svd as _svd
 from ..core.results import CausalResult
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 from ._fect_stata import stata_em
@@ -113,12 +114,12 @@ def _panel_factor(E: np.ndarray, r: int):
     T, N = E.shape
     if T < N:
         EE = E @ E.T / (N * T)
-        U, s, _ = np.linalg.svd(EE)
+        U, s, _ = _svd(EE)
         factor = U[:, :r] * np.sqrt(float(T))
         lam = E.T @ factor / T
     else:
         EE = E.T @ E / (N * T)
-        U, s, _ = np.linalg.svd(EE)
+        U, s, _ = _svd(EE)
         lam = U[:, :r] * np.sqrt(float(N))
         factor = E @ lam / N
     VNT = np.diag(s[:r])
@@ -128,7 +129,7 @@ def _panel_factor(E: np.ndarray, r: int):
 def _panel_fe_soft(E: np.ndarray, lam: float, hard: int = 0) -> np.ndarray:
     """fect ``panel_FE``: singular-value thresholding of ``E/(T*N)``."""
     T, N = E.shape
-    U, s, Vt = np.linalg.svd(E / (T * N), full_matrices=False)
+    U, s, Vt = _svd(E / (T * N), full_matrices=False)
     if hard == 1:
         d = np.where(s > lam, s, 0.0)
     else:

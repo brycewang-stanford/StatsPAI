@@ -49,6 +49,7 @@ from typing import Any, Dict, Optional
 
 import numpy as np
 
+from ..core._svd import svd as _svd
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 FIXED_EFFECTS = ("two-way", "unit", "time", "none")
@@ -79,7 +80,7 @@ def _center(Z: np.ndarray, fixed_effects: str) -> np.ndarray:
 
 
 def _svt(E: np.ndarray, theta: float, max_rank: Optional[int] = None) -> Any:
-    U, s, Vt = np.linalg.svd(E, full_matrices=False)
+    U, s, Vt = _svd(E, full_matrices=False)
     s_thr = np.maximum(s - theta, 0.0)
     if max_rank is not None:
         s_thr[max_rank:] = 0.0
