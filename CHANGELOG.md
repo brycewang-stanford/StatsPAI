@@ -309,7 +309,9 @@ All notable changes to StatsPAI will be documented in this file.
     forest heterogeneity tests, `sp.wild_cluster_boot`, and the pre-trend tests
     of `sp.event_study`, `sp.did_imputation`, `sp.didregress`,
     `sp.sun_abraham`, `sp.harvest_did`, `sp.did_forest`, `sp.spatial_did` and
-    `sp.pretrends_test`.
+    `sp.pretrends_test`, the joint tests of the effects and of the placebos
+    of `sp.did_multiplegt_dyn`, and that of the placebos of
+    `sp.ddd_heterogeneous`.
   - The statistic is missing, as in Stata's headers and in `ivreg2`: the model
     test of `sp.regress`, two-step `sp.heckman`, `sp.slogit`, `sp.hetregress`,
     `sp.hetprobit`, `sp.prais`, `sp.mestreg` and `sp.stintreg`, the Wald form
