@@ -41,12 +41,6 @@ All notable changes to StatsPAI will be documented in this file.
   every first-stage F. At the 1% level no F makes 2.58 valid; the adjusted
   critical value levels off at 2.73. The bound of 104.7 belongs to the 5%
   level and still applies there.
-- **Joint tests with fewer clusters than restrictions.** `sp.test` inverted a
-  singular matrix there and could report F = 9e18 with p = 3e-10. It now tests
-  as many restrictions as the covariance allows, by the rule of Stata's
-  `test`, warns, and lists the others under `constraints_dropped`. Statistic,
-  degrees of freedom, p-value and the dropped restrictions equal Stata 18 in
-  40 tests. `sp.panel` leaves its model test out in that case, as `xtreg` does.
 - **`sp.aggte(balance_e=)` with periods that are not one unit apart.** Biennial
   data raised for any positive value, and unevenly spaced years kept too few
   cohorts (0.940 where R `did` gives 0.821 in one example). A cohort now stays
@@ -87,9 +81,9 @@ All notable changes to StatsPAI will be documented in this file.
   R-squared and the Wald test agree with Stata `xtreg, re` with the same
   columns within 3e-12. An unbalanced panel is refused, as in R `plm::piest`;
   `balance=True` keeps the complete units.
-- **`sp.panel(method="mundlak")`** no longer prints a joint test of the unit
-  means when there are fewer clusters than means. It could show a large
-  negative chi-square with p = 1.
+- **`sp.panel(method="mundlak")`** with fewer clusters than unit means could show
+  a large negative chi-square with p = 1. It now tests the means the clusters
+  support, as Stata's `test` does.
 - **Powers of a calendar year in panel and spatial models.** `sp.xtregar` with
   `year`, `year^2` and `year^3` could return any slope without a warning (-9.2
   for 0.48 in one example), `sp.spatial_iv` was off by several percent with
@@ -254,8 +248,7 @@ All notable changes to StatsPAI will be documented in this file.
   the two-way covariance, as `e(F)` of Stata. It was the F of the fit clustered
   on the first variable.
 - `sp.wild_cluster_boot` with several cluster variables returned p = 0 when the
-  variance is not positive, and Kleibergen-Paap rk statistics could be negative.
-  Both are NaN with a warning.
+  variance is not positive. It is NaN with a warning.
 - **`sp.single_index(method="klein-spady")`** ruled out every bandwidth at which
   a row has no neighbour within 37 bandwidths. With heavy-tailed regressors it
   then stopped far from the maximum; on 24 such samples the likelihood is now
@@ -292,6 +285,59 @@ All notable changes to StatsPAI will be documented in this file.
   The result now equals R `ordinal::clmm` to 1e-6. `sp.nlogit`,
   `sp.peer_effects`, `sp.acd` and `sp.noisy_covariates` are free of the
   regressors' units too; they were wrong only around 1e12.
+- **`sp.test` with fewer clusters than restrictions** inverted a singular matrix
+  and could report F = 9e18 with p = 3e-10. It now tests
+  as many restrictions as the covariance allows, by the rule of Stata's
+  `test`, warns, and lists the others under `constraints_dropped`. Statistic,
+  degrees of freedom, p-value and the dropped restrictions equal Stata 18 in
+  40 tests. `sp.panel` leaves its model test out in that case, as `xtreg` does.
+- **Joint tests with fewer clusters than restrictions, in every function.** The
+  covariance of the restrictions is singular there. Many functions inverted it
+  anyway and printed a statistic of 1e18, a negative one, or a pseudo-inverse
+  form with too many degrees of freedom. Each now does what its reference
+  program does, with a warning in most cases. Results with a covariance of
+  full rank do not change.
+  - Restrictions that cannot be tested are left out and not counted, as in
+    Stata's `test`: the first-stage and endogeneity F of `sp.iv`, the
+    first-stage F of `sp.feols`, `sp.cnsreg`, `sp.ivprobit`, `sp.ivtobit`,
+    `sp.intreg`, `sp.cfregress`, `sp.interflex`, `sp.mlogtest`, `sp.xtivreg`,
+    `sp.xthtaylor`, the Mundlak test of `sp.panel`, `sp.xtoverid`, `sp.cox`,
+    `sp.mixed(...).wald_test`, `sp.suest`, `sp.rdhte`, `sp.npiv_cf`,
+    `sp.subgroup_analysis`, `sp.gate_test`, `sp.tmle(estimand="TSM")`, the
+    forest heterogeneity tests, `sp.wild_cluster_boot`, and the pre-trend tests
+    of `sp.event_study`, `sp.did_imputation`, `sp.didregress`,
+    `sp.sun_abraham`, `sp.harvest_did`, `sp.did_forest`, `sp.spatial_did` and
+    `sp.pretrends_test`.
+  - The statistic is missing, as in Stata's headers and in `ivreg2`: the model
+    test of `sp.regress`, two-step `sp.heckman`, `sp.slogit`, `sp.hetregress`,
+    `sp.hetprobit`, `sp.prais`, `sp.mestreg` and `sp.stintreg`, the Wald form
+    of `sp.chow_test`, the Anderson-Rubin and Sanderson-Windmeijer F and
+    `sp.iv.c_statistic`.
+  - Methods that need the inverse refuse: `sp.cnsreg(method="emd")`,
+    `sp.pretrends_power` and the pre-trend equivalence tests.
+  - A variance that is rounding error (1e-31), as with group dummies as
+    instruments clustered on the same group, counts as zero. The first-stage F
+    was 1e32 there; Stata prints none.
+- **The Kleibergen-Paap rk Wald F and rk LM** equal `ivreg2` with few clusters
+  and with two-way clusters. With two or more endogenous regressors and fewer
+  clusters than instruments the Wald form is missing, because the number of
+  `ivreg2` changes with the order of the instruments.
+- **`sp.gmm`, `sp.smm` and `sp.ivpoisson` with fewer clusters than moments**
+  could return standard errors of 1e-9 and a negative J in two steps. They now
+  weight as many moments as the rank allows, as Stata's `gmm` does, and count
+  the overidentifying restrictions among those. Iterated estimation refuses.
+- **The HTZ test, `sp.fast.cluster_wald_htz`**, no
+  longer depends on the units of the regressors. With regressors of very
+  different size it printed F = 1.6e15 for the 4.46 of R `clubSandwich`.
+- **`sp.frontier(usigma=)`, `sp.frontier(emean=)` and `sp.zisf(zprob=)` stopped
+  short of the maximum when a covariate lies a few standard deviations from
+  zero**, such as age, log income or a calendar year. The search kept the
+  constant of these equations within bounds and ran into them. With a mean of
+  8 standard deviations the slope in `usigma` was -0.728 for -0.808, and the
+  one in `zprob` 1.226 for 4.707, both without a warning. Coefficients and
+  log likelihood now equal Stata `frontier` with `uhet()`, `vhet()` and `cm()`
+  to 1e-6. `sp.xtfrontier(emean=)`, `sp.frontier(vsigma=)` and `sp.lcsf` had
+  the same error further out, with a warning.
 
 ### Changed
 
@@ -448,6 +494,11 @@ All notable changes to StatsPAI will be documented in this file.
   is also refused when a table is rebuilt with `from_dict`.
 - The LaTeX table of the DiD covariate balance printed the "Unweighted" and
   "Weighted" headings below the column names. They are above them now.
+- `sp.lprobust`: the description of `bwcheck` said that every selected
+  bandwidth is widened to that many observations. That holds for `'mse-dpi'`
+  only. No number changes.
+- `sp.from_stata("did_had ..., bw_method()")` sets `bandwidth=`, and
+  `kernel(gau)` becomes `kernel="gaussian"`.
 
 ### Added
 
@@ -525,6 +576,18 @@ All notable changes to StatsPAI will be documented in this file.
   panel). qte 1.3.1 `MDiD` fails without covariates, so the fixture adds a
   covariate whose OLS coefficient is zero by construction.
   `_generate_qte131_R.R` runs qte 1.3.1 from a private R library.
+- **Coverage-error bandwidth `ce-dpi`**: the new `sp.lpbwselect_ce_dpi`, and
+  the value `'ce-dpi'` in `sp.lprobust(bwselect=)` and `sp.did_had(bandwidth=)`,
+  which refused it. It chooses the bandwidth at which the robust bias-corrected
+  95% interval has the smallest estimated coverage error
+  [@calonico2018effect; @calonico2019nprobust]. The bandwidths equal R
+  `nprobust` 1.0.0 and Stata `lpbwselect` 1.0.0 to 2e-8, and `sp.did_had`
+  equals R `DIDHAD` 2.0.0 and Stata `did_had` to 1e-9. The interior form is
+  compared with R only. `search_tol=` sets the tolerance of the line search,
+  whose default is that of R and Stata.
+- `sp.lprobust(widen=True)` widens `h` and `b` to the `bwcheck`-th nearest
+  observation at every point, as R `lprobust` does. The default stays that of
+  Stata `lprobust`.
 
 ## [1.67.0] — 2026-12-28
 

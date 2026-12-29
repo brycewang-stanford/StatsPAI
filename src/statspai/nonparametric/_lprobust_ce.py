@@ -38,6 +38,7 @@ import numpy as np
 import pandas as pd
 from scipy import optimize
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import (
     DataInsufficient,
     MethodIncompatibility,
@@ -173,7 +174,7 @@ def global_derivative(
     mid = 0.5 * (x.max() + x.min())
     half = 0.5 * float(np.ptp(x))
     design = np.vander((x - mid) / half, degree + 1, increasing=True)
-    coef, *_ = np.linalg.lstsq(design, y, rcond=None)
+    coef, *_ = _lstsq(design, y, rcond=None)
     slope = np.polynomial.polynomial.polyder(coef, k)
     value = np.polynomial.polynomial.polyval((x0 - mid) / half, slope)
     return float(value) / half**k

@@ -63,7 +63,7 @@ Internal version-to-version migrations are at the top; the long-form
 | negative or infinite weights where they used to be computed with or dropped | refused | set them to missing first |
 | `cluster=[a, b]` for the only coefficient of a model, when the variance is negative | standard error, t, p and interval are NaN, not 0 | none; use one-way clustering or `sp.wild_cluster_boot` |
 | `sp.regress(cluster=[a, b])`, `sp.twoway_cluster`, **ordinary data** | the overall F and its p-value | the F of `sp.regress(..., cluster=a)` |
-| `sp.wild_cluster_boot`, Kleibergen-Paap rk, when the two-way variance is not positive | NaN, not p = 0 or a negative statistic | none |
+| `sp.wild_cluster_boot` when the two-way variance is not positive | NaN, not p = 0 | none |
 | `sp.single_index(method="klein-spady")` with heavy-tailed regressors, or with `start=` | coefficients and bandwidth | pass the old ones as `start=` and `bandwidth=` with `n_starts=1` |
 | `inference="analytical"` in `sp.dfl`, `sp.ffl`, `sp.gap_closing` | a `DeprecationWarning`; same numbers | `inference="none"` |
 | any least-squares based function with a regressor in the billions (assets in single yuan, a timestamp) and some hundred rows | coefficients and standard errors | none; the constant or another column had been dropped |
@@ -71,6 +71,14 @@ Internal version-to-version migrations are at the top; the long-form
 | `sp.g_computation` with a bootstrap and such a covariate | standard errors, by up to 9% | none; the replicates that failed were left out |
 | `sp.meologit`, `sp.meoprobit` with a regressor whose mean is some hundred times its spread | coefficients, standard errors, log likelihood | none; the search had stopped at the first step |
 | `sp.sar` and the other spatial likelihood models where a variance is negative | standard error NaN with a warning, not 1e-6 | none |
+| joint tests that follow Stata's `test`, with fewer clusters than restrictions | statistic, degrees of freedom, p-value, and a warning | none; they were rounding noise. For a test of all restrictions, cluster on a variable with more groups |
+| the model test of `sp.regress`, `sp.slogit`, `sp.hetregress`, `sp.hetprobit`, `sp.mestreg`, `sp.stintreg`, `sp.prais`, two-step `sp.heckman`; the AR, SW and C statistics, in the same case | NaN | none |
+| `sp.gmm`, `sp.smm`, `sp.ivpoisson`, two steps, with fewer clusters than moments | estimates, standard errors, J and its degrees of freedom | one-step GMM, whose estimate does not depend on the weight |
+| `sp.gmm(method="iterative")`, `sp.gmm(method="cue")`, `sp.ivpoisson(method="igmm")`, `sp.cnsreg(method="emd")`, `sp.pretrends_power` and the equivalence tests in the same case | refused | none |
+| `sp.xtoverid` and the Mundlak test of `sp.panel` with too few clusters | the test of the terms the clusters support, as in Stata | none; they refused or left it out |
+| the rk Wald F and rk LM of Kleibergen and Paap with two-way clusters | both statistics, now those of `ivreg2` | none |
+| `sp.fast.cluster_wald_htz` with regressors of very different size | F and p-value | none |
+| `sp.frontier(usigma=)`, `sp.frontier(emean=)`, `sp.xtfrontier(emean=)`, `sp.zisf(zprob=)`, `sp.lcsf` with a covariate whose mean is several times its spread, **ordinary data** | coefficients, standard errors, log likelihood | none; the search had stopped at a bound |
 
 ## 1.66.0 → 1.67.0: ⚠️ options compared with R and Stata one by one (2026-12-28)
 
