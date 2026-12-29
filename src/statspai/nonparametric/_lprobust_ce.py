@@ -38,6 +38,7 @@ import numpy as np
 import pandas as pd
 from scipy import optimize
 
+from ..core._call_record import records_call
 from ..core._linalg import lstsq as _lstsq
 from ..exceptions import (
     DataInsufficient,
@@ -359,6 +360,7 @@ def _resolve_vce(vce: str, clustered: bool) -> str:
     return vce
 
 
+@records_call("lpbwselect_ce_dpi")
 def lpbwselect_ce_dpi(
     x: np.ndarray,
     y: np.ndarray,

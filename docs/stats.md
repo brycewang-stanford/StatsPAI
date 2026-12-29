@@ -12,8 +12,8 @@
 
 | Ecosystem / Project                  | Method     |  Files | Lines of code | Primary focus                      |
 | ------------------------------------ | ---------- | -----: | ------------: | ---------------------------------- |
-| **StatsPAI** `src/statspai/`         | measured   |  2,162 | **1,156,386** | validation-tiered causal inference |
-| StatsPAI tests (`tests/`)            | measured   |  3,919 |       826,968 | —                                  |
+| **StatsPAI** `src/statspai/`         | measured   |  2,162 | **1,156,404** | validation-tiered causal inference |
+| StatsPAI tests (`tests/`)            | measured   |  3,919 |       827,008 | —                                  |
 | statsmodels 0.14.x                   | measured   |    948 |   **381,981** | GLM / time series / general        |
 | linearmodels                         | measured   |    131 |        36,607 | panel / IV                         |
 | **Python causal-inference subtotal** |            |  1,079 |   **418,588** |                                    |
@@ -42,19 +42,19 @@ Sorted by LOC. This table is generated from the live source tree by `python scri
 | `timeseries` | 89,264 | 192 | 222 |
 | `regression` | 79,252 | 156 | 119 |
 | `did` | 76,948 | 125 | 107 |
-| `agent` | 65,774 | 106 | 4 |
+| `agent` | 65,780 | 106 | 4 |
 | `mcmc` | 48,849 | 97 | 113 |
 | `synth` | 36,655 | 55 | 56 |
 | `panel` | 29,600 | 57 | 48 |
 | `rd` | 28,653 | 48 | 57 |
 | `matching` | 28,101 | 51 | 54 |
 | `inference` | 26,216 | 54 | 76 |
-| `core` | 24,939 | 63 | 8 |
+| `core` | 24,949 | 63 | 8 |
 | `_specs` | 23,059 | 38 | 0 |
 | `postestimation` | 21,151 | 53 | 34 |
 | `diagnostics` | 20,341 | 38 | 59 |
 | `smart` | 19,030 | 24 | 32 |
-| `nonparametric` | 18,409 | 39 | 54 |
+| `nonparametric` | 18,411 | 39 | 54 |
 | `forest` | 18,168 | 20 | 35 |
 | `iv` | 16,893 | 28 | 31 |
 | `spatial` | 16,817 | 51 | 63 |
@@ -138,7 +138,7 @@ Sorted by LOC. This table is generated from the live source tree by `python scri
 | `checks` | 154 | 2 | 0 |
 | `causal` | 124 | 1 | 0 |
 | `schemas` | 0 | 0 | 0 |
-| **Total** | **1,156,386** | **2162** | **2279** |
+| **Total** | **1,156,404** | **2162** | **2279** |
 
 ## 3 · Causal-inference coverage matrix (full)
 

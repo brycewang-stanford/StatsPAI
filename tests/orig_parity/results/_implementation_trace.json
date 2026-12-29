@@ -37,7 +37,7 @@
  },
  "modules": {
   "01_card_original": {
-   "seconds": 1.58,
+   "seconds": 1.55,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -64,7 +64,7 @@
     "src/statspai/core/_formula_depth.py": "578ac050aaf0d4186f30be9657af393e77551200c2f0d4ef40e67f5dd0143002",
     "src/statspai/core/_formula_dtypes.py": "09882463cbe84cdd2d84dd81c7cf57781a416844781803b6615fea133cbe66f2",
     "src/statspai/core/_joint_wald.py": "5fb2c2a9692e1d9e8ea1b996827076219819535c81b4c6f8158a2f4c969a4a2f",
-    "src/statspai/core/_linalg.py": "d46d4fb4f2e29e9763f1b5532b5ada352c4586de713dac3e39661834605207d4",
+    "src/statspai/core/_linalg.py": "b16f490290c26fb36363ebbaf33ea743aa75a65e1d37cde679c409907be2e622",
     "src/statspai/core/_numba_kernels.py": "6e50cac55040409b29c0a49238581341bc12517ed78c704c574fd5045599f2a5",
     "src/statspai/core/_projection.py": "c458cd56971402cad3604c7750a40df5109c9d06389ee0649a52476b0d4524a0",
     "src/statspai/core/_silence.py": "3c6ce32e8c8d7d14d6c72b2f418a4e4d931a25a1449bb835c321caa818976ec7",
@@ -149,7 +149,7 @@
    "result_sha256": "f9f0953a27c1326f96e6a259dcd7c01f61ca1e016e2e39c648c8fecc1a8b597b"
   },
   "03_basque_original": {
-   "seconds": 2.34,
+   "seconds": 2.46,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -169,7 +169,7 @@
     "src/statspai/_build_info.py": "903fb565e7705345dbc7bf6965be614c37421881824c18358349d81126ddf1ce",
     "src/statspai/_input_validation.py": "e8050a77aa8dfb8f202ea578083ae69b129d883472e81e4b1911bbd43bfcbdc5",
     "src/statspai/core/_formula_dtypes.py": "09882463cbe84cdd2d84dd81c7cf57781a416844781803b6615fea133cbe66f2",
-    "src/statspai/core/_linalg.py": "d46d4fb4f2e29e9763f1b5532b5ada352c4586de713dac3e39661834605207d4",
+    "src/statspai/core/_linalg.py": "b16f490290c26fb36363ebbaf33ea743aa75a65e1d37cde679c409907be2e622",
     "src/statspai/core/_numba_kernels.py": "6e50cac55040409b29c0a49238581341bc12517ed78c704c574fd5045599f2a5",
     "src/statspai/core/_param_aliases.py": "0de437e9b4a7ecd40c51831d0f933017f4a52c8db2bdce838ecc94b3d8500535",
     "src/statspai/core/_vcov_spec.py": "a6219c3a5ac25c2b07149a3ba4dac968803b3853f301ed66383e2a2c4a62894f",

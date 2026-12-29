@@ -7,8 +7,8 @@ timestamp among the controls, the constant is below the cut-off once there
 are a few hundred rows; numpy then drops it without a word, and the
 coefficients of the other regressors are those of another model.
 
-The functions here are drop-in replacements for the calls without a
-tolerance of their own:
+The functions here take the place of the calls without a tolerance of their
+own:
 
 * a matrix that numpy finds of full rank and well conditioned gets numpy's
   answer, bit for bit;
@@ -73,10 +73,13 @@ def lstsq(a: Any, b: Any, rcond: None = None) -> Tuple[Any, Any, int, np.ndarray
     return coef, resid, int(scaled_rank), s_scaled
 
 
-def matrix_rank(M: Any) -> int:
+def matrix_rank(M: Any) -> Any:
     """``numpy.linalg.matrix_rank(M)``, free of the units of the columns."""
-    rank = int(np.linalg.matrix_rank(M))
     A = np.asarray(M)
+    if A.ndim > 2:  # a stack of matrices, one rank each, as numpy does
+        flat = A.reshape((-1,) + A.shape[-2:])
+        return np.array([matrix_rank(m) for m in flat], int).reshape(A.shape[:-2])
+    rank = int(np.linalg.matrix_rank(M))
     if A.ndim != 2 or A.shape[0] < A.shape[1] or rank == A.shape[1]:
         return rank
     A = A.astype(float, copy=False)
@@ -92,11 +95,18 @@ def pinv(a: Any, hermitian: bool = False) -> np.ndarray:
     A symmetric matrix with a diagonal of one sign (a cross-product, a
     covariance, an information matrix or a Hessian at a maximum) is scaled on
     both sides, any other matrix with at least as many rows as columns by
-    column.
+    column. A stack of matrices gives the stack of their inverses.
     """
     A = np.asarray(a, dtype=float)
-    out = np.asarray(np.linalg.pinv(A, hermitian=hermitian))
-    n, k = A.shape
+    out = np.array(np.linalg.pinv(A, hermitian=hermitian))
+    n, k = A.shape[-2:]
+    if A.ndim > 2:
+        # a stack of matrices: only the ill-conditioned ones are looked at again
+        if n >= k >= 2 and np.all(np.isfinite(A)):
+            s = np.linalg.svd(A, compute_uv=False)
+            for at in zip(*np.nonzero(~(s[..., -1] > _WELL * s[..., 0]))):
+                out[at] = pinv(A[at], hermitian=hermitian)
+        return out
     if n < k or k < 2 or not np.all(np.isfinite(A)):
         return out
     s = np.linalg.svd(A, compute_uv=False)

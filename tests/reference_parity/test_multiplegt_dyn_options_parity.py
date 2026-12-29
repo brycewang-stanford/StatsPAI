@@ -320,20 +320,23 @@ class TestEffectsEqual:
         test = res.diagnostics["effects_equal_test"]
         assert test["degenerate"] and np.isnan(test["pvalue"]) and test["df"] == 3
 
-    def test_growing_effect_is_rejected(self):
-        """Power check: a strongly ramping effect must be detected."""
+    @staticmethod
+    def _ramp(noise):
+        """Effects of 0, 1.5, 3 and 4.5, one more step in every period."""
+        rng = np.random.default_rng(0)
         rows = []
         for i in range(200):
             g = [0, 4, 6][i % 3]
             for t in range(1, 11):
                 d = 1 if (g > 0 and t >= g) else 0
                 ramp = 1.5 * max(t - g, 0) if d else 0.0
-                rows.append(
-                    {"i": i, "t": t, "d": d, "y": ramp + 0.03 * t + (i % 11) * 0.01}
-                )
-        ramping = pd.DataFrame(rows)
+                y = ramp + 0.03 * t + (i % 11) * 0.01 + noise * rng.normal()
+                rows.append({"i": i, "t": t, "d": d, "y": y})
+        return pd.DataFrame(rows)
+
+    def _equal(self, data, se_method):
         res = sp.did_multiplegt_dyn(
-            ramping,
+            data,
             "y",
             group="i",
             time="t",
@@ -342,8 +345,24 @@ class TestEffectsEqual:
             n_boot=200,
             seed=2,
             effects_equal=True,
+            se_method=se_method,
         )
-        assert res.diagnostics["effects_equal_test"]["pvalue"] < 0.05
+        return res.diagnostics["effects_equal_test"]
+
+    @pytest.mark.parametrize("se_method", ["analytic", "bootstrap"])
+    def test_growing_effect_is_rejected(self, se_method):
+        """Power check: a strongly ramping effect must be detected."""
+        test = self._equal(self._ramp(0.5), se_method)
+        assert test["df"] == 3 and test["pvalue"] < 1e-10
+
+    def test_a_ramp_without_noise_gives_no_statistic(self):
+        """Its covariance is rounding error; dividing by it gave 6.8e34.
+
+        Stata reports p = 0 here and says that the test may not be reliable.
+        """
+        with pytest.warns(RuntimeWarning, match="singular"):
+            test = self._equal(self._ramp(0.0), "analytic")
+        assert np.isnan(test["statistic"]) and np.isnan(test["pvalue"])
 
     def test_disabled_by_default(self, panel):
         """With draws available, the test must still be absent unless asked.

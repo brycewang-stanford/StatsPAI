@@ -90,3 +90,23 @@ def test_shapes_and_empty_inputs():
     two = np.column_stack([np.ones(5), np.arange(5.0) * 1e14])
     Y = np.column_stack([np.arange(5.0), np.ones(5)])
     assert lstsq(two, Y)[0].shape == (2, 2)
+
+
+def test_a_stack_of_matrices_is_inverted_one_by_one(design):
+    X, _ = design
+    G = X.T @ X
+    far = G * np.outer(UNITS, UNITS)
+    stack = np.stack([G, 2.0 * G, far]).reshape(3, 1, 3, 3)
+    got = pinv(stack)
+    assert got.shape == stack.shape
+    np.testing.assert_array_equal(got[:2], np.linalg.pinv(stack[:2]))
+    for i in range(3):
+        np.testing.assert_array_equal(got[i, 0], pinv(stack[i, 0]))
+    # numpy alone loses two of the three columns in these units
+    assert np.linalg.matrix_rank(far) < 3
+    np.testing.assert_allclose(
+        got[2, 0] * np.outer(UNITS, UNITS), np.linalg.inv(G), rtol=1e-9, atol=1e-18
+    )
+    wide = np.stack([X[:2], 2.0 * X[:2]])
+    np.testing.assert_array_equal(pinv(wide), np.linalg.pinv(wide))
+    np.testing.assert_array_equal(matrix_rank(stack), [[3], [3], [3]])
