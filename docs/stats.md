@@ -12,8 +12,8 @@
 
 | Ecosystem / Project                  | Method     |  Files | Lines of code | Primary focus                      |
 | ------------------------------------ | ---------- | -----: | ------------: | ---------------------------------- |
-| **StatsPAI** `src/statspai/`         | measured   |  2,162 | **1,156,404** | validation-tiered causal inference |
-| StatsPAI tests (`tests/`)            | measured   |  3,919 |       827,008 | —                                  |
+| **StatsPAI** `src/statspai/`         | measured   |  2,162 | **1,156,802** | validation-tiered causal inference |
+| StatsPAI tests (`tests/`)            | measured   |  3,922 |       827,551 | —                                  |
 | statsmodels 0.14.x                   | measured   |    948 |   **381,981** | GLM / time series / general        |
 | linearmodels                         | measured   |    131 |        36,607 | panel / IV                         |
 | **Python causal-inference subtotal** |            |  1,079 |   **418,588** |                                    |
@@ -50,7 +50,7 @@ Sorted by LOC. This table is generated from the live source tree by `python scri
 | `matching` | 28,101 | 51 | 54 |
 | `inference` | 26,216 | 54 | 76 |
 | `core` | 24,949 | 63 | 8 |
-| `_specs` | 23,059 | 38 | 0 |
+| `_specs` | 23,065 | 38 | 0 |
 | `postestimation` | 21,151 | 53 | 34 |
 | `diagnostics` | 20,341 | 38 | 59 |
 | `smart` | 19,030 | 24 | 32 |
@@ -62,8 +62,8 @@ Sorted by LOC. This table is generated from the live source tree by `python scri
 | `multilevel` | 15,203 | 30 | 15 |
 | `survival` | 13,509 | 28 | 26 |
 | `dml` | 12,627 | 29 | 18 |
+| `tmle` | 11,868 | 21 | 26 |
 | `decomposition` | 11,656 | 22 | 34 |
-| `tmle` | 11,477 | 21 | 26 |
 | `structural` | 10,568 | 28 | 21 |
 | `fast` | 10,195 | 21 | 0 |
 | `frontier` | 9,764 | 18 | 24 |
@@ -138,7 +138,7 @@ Sorted by LOC. This table is generated from the live source tree by `python scri
 | `checks` | 154 | 2 | 0 |
 | `causal` | 124 | 1 | 0 |
 | `schemas` | 0 | 0 | 0 |
-| **Total** | **1,156,404** | **2162** | **2279** |
+| **Total** | **1,156,802** | **2162** | **2279** |
 
 ## 3 · Causal-inference coverage matrix (full)
 

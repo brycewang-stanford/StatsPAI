@@ -339,6 +339,14 @@ All notable changes to StatsPAI will be documented in this file.
   to 1e-6. `sp.xtfrontier(emean=)`, `sp.frontier(vsigma=)` and `sp.lcsf` had
   the same error further out, with a warning.
 
+- **`sp.hal_tmle` and `sp.HALClassifier` no longer penalise the intercept of the
+  propensity model.** With a penalised intercept the fit depended on whether a
+  step is written `x <= a` or `x >= a`, and the mean propensity was not the
+  treated share. The problem is now that of R `hal9001` / `glmnet` at
+  `lambda = 1 / (C n)`: propensities agree to 5e-7, and `EY1`, `EY0`, `RR`,
+  `OR` and their standard errors to 1.4e-7. `sp.conditional_density` and
+  `sp.tmle_shift` change too when given `sp.HALClassifier()` as a learner.
+
 ### Changed
 
 - **`sp.xtpcse(pairwise=True)`** with two panels that share no period takes their
@@ -473,6 +481,13 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Fixed
 
+- `sp.tmle_shift` and `sp.lmtp` warn when a policy moves more than 5% of the
+  treatments outside the observed range. For `sp.tmle_shift` that takes
+  `bounds=(None, None)`. The density ratios say nothing there and the estimate
+  extrapolates the outcome regression: in `sp.lmtp`, a shift that moved 80% of the
+  units out of the data gave 5.50 (standard error 0.05) for a true 6. The
+  shares are in `model_info["diagnostics"]["share_outside_support"]`. No
+  estimate changes.
 - `sp.result_card` names the reference distribution of `sp.did_few_treated`
   (placebo estimates or residual bootstrap) instead of "normal".
 - `sp.iv_diag(...).plot("diagnostic")` draws the Anderson-Rubin test that the
@@ -502,6 +517,14 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Added
 
+- `sp.hal_tmle(C_propensity=None)` and `sp.HALClassifier(C=None, cv=...)` choose
+  the penalty of the propensity model by cross-validated deviance, on the 100
+  penalties of `hal9001`. On the same folds the path, the penalty and the
+  probabilities equal R `hal9001::fit_hal(lambda = path)` to 3e-7 and Stata
+  `cvlassologit` / `lassologit` to 5e-12. Without `lambda =`, `hal9001`
+  interpolates between penalties inside each fold and can choose the one next
+  to ours (8 of 60 simulated samples; the effect at most 0.07 standard errors
+  apart). The default stays `C_propensity=1.0`.
 - **Four more Stata commands in `sp.stata` and `sp.from_stata`**: `oaxaca`,
   `xtunitroot` (`llc`, `ips`, `fisher, dfuller`, `hadri`), `sqreg` and
   `mprobit`, with `margins` after it. Each was compared with Stata 18 on data

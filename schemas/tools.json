@@ -26093,12 +26093,12 @@
     "name": "gw_test"
   },
   {
-    "description": "TMLE with Highly Adaptive Lasso (HAL) nuisance learners (Qian & van der Laan 2025). The stable 'delta' variant plugs HAL into standard TMLE. The reserved 'projection' variant raises NotImplementedError until the Riesz-projection targeting step has reference parity. Validation: certified evidence with scoped limitations. Known limitations: variant='projection' raises NotImplementedError -- the Riesz-projection targeting step from Li-Qiu-Wang-vdL (2025) Section 3.2 is not yet ported (the v1.11.x code path was a no-op on the point estimate; see CHANGELOG). The implementation roadmap and parity-test gates are in docs/rfc/hal_tmle_projection.md. Assumptions: Unconfoundedness (sequential exchangeability for longitudinal/LTMLE); Positivity / overlap of treatment given history; At least one nuisance (outcome or treatment) is estimated consistently; the targeting step gives double robustness. Pre-conditions: Covariates, treatment, and outcome (for survival/longitudinal variants: time-to-event and time-varying covariates); Enough data to fit a Super Learner / HAL nuisance library. Failure modes: Near-positivity violations create extreme clever-covariate weights -> Truncate weights, restrict...",
+    "description": "TMLE with Highly Adaptive Lasso (HAL) nuisance learners (Li, Qiu, Wang & van der Laan 2025). The stable 'delta' variant plugs HAL into standard TMLE. The reserved 'projection' variant raises NotImplementedError until the Riesz-projection targeting step has reference parity. Validation: certified evidence with scoped limitations. Known limitations: variant='projection' raises NotImplementedError -- the Riesz-projection targeting step from Li-Qiu-Wang-vdL (2025) Section 3.2 is not yet ported (the v1.11.x code path was a no-op on the point estimate; see CHANGELOG). The implementation roadmap and parity-test gates are in docs/rfc/hal_tmle_projection.md. Assumptions: Unconfoundedness (sequential exchangeability for longitudinal/LTMLE); Positivity / overlap of treatment given history; At least one nuisance (outcome or treatment) is estimated consistently; the targeting step gives double robustness. Pre-conditions: Covariates, treatment, and outcome (for survival/longitudinal variants: time-to-event and time-varying covariates); Enough data to fit a Super Learner / HAL nuisance library. Failure modes: Near-positivity violations create extreme clever-covariate weights -> Truncate weights,...",
     "input_schema": {
       "properties": {
         "C_propensity": {
           "default": 1.0,
-          "description": "Inverse L1 penalty for HAL propensity classifier",
+          "description": "Inverse L1 penalty for HAL propensity classifier; None -> 5-fold cross-validated deviance",
           "type": "number"
         },
         "alpha": {
@@ -63260,7 +63260,7 @@
     "name": "tmle"
   },
   {
-    "description": "Effect of shifting a continuous treatment by a given amount (stochastic / modified treatment policy), by TMLE or one-step with an estimated conditional density; a grid of shifts gives the response curve with simultaneous bands and a line (MSM) through it. R txshift and tmle3shift. Validation: certified parity evidence. Assumptions: No unmeasured confounding given the covariates; Units with the same covariates received the shifted treatment too. Pre-conditions: Continuous treatment (10 distinct values or more). Failure modes: Density ratios above 50 -> Use a smaller shift, bounds, or a lower trim; The treatment is discrete -> Use sp.tmle(estimand='TSM'). Alternatives: sp.lmtp, sp.dose_response, sp.mediate_shift. Typical minimum N: 300.",
+    "description": "Effect of shifting a continuous treatment by a given amount (stochastic / modified treatment policy), by TMLE or one-step with an estimated conditional density; a grid of shifts gives the response curve with simultaneous bands and a line (MSM) through it. R txshift and tmle3shift. Validation: certified parity evidence. Assumptions: No unmeasured confounding given the covariates; Units with the same covariates received the shifted treatment too. Pre-conditions: Continuous treatment (10 distinct values or more). Failure modes: Density ratios above 50 -> Use a smaller shift, bounds, or a lower trim; More than 5% of the shifted treatments outside the observed range -> Use a smaller shift, or the default bounds; The treatment is discrete -> Use sp.tmle(estimand='TSM'). Alternatives: sp.lmtp, sp.dose_response, sp.mediate_shift. Typical minimum N: 300.",
     "input_schema": {
       "properties": {
         "alpha": {

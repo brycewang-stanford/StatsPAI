@@ -83161,14 +83161,13 @@
     ],
     "category": "causal",
     "cost_profile": "",
-    "description": "TMLE with Highly Adaptive Lasso (HAL) nuisance learners (Qian & van der Laan 2025). The stable 'delta' variant plugs HAL into standard TMLE. The reserved 'projection' variant raises NotImplementedError until the Riesz-projection targeting step has reference parity. Validation: certified evidence with scoped limitations. Known limitations: variant='projection' raises NotImplementedError -- the Riesz-projection targeting step from Li-Qiu-Wang-vdL (2025) Section 3.2 is not yet ported (the v1.11.x code path was a no-op on the point estimate; see CHANGELOG). The implementation roadmap and parity-test gates are in docs/rfc/hal_tmle_projection.md.",
+    "description": "TMLE with Highly Adaptive Lasso (HAL) nuisance learners (Li, Qiu, Wang & van der Laan 2025). The stable 'delta' variant plugs HAL into standard TMLE. The reserved 'projection' variant raises NotImplementedError until the Riesz-projection targeting step has reference parity. Validation: certified evidence with scoped limitations. Known limitations: variant='projection' raises NotImplementedError -- the Riesz-projection targeting step from Li-Qiu-Wang-vdL (2025) Section 3.2 is not yet ported (the v1.11.x code path was a no-op on the point estimate; see CHANGELOG). The implementation roadmap and parity-test gates are in docs/rfc/hal_tmle_projection.md.",
     "evidence": {
       "grade": "T2",
       "grade_basis": "derived from status and sides",
       "module_id": null,
-      "reference": "R hal9001::fit_hal (main terms, zero-order, all knots, no basis reduction, fixed lambda) + LiblineaR L1 logit + tmle::tmle given those fits",
+      "reference": "R hal9001::fit_hal (main terms, zero-order, all knots, no basis reduction, fixed lambda) for the outcome and, with family = binomial, the propensity + tmle::tmle given those fits",
       "reference_versions": {
-        "LiblineaR": "2.50.2",
         "R": "R version 4.5.2 (2025-10-31)",
         "glmnet": "4.1.10",
         "hal9001": "0.4.6",
@@ -83185,7 +83184,7 @@
         "tests/reference_parity/_fixtures/hal_tmle_R.json",
         "tests/reference_parity/_fixtures/hal_tmle_data.csv"
       ],
-      "tolerance": "EY1, EY0, their standard errors and intervals 1e-6 relative at the default settings (observed 1.4e-8); initial fits 1e-6 absolute, glmnet's distance from the lasso optimum"
+      "tolerance": "EY1, EY0, their standard errors and intervals 1e-6 relative at the default settings (observed 3.1e-8); outcome fit 1e-6 absolute, propensity 1e-6 relative (observed 4.8e-7), glmnet's distance from the lasso optimum"
     },
     "example": "sp.hal_tmle(df, y=\"y\", treat=\"d\", covariates=[\"x1\",\"x2\",\"x3\"])",
     "failure_modes": [
@@ -83247,13 +83246,13 @@
       "payload_schema": "result.schema.json"
     },
     "signature": {
-      "description": "TMLE with Highly Adaptive Lasso (HAL) nuisance learners (Qian & van der Laan 2025). The stable 'delta' variant plugs HAL into standard TMLE. The reserved 'projection' variant raises NotImplementedError until the Riesz-projection targeting step has reference parity. Validation: certified evidence with scoped limitations. Known limitations: variant='projection' raises NotImplementedError -- the Riesz-projection targeting step from Li-Qiu-Wang-vdL (2025) Section 3.2 is not yet ported (the v1.11.x code path was a no-op on the point estimate; see CHANGELOG). The implementation roadmap and parity-test gates are in docs/rfc/hal_tmle_projection.md.",
+      "description": "TMLE with Highly Adaptive Lasso (HAL) nuisance learners (Li, Qiu, Wang & van der Laan 2025). The stable 'delta' variant plugs HAL into standard TMLE. The reserved 'projection' variant raises NotImplementedError until the Riesz-projection targeting step has reference parity. Validation: certified evidence with scoped limitations. Known limitations: variant='projection' raises NotImplementedError -- the Riesz-projection targeting step from Li-Qiu-Wang-vdL (2025) Section 3.2 is not yet ported (the v1.11.x code path was a no-op on the point estimate; see CHANGELOG). The implementation roadmap and parity-test gates are in docs/rfc/hal_tmle_projection.md.",
       "name": "hal_tmle",
       "parameters": {
         "properties": {
           "C_propensity": {
             "default": 1.0,
-            "description": "Inverse L1 penalty for HAL propensity classifier",
+            "description": "Inverse L1 penalty for HAL propensity classifier; None -> 5-fold cross-validated deviance",
             "type": "number"
           },
           "alpha": {
@@ -83355,7 +83354,8 @@
     "stability": "stable",
     "typical_n_min": 400,
     "validation_notes": [
-      "Cross-language parity (aligned) vs R hal9001::fit_hal (main terms, zero-order, all knots, no basis reduction, fixed lambda) + LiblineaR L1 logit + tmle::tmle given those fits [LiblineaR 2.50.2, R version 4.5.2 (2025-10-31), glmnet 4.1.10, hal9001 0.4.6, tmle 2.1.1]; tolerance EY1, EY0, their standard errors and intervals 1e-6 relative at the default settings (observed 1.4e-8); initial fits 1e-6 absolute, glmnet's distance from the lasso optimum -- tests/reference_parity/test_hal_tmle_R_parity.py",
+      "Cross-language parity (aligned) vs R hal9001::fit_hal (main terms, zero-order, all knots, no basis reduction, fixed lambda) for the outcome and, with family = binomial, the propensity + tmle::tmle given those fits [R version 4.5.2 (2025-10-31), glmnet 4.1.10, hal9001 0.4.6, tmle 2.1.1]; tolerance EY1, EY0, their standard errors and intervals 1e-6 relative at the default settings (observed 3.1e-8); outcome fit 1e-6 absolute, propensity 1e-6 relative (observed 4.8e-7), glmnet's distance from the lasso optimum -- tests/reference_parity/test_hal_tmle_R_parity.py",
+      "tests/reference_parity/test_hal_propensity_R_parity.py",
       "tests/reference_parity/test_ml_causal_recovery_parity_round2.py",
       "tests/reference_parity/test_opt27_tmle_R_parity.py",
       "API/unit contract evidence: tests/test_hal_tmle.py"
@@ -153822,6 +153822,12 @@
         "symptom": "Density ratios above 50"
       },
       {
+        "alternative": "sp.tmle_shift",
+        "exception": "statspai.AssumptionWarning",
+        "remedy": "Use a smaller shift, or the default bounds",
+        "symptom": "More than 5% of the shifted treatments outside the observed range"
+      },
+      {
         "alternative": "sp.tmle",
         "exception": "statspai.MethodIncompatibility",
         "remedy": "Use sp.tmle(estimand='TSM')",
@@ -191081,6 +191087,7 @@
       "source": "reference_parity",
       "status": "analytical-only",
       "tests": [
+        "tests/reference_parity/test_hal_propensity_R_parity.py",
         "tests/reference_parity/test_hal_tmle_R_parity.py"
       ],
       "tolerance": ""
@@ -191155,7 +191162,7 @@
     "stability": "stable",
     "typical_n_min": 400,
     "validation_notes": [
-      "Known-truth recovery (analytical-only) -- tests/reference_parity/test_hal_tmle_R_parity.py"
+      "Known-truth recovery (analytical-only) -- tests/reference_parity/test_hal_propensity_R_parity.py"
     ],
     "validation_status": "validated"
   },
@@ -191187,6 +191194,7 @@
       "source": "reference_parity",
       "status": "analytical-only",
       "tests": [
+        "tests/reference_parity/test_hal_propensity_R_parity.py",
         "tests/reference_parity/test_hal_tmle_R_parity.py"
       ],
       "tolerance": ""
@@ -191222,7 +191230,8 @@
       "class": "HALClassifier",
       "description": "",
       "fields": {
-        "C": "float",
+        "C": "Optional[float]",
+        "cv": "Union[int, Sequence[int]]",
         "max_anchors_per_col": "int",
         "n_features_in_": "Any",
         "random_state": "int"
@@ -191235,8 +191244,23 @@
         "properties": {
           "C": {
             "default": 1.0,
-            "description": "Inverse L1 penalty (larger = less shrinkage), as in scikit-learn.",
+            "description": "Inverse L1 penalty (larger = less shrinkage), as in scikit-learn. The penalty per row, ``lambda`` of R ``glmnet`` and ``hal9001``, is ``1 / (C * n)``. ``None`` selects it by cross-validated deviance, as ``hal9001`` does: the ``lambda.min`` of ``cv.glmnet`` on 100 penalties down to 1e-4 of the one that keeps no step. Every fold is solved at these penalties, see Notes.",
             "type": "number"
+          },
+          "cv": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              }
+            ],
+            "default": 5,
+            "description": "Folds of the search, used only when ``C`` is None: a number, stratified by class, or the fold (``0..K-1``) of every row."
           },
           "max_anchors_per_col": {
             "default": 40,
@@ -191245,7 +191269,7 @@
           },
           "random_state": {
             "default": 0,
-            "description": "Random seed or RandomState for reproducible stochastic steps.",
+            "description": "Draws the folds of the search. Without a search it has no effect.",
             "type": "integer"
           }
         },
@@ -191256,7 +191280,7 @@
     "stability": "stable",
     "typical_n_min": 400,
     "validation_notes": [
-      "Known-truth recovery (analytical-only) -- tests/reference_parity/test_hal_tmle_R_parity.py"
+      "Known-truth recovery (analytical-only) -- tests/reference_parity/test_hal_propensity_R_parity.py"
     ],
     "validation_status": "validated"
   },
