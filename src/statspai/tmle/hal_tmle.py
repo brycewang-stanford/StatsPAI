@@ -625,7 +625,7 @@ def hal_tmle(
     covariates: Sequence[str],
     variant: str = "delta",
     lambda_outcome: Optional[float] = None,
-    C_propensity: Optional[float] = 1.0,
+    C_propensity: Optional[float] = None,
     max_anchors_per_col: int = 40,
     n_folds: int = 5,
     estimand: str = "ATE",
@@ -654,14 +654,15 @@ def hal_tmle(
         this blocks you.
     lambda_outcome : float, optional
         Outcome-model L1 penalty; None selects it via 5-fold CV.
-    C_propensity : float or None, default 1.0
+    C_propensity : float, optional
         Inverse L1 penalty for the propensity classifier (larger = less
         shrinkage). The penalty per row, ``lambda`` of R ``hal9001``, is
         ``1 / (C_propensity * n)``; the intercept is not penalised. ``None``
-        selects it by 5-fold cross-validated deviance, the rule of ``hal9001``
-        with every fold solved at the same penalties (``hal9001`` interpolates
-        and can end one penalty away, see :class:`sp.HALClassifier`, whose
-        ``cv`` takes given folds).
+        (default) selects it by 5-fold cross-validated deviance, the rule of
+        ``hal9001`` with every fold solved at the same penalties (``hal9001``
+        interpolates and can end one penalty away, see
+        :class:`sp.HALClassifier`, whose ``cv`` takes given folds). Up to
+        version 1.67.0 the default was the fixed value ``1.0``.
     max_anchors_per_col : int, default 40
         Cap on the number of HAL anchor points per covariate.  The full
         cumulative-distribution anchors are used up to this cap; above it

@@ -32626,9 +32626,9 @@ def _build_registry() -> None:
                     "C_propensity",
                     "float",
                     False,
-                    1.0,
+                    None,
                     "Inverse L1 penalty for HAL propensity classifier; "
-                    "None → 5-fold cross-validated deviance",
+                    "None (default) → 5-fold cross-validated deviance",
                 ),
                 ParamSpec("max_anchors_per_col", "int", False, 40),
                 ParamSpec("n_folds", "int", False, 5),

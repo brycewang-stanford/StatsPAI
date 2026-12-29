@@ -355,6 +355,12 @@ All notable changes to StatsPAI will be documented in this file.
   log likelihood and the slopes equal Stata 18, and a rho that reaches the end
   of its interval is always reported, with `model_info["converged"]` False.
   Estimates with a smaller correlation do not change beyond rounding.
+- **`sp.hal_tmle` chooses the penalty of the propensity model from the data
+  (`C_propensity=None`), as `hal9001` does.** The default was the fixed value
+  1.0, whatever the data. In 600 simulated samples of 300 rows (three designs)
+  the root mean squared error of the effect fell by 1 to 6 percent and the
+  coverage of the 95% interval stayed or rose, by up to 2 points.
+  `C_propensity=1.0` keeps the fixed penalty.
 
 ### Changed
 
@@ -549,14 +555,14 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Added
 
-- `sp.hal_tmle(C_propensity=None)` and `sp.HALClassifier(C=None, cv=...)` choose
+- `sp.HALClassifier(C=None, cv=...)` and `sp.hal_tmle`, now by default, choose
   the penalty of the propensity model by cross-validated deviance, on the 100
   penalties of `hal9001`. On the same folds the path, the penalty and the
   probabilities equal R `hal9001::fit_hal(lambda = path)` to 3e-7 and Stata
   `cvlassologit` / `lassologit` to 5e-12. Without `lambda =`, `hal9001`
   interpolates between penalties inside each fold and can choose the one next
   to ours (8 of 60 simulated samples; the effect at most 0.07 standard errors
-  apart). The default stays `C_propensity=1.0`.
+  apart). `sp.HALClassifier` itself keeps `C=1.0`.
 - **Four more Stata commands in `sp.stata` and `sp.from_stata`**: `oaxaca`,
   `xtunitroot` (`llc`, `ips`, `fisher, dfuller`, `hadri`), `sqreg` and
   `mprobit`, with `margins` after it. Each was compared with Stata 18 on data

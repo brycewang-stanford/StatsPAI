@@ -63,6 +63,7 @@ def _fit(data, ref, estimand):
             treat="d",
             covariates=COV,
             lambda_outcome=ref["lambda"],
+            C_propensity=1.0,  # the penalty of the R run
             max_anchors_per_col=len(data),  # every observed value is an anchor
             estimand=estimand,
         )

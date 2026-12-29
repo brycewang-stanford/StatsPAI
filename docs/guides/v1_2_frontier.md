@@ -137,8 +137,9 @@ r = sp.hal_tmle(
 
 `C_propensity` sets the L1 penalty of the propensity model:
 `1 / (C_propensity * n)` per row, the `lambda` of R `hal9001`. The
-intercept is not penalised. `C_propensity=None` chooses it by 5-fold
-cross-validated deviance, the rule of `hal9001`. On the same folds `hal9001`
+intercept is not penalised. The default, `C_propensity=None`, chooses it by
+5-fold cross-validated deviance, the rule of `hal9001`; it was the fixed
+value 1.0 up to version 1.67.0. On the same folds `hal9001`
 can end one penalty away, because its default call interpolates between
 penalties inside a fold; given the penalty path it chooses the same one.
 

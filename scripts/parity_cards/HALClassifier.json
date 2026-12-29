@@ -164,7 +164,7 @@
       "tests/reference_parity/_fixtures/hal_tmle_R.json": "b1280529da3b5a59be4c7cb0707959d4b586fe3385c1fa673ce353963bd7b69c",
       "tests/reference_parity/_fixtures/hal_tmle_data.csv": "b04f72ce4dfa1b30b99ddf7c707924f0f4dcb1b591215dc44cb767ea09199fef",
       "tests/reference_parity/test_hal_propensity_R_parity.py": "44c221ee4504500bd9eb23984e125b6d2200e26ec3e05bb80ccdb67ebd46234e",
-      "tests/reference_parity/test_hal_tmle_R_parity.py": "411e590a798f19fff47fcd80ab9d97c1e7a247df7992136662f290d015b4e48f"
+      "tests/reference_parity/test_hal_tmle_R_parity.py": "f5b21c9a158521d64650d9d896ed17cb85cb3634db20e0fef8814c062167779f"
     }
   }
 }

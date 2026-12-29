@@ -293,3 +293,30 @@ def test_classes_that_separate_under_almost_no_penalty(monkeypatch, C, seed, fli
     assert np.max(np.abs(_hal_basis(x)[0].T @ (d - p))) <= 1 / C + 4e-10
     assert abs(np.sum(d - p)) <= 4e-10
     np.testing.assert_allclose(p, d, rtol=0, atol=100 / C)
+
+
+def test_the_default_penalty_is_searched_and_stable_under_rounding():
+    """The search could land on a neighbouring penalty after a change in the
+    last bit of the data; on these samples it does not."""
+    rng = np.random.default_rng(3)
+    n = 250
+    x = rng.normal(size=(n, 2))
+    a = (rng.random(n) < 1 / (1 + np.exp(-0.7 * x[:, 0]))).astype(int)
+    y = 0.8 * a + x[:, 0] + rng.normal(size=n)
+    kw = dict(y="y", treat="a", covariates=["x1", "x2"], max_anchors_per_col=20)
+    fits = []
+    for scale in (0.0, 3e-16):
+        z = x * (1 + scale * rng.normal(size=x.shape))
+        df = pd.DataFrame({"y": y, "a": a, "x1": z[:, 0], "x2": z[:, 1]})
+        fits.append(sp.hal_tmle(df, **kw))
+    explicit = sp.hal_tmle(df, C_propensity=None, **kw)
+    first, jittered = fits
+    assert first.model_info["propensity_cv"]
+    assert first.model_info["C_propensity"] != 1.0
+    assert jittered.estimate == explicit.estimate
+    for got, want in (
+        (jittered.model_info["C_propensity"], first.model_info["C_propensity"]),
+        (jittered.estimate, first.estimate),
+        (jittered.se, first.se),
+    ):
+        assert got == pytest.approx(want, rel=1e-9)

@@ -12,8 +12,8 @@
 
 | Ecosystem / Project                  | Method     |  Files | Lines of code | Primary focus                      |
 | ------------------------------------ | ---------- | -----: | ------------: | ---------------------------------- |
-| **StatsPAI** `src/statspai/`         | measured   |  2,162 | **1,156,820** | validation-tiered causal inference |
-| StatsPAI tests (`tests/`)            | measured   |  3,923 |       827,641 | —                                  |
+| **StatsPAI** `src/statspai/`         | measured   |  2,162 | **1,157,049** | validation-tiered causal inference |
+| StatsPAI tests (`tests/`)            | measured   |  3,925 |       828,012 | —                                  |
 | statsmodels 0.14.x                   | measured   |    948 |   **381,981** | GLM / time series / general        |
 | linearmodels                         | measured   |    131 |        36,607 | panel / IV                         |
 | **Python causal-inference subtotal** |            |  1,079 |   **418,588** |                                    |
@@ -40,10 +40,10 @@ Sorted by LOC. This table is generated from the live source tree by `python scri
 | Module              | LOC    | Files | Registered functions (`sp.*`) |
 | ------------------- | -----: | ----: | ----------------------------: |
 | `timeseries` | 89,264 | 192 | 222 |
-| `regression` | 79,267 | 156 | 119 |
+| `regression` | 79,347 | 156 | 119 |
 | `did` | 76,948 | 125 | 107 |
 | `agent` | 65,780 | 106 | 4 |
-| `mcmc` | 48,849 | 97 | 113 |
+| `mcmc` | 48,851 | 97 | 113 |
 | `synth` | 36,655 | 55 | 56 |
 | `panel` | 29,600 | 57 | 48 |
 | `rd` | 28,653 | 48 | 57 |
@@ -59,10 +59,10 @@ Sorted by LOC. This table is generated from the live source tree by `python scri
 | `iv` | 16,893 | 28 | 31 |
 | `spatial` | 16,817 | 51 | 63 |
 | `output` | 16,237 | 23 | 42 |
-| `multilevel` | 15,203 | 30 | 15 |
+| `multilevel` | 15,209 | 30 | 15 |
 | `survival` | 13,509 | 28 | 26 |
 | `dml` | 12,627 | 29 | 18 |
-| `tmle` | 11,868 | 21 | 26 |
+| `tmle` | 11,869 | 21 | 26 |
 | `decomposition` | 11,654 | 22 | 34 |
 | `structural` | 10,568 | 28 | 21 |
 | `fast` | 10,195 | 21 | 0 |
@@ -72,8 +72,8 @@ Sorted by LOC. This table is generated from the live source tree by `python scri
 | `utils` | 8,711 | 20 | 58 |
 | `dag` | 8,464 | 15 | 29 |
 | `mediation` | 8,267 | 19 | 13 |
-| `selection` | 7,945 | 21 | 19 |
-| `fixest` | 7,718 | 12 | 4 |
+| `selection` | 7,947 | 21 | 19 |
+| `fixest` | 7,769 | 12 | 4 |
 | `experimental` | 7,202 | 16 | 31 |
 | `mendelian` | 7,131 | 15 | 41 |
 | `gmm` | 6,808 | 15 | 7 |
@@ -138,7 +138,7 @@ Sorted by LOC. This table is generated from the live source tree by `python scri
 | `checks` | 154 | 2 | 0 |
 | `causal` | 124 | 1 | 0 |
 | `schemas` | 0 | 0 | 0 |
-| **Total** | **1,156,820** | **2162** | **2279** |
+| **Total** | **1,157,049** | **2162** | **2279** |
 
 ## 3 · Causal-inference coverage matrix (full)
 

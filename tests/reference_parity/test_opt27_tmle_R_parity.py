@@ -255,12 +255,12 @@ def test_hal_effect_on_the_treated_is_tmle_on_the_hal_fits(estimand):
         estimand=estimand,
         propensity_bounds=(0.025, 0.975),
     )
-    got = _hal("y", estimand, n_folds=3)
+    got = _hal("y", estimand, n_folds=3, C_propensity=1.0)
     np.testing.assert_allclose(
         [got.estimate, got.se], [want.estimate, want.se], rtol=1e-9
     )
     # a library of one has nothing to weigh: its folds do not matter
-    assert got.estimate == _hal("y", estimand, n_folds=5).estimate
+    assert got.estimate == _hal("y", estimand, n_folds=5, C_propensity=1.0).estimate
 
 
 def test_hal_propensity_without_a_basis_function():

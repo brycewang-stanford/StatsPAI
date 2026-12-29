@@ -83252,8 +83252,7 @@
       "parameters": {
         "properties": {
           "C_propensity": {
-            "default": 1.0,
-            "description": "Inverse L1 penalty for HAL propensity classifier; None -> 5-fold cross-validated deviance",
+            "description": "Inverse L1 penalty for HAL propensity classifier; None (default) -> 5-fold cross-validated deviance",
             "type": "number"
           },
           "alpha": {
