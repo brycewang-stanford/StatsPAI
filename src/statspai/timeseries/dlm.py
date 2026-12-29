@@ -30,6 +30,7 @@ from scipy import optimize
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
 from ..core._collinear import drop_collinear
+from ..core._linalg import lstsq as _lstsq
 from ..core.utils import create_design_matrices
 from ..exceptions import (
     ColumnNotFound,
@@ -683,7 +684,7 @@ def dlm(
             # when there is an intercept) leaves no observation variance to
             # estimate: the likelihood is unbounded as every variance goes
             # to zero. Residuals at rounding level relative to |y|.
-            fit_err = y - X @ np.linalg.lstsq(X, y, rcond=None)[0]
+            fit_err = y - X @ _lstsq(X, y, rcond=None)[0]
             if float(np.max(np.abs(fit_err))) <= 1e-10 * float(np.max(np.abs(y))):
                 raise DataInsufficient(
                     "The outcome is an exact linear function of the regressors "

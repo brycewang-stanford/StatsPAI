@@ -39,6 +39,8 @@ import pandas as pd
 from .._aliases import accepts_aliases
 from .._input_validation import require_choice
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 from ..core._projection import TallGram, group_sums
 from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core._vcov_spec import markout_clusters
@@ -346,7 +348,7 @@ def liml(
     try:
         XtX_inv = np.linalg.inv(XtWX) if not np.any(np.isnan(beta)) else np.eye(k)
     except np.linalg.LinAlgError:
-        XtX_inv = np.linalg.pinv(XtWX)
+        XtX_inv = _pinv(XtWX)
 
     # Stata grammar: vce='robust' / True / 'cluster firm'.
     from ..core._vcov_spec import parse_se_request
@@ -865,7 +867,7 @@ def lasso_iv(
     # Partial out exogenous regressors from instruments and endogenous vars
     # (least-squares residuals; the n x n annihilator is never formed).
     def _resid(M: np.ndarray) -> np.ndarray:
-        coef, *_ = np.linalg.lstsq(X_exog_mat, M, rcond=None)
+        coef, *_ = _lstsq(X_exog_mat, M, rcond=None)
         return M - X_exog_mat @ coef
 
     Z_tilde = _resid(Z_candidates)  # residualized instruments

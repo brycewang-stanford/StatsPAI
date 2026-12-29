@@ -15,6 +15,7 @@ from typing import Any, Dict, Optional, Union
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._forecast_common import check_period, read_series
 
@@ -159,7 +160,7 @@ def _one(values: np.ndarray, m: int, scale: bool) -> Dict[str, float]:
         X = np.column_stack(
             [np.ones(n - L)] + [z[L - j : n - j] for j in range(1, L + 1)]
         )
-        beta = np.linalg.lstsq(X, Y, rcond=None)[0]
+        beta = _lstsq(X, Y, rcond=None)[0]
         res = Y - X @ beta
         tss = float(np.sum((Y - Y.mean()) ** 2))
         out["arch_lm"] = float(1.0 - (res @ res) / tss) if tss > 0 else float("nan")

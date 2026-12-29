@@ -36,6 +36,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import ConvergenceWarning, NumericalInstability
 from ..exceptions import warn as _sp_warn
 from .ebalance import _drop_redundant, _solve_ebalance
@@ -124,7 +125,7 @@ def mlogit_fit(
         try:
             step = np.linalg.solve(H, grad)
         except np.linalg.LinAlgError:
-            step = np.linalg.lstsq(H, grad, rcond=None)[0]
+            step = _lstsq(H, grad, rcond=None)[0]
         t = 1.0
         for _ls in range(60):
             cand = beta + t * step
@@ -228,7 +229,7 @@ def cbps_fit(
         try:
             step = -np.linalg.solve(J, g)
         except np.linalg.LinAlgError:
-            step = -np.linalg.lstsq(J, g, rcond=None)[0]
+            step = -_lstsq(J, g, rcond=None)[0]
         merit = float(g @ g)
         t = 1.0
         for _ls in range(60):
@@ -294,7 +295,7 @@ def continuous_glm(
 ) -> Tuple[np.ndarray, np.ndarray, float]:
     """Normal-GPS weights ``phi(z_A) / phi(r / sigma)``; returns the
     weights, the fitted means and ``sigma`` (ML scale)."""
-    beta = np.linalg.lstsq(Xt, a, rcond=None)[0]
+    beta = _lstsq(Xt, a, rcond=None)[0]
     mu = Xt @ beta
     r = a - mu
     sigma = float(np.sqrt(np.mean(r**2)))

@@ -30,6 +30,7 @@ from scipy import optimize, stats
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import AssumptionWarning, DataInsufficient, MethodIncompatibility
 
 __all__ = ["gpscore", "GPScoreResult"]
@@ -131,7 +132,7 @@ class NormalGPS:
             )
         self.g, self.transform_params = fit_transform(t, self.A, transform)
         z = self.g(t)
-        beta, _, rank, _ = np.linalg.lstsq(self.A, z, rcond=None)
+        beta, _, rank, _ = _lstsq(self.A, z, rcond=None)
         if rank < k:
             raise MethodIncompatibility(
                 "gpscore: the covariates are collinear.",

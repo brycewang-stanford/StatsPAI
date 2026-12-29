@@ -44,6 +44,7 @@ from typing import Dict, Optional, Tuple
 
 import numpy as np
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, NumericalInstability
 
 __all__ = ["DDDCellFit", "ddd_dr_cell"]
@@ -156,7 +157,7 @@ def _outcome_regression(
             diagnostics={"comparison": label, "n_control": int(Xc.shape[0])},
         )
     sw = np.sqrt(wc)
-    beta, *_ = np.linalg.lstsq(Xc * sw[:, None], yc * sw, rcond=None)
+    beta, *_ = _lstsq(Xc * sw[:, None], yc * sw, rcond=None)
     return np.asarray(X @ beta)
 
 

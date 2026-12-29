@@ -38,6 +38,7 @@ from scipy import stats
 
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
+from ..core._linalg import lstsq as _lstsq
 from ..core._units import binary_scale
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
@@ -242,10 +243,7 @@ def _detrend_running_variable(
         # columns of order one: lstsq drops small singular values
         unit = _column_units(design)
         sw = np.sqrt(w[mask])
-        coef = (
-            np.linalg.lstsq((design / unit) * sw[:, None], Y[mask] * sw, rcond=None)[0]
-            / unit
-        )
+        coef = _lstsq((design / unit) * sw[:, None], Y[mask] * sw, rcond=None)[0] / unit
         slopes[label] = float(coef[1])
         out[mask] = Y[mask] - coef[1] * x_c[mask]
     return out, slopes

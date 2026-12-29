@@ -25,6 +25,7 @@ from scipy import stats
 
 from .._aliases import accepts_aliases
 from .._dict_result import DictResult
+from ..core._linalg import lstsq as _lstsq
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
 
@@ -486,7 +487,7 @@ def mccrary_test(
             unit = float(np.max(np.abs(cellmp - c)))
             u = (cellmp[mask] - c) / unit
             V = np.vander(u, 5, increasing=True)
-            coef, *_ = np.linalg.lstsq(V, cellval[mask], rcond=None)
+            coef, *_ = _lstsq(V, cellval[mask], rcond=None)
             resid = cellval[mask] - V @ coef
             mse4 = float(resid @ resid) / (int(mask.sum()) - 5)
             at = (mp_eval - c) / unit
@@ -526,7 +527,7 @@ def mccrary_test(
             )
         sw = np.sqrt(w)
         A = np.column_stack([np.ones_like(dist), dist / bw]) * sw[:, None]
-        coef, *_ = np.linalg.lstsq(A, cval * sw, rcond=None)
+        coef, *_ = _lstsq(A, cval * sw, rcond=None)
         return float(coef[0])
 
     f_left = _side_fit(cmp_ < c)

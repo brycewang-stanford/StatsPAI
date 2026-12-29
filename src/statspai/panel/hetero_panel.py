@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 
 from ..core._collinear import independent_columns, scaled_lstsq, scaled_qr, warn_omitted
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core.results import EconometricResults
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._hetero_core import (
@@ -230,7 +231,7 @@ def xtrc(
 
     unit_index = pd.Index(design.unit_labels, name=id)
     blp, blp_se = np.full((N, k), np.nan), np.full((N, k), np.nan)
-    if np.linalg.matrix_rank(delta_hat) == k:
+    if _matrix_rank(delta_hat) == k:
         delta_inv = np.linalg.inv(delta_hat)
         for i in range(N):
             P = np.linalg.inv(delta_inv + Vinv[i])

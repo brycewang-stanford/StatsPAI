@@ -21,6 +21,7 @@ from typing import Any, Dict, Optional, Tuple
 import numpy as np
 from scipy import integrate, stats
 
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._estat_regression import _arrays, _decision, weights_of
 
@@ -146,7 +147,7 @@ def dw_pvalue(
             "dwtest: the residuals or the design have missing values.",
             recovery_hint="Use the estimation sample of the fit.",
         )
-    k = int(np.linalg.matrix_rank(X))
+    k = int(_matrix_rank(X))
     if n - k < 2:
         raise DataInsufficient(
             f"dwtest: {n} observations and {k} coefficients leave fewer than "

@@ -27,6 +27,9 @@ from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
+from ..core._linalg import pinv as _pinv
 from ..core._term_names import INTERCEPT, aliased, aliased_frame
 from ..exceptions import (
     ConvergenceFailure,
@@ -447,7 +450,7 @@ def _constraint_matrix(
     )
     R = np.atleast_2d(np.asarray(R, dtype=float))
     q = np.asarray(q, dtype=float).reshape(-1)
-    if np.linalg.matrix_rank(R) < R.shape[0]:
+    if _matrix_rank(R) < R.shape[0]:
         raise MethodIncompatibility(
             f"{caller}: the constraints are linearly dependent.",
             recovery_hint="Drop the redundant constraint.",
@@ -461,7 +464,7 @@ def _constrained_gls(
     """Minimise ``b'A b - 2 c'b`` subject to ``R b = q``; return the
     solution and ``N (N'AN)^{-1} N'`` with ``N`` a basis of null(R) (the
     restricted covariance when ``A`` is the GLS information)."""
-    b_p = np.linalg.lstsq(R, q, rcond=None)[0]
+    b_p = _lstsq(R, q, rcond=None)[0]
     _, sv, vt = np.linalg.svd(R)
     N = vt[R.shape[0] :].T
     NAN = N.T @ A @ N
@@ -694,7 +697,7 @@ def sureg(
     beta_ols = []
     resid_ols = []
     for m in range(M):
-        b = np.linalg.lstsq(X_list[m], Y_list[m], rcond=None)[0]
+        b = _lstsq(X_list[m], Y_list[m], rcond=None)[0]
         beta_ols.append(b)
         resid_ols.append(Y_list[m] - X_list[m] @ b)
 
@@ -718,7 +721,7 @@ def sureg(
         try:
             Sigma_inv = np.linalg.inv(Sigma)
         except np.linalg.LinAlgError:
-            Sigma_inv = np.linalg.pinv(Sigma)
+            Sigma_inv = _pinv(Sigma)
 
         for iteration in range(maxiter if method == "iterative" else 1):
             # Build block-diagonal X and stacked Y
@@ -1176,7 +1179,7 @@ def three_sls(
                 diagnostics={"equation": eq_name, "instruments": instrument_names},
             )
 
-        b = np.linalg.lstsq(X_hat, y_eq, rcond=None)[0]
+        b = _lstsq(X_hat, y_eq, rcond=None)[0]
         beta_2sls.append(b)
         resid_2sls.append(y_eq - X_eq @ b)
 

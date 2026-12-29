@@ -29,6 +29,8 @@ from typing import Any, Dict, List, Tuple
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 __all__ = ["AGGREGATE_METHODS", "aggregate_cells"]
@@ -79,7 +81,7 @@ def aggregate_cells(
         for j in range(n_cells):
             rows = cells == j
             X = np.column_stack([np.ones(rows.sum()), Z[rows]])
-            if rows.sum() <= k or np.linalg.matrix_rank(X) < k:
+            if rows.sum() <= k or _matrix_rank(X) < k:
                 g, t = clean.loc[rows, [group, time]].iloc[0]
                 raise DataInsufficient(
                     f"{context}: aggregate='dlang_varying' fits a regression in "
@@ -92,20 +94,20 @@ def aggregate_cells(
                     ),
                     diagnostics={"cell_obs": int(rows.sum()), "parameters": k},
                 )
-            beta, *_ = np.linalg.lstsq(X, yv[rows], rcond=None)
+            beta, *_ = _lstsq(X, yv[rows], rcond=None)
             c_val[j] = beta[0]
     else:
         Z = clean[within].to_numpy(dtype=float)
         frame = pd.DataFrame(np.column_stack([yv, Z]))
         swept = (frame - frame.groupby(cells).transform("mean")).to_numpy()
         Zs = swept[:, 1:]
-        if np.linalg.matrix_rank(Zs) < Zs.shape[1]:
+        if _matrix_rank(Zs) < Zs.shape[1]:
             raise DataInsufficient(
                 f"{context}: the within-cell covariates are collinear once "
                 "group-period cell effects are removed.",
                 recovery_hint="Drop one of the collinear covariates.",
             )
-        beta, *_ = np.linalg.lstsq(Zs, swept[:, 0], rcond=None)
+        beta, *_ = _lstsq(Zs, swept[:, 0], rcond=None)
         first_stage = dict(zip(within, map(float, beta)))
         c_val = pd.Series(yv - Z @ beta).groupby(cells).mean().to_numpy()
 

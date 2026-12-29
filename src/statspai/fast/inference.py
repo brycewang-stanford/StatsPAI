@@ -37,6 +37,8 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import matrix_rank as _matrix_rank
+from ..core._linalg import pinv as _pinv
 from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
 from ._result_protocol import distribution_summary as _distribution_summary
 from ._result_protocol import jsonable as _jsonable
@@ -743,7 +745,7 @@ def boottest_wald(
     if q > k:
         raise MethodIncompatibility(f"R has {q} rows > k={k}; over-determined")
     # Rank check: full row rank
-    if np.linalg.matrix_rank(R) < q:
+    if _matrix_rank(R) < q:
         raise MethodIncompatibility("R must have full row rank")
     if r is None:
         r = np.zeros(q, dtype=np.float64)
@@ -781,7 +783,7 @@ def boottest_wald(
         wald_obs = float(diff @ np.linalg.solve(RVRT, diff))
     except np.linalg.LinAlgError as exc:
         raise NumericalInstability(
-            f"R V R' is singular (rank {np.linalg.matrix_rank(RVRT)} of {q}); "
+            f"R V R' is singular (rank {_matrix_rank(RVRT)} of {q}); "
             "the restriction matrix may be redundant given the data."
         ) from exc
 
@@ -1065,7 +1067,7 @@ def cluster_dof_wald_bm(
         raise MethodIncompatibility("R must have at least one row")
     if q > k:
         raise MethodIncompatibility(f"R has {q} rows > k={k}; over-determined")
-    if np.linalg.matrix_rank(R) < q:
+    if _matrix_rank(R) < q:
         raise MethodIncompatibility("R must have full row rank")
 
     weights = _prepare_weights(weights, n, context="cluster_dof_wald_bm")
@@ -1244,10 +1246,8 @@ def _htz_validate(
             f"R has {R.shape[1]} cols but X has {k} columns; R must be (q, k)."
         )
     q = R.shape[0]
-    if np.linalg.matrix_rank(R) < q:
-        raise ValueError(
-            f"R must have full row rank (rank {np.linalg.matrix_rank(R)} < q={q})."
-        )
+    if _matrix_rank(R) < q:
+        raise ValueError(f"R must have full row rank (rank {_matrix_rank(R)} < q={q}).")
     if weights is not None:
         w = _prepare_weights(weights, n, context="HTZ", strictly_positive=True)
         if np.ptp(w) > 1e-12 * float(np.max(np.abs(w))):
@@ -1263,7 +1263,7 @@ def _htz_validate(
             f"q={q}."
         )
     if bread is None:
-        M = np.linalg.pinv(X.T @ X)
+        M = _pinv(X.T @ X)
     else:
         M = np.asarray(bread, dtype=np.float64)
         if M.shape != (k, k):

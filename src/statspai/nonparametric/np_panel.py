@@ -12,6 +12,7 @@ from scipy.stats import norm
 from .._frame_input import accepts_frames
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import pinv as _pinv
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._np_locfit import LocalPolynomial
 from ._np_semi_common import (
@@ -133,7 +134,7 @@ class _Panel:
             D = (self.code[:, None] == np.arange(self.units)[None]).astype(float)
             D = D[:, 1:] - D[:, :1]
             res = np.eye(n) - R
-            a = np.linalg.pinv(res @ D) @ res
+            a = _pinv(res @ D) @ res
             return np.asarray(R - R @ D @ a), none
         E = self.effective(R)
         left = np.eye(n) - self.minus_off(E)
@@ -169,7 +170,7 @@ class _Panel:
         D = (self.code[:, None] == np.arange(self.units)[None]).astype(float)
         D = D[:, 1:] - D[:, :1]
         res = np.eye(n) - R
-        return np.asarray(np.eye(n) - D @ (np.linalg.pinv(res @ D) @ res))
+        return np.asarray(np.eye(n) - D @ (_pinv(res @ D) @ res))
 
 
 def _within(r: np.ndarray, code: np.ndarray) -> np.ndarray:

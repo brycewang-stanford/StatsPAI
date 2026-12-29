@@ -37,6 +37,8 @@ import pandas as pd
 
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from . import _scpi_solvers as _sv
@@ -321,15 +323,15 @@ def _solve_weights(A: np.ndarray, B: np.ndarray, spec: Dict[str, Any]) -> np.nda
             )
         return _sv.simplex_l2(B, A, spec["Q2"])
     T0, J = B.shape
-    if np.linalg.matrix_rank(B) < J:
+    if _matrix_rank(B) < J:
         warnings.warn(
             f"OLS weights are not identified ({J} donors, rank "
-            f"{np.linalg.matrix_rank(B)} "
+            f"{_matrix_rank(B)} "
             f"with T0 = {T0}); the minimum-norm least-squares weights are reported.",
             RuntimeWarning,
             stacklevel=3,
         )
-    return np.asarray(np.linalg.lstsq(B, A, rcond=None)[0], dtype=float)
+    return np.asarray(_lstsq(B, A, rcond=None)[0], dtype=float)
 
 
 def _fit_weights(

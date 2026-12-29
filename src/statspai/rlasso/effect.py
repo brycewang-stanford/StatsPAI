@@ -43,6 +43,7 @@ from scipy import stats
 from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin, attach_result_protocol
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
 from ..core._vcov_spec import accepts_vce
 from ..exceptions import MethodIncompatibility
 from ._absorb import absorb_codes, absorbed_levels, within
@@ -107,7 +108,7 @@ def _ols(y: np.ndarray, X: np.ndarray) -> tuple:
     """OLS with intercept; returns (coef[incl intercept], resid, XtX_inv, dof)."""
     n = len(y)
     A = np.column_stack([np.ones(n), X])
-    beta, *_ = np.linalg.lstsq(A, y, rcond=None)
+    beta, *_ = _lstsq(A, y, rcond=None)
     resid = y - A @ beta
     XtX_inv = np.linalg.inv(A.T @ A)
     return beta, resid, XtX_inv, n - A.shape[1]
@@ -128,7 +129,7 @@ def _cluster_var(
 
 def _ols_nocons(y: np.ndarray, X: np.ndarray) -> tuple:
     """OLS without an intercept; returns (coef, resid, XtX_inv)."""
-    beta, *_ = np.linalg.lstsq(X, y, rcond=None)
+    beta, *_ = _lstsq(X, y, rcond=None)
     resid = y - X @ beta
     return beta, resid, np.linalg.inv(X.T @ X)
 

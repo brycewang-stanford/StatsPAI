@@ -16,6 +16,7 @@ from typing import Any, List, NamedTuple, Optional, Sequence, Tuple
 
 import numpy as np
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import MethodIncompatibility
 from ._varma_core import Reduced
 
@@ -183,7 +184,7 @@ class Spec:
             else:
                 X[rows, i] = e[m - lag : T - lag, c.var]
         XN = X @ N
-        phi, _, rank, _ = np.linalg.lstsq(XN, y - X @ theta0, rcond=None)
+        phi, _, rank, _ = _lstsq(XN, y - X @ theta0, rcond=None)
         return np.asarray(phi) if rank == N.shape[1] else None
 
 

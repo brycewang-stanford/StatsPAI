@@ -33,6 +33,7 @@ from ..._aliases import accepts_aliases, accepts_formula_first
 from ..._result_serialize import ResultProtocolMixin
 from ...core._call_record import records_call
 from ...core._collinear import drop_collinear, independent_columns
+from ...core._linalg import lstsq as _lstsq
 from ...exceptions import ConvergenceFailure, MethodIncompatibility
 from ..models.ml import _coerce_W
 
@@ -679,7 +680,7 @@ def spatial_panel(
 
         def neg_ll_sem(lam: float) -> float:
             y_star_vec, X_star_stack = _filtered(lam)
-            beta, *_ = np.linalg.lstsq(X_star_stack, y_star_vec, rcond=None)
+            beta, *_ = _lstsq(X_star_stack, y_star_vec, rcond=None)
             e = y_star_vec - X_star_stack @ beta
             sigma2 = float(e @ e) / NT
             if sigma2 <= 0:
@@ -698,7 +699,7 @@ def spatial_panel(
         def score_sem(lam: float) -> float:
             # Envelope theorem: dSSE/dlambda = -2 e'(W u), u = y - X beta(lambda)
             y_star_vec, X_star_stack = _filtered(lam)
-            beta, *_ = np.linalg.lstsq(X_star_stack, y_star_vec, rcond=None)
+            beta, *_ = _lstsq(X_star_stack, y_star_vec, rcond=None)
             e = y_star_vec - X_star_stack @ beta
             u = (y_vec - X_raw @ beta).reshape((N, T), order="F")
             Wu = (W_dense @ u).flatten(order="F")

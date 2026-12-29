@@ -25,6 +25,7 @@ from scipy import stats
 
 from .._aliases import accepts_aliases
 from ..core._call_record import records_call
+from ..core._linalg import pinv as _pinv
 from ..core._vcov_spec import accepts_vce
 from ..core.results import CausalResult
 from ._core import _kernel_fn
@@ -470,7 +471,7 @@ def _local_poly_fit(
     try:
         ZtWZ_inv = np.linalg.inv(ZtWZ)
     except np.linalg.LinAlgError:  # pragma: no cover
-        ZtWZ_inv = np.linalg.pinv(ZtWZ)
+        ZtWZ_inv = _pinv(ZtWZ)
 
     beta = ZtWZ_inv @ (ZtW @ Y)
     resid = Y - Z @ beta

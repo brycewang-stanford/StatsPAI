@@ -35,6 +35,7 @@ from typing import Any, Callable, Dict, Sequence, Tuple
 
 import numpy as np
 
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import ConvergenceFailure, NumericalInstability
 
 #: Output order of :func:`components`.
@@ -61,7 +62,7 @@ def fit_glm(X: np.ndarray, y: np.ndarray, family: str) -> Tuple[np.ndarray, np.n
     with step halving, iterated until the coefficients stop moving.
     """
     n, k = X.shape
-    if np.linalg.matrix_rank(X) < k:
+    if _matrix_rank(X) < k:
         raise NumericalInstability(
             f"four_way_decomposition: the {family} design is rank deficient.",
             recovery_hint="Drop collinear covariates.",

@@ -53,6 +53,7 @@ from scipy.special import expit, logit
 
 from .._aliases import accepts_aliases
 from ..core._learners import clone_learner, positive_class_proba
+from ..core._linalg import lstsq as _lstsq
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
@@ -72,7 +73,7 @@ def _logit_fit(
         mu = expit(X @ b + off)
         g = X.T @ (w * (y - mu))
         H = (X * (w * mu * (1 - mu))[:, None]).T @ X
-        step = np.linalg.lstsq(H, g, rcond=None)[0]
+        step = _lstsq(H, g, rcond=None)[0]
         b = b + step
         if np.max(np.abs(step)) < 1e-12:
             break
@@ -81,7 +82,7 @@ def _logit_fit(
 
 class _Linear:
     def fit(self, X: np.ndarray, y: np.ndarray) -> "_Linear":
-        self.b = np.linalg.lstsq(X, y, rcond=None)[0]
+        self.b = _lstsq(X, y, rcond=None)[0]
         return self
 
     def predict(self, X: np.ndarray) -> np.ndarray:

@@ -19,6 +19,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
 from .dm_test import _errors
 
@@ -206,7 +207,7 @@ def gw_test(
         "prediction_sign": None,
     }
     if out["reject"]:
-        coef = np.linalg.lstsq(H, dd, rcond=None)[0]
+        coef = _lstsq(H, dd, rcond=None)[0]
         out["prediction_sign"] = float(np.mean(H @ coef > 0))
     return out
 

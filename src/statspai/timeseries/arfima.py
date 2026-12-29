@@ -23,6 +23,8 @@ import pandas as pd
 from scipy import special, stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 from ._arma_utils import _autocovariances
 from ._smooth_derivs import information
@@ -120,7 +122,7 @@ def _profile(
         u = ey
     else:
         EX = E[:, 1:] * w[:, None]
-        beta = np.linalg.lstsq(EX, ey, rcond=None)[0]
+        beta = _lstsq(EX, ey, rcond=None)[0]
         u = ey - EX @ beta
     s2 = float(u @ u) / n
     ll = -0.5 * n * (np.log(2.0 * np.pi * s2) + 1.0) - 0.5 * float(np.sum(np.log(r)))
@@ -568,7 +570,7 @@ def arfima(
             recovery_hint="Use at least 20 observations and twice the parameters.",
             diagnostics={"n": int(n), "n_params": int(n_par)},
         )
-    if X is not None and np.linalg.matrix_rank(X) < X.shape[1]:
+    if X is not None and _matrix_rank(X) < X.shape[1]:
         raise MethodIncompatibility(
             "sp.arfima: the regressors (with the constant) are collinear.",
             recovery_hint="Drop a regressor or use trend='n'.",

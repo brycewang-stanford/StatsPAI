@@ -17,6 +17,7 @@ import pandas as pd
 from scipy import optimize, stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import ConvergenceWarning, MethodIncompatibility
 from .pca import _columns, _ordered_eigen
 
@@ -208,7 +209,7 @@ class FactorResult(ResultProtocolMixin):
             # is fitted to the loadings in their own scale
             B = A @ T
             target = np.sign(B) * np.abs(B) ** power
-            U = np.linalg.lstsq(rotated, target, rcond=None)[0]
+            U = _lstsq(rotated, target, rcond=None)[0]
             U = U * np.sqrt(np.diag(np.linalg.inv(U.T @ U)))
             T = T @ U
             phi = np.linalg.inv(U.T @ U)

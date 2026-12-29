@@ -28,6 +28,8 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._df_distribution import df_tau_pvalue
 
@@ -415,7 +417,7 @@ def _det_matrix(n: int, trend: str, start: int = 1) -> Optional[np.ndarray]:
 
 
 def _ols(X: np.ndarray, y: np.ndarray) -> Any:
-    b = np.linalg.lstsq(X, y, rcond=None)[0]
+    b = _lstsq(X, y, rcond=None)[0]
     r = y - X @ b
     return b, r
 
@@ -456,7 +458,7 @@ def _adf_unit(y: np.ndarray, lags: int, trend: str, dfcor: bool) -> Dict[str, An
     Z = np.column_stack(Z_parts) if Z_parts else np.empty((n, 0))
     X = np.column_stack([ylag, Z])
     K = X.shape[1]
-    if n <= K or np.linalg.matrix_rank(X) < K:
+    if n <= K or _matrix_rank(X) < K:
         raise np.linalg.LinAlgError("singular ADF design")
     b, r = _ols(X, Y)
     rss = float(r @ r)

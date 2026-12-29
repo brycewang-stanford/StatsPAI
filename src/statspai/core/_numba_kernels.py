@@ -18,6 +18,7 @@ from typing import Any, Callable, TypeVar, cast
 
 import numpy as np
 
+from ._linalg import lstsq as _lstsq
 from ._projection import _LARGE, weighted_gram
 
 _DecoratedFn = TypeVar("_DecoratedFn", bound=Callable[..., Any])
@@ -103,7 +104,7 @@ def ols_fit(
         params = np.linalg.solve(R, Q.T @ y)
     except np.linalg.LinAlgError:
         # Rank-deficient design: fall back to the SVD minimum-norm solution.
-        params = np.linalg.lstsq(X, y, rcond=None)[0]
+        params = _lstsq(X, y, rcond=None)[0]
     fitted = X @ params
     residuals = y - fitted
     return params, fitted, residuals

@@ -15,6 +15,7 @@ import numpy as np
 import pandas as pd
 
 from ..core._call_record import records_call
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 __all__ = ["rolling"]
@@ -26,7 +27,7 @@ def _window_fit(X: np.ndarray, y: np.ndarray, vce: str) -> Optional[dict]:
     """OLS on one window; None when the design is rank deficient there."""
     n, k = X.shape
     XtX = X.T @ X
-    if np.linalg.matrix_rank(XtX) < k:
+    if _matrix_rank(XtX) < k:
         return None
     XtX_inv = np.linalg.inv(XtX)
     beta = XtX_inv @ (X.T @ y)

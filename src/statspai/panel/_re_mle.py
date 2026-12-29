@@ -21,6 +21,7 @@ import numpy as np
 import pandas as pd
 from scipy import optimize, stats
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 __all__ = ["fit_re_mle", "re_loglik", "re_information", "re_scores"]
@@ -279,7 +280,7 @@ def fit_re_mle(
     sigma_e_se = float(np.sqrt(cov_full[k + 1, k + 1]) / (2.0 * sigma_e))
 
     # comparison models: pooled OLS (sigma_u = 0) and the constant-only model
-    resid_ols = y - X @ np.linalg.lstsq(X, y, rcond=None)[0]
+    resid_ols = y - X @ _lstsq(X, y, rcond=None)[0]
     n_obs = y.size
     ll_ols = (
         -0.5 * n_obs * (np.log(2.0 * np.pi * (resid_ols @ resid_ols) / n_obs) + 1.0)

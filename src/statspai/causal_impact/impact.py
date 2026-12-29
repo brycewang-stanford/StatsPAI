@@ -38,6 +38,8 @@ import pandas as pd
 from scipy import stats
 
 from .._input_validation import check_columns
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core.results import CausalResult
 from ..exceptions import MethodIncompatibility
 from ._plot import impactplot  # noqa: F401  (re-exported, sp.impactplot)
@@ -573,7 +575,7 @@ class CausalImpactEstimator:
             Xa = np.column_stack([np.ones(self.n_pre), self.X[self.pre_mask]])
             # the spike-and-slab prior is proper: collinear controls are
             # allowed there, as in R
-            if self.method == "plugin" and np.linalg.matrix_rank(Xa) < Xa.shape[1]:
+            if self.method == "plugin" and _matrix_rank(Xa) < Xa.shape[1]:
                 raise MethodIncompatibility(
                     "sp.causal_impact: the covariates are collinear (with each "
                     "other or the constant) over the pre-period.",
@@ -764,7 +766,7 @@ class CausalImpactEstimator:
             X_aug = np.column_stack([np.ones(n), X_pre])
             # OLS for regression coefficients
             try:
-                beta = np.linalg.lstsq(X_aug, Y_pre, rcond=None)[0]
+                beta = _lstsq(X_aug, Y_pre, rcond=None)[0]
             except np.linalg.LinAlgError:
                 beta = np.zeros(X_aug.shape[1])
             residuals = Y_pre - X_aug @ beta

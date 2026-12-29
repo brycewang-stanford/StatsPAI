@@ -82,6 +82,7 @@ from .._aliases import accepts_aliases
 from .._input_validation import missing_named_columns
 from .._result_serialize import ResultProtocolMixin
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import (
     AssumptionWarning,
     ColumnNotFound,
@@ -701,7 +702,7 @@ def dynamic_dml(
         for j in range(t, m):
             reg = Xmod * B[:, t, [j]]
             G[t * k : (t + 1) * k, j * k : (j + 1) * k] = inst.T @ reg / n_units
-    if np.linalg.matrix_rank(G) < G.shape[0]:
+    if _matrix_rank(G) < G.shape[0]:
         raise DataInsufficient(
             "dynamic_dml(): the moment system is singular -- the residualised "
             "treatments carry no independent variation. Usually the state "

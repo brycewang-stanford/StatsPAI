@@ -30,6 +30,7 @@ from .._aliases import accepts_aliases
 from .._input_validation import clean_frame
 from .._result_serialize import ResultProtocolMixin
 from ..core._critical import level_label, wald_intervals
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient
 
 # sklearn is imported lazily inside ``network_hte`` so that
@@ -327,7 +328,7 @@ def network_hte(
 
     # OLS of residualised Y on residualised (D, E)
     Xr = np.column_stack([d_resid, e_resid])
-    beta, *_ = np.linalg.lstsq(Xr, y_resid, rcond=None)
+    beta, *_ = _lstsq(Xr, y_resid, rcond=None)
     tau_d, tau_s = beta
     # Sandwich (HC0) variance of the orthogonal-score regression. Until
     # 2026-10 this was sigma^2 (X'X)^{-1}, valid only when the residual
@@ -437,7 +438,7 @@ def inward_outward_spillover(
         ]
         + ([df[c].to_numpy(dtype=float) for c in cov_list] if cov_list else [])
     )
-    beta, *_ = np.linalg.lstsq(X, Y, rcond=None)
+    beta, *_ = _lstsq(X, Y, rcond=None)
     resid = Y - X @ beta
     sigma2 = float((resid**2).sum() / max(n - X.shape[1], 1))
     V = sigma2 * np.linalg.inv(X.T @ X)

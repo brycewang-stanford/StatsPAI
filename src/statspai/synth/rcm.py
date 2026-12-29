@@ -26,6 +26,7 @@ import pandas as pd
 from scipy import stats
 
 from .._input_validation import check_columns
+from ..core._linalg import lstsq as _lstsq
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
@@ -59,7 +60,7 @@ def _sweep_in_all(G: np.ndarray, p: int) -> np.ndarray:
 
 def _rss(y: np.ndarray, X: np.ndarray, cols: Sequence[int]) -> float:
     Z = np.column_stack([np.ones(len(y))] + [X[:, c] for c in cols])
-    e = y - Z @ np.linalg.lstsq(Z, y, rcond=None)[0]
+    e = y - Z @ _lstsq(Z, y, rcond=None)[0]
     return float(e @ e)
 
 

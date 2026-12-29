@@ -49,6 +49,7 @@ import pandas as pd
 from scipy import stats
 
 from ..core._collinear import independent_columns
+from ..core._linalg import lstsq as _lstsq
 from ..core.results import CausalResult
 from ..exceptions import IdentificationFailure
 from ._dynpanel._data import build_panel_arrays
@@ -67,7 +68,7 @@ def _within_ols(y: np.ndarray, X: np.ndarray, unit: np.ndarray) -> Any:
         rows = unit == u
         yd[rows] -= yd[rows].mean()
         Xd[rows] -= Xd[rows].mean(axis=0)
-    beta, *_ = np.linalg.lstsq(Xd, yd, rcond=None)
+    beta, *_ = _lstsq(Xd, yd, rcond=None)
     resid = yd - Xd @ beta
     dof = y.size - np.unique(unit).size - X.shape[1]
     return beta, resid, max(dof, 1), Xd

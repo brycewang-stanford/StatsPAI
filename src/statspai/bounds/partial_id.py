@@ -44,6 +44,7 @@ from scipy import stats as sp_stats
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns, require_choice
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..core.results import CausalResult
 from ..exceptions import MethodIncompatibility
 
@@ -827,7 +828,7 @@ def _iv_bounds_point(
     """
 
     def _resid(v: np.ndarray) -> np.ndarray:
-        r: np.ndarray = v - W @ np.linalg.lstsq(W, v, rcond=None)[0]
+        r: np.ndarray = v - W @ _lstsq(W, v, rcond=None)[0]
         return r
 
     Yt, Xt, Zt = _resid(Y), _resid(X), _resid(Z)

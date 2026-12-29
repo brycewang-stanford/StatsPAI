@@ -21,6 +21,7 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import (
     ConvergenceFailure,
     IdentificationFailure,
@@ -622,7 +623,7 @@ def _refit(levels: np.ndarray, D: np.ndarray, inside: np.ndarray, m: System) -> 
     u, _, _ = np.linalg.svd(q1.T @ q0)
     beta = np.linalg.solve(r1, u[:, :r])
     X = np.hstack([Z1 @ beta, Z])
-    coef = np.linalg.lstsq(X, Y, rcond=None)[0]
+    coef = _lstsq(X, Y, rcond=None)[0]
     e = Y - X @ coef
     return System(
         coef[:r].T,

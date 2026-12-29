@@ -51,6 +51,8 @@ from scipy import stats
 from .._input_validation import clean_frame
 from .._result_serialize import ResultProtocolMixin
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 
 
 @dataclass
@@ -125,10 +127,10 @@ def _ols_with_se(
     y: np.ndarray, X: np.ndarray
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """OLS with heteroskedasticity-robust (HC1) standard errors."""
-    beta, *_ = np.linalg.lstsq(X, y, rcond=None)
+    beta, *_ = _lstsq(X, y, rcond=None)
     resid = y - X @ beta
     n, k = X.shape
-    XtX_inv = np.linalg.pinv(X.T @ X)
+    XtX_inv = _pinv(X.T @ X)
     meat = X.T @ (X * (resid**2)[:, None])
     vcov = XtX_inv @ meat @ XtX_inv * (n / max(n - k, 1))
     se = np.sqrt(np.diag(vcov))
@@ -366,11 +368,11 @@ def double_negative_control(
     X_full = np.column_stack([endog, exog])
     # Use full instrument matrix = [1, X, D, Z] (already includes exog covariates)
     Z_mat = instruments
-    PZ = Z_mat @ np.linalg.pinv(Z_mat.T @ Z_mat) @ Z_mat.T
+    PZ = Z_mat @ _pinv(Z_mat.T @ Z_mat) @ Z_mat.T
     X_hat = PZ @ X_full
-    beta_2sls = np.linalg.pinv(X_hat.T @ X_full) @ X_hat.T @ yv
+    beta_2sls = _pinv(X_hat.T @ X_full) @ X_hat.T @ yv
     resid = yv - X_full @ beta_2sls
-    XtX_inv = np.linalg.pinv(X_hat.T @ X_full)
+    XtX_inv = _pinv(X_hat.T @ X_full)
     meat = X_hat.T @ (X_hat * (resid**2)[:, None])
     vcov = XtX_inv @ meat @ XtX_inv.T * (n / max(n - X_full.shape[1], 1))
     se = np.sqrt(np.diag(vcov))

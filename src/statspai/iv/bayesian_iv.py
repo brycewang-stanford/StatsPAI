@@ -40,6 +40,7 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..core._units import binary_scale
 from ..mcmc._core import is_default, note_default_prior
 
@@ -88,7 +89,7 @@ def _grab(v: Any, data: Any, cols: bool = False) -> np.ndarray:
 def _residualize(M: np.ndarray, W: Optional[np.ndarray]) -> np.ndarray:
     if W is None or W.size == 0 or W.shape[1] == 0:
         return M
-    b, *_ = np.linalg.lstsq(W, M, rcond=None)
+    b, *_ = _lstsq(W, M, rcond=None)
     return np.asarray(M - W @ b)
 
 

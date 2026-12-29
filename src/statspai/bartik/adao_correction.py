@@ -27,6 +27,7 @@ from scipy import stats
 
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns, weight_rule
+from ..core._linalg import lstsq as _lstsq
 from ..core.results import CausalResult, EconometricResults
 from ..exceptions import MethodIncompatibility, NumericalInstability
 from ._akm import _akm_fit, _bhj_aggregate, _resid
@@ -292,7 +293,7 @@ def ssaggregate(
     # ------------------------------------------------------------------
     if iv_constructed:
         Z_full = np.column_stack([W, B])
-        gamma_full = np.linalg.lstsq(Z_full * sw[:, None], X_endog * sw, rcond=None)[0]
+        gamma_full = _lstsq(Z_full * sw[:, None], X_endog * sw, rcond=None)[0]
         Xfull = np.column_stack([W, Z_full @ gamma_full])
     else:
         Xfull = np.column_stack([W, X_endog])

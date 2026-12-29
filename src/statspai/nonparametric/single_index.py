@@ -14,6 +14,7 @@ from scipy.stats import qmc
 from .._default_change import external_stacklevel
 from .._frame_input import accepts_frames
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
 from ..core._units import binary_scale
 from ..core.results import EconometricResults
 from ..exceptions import (
@@ -631,7 +632,7 @@ def _starts(e: _Index, first: Optional[np.ndarray]) -> List[np.ndarray]:
     spread over the half sphere."""
     m = e.k - 1
     out = [] if first is None else [first]
-    b = np.linalg.lstsq(e.X, e.y - e.y.mean(), rcond=None)[0]
+    b = _lstsq(e.X, e.y - e.y.mean(), rcond=None)[0]
     if abs(b[0]) > 1e-3 * np.abs(b).max():
         out.append(np.clip(b[1:] / b[0], -50.0, 50.0))
     out.append(np.zeros(m))

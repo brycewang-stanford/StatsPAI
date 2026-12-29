@@ -14,6 +14,8 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import MethodIncompatibility
 from ._core import scaled_pinv as _scaled_pinv
 from .event_study import _outer_sum, _unsortable
@@ -322,7 +324,7 @@ def _is_spanned(
     if len(both) == 0:
         return False
     total = ((both - both.mean(axis=0)) ** 2).sum(axis=0)
-    coef = np.linalg.lstsq(others, both, rcond=None)[0]
+    coef = _lstsq(others, both, rcond=None)[0]
     left = ((both - others @ coef) ** 2).sum(axis=0)
     return bool(np.any((total > 0) & (left <= 1e-18 * total)))
 
@@ -377,7 +379,7 @@ def _ols_with_cluster_se(
         root = np.sqrt(sample[weights].to_numpy(dtype=float)[valid])
         X, y = X * root[:, None], y * root
     n, k = X.shape
-    rank = int(np.linalg.matrix_rank(X)) if absorb else k
+    rank = int(_matrix_rank(X)) if absorb else k
     if n <= rank:
         return np.nan, None, 0
 

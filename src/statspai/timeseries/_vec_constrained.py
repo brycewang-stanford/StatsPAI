@@ -16,6 +16,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import ConvergenceFailure, IdentificationFailure
 from ._var_constrained import _reparametrise, parse_constraints
 
@@ -217,7 +218,7 @@ def lm_auxiliary(
     (``sureg``'s ``df_m``: a restriction that involves one equation only
     removes a coefficient from it)."""
     if acns is None:
-        u = Y - X @ np.linalg.lstsq(X, Y, rcond=None)[0]
+        u = Y - X @ _lstsq(X, Y, rcond=None)[0]
         return u, float(X.shape[1])
     from ._var_constrained import fit_constrained
 

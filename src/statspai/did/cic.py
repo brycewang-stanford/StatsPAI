@@ -50,6 +50,7 @@ from scipy import stats
 
 from .._input_validation import check_columns
 from ..core._critical import level_label
+from ..core._linalg import lstsq as _lstsq
 from ..core.results import CausalResult
 from ..exceptions import ColumnNotFound, MethodIncompatibility
 
@@ -437,7 +438,7 @@ def _cell_effects(fitted: np.ndarray, cell: np.ndarray, fe: pd.DataFrame) -> np.
     u = z @ vt[identified].T / sv[identified]
     effects = vt[identified].T @ (u.T @ target / sv[identified])
     free = dummies @ vt[~identified].T
-    level = np.linalg.lstsq(free, fitted - dummies @ effects, rcond=None)[0]
+    level = _lstsq(free, fitted - dummies @ effects, rcond=None)[0]
     return np.asarray(effects + vt[~identified].T @ level, dtype=float)
 
 

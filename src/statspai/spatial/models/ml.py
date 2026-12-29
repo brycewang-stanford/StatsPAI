@@ -28,6 +28,7 @@ from scipy.optimize import minimize_scalar
 
 from ...core._call_record import records_call
 from ...core._collinear import drop_collinear, independent_columns
+from ...core._linalg import matrix_rank as _matrix_rank
 from ...core.results import EconometricResults
 from ...exceptions import MethodIncompatibility, NumericalInstability
 from ..weights.core import W as _W
@@ -1137,7 +1138,7 @@ def sac(
     y, X, dep_var, indep = _parse_formula(formula, data)
     n, k = X.shape
     M = _coerce_W(W, n_expected=n, row_normalize=row_normalize)
-    if np.linalg.matrix_rank(X) < k:
+    if _matrix_rank(X) < k:
         raise NumericalInstability(
             "sp.sac: the regressors (with the constant) are collinear.",
             recovery_hint="Drop collinear or constant regressors.",

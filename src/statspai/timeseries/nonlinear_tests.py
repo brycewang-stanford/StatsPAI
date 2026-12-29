@@ -29,6 +29,8 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 __all__ = [
@@ -180,7 +182,7 @@ def _lag_matrix(x: np.ndarray, m: int, constant: bool) -> Tuple[np.ndarray, np.n
 
 
 def _resid(X: np.ndarray, v: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
-    coef = np.linalg.lstsq(X, v, rcond=None)[0]
+    coef = _lstsq(X, v, rcond=None)[0]
     fit = X @ coef
     return v - fit, fit
 
@@ -340,7 +342,7 @@ def tsay_test(
         )
     e, _ = _resid(X, target)
     full = np.column_stack([X, prods])
-    if np.linalg.matrix_rank(full) < full.shape[1]:
+    if _matrix_rank(full) < full.shape[1]:
         raise MethodIncompatibility(
             "tsay_test: the lag products are collinear with the lags; the "
             "test is not defined for this series and order.",

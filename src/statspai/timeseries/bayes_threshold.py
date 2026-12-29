@@ -14,6 +14,7 @@ import numpy as np
 import pandas as pd
 from scipy import special
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ..mcmc._assemble import assemble
 from ..mcmc._chains import ChainRun
@@ -267,7 +268,7 @@ def bayes_tar(
     Z = {d: trig[skip - d : trig.size - d] for d in delays}
     m0, v0 = _pair(coef_prior, "coef_prior", False)
     if sigma2_prior is None:
-        e = yt - X @ np.linalg.lstsq(X, yt, rcond=None)[0]
+        e = yt - X @ _lstsq(X, yt, rcond=None)[0]
         sig_prior = (2.5, 1.5 * float(e @ e) / max(n - p - 1, 1))
     else:
         sig_prior = _pair(sigma2_prior, "sigma2_prior", True)

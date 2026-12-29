@@ -28,6 +28,7 @@ from scipy import optimize
 
 from .._frame_input import accepts_frames
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 __all__ = ["model_average", "ModelAverageResult"]
@@ -70,7 +71,7 @@ def _simplex_qp(quadratic: np.ndarray, linear: np.ndarray) -> np.ndarray:
         try:
             solved = np.linalg.solve(kkt, rhs)
         except np.linalg.LinAlgError:
-            solved = np.linalg.lstsq(kkt, rhs, rcond=None)[0]
+            solved = _lstsq(kkt, rhs, rcond=None)[0]
         exact = np.zeros(m)
         exact[idx] = solved[:s]
         if (exact[idx] >= -1e-12).all():

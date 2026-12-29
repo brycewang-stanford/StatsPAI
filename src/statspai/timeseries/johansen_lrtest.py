@@ -17,6 +17,8 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import ConvergenceFailure, DataInsufficient, MethodIncompatibility
 from ._coint_exog import levels_and_exog
 from .cointegration import _JOHANSEN_TREND_ALIASES, _johansen_residuals
@@ -139,7 +141,7 @@ def _matrix(value: Any, rows: int, name: str, row_names: List[str]) -> np.ndarra
             f"got shape {M.shape}.",
             recovery_hint="Each column is one direction that stays free.",
         )
-    if np.linalg.matrix_rank(M) < M.shape[1]:
+    if _matrix_rank(M) < M.shape[1]:
         raise MethodIncompatibility(
             f"johansen_lrtest: the columns of {name} are linearly dependent."
         )
@@ -538,7 +540,7 @@ def johansen_lrtest(
         b_hat = _normalise(b_hat)
         a_hat = S01 @ b_hat @ np.linalg.inv(b_hat.T @ S11 @ b_hat)
         if hypothesis == "loading":
-            a_hat = A @ np.linalg.lstsq(A, a_hat, rcond=None)[0]
+            a_hat = A @ _lstsq(A, a_hat, rcond=None)[0]
     cols = [f"_ce{i + 1}" for i in range(r)]
     stat = max(stat, 0.0)
     return JohansenLRTest(

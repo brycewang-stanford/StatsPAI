@@ -37,6 +37,7 @@ from typing import TYPE_CHECKING, Any, Dict, Iterator, List, Optional, Tuple
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import (
     AssumptionWarning,
     DataInsufficient,
@@ -179,7 +180,7 @@ def block_draws(
         for lag in range(1, p + 1):
             Xb[:, (lag - 1) * k : lag * k] = y[p - lag : p - lag + T]
         Yb = y[p:]
-        Bb = np.linalg.lstsq(Xb, Yb, rcond=None)[0]
+        Bb = _lstsq(Xb, Yb, rcond=None)[0]
         u = Yb - Xb @ Bb
         lag_b = [Bb[jj * k : (jj + 1) * k, :].T for jj in range(p)]
         yield lag_b, u.T @ u / T, u, m_b

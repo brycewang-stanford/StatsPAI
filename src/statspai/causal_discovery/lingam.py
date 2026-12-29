@@ -39,6 +39,7 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 
 # --------------------------------------------------------------------- #
 #  Helper: pairwise independence measure
@@ -291,7 +292,7 @@ def lingam(
         predecessors = order[:rank_idx]
         Xp = Z[:, predecessors]
         # OLS of Z[:, i] on Xp
-        beta, *_ = np.linalg.lstsq(Xp, Z[:, i], rcond=None)
+        beta, *_ = _lstsq(Xp, Z[:, i], rcond=None)
         for j_local, j_global in enumerate(predecessors):
             B[i, j_global] = float(beta[j_local])
 

@@ -47,6 +47,7 @@ from scipy import stats
 from .._input_validation import check_columns, missing_named_columns
 from .._result_serialize import ResultProtocolMixin
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import (
     AssumptionWarning,
     ColumnNotFound,
@@ -287,7 +288,7 @@ def _one_policy(
         [(f * r[:, None]).sum(axis=0), -(f * r[:, None]).T @ (gn - g)]
     )
     rhs = (f * (r * yy)[:, None]).sum(axis=0)
-    sol, *_ = np.linalg.lstsq(lhs, rhs, rcond=None)
+    sol, *_ = _lstsq(lhs, rhs, rcond=None)
     eta, beta = float(sol[0]), sol[1:]
     q, qn = g @ beta, gn @ beta
     # Stationary ratio omega = phi'a:
@@ -303,7 +304,7 @@ def _one_policy(
     lhs_w = np.vstack([flow.T @ f / m, f.mean(axis=0)[None, :]])
     rhs_w = np.zeros(p)
     rhs_w[-1] = 1.0
-    a, *_ = np.linalg.lstsq(lhs_w, rhs_w, rcond=None)
+    a, *_ = _lstsq(lhs_w, rhs_w, rcond=None)
     omega = f @ a
     weight = omega * r
     denom = float(weight.mean())
@@ -852,7 +853,7 @@ def marginal_policy_effect(
             stacklevel=2,
         )
     control = W == 0
-    beta, *_ = np.linalg.lstsq(X[control], G[control], rcond=None)
+    beta, *_ = _lstsq(X[control], G[control], rcond=None)
     resid = G - X @ beta
     psi = W * resid - (1 - W) * e / (1 - e) * resid
     theta = float(psi.mean())

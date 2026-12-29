@@ -44,6 +44,7 @@ from typing import Any, Dict, List, Sequence, Union
 import numpy as np
 from scipy import stats
 
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import AssumptionWarning, MethodIncompatibility
 
 
@@ -164,7 +165,7 @@ def mi_test(
     U = np.asarray(pooled["ubar_matrix"], dtype=float)[np.ix_(idx, idx)]
     B = np.asarray(pooled["b_matrix"], dtype=float)[np.ix_(idx, idx)]
     k = len(idx)
-    if np.linalg.matrix_rank(U) < k:
+    if _matrix_rank(U) < k:
         raise MethodIncompatibility(
             "mi_test: the within-imputation covariance of the tested terms is "
             "singular; the restrictions are not jointly testable.",

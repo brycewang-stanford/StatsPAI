@@ -28,6 +28,8 @@ from scipy import stats
 
 from .._input_validation import require_choice
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import AssumptionWarning, MethodIncompatibility
 from ..exceptions import warn as _sp_warn
 
@@ -620,7 +622,7 @@ def implied_weights(
                 "weights; it does not target the treated or the controls.",
                 recovery_hint="Use interactions=True to choose estimand=.",
             )
-        resid = t - X @ np.linalg.lstsq(X, t, rcond=None)[0]
+        resid = t - X @ _lstsq(X, t, rcond=None)[0]
         rss = float(resid @ resid)
         if rss <= 1e-12 * float(np.sum((t - t.mean()) ** 2)):
             raise MethodIncompatibility(
@@ -641,7 +643,7 @@ def implied_weights(
             target = X.mean(axis=0)
         for mask, size in ((treated, n1), (~treated, n0)):
             Xg = X[mask]
-            if np.linalg.matrix_rank(Xg) < Xg.shape[1]:
+            if _matrix_rank(Xg) < Xg.shape[1]:
                 raise MethodIncompatibility(
                     "implied_weights: the covariates are collinear within a "
                     "treatment group, so the arm regression is not identified"

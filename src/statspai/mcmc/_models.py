@@ -28,6 +28,8 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 import numpy as np
 from scipy import linalg, special
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ..regression._nb_loglik import lgamma_ratio_excess
 from ._core import (
@@ -164,7 +166,7 @@ class _Model:
 
     # helpers --------------------------------------------------------------
     def _ols(self) -> np.ndarray:
-        return np.asarray(np.linalg.lstsq(self.X, self.y, rcond=None)[0])
+        return np.asarray(_lstsq(self.X, self.y, rcond=None)[0])
 
 
 # ==========================================================================
@@ -252,7 +254,7 @@ class NormalModel(_Model):
             beta = self._ols()
             if jitter:
                 s2_0 = max(self._ssr(beta) / max(self.n - self.k, 1), 1e-12)
-                cov = s2_0 * np.linalg.pinv(self.XtX)
+                cov = s2_0 * _pinv(self.XtX)
                 beta = rng.multivariate_normal(beta, 4.0 * cov, method="svd")
         # sigma2 is drawn first, so its starting value is not used
         first = np.append(beta, np.nan)
@@ -347,7 +349,7 @@ class StudentTModel(NormalModel):
             beta = self._ols()
             s2 = max(self._ssr(beta) / max(self.n - self.k, 1), 1e-12)
             if jitter:
-                cov = s2 * np.linalg.pinv(self.XtX)
+                cov = s2 * _pinv(self.XtX)
                 beta = rng.multivariate_normal(beta, 4.0 * cov, method="svd")
         first = np.append(beta, s2)
         v = self.df
@@ -766,7 +768,7 @@ class TobitModel(NormalModel):
 
     def start_u(self) -> np.ndarray:
         Xu, yu = self.X[self.unc], self.y[self.unc]
-        b = np.linalg.lstsq(Xu, yu, rcond=None)[0]
+        b = _lstsq(Xu, yu, rcond=None)[0]
         e = yu - Xu @ b
         return np.append(b, np.log(max(e @ e / max(yu.size - self.k, 1), 1e-12)))
 
@@ -785,7 +787,7 @@ class TobitModel(NormalModel):
             beta, s2 = u0[: self.k], float(np.exp(u0[-1]))
             if jitter:
                 beta = beta + rng.standard_normal(self.k) * 2.0 * np.sqrt(
-                    np.diag(s2 * np.linalg.pinv(self.XtX))
+                    np.diag(s2 * _pinv(self.XtX))
                 )
         first = np.append(beta, s2)
         an = self.a0 + self.n
@@ -928,7 +930,7 @@ class QuantileModel(_Model):
             sig = max(float(np.abs(e0).mean()) / 2.0, 1e-8)
             if jitter:
                 beta = beta + rng.standard_normal(k) * 2.0 * np.sqrt(
-                    np.diag(np.var(e0) * np.linalg.pinv(X.T @ X))
+                    np.diag(np.var(e0) * _pinv(X.T @ X))
                 )
         if self.fixed_scale is not None:
             sig = self.fixed_scale

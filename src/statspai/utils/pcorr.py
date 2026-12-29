@@ -23,6 +23,7 @@ import pandas as pd
 from scipy import stats
 
 from .._input_validation import check_columns
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 __all__ = ["pcorr"]
@@ -138,7 +139,7 @@ def pcorr(
             "holding the others constant is not defined.",
             recovery_hint="Drop one of the collinear variables.",
         )
-    beta, *_ = np.linalg.lstsq(X, yv, rcond=None)
+    beta, *_ = _lstsq(X, yv, rcond=None)
     resid = yv - X @ beta
     rss = float(resid @ resid)
     tss = float(np.sum((yv - yv.mean()) ** 2))

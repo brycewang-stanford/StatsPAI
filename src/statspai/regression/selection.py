@@ -27,6 +27,7 @@ from scipy.optimize import minimize
 from .._aliases import accepts_aliases
 from ..core._call_record import records_call
 from ..core._label_guard import refuses_label_columns
+from ..core._linalg import lstsq as _lstsq
 from ..core._term_names import INTERCEPT, RENAMED_IN_SYSTEMS, attach_term_aliases
 from ..core._units import column_scales, unit_scale, unscale_matrix
 from ..core._vcov_spec import markout_clusters
@@ -204,8 +205,8 @@ def biprobit(
         return value if np.isfinite(value) else 1e300
 
     # Initialize with separate probits
-    beta1_init = np.linalg.lstsq(X1, y1_data, rcond=None)[0]
-    beta2_init = np.linalg.lstsq(X2, y2_data, rcond=None)[0]
+    beta1_init = _lstsq(X1, y1_data, rcond=None)[0]
+    beta2_init = _lstsq(X2, y2_data, rcond=None)[0]
     theta0 = np.concatenate([beta1_init, beta2_init, [0.0]])
 
     try:
@@ -361,7 +362,7 @@ def _probit_coefficients(Z: np.ndarray, D: np.ndarray) -> np.ndarray:
         lam = q * np.exp(stats.norm.logpdf(zg) - stats.norm.logcdf(q * zg))
         return -float(np.sum(ll)), -(Z * lam[:, None]).sum(0)
 
-    start = np.linalg.lstsq(Z, D - 0.5, rcond=None)[0]
+    start = _lstsq(Z, D - 0.5, rcond=None)[0]
     res = minimize(
         _neg, start, jac=True, method="BFGS", options={"gtol": 1e-12, "maxiter": 500}
     )
@@ -463,12 +464,12 @@ def _etregress_fit_mle(
     the optimum" than the other -- there is no further optimum to reach in
     float64. See tests/reference_parity/test_etregress_stata_parity.py.
     """
-    beta0 = np.linalg.lstsq(W, yv, rcond=None)[0]
+    beta0 = _lstsq(W, yv, rcond=None)[0]
     resid0 = yv - W @ beta0
     theta = np.concatenate(
         [
             beta0,
-            np.linalg.lstsq(Z, D - 0.5, rcond=None)[0],
+            _lstsq(Z, D - 0.5, rcond=None)[0],
             [0.0],
             [np.log(np.sqrt(np.mean(resid0**2)))],
         ]
@@ -687,7 +688,7 @@ def etregress(
     # shift, with the outcome's residual SD and the covariates near 1.
     s_w, s_z = column_scales(W), column_scales(Z)
     W, Z = W / s_w, Z / s_z
-    resid_ols = y_data - W @ np.linalg.lstsq(W, y_data, rcond=None)[0]
+    resid_ols = y_data - W @ _lstsq(W, y_data, rcond=None)[0]
     c_y = unit_scale(float(np.std(resid_ols)), 2.0**-4, 2.0**4)
     y_data = y_data / c_y
     out_names = [INTERCEPT] + list(x) + [treatment]

@@ -40,6 +40,8 @@ from typing import Any, Dict, List, Literal, Optional
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import lstsq as _lstsq
+
 
 def period_fe_slopes(
     dx: np.ndarray, period: Any, dy: np.ndarray, w: np.ndarray
@@ -67,14 +69,14 @@ def period_fe_slopes(
     for j in range(k):
         col = dx[:, j] * sw
         Z = np.hstack([base, X[:, keep]]) if keep else base
-        resid = col - Z @ np.linalg.lstsq(Z, col, rcond=None)[0]
+        resid = col - Z @ _lstsq(Z, col, rcond=None)[0]
         scale = max(float(np.linalg.norm(col)), 1e-300)
         if float(np.linalg.norm(resid)) > 1e-10 * scale:
             keep.append(j)
     beta = np.zeros(k)
     if keep:
         cols = keep + list(range(k, X.shape[1]))
-        beta[keep] = np.linalg.lstsq(X[:, cols], dy * sw, rcond=None)[0][: len(keep)]
+        beta[keep] = _lstsq(X[:, cols], dy * sw, rcond=None)[0][: len(keep)]
     return beta
 
 

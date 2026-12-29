@@ -9,6 +9,7 @@ from typing import Any, Dict, List, Tuple, cast
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 __all__ = ["METHODS", "equation_stability"]
@@ -67,7 +68,7 @@ def _residual_sup(share: float, window: int) -> np.ndarray:
 def _unspanned_constant(X: np.ndarray) -> float:
     """One minus the uncentred R-squared of the constant on ``X``."""
     ones = np.ones(X.shape[0])
-    fitted = X @ np.linalg.lstsq(X, ones, rcond=None)[0]
+    fitted = X @ _lstsq(X, ones, rcond=None)[0]
     share = 1.0 - float(np.mean(fitted))
     return 0.0 if share < 1e-10 else min(round(share, 2), 1.0)
 
@@ -93,7 +94,7 @@ def _recursive_residuals(X: np.ndarray, y: np.ndarray) -> np.ndarray:
             recovery_hint="Use method='ols-cusum'.",
         )
     for t in range(k, n):
-        b = np.linalg.lstsq(X[:t], y[:t], rcond=None)[0]
+        b = _lstsq(X[:t], y[:t], rcond=None)[0]
         Rt = cast(np.ndarray, np.linalg.qr(X[:t], mode="r"))
         lever = np.linalg.solve(Rt.T, X[t])
         out[t - k] = (y[t] - X[t] @ b) / np.sqrt(1.0 + lever @ lever)
@@ -167,7 +168,7 @@ def _one(
         path = _moving(steps, window)
         draws = _motion_increment_sup(_steps(window, m))
     else:
-        b = np.linalg.lstsq(X, y, rcond=None)[0]
+        b = _lstsq(X, y, rcond=None)[0]
         e = y - X @ b
         if method == "ols-cusum":
             path = np.cumsum(e)[:, None] / np.sqrt(e @ e / (n - k) * n)

@@ -6,6 +6,7 @@ from typing import Any, Callable, Dict, Optional, Tuple, TypeAlias
 
 import numpy as np
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import ConvergenceFailure, DataInsufficient, NumericalInstability
 from . import _varma_core as core
 from ._varma_spec import Spec
@@ -26,13 +27,13 @@ def long_ar_residuals(z: Array, max_order: int) -> Array:
             [np.ones(T - max_order)]
             + [z[max_order - j : T - j] for j in range(1, p + 1)]
         )
-        e = Y - X @ np.linalg.lstsq(X, Y, rcond=None)[0]
+        e = Y - X @ _lstsq(X, Y, rcond=None)[0]
         _, ld = np.linalg.slogdet(e.T @ e / len(e))
         best = min(best, (float(ld + 2.0 * p * k * k / len(e)), p))
     p = best[1]
     X = np.column_stack([np.ones(T - p)] + [z[p - j : T - j] for j in range(1, p + 1)])
     out = np.zeros_like(z)
-    out[p:] = z[p:] - X @ np.linalg.lstsq(X, z[p:], rcond=None)[0]
+    out[p:] = z[p:] - X @ _lstsq(X, z[p:], rcond=None)[0]
     return out
 
 

@@ -38,6 +38,7 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..core._units import column_scales
 
 
@@ -133,10 +134,10 @@ def _first_stage_f(D: np.ndarray, Z: np.ndarray, W: np.ndarray) -> float:
         return np.nan  # pragma: no cover
     ZW = np.column_stack([Z, W]) if W.size else Z
     d = D[:, 0]
-    beta_full, *_ = np.linalg.lstsq(ZW, d, rcond=None)
+    beta_full, *_ = _lstsq(ZW, d, rcond=None)
     rss_full = float(np.sum((d - ZW @ beta_full) ** 2))
     if W.size:
-        beta_r, *_ = np.linalg.lstsq(W, d, rcond=None)
+        beta_r, *_ = _lstsq(W, d, rcond=None)
         rss_r = float(np.sum((d - W @ beta_r) ** 2))
     else:
         rss_r = float(np.sum((d - d.mean()) ** 2))

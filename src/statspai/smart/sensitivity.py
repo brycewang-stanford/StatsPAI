@@ -28,6 +28,7 @@ from typing import Any, Dict, List, Optional
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import lstsq as _lstsq
 from ..workflow._degradation import record_degradation
 
 
@@ -180,7 +181,7 @@ def _refit_coef(
 ) -> Optional[float]:
     """Real OLS re-fit of coefficient ``j`` on ``rows``; ``None`` if singular."""
     try:
-        beta, *_ = np.linalg.lstsq(X[rows], y[rows], rcond=None)
+        beta, *_ = _lstsq(X[rows], y[rows], rcond=None)
     except np.linalg.LinAlgError:
         return None
     if j >= beta.shape[0] or not np.isfinite(beta[j]):

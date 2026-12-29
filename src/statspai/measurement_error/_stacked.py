@@ -17,6 +17,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..core._linalg import lstsq as _lstsq
 from ..core.results import EconometricResults
 from ..exceptions import (
     ConvergenceFailure,
@@ -103,7 +104,7 @@ class Glm:
         """Fisher scoring with step halving on the size of the score."""
         n, k = X.shape
         if self.family == "gaussian":
-            return np.asarray(np.linalg.lstsq(X, y, rcond=None)[0])
+            return np.asarray(_lstsq(X, y, rcond=None)[0])
         # one scoring step from a working response gives the start
         if self.family in ("logit", "probit", "cloglog"):
             m0 = (y + 0.5) / 2.0
@@ -114,7 +115,7 @@ class Glm:
                 e0 = np.log(-np.log(1.0 - m0))
         else:
             e0 = np.log(y + 0.1 * max(float(np.mean(y)), 1e-8))
-        beta: np.ndarray = np.linalg.lstsq(X, e0, rcond=None)[0]
+        beta: np.ndarray = _lstsq(X, e0, rcond=None)[0]
 
         def size(b: np.ndarray) -> Tuple[float, np.ndarray]:
             with np.errstate(all="ignore"):

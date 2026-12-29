@@ -12,6 +12,7 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
 from .mts_tests import _acf, _lags_arg, _matrix, _qk_terms
 
@@ -318,7 +319,7 @@ def common_volatility(
         Z = np.column_stack(
             [np.ones(X.shape[0] - p)] + [X[p - j : -j] for j in range(1, p + 1)]
         )
-        e = X[p:] - Z @ np.linalg.lstsq(Z, X[p:], rcond=None)[0]
+        e = X[p:] - Z @ _lstsq(Z, X[p:], rcond=None)[0]
     T = e.shape[0]
     h = _lags_arg(lags, T, who)
     w, V = np.linalg.eigh(np.cov(e, rowvar=False))
@@ -386,7 +387,7 @@ def _arch_f(x: np.ndarray, m: int) -> tuple:
         )
     Y = x2[m:]
     Z = np.column_stack([np.ones(n)] + [x2[m - j : -j] for j in range(1, m + 1)])
-    r = Y - Z @ np.linalg.lstsq(Z, Y, rcond=None)[0]
+    r = Y - Z @ _lstsq(Z, Y, rcond=None)[0]
     ssr = float(r @ r)
     sst = float(np.sum((Y - Y.mean()) ** 2))
     return ((sst - ssr) / m) / (ssr / df2), df2

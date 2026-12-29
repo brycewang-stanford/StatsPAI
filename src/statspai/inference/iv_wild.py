@@ -27,6 +27,7 @@ import numpy as np
 import pandas as pd
 
 from ..core._fit_rows import fit_rows
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._psd import psd_diagnostics, se_from_vcov
 from .wild_bootstrap import _wild_weight_matrix
@@ -510,7 +511,7 @@ def iv_wild_bootstrap(
     def _annihilate(B: np.ndarray, M: np.ndarray) -> np.ndarray:
         if M.shape[1] == 0:
             return B
-        return B - M @ np.linalg.lstsq(M, B, rcond=None)[0]
+        return B - M @ _lstsq(M, B, rcond=None)[0]
 
     MW_Xo = _annihilate(Xo, W)
 
@@ -543,7 +544,7 @@ def iv_wild_bootstrap(
         base, rres = {}, {}
         for e in endog_cols:
             if efficient:
-                coef = np.linalg.lstsq(wd, X[:, e], rcond=None)[0]
+                coef = _lstsq(wd, X[:, e], rcond=None)[0]
                 d_base = W @ coef[:n_w]
             else:
                 d_base = _proj(X[:, e])

@@ -30,6 +30,7 @@ import numpy as np
 import pandas as pd
 
 from .._input_validation import check_columns
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import (
     ConvergenceWarning,
     DataInsufficient,
@@ -362,7 +363,7 @@ def tvp_var(
                 recovery_hint="method='forgetting' is governed by lam and kappa.",
             )
         if sigma0 is None:
-            resid = Y - X @ np.linalg.lstsq(X, Y, rcond=None)[0]
+            resid = Y - X @ _lstsq(X, Y, rcond=None)[0]
             S0 = resid.T @ resid / n_eff
         else:
             S0 = np.asarray(sigma0, dtype=float)

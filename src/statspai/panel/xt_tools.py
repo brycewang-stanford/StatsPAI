@@ -21,6 +21,8 @@ from scipy import stats
 from .._input_validation import check_columns
 from ..core._call_record import records_call
 from ..core._collinear import independent_columns
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core._validate import require_numeric_columns
 from ..core._vcov_spec import accepts_vce
 from ..exceptions import DataInsufficient, MethodIncompatibility
@@ -311,7 +313,7 @@ def xtserial(
             recovery_hint="The first-difference regression needs at least "
             "one time-varying regressor.",
         )
-    beta = np.linalg.lstsq(dX, dy, rcond=None)[0]
+    beta = _lstsq(dX, dy, rcond=None)[0]
     resid = dy - dX @ beta
     # lag of the differenced residual, within panel and at consecutive periods
     ok = (d_codes[1:] == d_codes[:-1]) & (d_time[1:] - d_time[:-1] == 1)
@@ -389,7 +391,7 @@ def _scaled_rank(part: np.ndarray, whole: np.ndarray) -> int:
     rounding noise counts as zero."""
     scale = np.sqrt((np.asarray(whole, dtype=float) ** 2).sum(axis=0))
     scale[scale == 0] = 1.0
-    return int(np.linalg.matrix_rank(part / scale))
+    return int(_matrix_rank(part / scale))
 
 
 def _swamy_arora(
@@ -399,7 +401,7 @@ def _swamy_arora(
     Ti = np.bincount(codes, minlength=n).astype(float)
     yb, Xb = _group_mean(y, codes, n), _group_mean(X, codes, n)
     yw, Xw = y - yb[codes], X - Xb[codes]
-    bw = np.linalg.lstsq(Xw, yw, rcond=None)[0]
+    bw = _lstsq(Xw, yw, rcond=None)[0]
     ew = yw - Xw @ bw
     if not components:
         # the fixed-effects statistics need the two transforms only; the
@@ -423,7 +425,7 @@ def _swamy_arora(
             recovery_hint="Use fewer regressors.",
         )
     s2e = float(ew @ ew) / (N - n - rank_w)
-    eb = yb - Zb @ np.linalg.lstsq(Zb, yb, rcond=None)[0]
+    eb = yb - Zb @ _lstsq(Zb, yb, rcond=None)[0]
     t_harmonic = n / float(np.sum(1.0 / Ti))
     s2u = max(0.0, float(eb @ eb) / (n - rank_b) - s2e / t_harmonic)
     theta = 1.0 - np.sqrt(s2e / (Ti * s2u + s2e))
@@ -646,7 +648,7 @@ def xtoverid(
             recovery_hint="The test compares within and between variation.",
         )
     Z = np.column_stack([Xs, Xw[:, varying]])
-    coef = np.linalg.lstsq(Z, ys, rcond=None)[0]
+    coef = _lstsq(Z, ys, rcond=None)[0]
     resid = ys - Z @ coef
     bread = np.linalg.inv(Z.T @ Z)
     g_codes = codes

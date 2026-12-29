@@ -31,6 +31,8 @@ import numpy as np
 from scipy.special import expit
 from scipy.stats import norm
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 from ..exceptions import ConvergenceWarning
 
 __all__ = ["fit_binary_index"]
@@ -121,7 +123,7 @@ def fit_binary_index(
         try:
             delta = np.linalg.solve(H, grad)
         except np.linalg.LinAlgError:
-            delta = np.linalg.lstsq(H, grad, rcond=None)[0]
+            delta = _lstsq(H, grad, rcond=None)[0]
         decrement = float(grad @ delta)
         step = 1.0
         for _ in range(40):
@@ -176,7 +178,7 @@ def fit_binary_index(
     try:
         inv = np.linalg.inv(H)
     except np.linalg.LinAlgError:
-        inv = np.linalg.pinv(H)
+        inv = _pinv(H)
     return {
         "beta": back @ gamma,
         "vcov": back @ inv @ back.T,

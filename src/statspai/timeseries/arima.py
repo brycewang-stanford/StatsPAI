@@ -36,6 +36,7 @@ from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
 from ..core._collinear import drop_collinear
 from ..core._label_guard import refuses_label_columns
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 from . import _arima_helpers as _lags
 from ._arima_starts import RIDGE_INTERIOR, newton_polish, observed_covariance
@@ -589,7 +590,7 @@ def _css_start(
     k_ns = p + q if free is None else int(free.shape[0])
     if k_ns + P + Q == 0 or n - n_cond < k_ns + P + Q + k_x + 2:
         return None
-    beta0 = np.linalg.lstsq(Xd, w, rcond=None)[0] if Xd is not None else np.empty(0)
+    beta0 = _lstsq(Xd, w, rcond=None)[0] if Xd is not None else np.empty(0)
 
     def full(v: np.ndarray) -> np.ndarray:
         if free is None:
@@ -2301,7 +2302,7 @@ def arima(
         base = y
         if exog is not None:
             X1 = np.column_stack([np.ones(n), exog])
-            base = y - X1 @ np.linalg.lstsq(X1, y, rcond=None)[0]
+            base = y - X1 @ _lstsq(X1, y, rcond=None)[0]
         search_seasonal = seasonal_order is None and period is not None and period > 1
         if search_seasonal:
             assert period is not None

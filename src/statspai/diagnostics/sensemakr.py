@@ -26,6 +26,9 @@ from scipy import stats
 
 from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
+from ..core._linalg import pinv as _pinv
 from ..core.results import CausalResult
 from ..exceptions import MethodIncompatibility
 
@@ -216,10 +219,10 @@ def sensemakr(
 
     # Full regression: Y ~ D + X
     Z_full = np.column_stack([np.ones(n), D, X])
-    beta_full = np.linalg.lstsq(Z_full, Y, rcond=None)[0]
+    beta_full = _lstsq(Z_full, Y, rcond=None)[0]
     resid_full = Y - Z_full @ beta_full
     rss_full = np.sum(resid_full**2)
-    k_full = int(np.linalg.matrix_rank(Z_full))
+    k_full = int(_matrix_rank(Z_full))
 
     # Treatment coefficient and SE
     sigma2 = rss_full / (n - k_full)
@@ -231,14 +234,14 @@ def sensemakr(
         e1[1] = 1.0
         xtx_inv_dd = float(np.sum(np.linalg.solve(r_factor.T, e1) ** 2))
     else:
-        xtx_inv_dd = float(np.linalg.pinv(Z_full.T @ Z_full)[1, 1])
+        xtx_inv_dd = float(_pinv(Z_full.T @ Z_full)[1, 1])
     se_treat = float(np.sqrt(sigma2 * xtx_inv_dd))
     beta_treat = float(beta_full[1])
     t_treat = beta_treat / se_treat
 
     # Partial R² of treatment with outcome (after controlling for X)
     Z_no_d = np.column_stack([np.ones(n), X])
-    beta_no_d = np.linalg.lstsq(Z_no_d, Y, rcond=None)[0]
+    beta_no_d = _lstsq(Z_no_d, Y, rcond=None)[0]
     rss_no_d = np.sum((Y - Z_no_d @ beta_no_d) ** 2)
     partial_r2_yd = 1 - rss_full / rss_no_d  # partial R² of D on Y|X
 
@@ -406,13 +409,13 @@ def _partial_r2_of(
 
     # Full model (with var)
     Z_full = np.column_stack(base + list(blocks.values()))
-    rss_full = np.sum((Y - Z_full @ np.linalg.lstsq(Z_full, Y, rcond=None)[0]) ** 2)
+    rss_full = np.sum((Y - Z_full @ _lstsq(Z_full, Y, rcond=None)[0]) ** 2)
 
     # Restricted (without var)
     Z_restr = np.column_stack(
         base + [b for c, b in blocks.items() if c not in left_out]
     )
-    rss_restr = np.sum((Y - Z_restr @ np.linalg.lstsq(Z_restr, Y, rcond=None)[0]) ** 2)
+    rss_restr = np.sum((Y - Z_restr @ _lstsq(Z_restr, Y, rcond=None)[0]) ** 2)
 
     return float(max(1 - rss_full / rss_restr, 0)) if rss_restr > 0 else 0.0
 

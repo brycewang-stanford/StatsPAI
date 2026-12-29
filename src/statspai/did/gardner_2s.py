@@ -59,6 +59,7 @@ from .._input_validation import check_columns, weight_rule
 from ..core._bootstrap import bootstrap_se as _bootstrap_se
 from ..core._call_record import records_call
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
+from ..core._linalg import lstsq as _lstsq
 from ..core._reference_dist import critical_value, pick_crit_dist, two_sided_p
 from ..core._vcov_spec import cluster_from_vce
 from ..core.results import CausalResult
@@ -821,7 +822,7 @@ def gardner_did(
     k2 = X2.shape[1]
     X2_w = X2 if weights is None else X2 * sw[:, None]
     if k2 > 0:
-        coef2, *_ = np.linalg.lstsq(X2_w, y_tilde * sw, rcond=None)
+        coef2, *_ = _lstsq(X2_w, y_tilde * sw, rcond=None)
     else:
         coef2 = np.zeros(0, dtype=float)
     e2 = y_tilde - X2 @ coef2
@@ -870,7 +871,7 @@ def gardner_did(
                 se_dict[names[j]] = _stage2_bin_se(y_tilde[m], cl[m])
         else:
             design2 = np.column_stack([np.ones(n), X2])
-            coef_s2, *_ = np.linalg.lstsq(design2, y_tilde, rcond=None)
+            coef_s2, *_ = _lstsq(design2, y_tilde, rcond=None)
             V_s2 = _cluster_vcov(design2, y_tilde - design2 @ coef_s2, cl)
             se_dict[names[0]] = float(np.sqrt(max(V_s2[1, 1], 0.0)))
     elif vce == "bootstrap":

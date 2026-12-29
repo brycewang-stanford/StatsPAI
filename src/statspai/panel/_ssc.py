@@ -53,6 +53,7 @@ from typing import Any, Dict, List, Optional
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import MethodIncompatibility
 from ._fd_periods import FD_CLOCK_COLUMN
 
@@ -199,7 +200,7 @@ def _nests(inner: np.ndarray, outer: np.ndarray) -> bool:
 
 
 def _ols(Xw: np.ndarray, yw: np.ndarray) -> np.ndarray:
-    coef: np.ndarray = np.linalg.lstsq(Xw, yw, rcond=None)[0]
+    coef: np.ndarray = _lstsq(Xw, yw, rcond=None)[0]
     return coef
 
 

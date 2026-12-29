@@ -12,6 +12,8 @@ from typing import Any, List, Optional, Tuple
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import MethodIncompatibility
 from ._forecast_common import require_time_order
 
@@ -124,7 +126,7 @@ def check_design(X: np.ndarray, mean: bool) -> None:
     if k == 0:
         raise MethodIncompatibility("garch: exog= has no columns.")
     design = np.column_stack(([np.ones(T)] if mean else []) + [X])
-    rank = np.linalg.matrix_rank(design)
+    rank = _matrix_rank(design)
     if rank < design.shape[1] or (mean and np.any(np.std(X, axis=0) == 0.0)):
         raise MethodIncompatibility(
             "garch: the regressors of the mean are collinear (or constant "
@@ -173,7 +175,7 @@ def score_statistic(scores: np.ndarray, scale: np.ndarray) -> float:
     # the explained sum of squares of 1 on S
     size = np.sqrt(np.sum(S**2, axis=0))
     S = S / np.where(size > 0.0, size, 1.0)
-    return float(np.sum(S @ np.linalg.lstsq(S, np.ones(len(S)), rcond=None)[0]))
+    return float(np.sum(S @ _lstsq(S, np.ones(len(S)), rcond=None)[0]))
 
 
 def interior_maximum(scores: np.ndarray, scale: np.ndarray) -> bool:

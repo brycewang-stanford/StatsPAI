@@ -27,6 +27,8 @@ from .._aliases import accepts_aliases
 from .._input_validation import weight_rule
 from ..core._call_record import records_call
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 from ..core._validate import require_binary_treatment
 from ..core._validate import treatment_as_float as _treatment_as_float
 from ..core.results import CausalResult
@@ -533,7 +535,7 @@ def _drop_redundant(
             dropped.append((j, power))
             continue
         col = (col - col.mean()) / scale
-        resid = col - basis @ np.linalg.lstsq(basis, col, rcond=None)[0]
+        resid = col - basis @ _lstsq(basis, col, rcond=None)[0]
         if np.linalg.norm(resid) <= 1e-9:
             dropped.append((j, power))
             continue
@@ -642,7 +644,7 @@ def _solve_ebalance(
         try:
             step = np.linalg.solve(hess, -grad)
         except np.linalg.LinAlgError:
-            step = -np.linalg.pinv(hess) @ grad
+            step = -_pinv(hess) @ grad
         if not np.all(np.isfinite(step)):
             fallback = True
             break

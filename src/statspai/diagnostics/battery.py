@@ -40,6 +40,8 @@ from typing import Any, Dict, List, Optional, cast
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import lstsq as _lstsq
+
 
 def diagnose_result(
     result: Any,
@@ -246,7 +248,7 @@ def _battery_ols(result: Any, alpha: float = 0.05) -> Dict[str, Any]:
         e2 = resid**2
         if fitted is not None:
             X_bp = np.column_stack([np.ones(len(fitted)), fitted])
-            beta_bp = np.linalg.lstsq(X_bp, e2, rcond=None)[0]
+            beta_bp = _lstsq(X_bp, e2, rcond=None)[0]
             e2_hat = X_bp @ beta_bp
             rss_r = np.sum((e2 - e2.mean()) ** 2)
             rss_u = np.sum((e2 - e2_hat) ** 2)

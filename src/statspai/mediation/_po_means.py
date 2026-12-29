@@ -46,6 +46,7 @@ import pandas as pd
 from scipy import stats
 
 from .._input_validation import check_columns
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import (
     ColumnNotFound,
     ConvergenceFailure,
@@ -236,7 +237,7 @@ def potential_outcome_mediation(
             "mediate: too few observations for the outcome equation.",
             diagnostics={"n_obs": n, "n_parameters": kb},
         )
-    if np.linalg.matrix_rank(W) < kb or np.linalg.matrix_rank(Z) < ka:
+    if _matrix_rank(W) < kb or _matrix_rank(Z) < ka:
         raise MethodIncompatibility(
             "mediate: the outcome or mediator design matrix is rank " "deficient.",
             recovery_hint=(

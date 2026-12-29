@@ -42,6 +42,7 @@ from scipy import stats
 
 from .._input_validation import require_choice
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import pinv as _pinv
 from ..core._units import column_sizes, unscale_matrix
 
 __all__ = [
@@ -162,7 +163,7 @@ class QAPResult(ResultProtocolMixin):
 
 
 def _ols(y: np.ndarray, X: np.ndarray) -> "tuple[np.ndarray, np.ndarray, float]":
-    XtX_inv = np.linalg.pinv(X.T @ X)
+    XtX_inv = _pinv(X.T @ X)
     beta = XtX_inv @ X.T @ y
     resid = y - X @ beta
     sse = float(resid @ resid)
@@ -270,7 +271,7 @@ def netlm(
                 others = [c for c in range(X.shape[1]) if c != kcol]
                 # residual of predictor kcol on the other design columns
                 Xo = X[:, others]
-                bk = np.linalg.pinv(Xo.T @ Xo) @ Xo.T @ X[:, kcol]
+                bk = _pinv(Xo.T @ Xo) @ Xo.T @ X[:, kcol]
                 # residual back in matrix form, then permute by nodes
                 Rk_vec = X[:, kcol] - Xo @ bk
                 Rk_mat = np.zeros((n, n))
@@ -280,7 +281,7 @@ def netlm(
                 Rk_perm = _permute_matrix(Rk_mat, perm)[mask]
                 Xnew = X.copy()
                 Xnew[:, kcol] = Rk_perm
-                bb = np.linalg.pinv(Xnew.T @ Xnew) @ Xnew.T @ yv
+                bb = _pinv(Xnew.T @ Xnew) @ Xnew.T @ yv
                 b_perm[kcol] = bb[kcol]
             perm_ge += (np.abs(b_perm) >= np.abs(beta) - 1e-12).astype(float)
         permutation = "dsp"
@@ -289,7 +290,7 @@ def netlm(
         for perm_i in range(nperm):
             perm = rng.permutation(n)
             yperm = _permute_matrix(Y, perm)[mask]
-            bb = np.linalg.pinv(X.T @ X) @ X.T @ yperm
+            bb = _pinv(X.T @ X) @ X.T @ yperm
             perm_ge += (np.abs(bb) >= np.abs(beta) - 1e-12).astype(float)
         permutation = "y-permutation"
     beta, se = beta * y_size / x_size, se * y_size / x_size
@@ -426,7 +427,7 @@ def _irls_logit(
         try:
             step = np.linalg.solve(XtWX, grad)
         except np.linalg.LinAlgError:
-            step = np.linalg.pinv(XtWX) @ grad
+            step = _pinv(XtWX) @ grad
         beta_new = beta + step
         if np.max(np.abs(beta_new - beta)) < 1e-10:
             beta = beta_new
@@ -438,7 +439,7 @@ def _irls_logit(
     pbar = np.clip(y.mean(), 1e-12, 1 - 1e-12)
     ll0 = float(len(y) * (pbar * np.log(pbar) + (1 - pbar) * np.log(1 - pbar)))
     W = np.clip(mu * (1 - mu), 1e-10, None)
-    cov = np.linalg.pinv(X.T @ (W[:, None] * X))
+    cov = _pinv(X.T @ (W[:, None] * X))
     se = np.sqrt(np.diag(cov))
     return beta, se, ll, ll0
 
@@ -575,7 +576,7 @@ def dyadic_regression(
 
     x_size = column_sizes(X)
     Xs = X / x_size
-    XtX_inv = unscale_matrix(np.linalg.pinv(Xs.T @ Xs), 1.0 / x_size)
+    XtX_inv = unscale_matrix(_pinv(Xs.T @ Xs), 1.0 / x_size)
     beta = XtX_inv @ X.T @ yv
     resid = yv - X @ beta
     sst = float(((yv - yv.mean()) ** 2).sum())

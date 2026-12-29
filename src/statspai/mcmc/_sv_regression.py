@@ -18,6 +18,8 @@ from typing import Any, List, Optional, Sequence, Tuple
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import ConvergenceWarning, MethodIncompatibility
 from ._core import spawn_rngs
 from ._results import posterior_table
@@ -72,7 +74,7 @@ def _sv_design(
             )
         X = np.column_stack([np.ones(n), X])
         names = ["Intercept"] + names
-    if np.linalg.matrix_rank(X) < X.shape[1]:
+    if _matrix_rank(X) < X.shape[1]:
         raise MethodIncompatibility(
             "The covariates are collinear (with demean=True an intercept "
             "is added: drop a constant column or pass demean=False)."
@@ -123,7 +125,7 @@ def _stochvol_regression(
         raise MethodIncompatibility("The variance in beta_prior must be positive.")
     n, k = X.shape
     names = ["mu", "phi", "sigma"] + list(xnames)
-    beta_ols = np.linalg.lstsq(X, y, rcond=None)[0]
+    beta_ols = _lstsq(X, y, rcond=None)[0]
     tiny = 1e-12 * float(np.mean((y - X @ beta_ols) ** 2))
 
     def ystar_of(beta: np.ndarray) -> np.ndarray:

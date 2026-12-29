@@ -17,6 +17,7 @@ from scipy import stats
 
 from .._input_validation import check_columns
 from ..core._call_record import records_call
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core._term_names import INTERCEPT
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 from ..regression.sur import (
@@ -521,7 +522,7 @@ def panel_system(
     def fit(Se: np.ndarray, Su: Optional[np.ndarray]) -> Dict[str, Any]:
         system = moment_system(eqs, panel, Se, Su, common, mixed)
         G, g, V = system["G"], system["g"], system["V"]
-        if G.shape[0] < G.shape[1] or np.linalg.matrix_rank(G) < G.shape[1]:
+        if G.shape[0] < G.shape[1] or _matrix_rank(G) < G.shape[1]:
             raise MethodIncompatibility(
                 f"{_FN}: the system is not identified: {G.shape[0]} independent "
                 f"moments for {G.shape[1]} coefficients, or collinear regressors.",

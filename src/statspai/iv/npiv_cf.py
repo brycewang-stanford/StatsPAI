@@ -19,6 +19,8 @@ from scipy.stats import chi2, norm
 
 from .._frame_input import accepts_frames
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 from ..exceptions import DataInsufficient, IdentificationFailure, MethodIncompatibility
 
 __all__ = ["npiv_cf", "NPTriangularResult"]
@@ -198,7 +200,7 @@ def _solve_ls(P: np.ndarray, what: str) -> np.ndarray:
             recovery_hint="Lower the dimension, or check for redundant columns and "
             "for endogenous regressors that the instruments determine exactly.",
         )
-    return np.asarray(np.linalg.pinv(P))
+    return np.asarray(_pinv(P))
 
 
 def _sum_scores(infl: np.ndarray, code: Optional[np.ndarray]) -> np.ndarray:
@@ -251,7 +253,7 @@ def _fit_series(
         )
     only_x = [k for k, e in enumerate(q1.powers) if e[: d.Z.shape[1]].sum() == 0]
     R = np.column_stack([one, q1(d.ZX)[:, only_x]])
-    Vr = d.D - R @ np.linalg.lstsq(R, d.D, rcond=None)[0]
+    Vr = d.D - R @ _lstsq(R, d.D, rcond=None)[0]
     extra = Q.shape[1] - R.shape[1]
     rss = (V**2).sum(axis=0)
     F = ((Vr**2).sum(axis=0) - rss) / extra / (rss / (n - Q.shape[1]))
@@ -314,7 +316,7 @@ def _fit_series(
     if d.code is not None:
         g = int(d.code.max()) + 1
         score = np.array([np.bincount(d.code, weights=r, minlength=g) for r in score])
-    wald = float(gamma @ np.linalg.lstsq(score @ score.T, gamma, rcond=None)[0])
+    wald = float(gamma @ _lstsq(score @ score.T, gamma, rcond=None)[0])
     return {
         **out,
         "V": V,

@@ -38,6 +38,9 @@ from scipy import stats
 
 from .._aliases import accepts_aliases
 from .._input_validation import missing_named_columns
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
+from ..core._linalg import pinv as _pinv
 from ..core.results import CausalResult
 from ..exceptions import (
     AssumptionWarning,
@@ -259,7 +262,7 @@ def _fit_outcome_model(
         W = w[:, None]
         XtWX = X.T @ (W * X)
         XtWy = X.T @ (w * Y)
-        beta, *_ = np.linalg.lstsq(XtWX, XtWy, rcond=None)
+        beta, *_ = _lstsq(XtWX, XtWy, rcond=None)
 
         def predict(Snew: np.ndarray) -> np.ndarray:
             Xnew = np.column_stack([np.ones(Snew.shape[0]), Snew])
@@ -328,7 +331,7 @@ def _delta_variance(
     d = np.concatenate([[0.0], feat_exp[T].mean(axis=0) - feat_exp[~T].mean(axis=0)])
     # d'(X'X)^+ X' diag(e^2) X (X'X)^+ d; the pseudo-inverse matches the
     # minimum-norm fit of _fit_outcome_model on a rank-deficient design.
-    a = X @ (np.linalg.pinv(X.T @ X) @ d)
+    a = X @ (_pinv(X.T @ X) @ d)
     var_obs = float(np.sum((a * resid_obs) ** 2)) * n_o / max(n_o - k, 1)
     return float(var_exp + var_obs)
 
@@ -899,7 +902,7 @@ def proximal_surrogate_index(
         X_stage1 = np.column_stack([ones, W_o])
         if cov_list:
             X_stage1 = np.column_stack([X_stage1, _as_matrix(obs_df, cov_list)])
-        beta1, *_ = np.linalg.lstsq(X_stage1, S_o, rcond=None)
+        beta1, *_ = _lstsq(X_stage1, S_o, rcond=None)
         S_hat_o = X_stage1 @ beta1
         # Stage 2: Y ~ [1, S_hat, X]. W must NOT appear here: S_hat is an
         # exact affine function of [1, W, X], so including W makes the
@@ -908,7 +911,7 @@ def proximal_surrogate_index(
         X_stage2 = np.column_stack([ones, S_hat_o])
         if cov_list:
             X_stage2 = np.column_stack([X_stage2, _as_matrix(obs_df, cov_list)])
-        rank = np.linalg.matrix_rank(X_stage2)
+        rank = _matrix_rank(X_stage2)
         if rank < X_stage2.shape[1]:
             raise DataInsufficient(
                 "Proximal first stage is rank-deficient: the proxies W do "
@@ -924,7 +927,7 @@ def proximal_surrogate_index(
                     "proxies": list(proxies),
                 },
             )
-        beta2, *_ = np.linalg.lstsq(X_stage2, Y_o, rcond=None)
+        beta2, *_ = _lstsq(X_stage2, Y_o, rcond=None)
         beta_s = beta2[1 : 1 + p_s]
         intercept = beta2[0]
         beta_x = beta2[1 + p_s :] if cov_list else None

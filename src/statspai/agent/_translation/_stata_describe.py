@@ -27,6 +27,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ...core._linalg import lstsq as _lstsq
 from ...exceptions import StatsPAIError
 from ._stata_datastep import _numlist, _split_options, row_mask
 from ._stata_expr import StataExprError, sample_mask
@@ -927,7 +928,7 @@ def _svy_table(
         v_srs = (np.diag(base) - np.outer(base, base)) / n
         d_inv = np.diag(1.0 / base)
         # the contrasts of log p that the main effects leave free
-        x2t = x2 - x1 @ np.linalg.lstsq(x1, x2, rcond=None)[0]
+        x2t = x2 - x1 @ _lstsq(x1, x2, rcond=None)[0]
         left = x2t.T @ d_inv
         a_srs = left @ v_srs @ left.T
         a_des = left @ v @ left.T

@@ -52,6 +52,8 @@ from scipy import integrate, optimize, stats
 
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 from ..exceptions import DataInsufficient, IdentificationFailure, MethodIncompatibility
 
 __all__ = ["twostep_weakiv", "TwoStepWeakIVResult"]
@@ -187,9 +189,9 @@ class _MinimumDistance:
         g = np.einsum("mad,ma->md", WD, r)
         M = np.einsum("mad,mac,mce->mde", WD, S, WD)
         if target is None:
-            return ar, np.einsum("md,mde,me->m", g, np.linalg.pinv(M), g)
+            return ar, np.einsum("md,mde,me->m", g, _pinv(M), g)
         J = np.einsum("mad,mae->mde", WD, D)
-        h = np.linalg.pinv(J)[:, target, :]
+        h = _pinv(J)[:, target, :]
         num = np.einsum("md,md->m", h, g) ** 2
         return ar, num / np.einsum("md,mde,me->m", h, M, h)
 
@@ -677,7 +679,7 @@ def twostep_weakiv(
         )
     C = np.column_stack([np.ones(n), df[covs].to_numpy(dtype=float)])
     raw = df[[y, *endog_l, *inst]].to_numpy(dtype=float)
-    part = raw - C @ np.linalg.lstsq(C, raw, rcond=None)[0]
+    part = raw - C @ _lstsq(C, raw, rcond=None)[0]
     Z = part[:, 1 + p :]
     sd = np.sqrt((Z**2).mean(axis=0))
     total = np.sqrt((raw[:, 1 + p :] ** 2).mean(axis=0))

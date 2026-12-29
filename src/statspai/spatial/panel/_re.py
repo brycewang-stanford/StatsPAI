@@ -27,6 +27,7 @@ from typing import Any, Dict, List
 import numpy as np
 from scipy.optimize import minimize
 
+from ...core._linalg import lstsq as _lstsq
 from ...exceptions import ConvergenceFailure, NumericalInstability
 from ..models._fiml import _hessian
 
@@ -98,7 +99,7 @@ def fit_re(
 
     # Start: pooled OLS of y on X, residual SDs split evenly.
     Xf = Xs.reshape(N * T, k)
-    b0, *_ = np.linalg.lstsq(Xf, Y.reshape(N * T), rcond=None)
+    b0, *_ = _lstsq(Xf, Y.reshape(N * T), rcond=None)
     s0 = float(np.std(Y.reshape(N * T) - Xf @ b0)) / np.sqrt(2.0)
     p0 = np.concatenate([b0, [0.0] * (int(lag) + int(err)), [s0, s0]])
     neg = lambda p: -loglik(p)  # noqa: E731

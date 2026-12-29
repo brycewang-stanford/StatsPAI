@@ -31,6 +31,7 @@ from scipy import stats
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
 
 __all__ = [
@@ -215,7 +216,7 @@ def _conditional_f(X: np.ndarray, SX: np.ndarray) -> List[float]:
         others = [m for m in range(K) if m != k]
         y = X[:, k]
         Z = X[:, others]
-        d = np.linalg.lstsq(Z, y, rcond=None)[0]
+        d = _lstsq(Z, y, rcond=None)[0]
         s2 = SX[:, k] ** 2 + (SX[:, others] ** 2) @ (d**2)
         q = float(np.sum((y - Z @ d) ** 2 / s2))
         out.append(q / (L - K + 1))

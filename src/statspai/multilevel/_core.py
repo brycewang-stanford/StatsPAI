@@ -23,6 +23,7 @@ import numpy as np
 import pandas as pd
 
 from .._input_validation import check_columns
+from ..core._linalg import lstsq as _lstsq
 from ..core._units import column_scales
 
 # ---------------------------------------------------------------------------
@@ -409,7 +410,7 @@ def _lmm_reduce(
     q = Z.shape[1]
     J = len(sizes)
     if beta0 is None:
-        beta0 = np.linalg.lstsq(X, y, rcond=None)[0]
+        beta0 = _lstsq(X, y, rcond=None)[0]
     D = np.column_stack([X, y - X @ beta0])
 
     R = np.zeros((J, q, q))

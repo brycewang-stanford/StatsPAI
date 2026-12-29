@@ -27,6 +27,7 @@ from typing import Any, Dict, Optional, Tuple
 
 import numpy as np
 
+from ..core._linalg import pinv as _pinv
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from . import _scpi_solvers as _sv
 
@@ -122,7 +123,7 @@ def _hc_scale(u_sigma: str, Z: np.ndarray, TT: int, df: float) -> np.ndarray:
         return np.ones(TT)
     if u_sigma == "HC1":
         return np.full(TT, TT / (TT - df))
-    lev = np.einsum("ij,ji->i", Z, np.linalg.pinv(Z.T @ Z) @ Z.T)
+    lev = np.einsum("ij,ji->i", Z, _pinv(Z.T @ Z) @ Z.T)
     if u_sigma == "HC2":
         return np.asarray(1.0 / (1.0 - lev), dtype=float)
     if u_sigma == "HC3":

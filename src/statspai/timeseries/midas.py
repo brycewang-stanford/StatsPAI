@@ -18,6 +18,7 @@ import pandas as pd
 from scipy import optimize, stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..core._units import column_scales, unit_scale, unscale_matrix
 from ..exceptions import (
     ConvergenceFailure,
@@ -424,7 +425,7 @@ def midas(
                 cols.append(
                     (X[name] @ _weights(kind, shapes[name], len(cs))[0])[:, None]
                 )
-        coef = np.linalg.lstsq(np.column_stack(cols), yv, rcond=None)[0]
+        coef = _lstsq(np.column_stack(cols), yv, rcond=None)[0]
         out = list(coef[: X["Z"].shape[1]])
         pos = X["Z"].shape[1]
         for name, cs, kind, q in hf:

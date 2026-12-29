@@ -36,6 +36,7 @@ from .._aliases import accepts_aliases
 from .._input_validation import MissingPolicy, checks_input, require_choice
 from ..core._call_record import records_call
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
+from ..core._linalg import lstsq as _lstsq
 from ..core._vcov_spec import accepts_vce
 from ..core.results import CausalResult
 from ..exceptions import (
@@ -2429,7 +2430,7 @@ def _project(influence: Any, gram_and_score: Any, grad: np.ndarray) -> np.ndarra
     except np.linalg.LinAlgError:
         pass
     gram, score = gram_and_score()
-    return score @ np.linalg.lstsq(gram, grad, rcond=None)[0]
+    return score @ _lstsq(gram, grad, rcond=None)[0]
 
 
 def _wls_effect(

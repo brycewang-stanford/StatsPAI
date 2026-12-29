@@ -31,6 +31,9 @@ from scipy import linalg, special
 
 from .._frame_input import accepts_frames
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
+from ..core._linalg import pinv as _pinv
 from ..core.utils import create_design_matrices
 from ..exceptions import (
     ConvergenceWarning,
@@ -208,7 +211,7 @@ def _glm_fit(
                 "(for a binary outcome, complete separation)."
             )
         sw = np.sqrt(w)
-        coef_new = np.linalg.lstsq(X * sw[:, None], z * sw, rcond=None)[0]
+        coef_new = _lstsq(X * sw[:, None], z * sw, rcond=None)[0]
         eta_new = X @ coef_new
         mu_new = inv(eta_new)
         dev_new = dev(y, mu_new)
@@ -249,7 +252,7 @@ def _glm_fit(
     try:
         cov = linalg.inv(xtwx)
     except linalg.LinAlgError:
-        cov = np.linalg.pinv(xtwx)
+        cov = _pinv(xtwx)
     if family in ("gamma", "gaussian"):
         disp = float((w * (z - eta) ** 2).sum() / max(n - p, 1))
     else:
@@ -291,7 +294,7 @@ class _SubsetRSS:
             z = linalg.solve_triangular(chol, rhs, lower=True, check_finite=False)
             return max(self.yy - float(z @ z), 0.0)
         except linalg.LinAlgError:
-            sol = np.linalg.lstsq(sub, rhs, rcond=None)[0]
+            sol = _lstsq(sub, rhs, rcond=None)[0]
             return max(self.yy - float(rhs @ sol), 0.0)
 
 
@@ -774,7 +777,7 @@ def bma(
             f"{n} observations for {X.shape[1]} candidate coefficients; BMA "
             "by BIC or g-prior needs more observations than coefficients."
         )
-    if np.linalg.matrix_rank(X) < X.shape[1]:
+    if _matrix_rank(X) < X.shape[1]:
         raise MethodIncompatibility(
             "The candidate regressors are collinear; drop the redundant "
             "terms before averaging."
@@ -970,7 +973,7 @@ def bma(
         )
         if family == "gaussian":
             Xm = X[:, cols]
-            b, *_ = np.linalg.lstsq(Xm, y, rcond=None)
+            b, *_ = _lstsq(Xm, y, rcond=None)
             e = y - Xm @ b
             rss = float(e @ e)
             xtx_inv = linalg.inv(Xm.T @ Xm)
@@ -990,13 +993,13 @@ def bma(
                 var_scale = rss0 * (1.0 - shrink * r2) / (df0 - 2.0)
                 if free_mask.any():
                     Xc = resid(Xm[:, free_mask])
-                    bfree = np.linalg.lstsq(Xc, resid(y), rcond=None)[0]
+                    bfree = _lstsq(Xc, resid(y), rcond=None)[0]
                     bb[free_mask] = shrink * bfree
                     # the fixed coefficients adjust to the shrunk slopes
                     yfix = y - Xm[:, free_mask] @ bb[free_mask]
                     # the fixed columns in the order they have inside Xm
                     Xfm = Xm[:, ~free_mask]
-                    bb[~free_mask] = np.linalg.lstsq(Xfm, yfix, rcond=None)[0]
+                    bb[~free_mask] = _lstsq(Xfm, yfix, rcond=None)[0]
                     xc_inv = linalg.inv(Xc.T @ Xc)
                     vfree = shrink * var_scale * np.diag(xc_inv)
                     se_m: np.ndarray = np.zeros(len(cols))
@@ -1004,7 +1007,7 @@ def bma(
                     # fixed = (Xf'Xf)^-1 Xf'(y - X_free beta): its variance
                     # is sigma2 (Xf'Xf)^-1 plus A Var(beta) A', and
                     # Var(beta) carries the shrinkage factor
-                    amap = np.linalg.lstsq(Xfm, Xm[:, free_mask], rcond=None)[0]
+                    amap = _lstsq(Xfm, Xm[:, free_mask], rcond=None)[0]
                     through = np.einsum("ij,jk,ik->i", amap, xc_inv, amap)
                     vfixed = np.diag(linalg.inv(Xfm.T @ Xfm)) + shrink * through
                     se_m[~free_mask] = np.sqrt(vfixed * var_scale)

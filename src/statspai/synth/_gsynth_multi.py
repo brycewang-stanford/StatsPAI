@@ -26,6 +26,7 @@ import pandas as pd
 from scipy import stats
 
 from .._input_validation import check_columns
+from ..core._linalg import lstsq as _lstsq
 from ..core.results import CausalResult
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 
@@ -75,7 +76,7 @@ def _ife_fit(
         Yd = (Y - Y.mean(axis=1, keepdims=True) - Y.mean(axis=0, keepdims=True)) + (
             Y.mean()
         )
-        beta = np.linalg.lstsq(Xd, Yd.ravel(), rcond=None)[0]
+        beta = _lstsq(Xd, Yd.ravel(), rcond=None)[0]
         # The update regresses on the within-transformed covariates. At the
         # solution the residual is orthogonal to the unit and period effects,
         # so this is the same fixed point as with the raw covariates, which
@@ -134,7 +135,7 @@ def _project_treated(
     lam = np.empty((n_tr, r))
     for i in range(n_tr):
         rows = pre[i]
-        coef = np.linalg.lstsq(design[rows], (Y_tr[i] - base[i])[rows], rcond=None)[0]
+        coef = _lstsq(design[rows], (Y_tr[i] - base[i])[rows], rcond=None)[0]
         alpha[i] = coef[0]
         lam[i] = coef[1:]
     return base + alpha[:, None] + lam @ F.T, alpha, lam

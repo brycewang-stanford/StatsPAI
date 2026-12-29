@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 __all__ = [
@@ -402,10 +403,10 @@ def constrained_factor(
         H = H[:, None] if H.ndim == 1 else H
         labels = [f"h{j + 1}" for j in range(H.shape[1])]
     m = H.shape[1]
-    if H.shape[0] != N or m > N or np.linalg.matrix_rank(H) < m:
+    if H.shape[0] != N or m > N or _matrix_rank(H) < m:
         raise MethodIncompatibility(
             f"sp.{who}: constraints must be {N} x m of full column rank, got "
-            f"shape {H.shape} and rank {np.linalg.matrix_rank(H)}.",
+            f"shape {H.shape} and rank {_matrix_rank(H)}.",
             recovery_hint="One row per series; drop redundant columns.",
         )
     r = int(n_factors)

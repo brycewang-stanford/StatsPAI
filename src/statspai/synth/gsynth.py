@@ -37,6 +37,7 @@ from scipy import stats
 
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
+from ..core._linalg import lstsq as _lstsq
 from ..core.results import CausalResult
 from ._core import placebo_rank_pvalue
 
@@ -698,7 +699,7 @@ def _fit_control_factor_model(
             ]
         )
         target_pre = Y1_pre - grand_mean - time_fe[:n_pre_periods]
-        coef = np.linalg.lstsq(design_pre, target_pre, rcond=None)[0]
+        coef = _lstsq(design_pre, target_pre, rcond=None)[0]
         treated_unit_fe = float(coef[0])
         treated_loadings = np.asarray(coef[1:], dtype=np.float64)
         low_rank = factors @ treated_loadings

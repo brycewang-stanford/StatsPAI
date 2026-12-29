@@ -47,6 +47,8 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 from scipy import linalg, optimize
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import ConvergenceFailure, DataInsufficient, MethodIncompatibility
 
 # ---------------------------------------------------------------------------
@@ -178,7 +180,7 @@ def _eq_bounded_lsq(C: np.ndarray, t: np.ndarray, lb: float, ub: float) -> np.nd
     # mean squared column norm then selects one deterministically (the
     # aggregate-panel fallback, where J donors can exceed the number of
     # distinct quantile values).
-    if np.linalg.matrix_rank(C) < J:
+    if _matrix_rank(C) < J:
         delta = 1e-10 * float(np.mean(np.sum(C**2, axis=0)))
         C = np.vstack([C, np.sqrt(delta) * np.eye(J)])
         t = np.concatenate([t, np.zeros(J)])
@@ -202,7 +204,7 @@ def _eq_bounded_lsq(C: np.ndarray, t: np.ndarray, lb: float, ub: float) -> np.nd
             Q = np.linalg.qr(np.column_stack([np.ones(nF), np.eye(nF)[:, : nF - 1]]))[0]
             Z = Q[:, 1:]
             CF = C[:, F]
-            v = np.linalg.lstsq(CF @ Z, r - CF @ base, rcond=None)[0]
+            v = _lstsq(CF @ Z, r - CF @ base, rcond=None)[0]
             wF = base + Z @ v
         else:
             wF = base
@@ -328,7 +330,7 @@ def _simplex_lsq_optimum(
     unique = tight.size <= n + 1
     if unique:
         face = np.vstack([X[:, tight], np.ones((1, tight.size))])
-        unique = bool(np.linalg.matrix_rank(face) == tight.size)
+        unique = bool(_matrix_rank(face) == tight.size)
     return w, unique
 
 
@@ -386,7 +388,7 @@ def simplex_weights_unique(
     reduced = grad - lam
     if (reduced[~support] < -1e-8 * scale).any():
         return None
-    if penalization > 0 or np.linalg.matrix_rank(X) == J:
+    if penalization > 0 or _matrix_rank(X) == J:
         return True
     tight = np.flatnonzero(reduced <= 1e-7 * scale)
     A = np.vstack([X[:, tight], np.ones((1, tight.size))])
@@ -446,7 +448,7 @@ def _least_norm_weights(
             return w
         visited.add(pattern)
         AF = A[:, F]
-        target = np.linalg.lstsq(AF, b, rcond=None)[0]
+        target = _lstsq(AF, b, rcond=None)[0]
         if np.abs(AF @ target - b).max() > 1e-8 * b_scale:
             return None
         current = w[F]
@@ -464,7 +466,7 @@ def _least_norm_weights(
             continue
         w[:] = 0.0
         w[F] = np.clip(target, 0.0, None)
-        multipliers = np.linalg.lstsq(AF.T, w[F], rcond=None)[0]
+        multipliers = _lstsq(AF.T, w[F], rcond=None)[0]
         cost = A.T @ multipliers
         cost[free] = -np.inf
         release = int(np.argmax(cost))
@@ -585,7 +587,7 @@ def solve_simplex_weights(
     else:
         X_aug, y_aug = X_arr, y_arr
     if np.all(np.isfinite(X_aug)) and np.all(np.isfinite(y_aug)):
-        if np.linalg.matrix_rank(X_aug) == J:
+        if _matrix_rank(X_aug) == J:
             try:
                 return _eq_bounded_lsq(X_aug, y_aug, 0.0, 1.0)
             except RuntimeError as exc:  # pragma: no cover - fall back
@@ -658,7 +660,7 @@ def polish_simplex_weights(y: np.ndarray, X: np.ndarray, w: np.ndarray) -> np.nd
     if support.size < 2 or support.size > X.shape[0]:
         return w
     Xs = X[:, support]
-    if np.linalg.matrix_rank(Xs) < support.size:
+    if _matrix_rank(Xs) < support.size:
         return w
     try:
         ws = _eq_bounded_lsq(Xs, y, 0.0, 1.0)
@@ -1018,7 +1020,7 @@ def _regression_v_init(
     # Response: unit-level mean of pre-treatment outcome
     y_stack = np.concatenate([[Z1.mean()], Z0.mean(axis=0)])
     try:
-        beta, *_ = np.linalg.lstsq(X_stack, y_stack, rcond=None)
+        beta, *_ = _lstsq(X_stack, y_stack, rcond=None)
         v = beta**2
         if not np.all(np.isfinite(v)) or v.sum() <= 0.0:
             return np.ones(K)
@@ -1135,7 +1137,7 @@ def regression_based_v(
     ordered = np.column_stack([design[:, 1:], design[:, 0]])
     keep = _swept_columns(ordered.T @ ordered)
     full = np.zeros((K + 1, outcomes.shape[1]))
-    full[keep] = np.linalg.lstsq(ordered[:, keep], outcomes, rcond=None)[0]
+    full[keep] = _lstsq(ordered[:, keep], outcomes, rcond=None)[0]
     coef = full[:K]
     v = np.einsum("kt,kt->k", coef, coef)
     if not np.all(np.isfinite(v)) or v.sum() <= 0:
@@ -1232,7 +1234,7 @@ def _exact_balance_weights(
 
     if rank == J:
         # the conditions leave a single point
-        w = np.clip(np.linalg.lstsq(A_all, b_all, rcond=None)[0], 0.0, None)
+        w = np.clip(_lstsq(A_all, b_all, rcond=None)[0], 0.0, None)
         w = w / w.sum()
         return {
             "w": w,
@@ -1271,7 +1273,7 @@ def _exact_balance_weights(
         m = A_s.shape[0]
         kkt = np.block([[Q, A_s.T], [A_s, np.zeros((m, m))]])
         rhs = np.concatenate([2.0 * Z0[:, support].T @ Z1, b])
-        sol = np.linalg.lstsq(kkt, rhs, rcond=None)[0]
+        sol = _lstsq(kkt, rhs, rcond=None)[0]
         w_s = sol[: support.size]
         if not np.all(w_s >= -1e-12):
             return None

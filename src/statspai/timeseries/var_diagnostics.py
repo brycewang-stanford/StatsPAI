@@ -19,6 +19,7 @@ import pandas as pd
 from scipy import stats
 
 from .._input_validation import check_columns
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 __all__ = [
@@ -49,7 +50,7 @@ def _design(values: np.ndarray, lags: int, trend: str, skip: int) -> tuple:
 
 def _ml_sigma(Y: np.ndarray, X: np.ndarray) -> np.ndarray:
     if X.shape[1]:
-        resid = Y - X @ np.linalg.lstsq(X, Y, rcond=None)[0]
+        resid = Y - X @ _lstsq(X, Y, rcond=None)[0]
     else:
         resid = Y
     return np.asarray(resid.T @ resid / Y.shape[0])

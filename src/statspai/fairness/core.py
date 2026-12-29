@@ -14,6 +14,7 @@ import pandas as pd
 from .._input_validation import missing_named_columns
 from .._result_serialize import ResultProtocolMixin
 from ..core._label_guard import refuses_label_columns
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import (
     ColumnNotFound,
     DataInsufficient,
@@ -826,7 +827,7 @@ def orthogonal_to_bias(
     X_design = np.column_stack([np.ones(n), A_oh])
     for f in features:
         col = _finite_numeric_vector(data[f].to_numpy(), name=f, n_expected=len(data))
-        beta, *_ = np.linalg.lstsq(X_design, col, rcond=None)
+        beta, *_ = _lstsq(X_design, col, rcond=None)
         resid = col - X_design @ beta
         out[f] = resid
     return out

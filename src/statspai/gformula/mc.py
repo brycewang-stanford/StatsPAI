@@ -53,6 +53,7 @@ from .._aliases import accepts_aliases
 from .._input_validation import check_columns, weight_rule
 from .._result_serialize import ResultProtocolMixin
 from ..core._critical import level_label
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import MethodIncompatibility
 
 
@@ -127,9 +128,9 @@ def _fit_ols(
 ) -> np.ndarray:
     """OLS (WLS with ``w``) coefficients with an intercept column in X."""
     if w is None:
-        return np.asarray(np.linalg.lstsq(X, y, rcond=None)[0])
+        return np.asarray(_lstsq(X, y, rcond=None)[0])
     r = np.sqrt(w)
-    return np.asarray(np.linalg.lstsq(X * r[:, None], y * r, rcond=None)[0])
+    return np.asarray(_lstsq(X * r[:, None], y * r, rcond=None)[0])
 
 
 def _resid_sd(resid: np.ndarray, k: int, w: Optional[np.ndarray]) -> float:
@@ -161,7 +162,7 @@ def _fit_logit(
         try:
             step = np.linalg.solve(H, -grad)
         except np.linalg.LinAlgError:
-            step = np.linalg.lstsq(H, -grad, rcond=None)[0]
+            step = _lstsq(H, -grad, rcond=None)[0]
         new_beta = beta + step
         if np.max(np.abs(new_beta - beta)) < tol:
             beta = new_beta

@@ -12,6 +12,7 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._lst_tables import PROBS, QUANTILES
 
@@ -154,7 +155,7 @@ def _vecm_levels(
     u = np.linalg.svd(q1.T @ q0)[0]
     beta = np.linalg.solve(t1, u[:, :r])
     X = np.hstack([inside @ beta, Z])
-    c = np.linalg.lstsq(X, y, rcond=None)[0]
+    c = _lstsq(X, y, rcond=None)[0]
     e = y - X @ c
     A = [np.zeros((k, k)) for _ in range(m + 1)]
     A[0] = np.eye(k) + c[:r].T @ beta[:k].T
@@ -180,7 +181,7 @@ def _remove_terms(
         FG[j:] -= np.einsum("tm,ij->tmij", G[:-j], Aj)
     W = np.linalg.inv(np.linalg.cholesky(S))
     lhs = np.einsum("ab,tmbj->tamj", W, FG).reshape(T * k, m * k)
-    coef = np.linalg.lstsq(lhs, (fy @ W.T).reshape(T * k), rcond=None)[0]
+    coef = _lstsq(lhs, (fy @ W.T).reshape(T * k), rcond=None)[0]
     return np.asarray(coef.reshape(m, k))
 
 

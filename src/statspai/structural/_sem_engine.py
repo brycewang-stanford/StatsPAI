@@ -23,6 +23,7 @@ import numpy as np
 import pandas as pd
 from scipy import optimize, stats
 
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core._units import unscale_matrix
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 from ._sem_missing import _patterns, _saturated_moments
@@ -134,7 +135,7 @@ def fit_sem(
         Zc = Z - zbar
         S = Zc.T @ Zc / n
     sizes = np.sqrt(np.diag(S))
-    if np.any(sizes <= 0) or np.linalg.matrix_rank(S / np.outer(sizes, sizes)) < p:
+    if np.any(sizes <= 0) or _matrix_rank(S / np.outer(sizes, sizes)) < p:
         raise DataInsufficient(
             "path_analysis: the variables are linearly dependent; the sample "
             "covariance matrix is singular."

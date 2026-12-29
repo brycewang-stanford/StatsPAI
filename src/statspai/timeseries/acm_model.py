@@ -17,6 +17,7 @@ import numpy as np
 import pandas as pd
 
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 from . import _count_ts_core as core
 from ._forecast_common import Levels, read_series
@@ -305,7 +306,7 @@ def acm(
     b0 = np.zeros(k)
     if k:
         Z = np.column_stack([np.ones(n), X - centre])
-        b0 = np.linalg.lstsq(Z, np.log(values + 0.5), rcond=None)[0][1:]
+        b0 = _lstsq(Z, np.log(values + 0.5), rcond=None)[0][1:]
     level = float((values / np.exp(X @ b0)).mean()) if k else float(values.mean())
     over = values.var() - values.mean()
     sh0 = (

@@ -32,6 +32,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple, TypeVar, Union, c
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import pinv as _pinv
 from ..core._projection import recentre
 from ..core.results import EconometricResults
 from ._panel_hac import PanelHAC, covariance, is_panel_hac, read_request
@@ -1255,7 +1256,7 @@ def fit_feols_iv(p: Plan, fml: str, *, lean: bool = False) -> EconometricResults
         b_z = Pi[k_ex:, 0]
         V_zz = V1[k_ex:, k_ex:]
         if np.isfinite(V_zz).all():
-            wald = float(b_z @ np.linalg.pinv(V_zz) @ b_z)
+            wald = float(b_z @ _pinv(V_zz) @ b_z)
         else:  # a negative two-way variance: no statistic
             wald = float("nan")
         # An F statistic is referred to F(k_in, df), the residual degrees

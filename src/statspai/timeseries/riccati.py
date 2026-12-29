@@ -7,6 +7,7 @@ from typing import Any, Optional, Tuple
 import numpy as np
 
 from .._dict_result import DictResult
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import ConvergenceFailure, MethodIncompatibility
 
 __all__ = ["dare", "kalman_steady_state", "RiccatiResult", "KalmanSteadyState"]
@@ -75,7 +76,7 @@ def _residual(
     """Right side of the equation less ``X``, and the gain."""
     H = B.T @ X @ A + S.T
     M = R + B.T @ X @ B
-    K = np.linalg.lstsq(M, H, rcond=None)[0]
+    K = _lstsq(M, H, rcond=None)[0]
     E = A.T @ X @ A - X - H.T @ K + Q
     return E, K
 

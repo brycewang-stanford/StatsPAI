@@ -17,6 +17,8 @@ from scipy import stats
 from .._default_change import external_stacklevel
 from .._input_validation import require_choice
 from ..core._binned_kde import binned_density_at, silverman_bandwidth
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 from ..exceptions import (
     ColumnNotFound,
     ConvergenceFailure,
@@ -183,7 +185,7 @@ def logit_fit(
         try:
             step = np.linalg.solve(H, grad)
         except np.linalg.LinAlgError:  # pragma: no cover
-            step = np.linalg.lstsq(H, grad, rcond=None)[0]
+            step = _lstsq(H, grad, rcond=None)[0]
         beta_new = beta - step
         if np.max(np.abs(beta_new - beta)) < tol:
             beta = beta_new
@@ -207,7 +209,7 @@ def logit_fit(
     try:
         vcov = np.linalg.inv(info)
     except np.linalg.LinAlgError:  # pragma: no cover
-        vcov = np.linalg.pinv(info)
+        vcov = _pinv(info)
     return beta, vcov
 
 

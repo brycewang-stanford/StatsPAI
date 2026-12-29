@@ -37,6 +37,8 @@ from typing import Any, Dict, List, Tuple
 
 import numpy as np
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 from ..exceptions import ConvergenceWarning, DataInsufficient
 from ._ec_operator import ErrorComponents, TwoWayWithin, group_sum
 
@@ -141,7 +143,7 @@ def _within_fit(parts: Dict[str, Any], forms: _Forms) -> Dict[str, Any]:
             recovery_hint="Use more periods per unit.",
             diagnostics={"n": forms.n, "k": k, "df": int(df)},
         )
-    pinv = np.linalg.pinv(Xw) if Xs.shape[1] else np.zeros((0, forms.n))
+    pinv = _pinv(Xw) if Xs.shape[1] else np.zeros((0, forms.n))
     b = pinv @ yw
     e = yw - Xw @ b
     # A with e = y - Xc A'y: within slopes, overall intercept
@@ -165,7 +167,7 @@ def twoway_unbalanced_components(
     forms = _Forms(parts, True)
     Xc, y = parts["Xc"], parts["y"]
     if random_method == "walhus":
-        out = forms.que(Xc @ np.linalg.pinv(Xc.T @ Xc))
+        out = forms.que(Xc @ _pinv(Xc.T @ Xc))
         return float(out[0]), float(out[1]), float(out[2])
     w = _within_fit(parts, forms)
     if random_method == "amemiya":
@@ -191,7 +193,7 @@ def twoway_unbalanced_components(
         )
     ):
         PX, Py = P(Xc), P(y)
-        G = np.linalg.pinv(PX.T @ PX)
+        G = _pinv(PX.T @ PX)
         k_b = _rank(PX, PX)
         if m - k_b <= 0:
             raise DataInsufficient(
@@ -212,7 +214,7 @@ def twoway_unbalanced_components(
 def _gls_weights(forms: _Forms, ec: ErrorComponents) -> np.ndarray:
     """``A`` with ``b_GLS = A'y``."""
     ViX = ec.solve(forms.Xc)
-    return np.asarray(ViX @ np.linalg.pinv(forms.Xc.T @ ViX), dtype=float)
+    return np.asarray(ViX @ _pinv(forms.Xc.T @ ViX), dtype=float)
 
 
 def iterated_components(
@@ -299,7 +301,7 @@ class _Profile:
         f = self.f
         ec = ErrorComponents(f.unit, f.period, r[0], r[1] if self.twoways else 0.0)
         ViX = ec.solve(f.Xc)
-        b = np.linalg.lstsq(f.Xc.T @ ViX, ViX.T @ f.y, rcond=None)[0]
+        b = _lstsq(f.Xc.T @ ViX, ViX.T @ f.y, rcond=None)[0]
         e = f.y - f.Xc @ b
         Vie = ec.solve(e)
         s2e = float(e @ Vie) / f.n

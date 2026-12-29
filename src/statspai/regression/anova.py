@@ -33,6 +33,7 @@ from scipy import stats
 
 from .._input_validation import weight_rule
 from ..core._formula_missing import drop_undecided_rows
+from ..core._linalg import lstsq as _lstsq
 from ..core.utils import r_formula_idioms
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 
@@ -85,7 +86,7 @@ def _used_rows(frame: pd.DataFrame, formula: str, env: Any) -> pd.DataFrame:
 def _rss_rank(X: np.ndarray, y: np.ndarray) -> Tuple[float, int]:
     if X.shape[1] == 0:
         return float(y @ y), 0
-    beta, _, rank, sv = np.linalg.lstsq(X, y, rcond=None)
+    beta, _, rank, sv = _lstsq(X, y, rcond=None)
     tol = sv.max() * max(X.shape) * np.finfo(float).eps if sv.size else 0.0
     rank = int((sv > tol).sum())
     e = y - X @ beta

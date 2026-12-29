@@ -48,6 +48,8 @@ from scipy import stats
 from .._input_validation import check_columns, require_choice, weight_rule
 from ..core._binned_kde import binned_gaussian_kde
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
@@ -126,9 +128,9 @@ def _ols(X: np.ndarray, y: np.ndarray, w: Optional[np.ndarray], cov_type: str):
         n = int(np.count_nonzero(w))
     if w is None:
         XtX = X.T @ X
-        beta, *_ = np.linalg.lstsq(X, y, rcond=None)
+        beta, *_ = _lstsq(X, y, rcond=None)
         resid = y - X @ beta
-        bread = np.linalg.pinv(XtX)
+        bread = _pinv(XtX)
         if cov_type == "robust":
             meat = (X * (resid**2)[:, None]).T @ X
             V = bread @ meat @ bread * (n / (n - k))
@@ -139,9 +141,9 @@ def _ols(X: np.ndarray, y: np.ndarray, w: Optional[np.ndarray], cov_type: str):
         sw = np.sqrt(w)
         Xw = X * sw[:, None]
         yw = y * sw
-        beta, *_ = np.linalg.lstsq(Xw, yw, rcond=None)
+        beta, *_ = _lstsq(Xw, yw, rcond=None)
         resid = y - X @ beta
-        bread = np.linalg.pinv(Xw.T @ Xw)
+        bread = _pinv(Xw.T @ Xw)
         if cov_type == "robust":
             # sandwich on a weighted lm: scores w_i e_i x_i.
             meat = (X * ((w * resid) ** 2)[:, None]).T @ X
@@ -259,7 +261,7 @@ def _kernel_cv(
                 continue
             Xl = np.column_stack([np.ones(len(Yt)), delta, Dt, Dt * delta, Zt])
             sw = np.sqrt(w)
-            beta, *_ = np.linalg.lstsq(Xl * sw[:, None], Yt * sw, rcond=None)
+            beta, *_ = _lstsq(Xl * sw[:, None], Yt * sw, rcond=None)
             if not np.all(np.isfinite(beta)):
                 continue
             rows.append(np.concatenate([[x0], beta]))
@@ -628,7 +630,7 @@ def interflex(
         try:
             wald_stat = float(b_x @ np.linalg.solve(V_x, b_x))
         except np.linalg.LinAlgError:
-            wald_stat = float(b_x @ np.linalg.pinv(V_x) @ b_x)
+            wald_stat = float(b_x @ _pinv(V_x) @ b_x)
         df_w = len(b_x)
         if str(wald_test).lower() == "f":
             n_rows = n if W is None else int(np.count_nonzero(W))
@@ -760,7 +762,7 @@ def interflex(
                 w = w + w[w != 0].min()
             Xl = np.column_stack([np.ones(len(Yv)), delta, Dv, Dv * delta, Zv])
             sw = np.sqrt(w)
-            beta, *_ = np.linalg.lstsq(Xl * sw[:, None], Yv * sw, rcond=None)
+            beta, *_ = _lstsq(Xl * sw[:, None], Yv * sw, rcond=None)
             return float(beta[2])
 
         me = np.array([_local_fit(Y, D, X, Z, base_w, g) for g in grid])

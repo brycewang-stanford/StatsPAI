@@ -13,6 +13,7 @@ from scipy.stats import norm
 from .._frame_input import accepts_frames
 from .._input_validation import check_columns, weight_rule
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import ConvergenceFailure, MethodIncompatibility
 from ._np_semi_common import (
     Regressors,
@@ -79,7 +80,7 @@ def _least_change(G: np.ndarray, g: np.ndarray, fn: str, zero_sum: bool) -> np.n
     # Polish: solve the active constraints as equations.
     act = u > 1e-12 * max(float(u.max()), 1e-300)
     if act.any():
-        v = np.linalg.lstsq(H[act], b[act] - H[act] @ d, rcond=None)[0]
+        v = _lstsq(H[act], b[act] - H[act] @ d, rcond=None)[0]
         trial = d + v
         if np.min(H @ trial - b) >= min(np.min(H @ d - b), 0.0) - 1e-12 * size:
             d = trial

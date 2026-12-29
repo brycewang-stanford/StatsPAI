@@ -9,6 +9,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import IdentificationFailure
 from . import _robust_rho as rf
 
@@ -282,7 +283,7 @@ def _enclosing_ellipsoid(
     ends = np.sort(np.argsort(-dist, kind="stable")[: min(3 * d, n)])
     u = np.zeros(n)
     u[ends] = 1.0 / ends.size
-    if np.linalg.matrix_rank(Q[ends]) < d:
+    if _matrix_rank(Q[ends]) < d:
         u = np.full(n, 1.0 / n)
     for _ in range(60):
         M = np.linalg.inv((Q * u[:, None]).T @ Q)

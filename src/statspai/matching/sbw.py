@@ -52,6 +52,7 @@ from scipy import optimize
 
 from ..core._call_record import records_call
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
+from ..core._linalg import lstsq as _lstsq
 from ..core.results import CausalResult
 
 
@@ -655,7 +656,7 @@ def _wls_residuals(
     """
     D = np.column_stack([np.ones(len(Y)), X])
     sw = np.sqrt(np.clip(w, 0.0, None))
-    beta = np.linalg.lstsq(D * sw[:, None], Y * sw, rcond=None)[0]
+    beta = _lstsq(D * sw[:, None], Y * sw, rcond=None)[0]
     return beta, Y - D @ beta
 
 

@@ -26,6 +26,8 @@ from scipy import special, stats
 
 from .._frame_input import accepts_frames
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core.utils import create_design_matrices
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 from ..output._lineage import records_provenance
@@ -799,8 +801,8 @@ def bart(
         tau2 = (0.5 / (k * math.sqrt(n_trees))) ** 2
         # sigma prior calibrated on a linear fit
         Z = np.column_stack([np.ones(n), X])
-        if n > Z.shape[1] + 1 and np.linalg.matrix_rank(Z) == Z.shape[1]:
-            res = ys - Z @ np.linalg.lstsq(Z, ys, rcond=None)[0]
+        if n > Z.shape[1] + 1 and _matrix_rank(Z) == Z.shape[1]:
+            res = ys - Z @ _lstsq(Z, ys, rcond=None)[0]
             s2_hat = float(res @ res / (n - Z.shape[1]))
         else:
             s2_hat = float(ys.var(ddof=1))

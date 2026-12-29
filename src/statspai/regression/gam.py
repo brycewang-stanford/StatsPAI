@@ -36,6 +36,8 @@ from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
 from ..core._collinear import drop_collinear, independent_columns
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core.utils import create_design_matrices
 from ..exceptions import (
     ColumnNotFound,
@@ -1081,7 +1083,7 @@ def gam(
     # rank of each penalty and the dimension it leaves unpenalised
     grams = [root.T @ root for _, root in pens]
     ranks = [
-        int(np.linalg.matrix_rank(sum(g for g, o in zip(grams, owner) if o == i)))
+        int(_matrix_rank(sum(g for g, o in zip(grams, owner) if o == i)))
         for i in range(len(smooths))
     ]
     null_dim = p - int(sum(ranks))
@@ -1129,9 +1131,9 @@ def gam(
         if gaussian_identity:
             top, rhs = Rm, fm
             R = np.asarray(np.linalg.qr(np.vstack([E, top]), mode="r"))
-            beta = np.linalg.lstsq(
-                np.vstack([E, top]), np.concatenate([pad, rhs]), rcond=None
-            )[0]
+            beta = _lstsq(np.vstack([E, top]), np.concatenate([pad, rhs]), rcond=None)[
+                0
+            ]
             mu = M @ beta
             ok = True
         else:
@@ -1141,7 +1143,7 @@ def gam(
             # first iterations leave the range of the mean
             level = float(np.clip(np.mean(y), np.min(mu), np.max(mu)))
             flat = lnk.link(np.full(n, level))
-            beta = np.linalg.lstsq(M, flat, rcond=None)[0]
+            beta = _lstsq(M, flat, rcond=None)[0]
             pen_old = np.inf
             dev_old = np.inf
             ok = False
@@ -1150,7 +1152,7 @@ def gam(
                 sw = 1.0 / np.sqrt(fam.variance(mu) * gp**2)
                 z = eta + (y - mu) * gp
                 beta_old = beta
-                beta = np.linalg.lstsq(
+                beta = _lstsq(
                     np.vstack([E, M * sw[:, None]]),
                     np.concatenate([pad, sw * z]),
                     rcond=None,

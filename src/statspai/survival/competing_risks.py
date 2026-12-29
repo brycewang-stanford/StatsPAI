@@ -65,6 +65,7 @@ from .._input_validation import weight_rule
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
 from ..core._label_guard import refuses_label_columns
+from ..core._linalg import pinv as _pinv
 from ..exceptions import MethodIncompatibility
 
 __all__ = [
@@ -602,7 +603,7 @@ def _gray_test(
     try:
         stat = float(score @ np.linalg.solve(vmat, score))
     except np.linalg.LinAlgError:
-        stat = float(score @ np.linalg.pinv(vmat) @ score)
+        stat = float(score @ _pinv(vmat) @ score)
     df = k1
     p = float(stats.chi2.sf(stat, df))
     return {"statistic": stat, "df": df, "p_value": p}
@@ -955,7 +956,7 @@ def finegray(
         try:
             step = np.asarray(np.linalg.solve(hess, grad), dtype=float)
         except np.linalg.LinAlgError:
-            step = np.asarray(np.linalg.pinv(hess) @ grad, dtype=float)
+            step = np.asarray(_pinv(hess) @ grad, dtype=float)
         beta = beta - step.reshape(p)
         if np.max(np.abs(step)) < tol:
             converged = True
@@ -975,7 +976,7 @@ def finegray(
     try:
         inv_info = np.linalg.inv(info)
     except np.linalg.LinAlgError:
-        inv_info = np.linalg.pinv(info)
+        inv_info = _pinv(info)
 
     if vce == "model":
         cov = inv_info

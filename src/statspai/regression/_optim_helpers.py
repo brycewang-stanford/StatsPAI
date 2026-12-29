@@ -28,6 +28,7 @@ from typing import Any, Callable, Optional, Tuple
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import pinv as _pinv
 from ..exceptions import ConvergenceWarning, DataInsufficient
 
 
@@ -220,7 +221,7 @@ def hessian_cov(
     try:
         V = np.linalg.inv(H_neg)
     except np.linalg.LinAlgError:
-        V = np.linalg.pinv(H_neg + ridge * np.eye(H_neg.shape[0]))
+        V = _pinv(H_neg + ridge * np.eye(H_neg.shape[0]))
     return V
 
 
@@ -495,7 +496,7 @@ def inverse_information(H: np.ndarray) -> np.ndarray:
     try:
         return np.linalg.inv(-H)
     except np.linalg.LinAlgError:
-        return np.linalg.pinv(-H)
+        return _pinv(-H)
 
 
 def se_from_vcov(V: np.ndarray) -> np.ndarray:

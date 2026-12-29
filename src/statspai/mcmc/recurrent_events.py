@@ -10,6 +10,7 @@ import pandas as pd
 from scipy import sparse, special
 
 from .._input_validation import check_columns, require_finite
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core.utils import create_design_matrices, refuse_no_intercept
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ..output._lineage import records_provenance
@@ -419,7 +420,7 @@ def bayes_recurrent(
         lik = WeibullLik(d, a, b, shape)
         pieces_info = None
     names = front + slopes
-    if np.linalg.matrix_rank(XX) < XX.shape[1]:
+    if _matrix_rank(XX) < XX.shape[1]:
         raise MethodIncompatibility(
             f"{_FN}: the covariates are collinear (with the baseline).",
             recovery_hint="Drop a redundant column.",

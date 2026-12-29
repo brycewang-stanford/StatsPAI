@@ -48,6 +48,7 @@ from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
 from ..core._critical import Z95
+from ..core._linalg import lstsq as _lstsq
 
 
 @dataclass
@@ -105,7 +106,7 @@ class PostLassoResult(ResultProtocolMixin):
 def _residualize(M: np.ndarray, W: Optional[np.ndarray]) -> np.ndarray:
     if W is None or W.size == 0 or W.shape[1] == 0:
         return M
-    b, *_ = np.linalg.lstsq(W, M, rcond=None)
+    b, *_ = _lstsq(W, M, rcond=None)
     return np.asarray(M - W @ b)
 
 
@@ -403,7 +404,7 @@ def bch_post_lasso_iv(
             "No instruments could be selected; all weak."
         )  # pragma: no cover
     # Post-Lasso: OLS of D on Z_sel (already partialled out)
-    pi_hat, *_ = np.linalg.lstsq(Z_sel, D_t, rcond=None)
+    pi_hat, *_ = _lstsq(Z_sel, D_t, rcond=None)
     D_hat = Z_sel @ pi_hat
     resid_fs = D_t - D_hat
     # First-stage F on the selected subset
@@ -438,7 +439,7 @@ def bch_post_lasso_iv(
     if W.shape[1] > 0:
         # β̂ is for partialled-out D; original-scale β is identical
         # Controls: regress (Y - β D) on W
-        b_w, *_ = np.linalg.lstsq(W, Y - beta * D, rcond=None)
+        b_w, *_ = _lstsq(W, Y - beta * D, rcond=None)
         if add_const:
             ctl_names = ["Intercept"]
             if exog is not None:

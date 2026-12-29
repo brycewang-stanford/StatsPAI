@@ -24,6 +24,7 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
 from ._common import resolve_factors
 
@@ -632,7 +633,7 @@ def doe_optimal(
     pis = np.full(n_theta, 1.0 / n_theta)
 
     Gs = mdl.rows(cand_df, thetas)
-    if any(np.linalg.matrix_rank(G) < k for G in Gs):
+    if any(_matrix_rank(G) < k for G in Gs):
         raise MethodIncompatibility(
             f"The {k} model terms are not linearly independent on the "
             "candidate set, so no design can estimate them all. Drop a term "

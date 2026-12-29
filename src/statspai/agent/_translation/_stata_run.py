@@ -21,6 +21,7 @@ from typing import Any, Dict, List, NamedTuple, Optional, Tuple
 import numpy as np
 import pandas as pd
 
+from ...core._linalg import pinv as _pinv
 from ...exceptions import MethodIncompatibility
 from . import _stata_nocons as _nocons
 from ._stata_datastep import DataSteps, row_mask
@@ -2259,7 +2260,7 @@ class StataSession:
             rows = np.column_stack(design)
             if X.shape[1] != rows.shape[1]:
                 raise StataExprError("`predict, leverage`: design does not match")
-            inverse = np.linalg.pinv(X.T @ X)
+            inverse = _pinv(X.T @ X)
             total = np.einsum("ij,jk,ik->i", rows, inverse, rows)
         elif kind == "pr":
             link = _stats.logistic.cdf if tool == "logit" else _stats.norm.cdf

@@ -28,6 +28,8 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 import numpy as np
 from scipy import linalg, special, stats
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from . import _models as M
 from ._coef_prior import CoefPrior
@@ -317,7 +319,7 @@ class CompositeModel(M._Model):
         ridge = 1e-9 * np.eye(self.kb) if self.kb > self.k else 0.0
         beta = np.linalg.solve(X.T @ X / s2 + P + ridge, X.T @ y / s2 + r)
         if self.kb > self.k:
-            beta = np.append(np.linalg.lstsq(self.X, y, rcond=None)[0], 0.0)
+            beta = np.append(_lstsq(self.X, y, rcond=None)[0], 0.0)
         if self.prior.con is not None:
             beta = self.prior.con.interior(beta)
         return np.asarray(beta, dtype=float)
@@ -403,7 +405,7 @@ class CompositeModel(M._Model):
                     pos += b.dim
                 Xw, _ = self._standardise(psi, self.X)
                 yw, _ = self._standardise(psi, self.y)
-                b_ls = np.linalg.lstsq(Xw, yw, rcond=None)[0]
+                b_ls = _lstsq(Xw, yw, rcond=None)[0]
                 e = yw - Xw @ b_ls
                 s2 = max(float(e @ e) / max(e.size - self.k, 1), 1e-300)
                 coef = np.linalg.solve(Xw.T @ Xw / s2 + P, Xw.T @ yw / s2 + r)
@@ -505,7 +507,7 @@ class CompositeModel(M._Model):
         posterior densities is the acceptance ratio."""
         k, at = self.k, self.sigma2_index
         if self._shift is None:
-            v = np.linalg.lstsq(self.X, np.ones(self.n), rcond=None)[0]
+            v = _lstsq(self.X, np.ones(self.n), rcond=None)[0]
             ok = np.allclose(self.X @ v, 1.0)
             self._shift = v if ok else np.zeros(k)
         _, s2, psi, _ = self._split(theta)
@@ -585,7 +587,7 @@ class CompositeModel(M._Model):
             theta = self.from_u(u0)
         if start is None and jitter:
             sd = np.sqrt(
-                np.diag(np.linalg.pinv(self.X.T @ self.X))
+                np.diag(_pinv(self.X.T @ self.X))
                 * max(float(np.var(self.y - self.X @ theta[: self.k])), 1e-12)
             )
             beta = theta[: self.kb].copy()

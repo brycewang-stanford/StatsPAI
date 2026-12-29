@@ -38,6 +38,7 @@ from .._aliases import accepts_aliases
 from .._input_validation import check_columns
 from ..core._call_record import records_call
 from ..core._collinear import drop_collinear_names, independent_columns
+from ..core._linalg import lstsq as _lstsq
 from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core.results import EconometricResults
 from ..exceptions import DataInsufficient, MethodIncompatibility
@@ -116,7 +117,7 @@ def _tsls(y: np.ndarray, Z: np.ndarray, X: np.ndarray) -> Dict[str, np.ndarray]:
             recovery_hint="Add excluded instruments, at least one per "
             "endogenous regressor.",
         )
-    Zhat = X @ np.linalg.lstsq(X, Z, rcond=None)[0]
+    Zhat = X @ _lstsq(X, Z, rcond=None)[0]
     # a rank-deficient product does not make inv() fail, it returns noise
     k = Zhat.shape[1]
     if len(independent_columns(Zhat, [str(j) for j in range(k)])[0]) < k:

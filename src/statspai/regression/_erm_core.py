@@ -37,6 +37,7 @@ from typing import Any, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import ConvergenceFailure, NumericalInstability
 from ._complex_special import norm_cdf
 from ._ml_engine import NewtonFit, _ascent_step
@@ -461,7 +462,7 @@ def start_values(model: ERMModel, who: str) -> np.ndarray:
                 y = 0.5 * (y + hi)
             X = e.X[on]
             sw = np.sqrt(model.w[on])
-            b = np.linalg.lstsq(X * sw[:, None], y * sw, rcond=None)[0]
+            b = _lstsq(X * sw[:, None], y * sw, rcond=None)[0]
             theta[model.beta[k]] = b
             s = float(np.sqrt(np.average((y - X @ b) ** 2, weights=model.w[on])))
             for a, i in model._where.items():

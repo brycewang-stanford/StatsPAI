@@ -30,6 +30,8 @@ from typing import Any, Dict, Optional, Tuple
 import numpy as np
 from scipy import optimize
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import ConvergenceFailure, MethodIncompatibility
 from ._core import pow2_scale
 from ._scpi_insample import (  # noqa: F401  (re-exported for scpi.py and the tests)
@@ -55,14 +57,14 @@ _EPS = np.finfo(float).eps
 
 
 def _least_squares_min_norm(Z: np.ndarray, A: np.ndarray) -> np.ndarray:
-    return np.asarray(np.linalg.lstsq(Z, A, rcond=None)[0], dtype=float)
+    return np.asarray(_lstsq(Z, A, rcond=None)[0], dtype=float)
 
 
 def _min_l1_least_squares(Z: np.ndarray, A: np.ndarray) -> np.ndarray:
     """Among the least-squares solutions, one with the smallest L1 norm (a vertex)."""
     J = Z.shape[1]
     w_mn = _least_squares_min_norm(Z, A)
-    if np.linalg.matrix_rank(Z) == J:
+    if _matrix_rank(Z) == J:
         return w_mn
     Z = Z / pow2_scale(Z)  # the LP solver's feasibility tolerance is absolute
     fitted = Z @ w_mn
@@ -79,7 +81,7 @@ def _min_l1_least_squares(Z: np.ndarray, A: np.ndarray) -> np.ndarray:
     w = res.x[:J] - res.x[J:]
     support = np.abs(w) > 0
     if support.any():  # polish the vertex on its support
-        sol = np.linalg.lstsq(Z[:, support], fitted, rcond=None)[0]
+        sol = _lstsq(Z[:, support], fitted, rcond=None)[0]
         w = np.zeros(J)
         w[support] = sol
     return np.asarray(w, dtype=float)
@@ -238,7 +240,7 @@ def lm_coef(X: np.ndarray, y: np.ndarray, tol: float = 1e-7) -> Tuple[np.ndarray
         basis = np.column_stack([basis, resid / np.linalg.norm(resid)])
     coef = np.full(p, np.nan)
     if kept:
-        coef[kept] = np.linalg.lstsq(X[:, kept], y, rcond=None)[0]
+        coef[kept] = _lstsq(X[:, kept], y, rcond=None)[0]
     return coef, len(kept)
 
 
@@ -279,7 +281,7 @@ def shrinkage_ridge(
         cols = nz if len(nz) else np.flatnonzero(np.abs(w1) == np.abs(w1).max())[:1]
     Zk = Z[:, cols]
     k = Zk.shape[1] + KM
-    w_ls = np.linalg.lstsq(Zk, A, rcond=None)[0]
+    w_ls = _lstsq(Zk, A, rcond=None)[0]
     rss = float(np.sum((A - Zk @ w_ls) ** 2))
     dof = T0 - k
     norm2 = float(w_ls @ w_ls)

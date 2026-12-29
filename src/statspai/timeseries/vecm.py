@@ -22,6 +22,7 @@ import numpy as np
 import pandas as pd
 
 from .._input_validation import check_columns
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._vecm_result import VECResult
 from .ardl import _check_alpha
@@ -41,7 +42,7 @@ _TREND_ALIASES = {
 def _residualise(A: np.ndarray, Z: np.ndarray) -> np.ndarray:
     if Z.shape[1] == 0:
         return A
-    out: np.ndarray = A - Z @ np.linalg.lstsq(Z, A, rcond=None)[0]
+    out: np.ndarray = A - Z @ _lstsq(Z, A, rcond=None)[0]
     return out
 
 
@@ -283,7 +284,7 @@ def vec(
 
     def fit_equations(X: np.ndarray) -> Tuple[np.ndarray, Optional[np.ndarray]]:
         if not restricted or cns_fit["acns"] is None:
-            return np.linalg.lstsq(X, target, rcond=None)[0], None
+            return _lstsq(X, target, rcond=None)[0], None
         from ._var_constrained import fit_constrained
         from ._vec_constrained import alpha_cns_on_equations
 

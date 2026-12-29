@@ -27,6 +27,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats as sp_stats
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import MethodIncompatibility
 
 __all__ = [
@@ -152,7 +153,7 @@ def _independent(columns: np.ndarray, base: np.ndarray) -> np.ndarray:
         if scale == 0 or not np.isfinite(scale):
             continue
         col = col / scale
-        beta = np.linalg.lstsq(kept, col, rcond=None)[0]
+        beta = _lstsq(kept, col, rcond=None)[0]
         left = col - kept @ beta
         if np.linalg.norm(left) > 1e-6 * np.linalg.norm(col):
             kept = np.column_stack([kept, col])
@@ -197,11 +198,11 @@ def _fit(
     """Least squares residuals and residual sum of squares; with ``w`` the
     weighted fit and the weighted sum."""
     if w is None:
-        beta = np.linalg.lstsq(X, y, rcond=None)[0]
+        beta = _lstsq(X, y, rcond=None)[0]
         resid = y - X @ beta
         return resid, float(resid @ resid)
     sw = np.sqrt(w)
-    beta = np.linalg.lstsq(X * sw[:, None], y * sw, rcond=None)[0]
+    beta = _lstsq(X * sw[:, None], y * sw, rcond=None)[0]
     resid = y - X @ beta
     return resid, float(w @ resid**2)
 

@@ -39,6 +39,7 @@ from scipy.optimize import minimize
 from ..core._call_record import records_call
 from ..core._collinear import drop_collinear_names
 from ..core._label_guard import refuses_label_columns
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import ConvergenceFailure
 from . import _core as _fc
 from .sfa import FrontierResult
@@ -226,7 +227,7 @@ def zisf(
         return -float(ll.sum())
 
     # Starting values
-    beta0, _, _, _ = np.linalg.lstsq(X_mat, y_vec, rcond=None)
+    beta0, _, _, _ = _lstsq(X_mat, y_vec, rcond=None)
     resid0 = y_vec - X_mat @ beta0
     sigma0 = max(float(np.std(resid0)), 1e-3)
     theta0 = np.concatenate(
@@ -524,7 +525,7 @@ def lcsf(
             return 1e20
         return -float(ll.sum())
 
-    beta0, _, _, _ = np.linalg.lstsq(X_mat, y_vec, rcond=None)
+    beta0, _, _, _ = _lstsq(X_mat, y_vec, rcond=None)
     resid0 = y_vec - X_mat @ beta0
     sigma0 = max(float(np.std(resid0)), 1e-3)
 

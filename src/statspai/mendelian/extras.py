@@ -35,6 +35,7 @@ from scipy import stats
 from .._result_serialize import ResultProtocolMixin
 from ..core._binned_kde import binned_gaussian_kde
 from ..core._critical import level_label
+from ..core._linalg import pinv as _pinv
 from ..exceptions import MethodIncompatibility
 
 __all__ = [
@@ -568,7 +569,7 @@ def mr_scatter_plot(
     try:
         coef = np.linalg.solve(X.T @ W @ X, X.T @ W @ by)
     except np.linalg.LinAlgError:
-        coef = np.linalg.pinv(X.T @ W @ X) @ X.T @ W @ by
+        coef = _pinv(X.T @ W @ X) @ X.T @ W @ by
     egger_intercept, egger_slope = float(coef[0]), float(coef[1])
 
     if ax is None:

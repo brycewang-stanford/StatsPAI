@@ -21,6 +21,7 @@ import pandas as pd
 from .._aliases import accepts_aliases, accepts_formula_first
 from ..core._call_record import records_call
 from ..core._label_guard import refuses_label_columns
+from ..core._linalg import lstsq as _lstsq
 from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
@@ -339,7 +340,7 @@ def truncreg(
         return np.asarray(out)
 
     # Initialize with OLS
-    beta_init = np.linalg.lstsq(X_std, y_std, rcond=None)[0]
+    beta_init = _lstsq(X_std, y_std, rcond=None)[0]
     resid = y_std - X_std @ beta_init
     theta0 = np.concatenate([beta_init, [np.log(max(float(np.std(resid)), 1e-3))]])
 

@@ -17,6 +17,7 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._forecast_common import read_series
 from ._nlts_common import check_choice, check_int, check_trim, lag_matrix
@@ -146,7 +147,7 @@ def _lr(
     high = nested_rss(Xs[::-1], Ys[::-1], Y.size - cuts)[:, -1]
     total = low + high
     i = int(np.argmin(total))
-    b = np.linalg.lstsq(X, Y, rcond=None)[0]
+    b = _lstsq(X, Y, rcond=None)[0]
     e = Y - X @ b
     rss0 = float(e @ e)
     return {
@@ -233,7 +234,7 @@ def _arranged(
         e[i - initial] = u / np.sqrt(h)
         b = b + g * (u / h)
         P = P - np.outer(g, g) / h
-    coef = np.linalg.lstsq(W, e, rcond=None)[0]
+    coef = _lstsq(W, e, rcond=None)[0]
     v = e - W @ coef
     rss0, rss1 = float(e @ e), float(v @ v)
     f = ((rss0 - rss1) / q) / (rss1 / df2)

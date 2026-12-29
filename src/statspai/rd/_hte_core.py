@@ -17,6 +17,7 @@ from typing import List, Optional, Sequence, Tuple
 
 import numpy as np
 
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core._units import binary_scale
 from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
 
@@ -176,7 +177,7 @@ def interacted_fit(
     X = X / unit
     XtW = X.T * w
     A = XtW @ X
-    rank = np.linalg.matrix_rank(A)
+    rank = _matrix_rank(A)
     if rank < k:
         raise NumericalInstability(
             f"rdhte: the interacted design is rank deficient ({rank} < {k}) "

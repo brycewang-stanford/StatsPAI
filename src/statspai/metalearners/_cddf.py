@@ -21,6 +21,7 @@ import numpy as np
 import pandas as pd
 
 from .._input_validation import check_columns
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
 
 VCOV_TYPES = ("const", "HC0", "HC1", "HC2", "HC3")
@@ -82,7 +83,7 @@ def wls_fit(
         )
     Xw = X * w[:, None]
     XtWX = X.T @ Xw
-    if np.linalg.matrix_rank(XtWX) < k:
+    if _matrix_rank(XtWX) < k:
         raise NumericalInstability(
             "The BLP / GATES design matrix is rank deficient.",
             recovery_hint=(

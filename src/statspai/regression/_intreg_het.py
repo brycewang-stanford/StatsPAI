@@ -13,6 +13,7 @@ from typing import Any, Dict, Optional
 import numpy as np
 from scipy import special
 
+from ..core._linalg import lstsq as _lstsq
 from ..core._vcov import ml_vcov
 from ._optim_helpers import inverse_information, ml_fit, warn_not_converged
 
@@ -68,7 +69,7 @@ def fit_intreg_het(
         return wt * out
 
     mid = np.where(point | inter, 0.5 * (lo0 + hi0), np.where(left, hi0, lo0))
-    b0 = np.linalg.lstsq(X, mid, rcond=None)[0]
+    b0 = _lstsq(X, mid, rcond=None)[0]
     g0 = np.zeros(kz)
     g0[0] = np.log(max(float(np.std(mid - X @ b0)), 1e-3))
     theta_s, scores, H, converged, grad_norm, _ = ml_fit(

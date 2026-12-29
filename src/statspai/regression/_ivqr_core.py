@@ -18,6 +18,8 @@ from typing import Callable, List, NamedTuple, Optional, Tuple, Union
 import numpy as np
 from scipy import optimize, stats
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 from ..exceptions import MethodIncompatibility
 from .quantile import _hall_sheather, _qreg_fit, _stata_percentile
 
@@ -39,13 +41,13 @@ def _start(
     """2SLS coefficient of ``D`` and a scale for its sampling error."""
     n, kd = D.shape
     W = np.column_stack([X, Z])
-    D_hat = W @ np.linalg.lstsq(W, D, rcond=None)[0]
+    D_hat = W @ _lstsq(W, D, rcond=None)[0]
     P = np.column_stack([D_hat, X])
-    theta = np.linalg.lstsq(P, Y, rcond=None)[0]
+    theta = _lstsq(P, Y, rcond=None)[0]
     e = Y - np.column_stack([D, X]) @ theta
     if X.shape[1]:
-        D_hat = D_hat - X @ np.linalg.lstsq(X, D_hat, rcond=None)[0]
-    spread = np.sqrt(np.diag(np.linalg.pinv(D_hat.T @ D_hat)))
+        D_hat = D_hat - X @ _lstsq(X, D_hat, rcond=None)[0]
+    spread = np.sqrt(np.diag(_pinv(D_hat.T @ D_hat)))
     half = 5.0 * float(np.std(e)) * spread
     ok = np.isfinite(half) & (half > 0)
     return theta[:kd], np.where(ok, half, 1.0 + np.abs(theta[:kd]))
@@ -72,7 +74,7 @@ def _polish(
             slope = -np.linalg.solve(W[rows], D[rows])[kx:]
         except np.linalg.LinAlgError:
             break
-        step = -np.linalg.lstsq(slope, coef[kx:], rcond=None)[0]
+        step = -_lstsq(slope, coef[kx:], rcond=None)[0]
         if not np.all(np.isfinite(step)):
             break
         for halving in range(25):

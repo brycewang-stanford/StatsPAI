@@ -39,9 +39,12 @@ from typing import Dict, Optional
 
 import numpy as np
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
+
 
 def _ols(y: np.ndarray, X: np.ndarray) -> np.ndarray:
-    beta, *_ = np.linalg.lstsq(X, y, rcond=None)
+    beta, *_ = _lstsq(X, y, rcond=None)
     return np.asarray(beta)
 
 
@@ -117,7 +120,7 @@ def smi(
     Xm = _design(G, Cc)
     a = _ols(M, Xm)
     resid = M - Xm @ a
-    df = M.shape[0] - np.linalg.matrix_rank(Xm)
+    df = M.shape[0] - _matrix_rank(Xm)
     sigma = float(np.sqrt(resid @ resid / df))
     b = _outcome_fit(Y, G, M, S, Cc)
 

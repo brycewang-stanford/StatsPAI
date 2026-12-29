@@ -9,6 +9,8 @@ import pandas as pd
 
 from .._input_validation import check_columns
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core.results import EconometricResults
 from ..exceptions import DataInsufficient, IdentificationFailure, MethodIncompatibility
 from ._stacked import Glm, bootstrap_covariance, build_result, stacked_covariance
@@ -163,14 +165,14 @@ def qvf(
             f"sp.{who}: {n} rows for {m + k} coefficients in the two steps.",
             recovery_hint="Use fewer regressors or instruments.",
         )
-    if np.linalg.matrix_rank(Z) < m:
+    if _matrix_rank(Z) < m:
         raise IdentificationFailure(
             f"sp.{who}: the instruments and covariates are collinear.",
             recovery_hint="Drop the redundant instrument.",
         )
 
     def first(at: Any) -> np.ndarray:
-        return np.asarray(np.linalg.lstsq(Z[at], X[at][:, cols], rcond=None)[0])
+        return np.asarray(_lstsq(Z[at], X[at][:, cols], rcond=None)[0])
 
     def projected(Pi: np.ndarray, at: Any) -> np.ndarray:
         out: np.ndarray = X[at].astype(Pi.dtype)
@@ -180,7 +182,7 @@ def qvf(
     every = slice(None)
     Pi = first(every)
     Xhat = projected(Pi, every)
-    if np.linalg.matrix_rank(Xhat) < k:
+    if _matrix_rank(Xhat) < k:
         raise IdentificationFailure(
             f"sp.{who}: the projected regressors are collinear: the instruments do "
             "not move every error-prone regressor.",
@@ -209,7 +211,7 @@ def qvf(
         theta = np.concatenate([Pi.ravel(), beta])
         V = stacked_covariance(phi, theta, groups, who)[P:, P:]
     zn: List[str] = [names[j] for j in rest] + iv
-    short = np.linalg.lstsq(X[:, rest], X[:, cols], rcond=None)[0]
+    short = _lstsq(X[:, rest], X[:, cols], rcond=None)[0]
     rss1 = np.sum((X[:, cols] - Z @ Pi) ** 2, axis=0)
     rss0 = np.sum((X[:, cols] - X[:, rest] @ short) ** 2, axis=0)
     partial_f = (rss0 - rss1) / len(iv) / (rss1 / (n - m))

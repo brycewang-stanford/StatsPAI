@@ -49,6 +49,7 @@ from .._aliases import accepts_aliases, accepts_formula_first
 from .._input_validation import missing_named_columns
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import ColumnNotFound
 
 
@@ -403,7 +404,7 @@ def _subgroup_failure(df: pd.DataFrame, x_col: str, control_cols: List[str]) -> 
             "(collinear with the intercept)"
         )
     X = np.column_stack([np.ones(len(df)), vals])
-    if np.linalg.matrix_rank(X) < X.shape[1]:
+    if _matrix_rank(X) < X.shape[1]:
         return "the regressors are collinear within the subgroup"
     return ""
 

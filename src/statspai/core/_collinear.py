@@ -15,6 +15,8 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
+from ._linalg import lstsq as _lstsq
+
 #: a column is dependent when less than this share of its length is left
 #: after projecting on the columns kept before it
 _TOL = 1e-9
@@ -154,7 +156,7 @@ def scaled_lstsq(X: np.ndarray, y: np.ndarray) -> np.ndarray:
     """
     size = np.linalg.norm(X, axis=0)
     size[size == 0] = 1.0
-    out: np.ndarray = np.linalg.lstsq(X / size, y, rcond=None)[0] / size
+    out: np.ndarray = _lstsq(X / size, y, rcond=None)[0] / size
     return out
 
 

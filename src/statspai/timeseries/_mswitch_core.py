@@ -24,6 +24,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import lstsq as _lstsq
 from ..core._units import column_scales, unit_scale
 
 __all__: List[str] = []
@@ -400,7 +401,7 @@ def em_dr(
         w = g * np.exp(-2.0 * parts["lnsig"])[None, :]
         xtx = np.einsum("tk,tkm,tkn->mn", w, design, design)
         xty = np.einsum("tk,tkm,t->m", w, design, yv)
-        beta = np.linalg.lstsq(xtx, xty, rcond=None)[0]
+        beta = _lstsq(xtx, xty, rcond=None)[0]
         res2 = (yv[:, None] - design @ beta) ** 2
         if spec.sw_var:
             s2 = (g * res2).sum(axis=0) / np.maximum(g.sum(axis=0), 1e-12)
@@ -441,7 +442,7 @@ def start_values(
     design = design_dr(dr, data)
     yv = data.y[p:]
     pooled = design.mean(axis=1) if dr.n_mean else np.zeros((len(yv), 0))
-    coef = np.linalg.lstsq(pooled, yv, rcond=None)[0] if dr.n_mean else np.zeros(0)
+    coef = _lstsq(pooled, yv, rcond=None)[0] if dr.n_mean else np.zeros(0)
     res = yv - pooled @ coef if dr.n_mean else yv.copy()
     sd = float(np.std(res)) or 1.0
     beta = coef.copy()

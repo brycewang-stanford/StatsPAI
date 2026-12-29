@@ -35,6 +35,7 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import pinv as _pinv
 
 __all__ = [  # noqa: F822 -- MR-PRESSO names resolve via __getattr__
     "HeterogeneityResult",
@@ -191,7 +192,7 @@ def mr_heterogeneity(
         try:
             beta = np.linalg.solve(X.T @ W @ X, X.T @ W @ by)
         except np.linalg.LinAlgError:
-            beta = np.linalg.pinv(X.T @ W @ X) @ X.T @ W @ by
+            beta = _pinv(X.T @ W @ X) @ X.T @ W @ by
         resid = by - X @ beta
         Q = float(np.sum(w * resid**2))
         df = len(bx) - 2

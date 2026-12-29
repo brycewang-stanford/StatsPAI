@@ -27,6 +27,7 @@ import pandas as pd
 from scipy import stats
 
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 
 __all__ = ["cfregress"]
@@ -147,7 +148,7 @@ def cfregress(
         zs = [z for z in endog[d] if z not in exog]
         W = np.column_stack([Xe, frame[zs].to_numpy(dtype=float), one])
         dv = frame[d].to_numpy(dtype=float)
-        pi, _, rank, _ = np.linalg.lstsq(W, dv, rcond=None)
+        pi, _, rank, _ = _lstsq(W, dv, rcond=None)
         if rank < W.shape[1]:
             raise MethodIncompatibility(
                 f"cfregress: the first stage of {d!r} is collinear.",
@@ -161,7 +162,7 @@ def cfregress(
     )
     names = exog + endo + [f"cf_{d}" for d in endo] + ["_cons"]
     k2 = X2.shape[1]
-    beta, _, rank2, _ = np.linalg.lstsq(X2, yv, rcond=None)
+    beta, _, rank2, _ = _lstsq(X2, yv, rcond=None)
     if rank2 < k2:
         raise MethodIncompatibility(
             "cfregress: the outcome equation is collinear (are the instruments "

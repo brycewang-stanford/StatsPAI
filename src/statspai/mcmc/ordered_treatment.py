@@ -18,6 +18,8 @@ import pandas as pd
 from scipy import special
 
 from .._frame_input import accepts_frames
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ..output._lineage import records_provenance
 from . import _models as M
@@ -244,7 +246,7 @@ class _OrderedTreatment(M._RWModel):
             return self._gaps(special.ndtri(p))
 
         def slopes(z: np.ndarray, x: np.ndarray) -> np.ndarray:
-            return np.asarray(np.linalg.lstsq(x, z - z.mean(), rcond=None)[0])
+            return np.asarray(_lstsq(x, z - z.mean(), rcond=None)[0])
 
         def scores(v: np.ndarray, m: int) -> np.ndarray:
             p = np.bincount(v, minlength=m + 1) / v.size
@@ -559,7 +561,7 @@ verbose, keep_burnin
             )
     xy, xd = Xy.to_numpy(dtype=float), Xd.to_numpy(dtype=float)
     full = np.column_stack([np.ones(len(d)), xy, np.eye(len(levels))[d][:, 1:]])
-    if np.linalg.matrix_rank(full) < full.shape[1] or np.linalg.matrix_rank(
+    if _matrix_rank(full) < full.shape[1] or _matrix_rank(
         np.column_stack([np.ones(len(d)), xd])
     ) < (xd.shape[1] + 1):
         raise MethodIncompatibility(

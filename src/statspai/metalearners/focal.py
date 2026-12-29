@@ -16,6 +16,7 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import pinv as _pinv
 
 
 @dataclass
@@ -88,7 +89,7 @@ def _linear_prediction_se(
     Z = np.column_stack([np.ones(len(X)), X])
     Zt = np.column_stack([np.ones(len(Xt)), Xt])
     n, k = Z.shape
-    bread = np.linalg.pinv(Z.T @ Z)
+    bread = _pinv(Z.T @ Z)
     meat = (Z * (resid**2)[:, None]).T @ Z
     V = bread @ meat @ bread * (n / max(n - k, 1))
     return np.asarray(np.sqrt(np.einsum("ij,jk,ik->i", Zt, V, Zt)), dtype=float)

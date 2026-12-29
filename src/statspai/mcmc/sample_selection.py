@@ -10,6 +10,8 @@ import pandas as pd
 from scipy import special
 
 from .._input_validation import require_finite
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core.utils import create_design_matrices
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ..output._lineage import records_provenance
@@ -189,7 +191,7 @@ class _Heckman:
         self.K = X.shape[1]
 
     def start(self, rng: np.random.Generator, jitter: bool) -> Any:
-        b = np.linalg.lstsq(self.X, self.y, rcond=None)[0]
+        b = _lstsq(self.X, self.y, rcond=None)[0]
         w = float(np.mean((self.y - self.X @ b) ** 2))
         g = np.zeros(self.Z.shape[1])
         c = 0.0
@@ -240,7 +242,7 @@ def _design(
 ) -> Tuple[pd.DataFrame, List[str], Any]:
     _, X = create_design_matrices("_sp_row ~ " + formula.partition("~")[2], frame)
     names = ["Intercept" if c == "const" else str(c) for c in X.columns]
-    if np.linalg.matrix_rank(X.to_numpy(dtype=float)) < X.shape[1]:
+    if _matrix_rank(X.to_numpy(dtype=float)) < X.shape[1]:
         raise MethodIncompatibility(
             f"{_FN}: the regressors of the {who} equation are collinear: {names}.",
             recovery_hint="Drop a redundant regressor.",
@@ -402,7 +404,7 @@ def bayes_heckman(
             f"{_FN}: {int(s.sum())} of {s.size} rows are selected; both kinds "
             "are needed."
         )
-    if s.sum() <= X.shape[1] or np.linalg.matrix_rank(X[s]) < X.shape[1]:
+    if s.sum() <= X.shape[1] or _matrix_rank(X[s]) < X.shape[1]:
         raise DataInsufficient(
             f"{_FN}: {int(s.sum())} selected rows do not identify the "
             f"{X.shape[1]} outcome coefficients."
@@ -471,8 +473,8 @@ def bayes_heckman(
             np.sqrt(np.diag(B0)),
         )
     # an instrument adds a direction that the outcome regressors do not span
-    both = np.linalg.matrix_rank(np.column_stack([X[s], Z[s]]))
-    if both == np.linalg.matrix_rank(X[s]):
+    both = _matrix_rank(np.column_stack([X[s], Z[s]]))
+    if both == _matrix_rank(X[s]):
         import warnings
 
         from ..exceptions import AssumptionWarning

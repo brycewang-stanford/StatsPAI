@@ -19,6 +19,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 from scipy import optimize
 
+from ..core._linalg import pinv as _pinv
 from ..exceptions import MethodIncompatibility
 from . import _smooth_derivs as _sd
 
@@ -582,7 +583,7 @@ def maximise(
             scores = _sd.scores(nll, contributions, best, ref)
         opg = scores.T @ scores
     if vce == "opg":
-        cov = np.linalg.pinv(opg)
+        cov = _pinv(opg)
     elif hessian_pd:
         Hinv = np.linalg.inv(H)
         cov = Hinv if vce == "hessian" else Hinv @ opg @ Hinv

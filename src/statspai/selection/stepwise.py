@@ -24,6 +24,7 @@ from scipy import stats as sp_stats
 
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import ConvergenceWarning, MethodIncompatibility
 
 # ---------------------------------------------------------------------------
@@ -294,7 +295,7 @@ def _ols_fit(
     Q, R = np.linalg.qr(X, mode="reduced")
     beta = np.linalg.solve(R, Q.T @ y)
     residuals = y - X @ beta
-    return beta, residuals, np.linalg.matrix_rank(R)
+    return beta, residuals, _matrix_rank(R)
 
 
 def _model_stats(X: np.ndarray, y: np.ndarray) -> Optional[Dict[str, Any]]:

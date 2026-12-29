@@ -21,6 +21,7 @@ from typing import Tuple
 import numpy as np
 from scipy import special
 
+from ...core._linalg import lstsq as _lstsq
 from ...exceptions import ConvergenceFailure, NumericalInstability
 
 
@@ -169,7 +170,7 @@ def fit_linear_logit(
         try:
             step = -np.linalg.solve(H, grad)
         except np.linalg.LinAlgError:
-            step = -np.linalg.lstsq(H, grad, rcond=None)[0]
+            step = -_lstsq(H, grad, rcond=None)[0]
         dec = float(grad @ step)
         if dec <= tol * max(1.0, abs(f)):
             # The predicted gain is at rounding level, where the line search

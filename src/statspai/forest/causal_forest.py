@@ -39,6 +39,7 @@ from sklearn.tree import DecisionTreeRegressor
 from .._aliases import accepts_aliases
 from .._frame_input import accepts_frames
 from .._input_validation import missing_named_columns
+from ..core._linalg import pinv as _pinv
 from ..core.base import BaseModel
 from ..exceptions import (
     AssumptionWarning,
@@ -2027,7 +2028,7 @@ class CausalForest(BaseModel):
         try:
             DtD_inv = np.linalg.inv(DtD)
         except np.linalg.LinAlgError:
-            DtD_inv = np.linalg.pinv(DtD)
+            DtD_inv = _pinv(DtD)
         beta = DtD_inv @ (D.T @ gamma)
         resid = gamma - D @ beta
 

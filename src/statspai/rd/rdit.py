@@ -23,6 +23,8 @@ from scipy import stats as sp_stats
 
 from .._input_validation import check_columns
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 from ..core._vcov_spec import accepts_vce
 from ..core.results import CausalResult
 from ..exceptions import AssumptionWarning, MethodIncompatibility
@@ -52,7 +54,7 @@ def _newey_west_se(
     try:
         XtWX_inv = np.linalg.inv(XtWX)
     except np.linalg.LinAlgError:  # pragma: no cover
-        XtWX_inv = np.linalg.pinv(XtWX)
+        XtWX_inv = _pinv(XtWX)
 
     # Scores of the weighted least-squares fit, w_i x_i e_i. (Until 2026-12
     # the residual carried sqrt(w_i), which is the score of nothing: the
@@ -89,7 +91,7 @@ def _cluster_se(
     try:
         XtWX_inv = np.linalg.inv(XtWX)
     except np.linalg.LinAlgError:  # pragma: no cover
-        XtWX_inv = np.linalg.pinv(XtWX)
+        XtWX_inv = _pinv(XtWX)
     codes, uniques = pd.factorize(groups)
     n_g = len(uniques)
     if n_g < 2:
@@ -181,7 +183,7 @@ def _deseasonalise(y: np.ndarray, time_vals: pd.Series, method: str) -> np.ndarr
     )
     X = np.column_stack([np.ones(len(y)), dummies])
 
-    coeffs, _, _, _ = np.linalg.lstsq(X, y, rcond=None)
+    coeffs, _, _, _ = _lstsq(X, y, rcond=None)
     residuals = y - X @ coeffs
     return np.asarray(residuals, dtype=float)
 
@@ -497,9 +499,9 @@ def rdit(
     yw = y_bw * W_sqrt
 
     try:
-        beta = np.linalg.lstsq(Xw, yw, rcond=None)[0]
+        beta = _lstsq(Xw, yw, rcond=None)[0]
     except np.linalg.LinAlgError:  # pragma: no cover
-        beta = np.linalg.pinv(Xw) @ yw
+        beta = _pinv(Xw) @ yw
 
     y_hat = X @ beta
     resid = y_bw - y_hat

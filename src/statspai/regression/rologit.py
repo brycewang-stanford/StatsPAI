@@ -11,6 +11,7 @@ import pandas as pd
 
 from .._aliases import accepts_aliases
 from ..core._call_record import records_call
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core.results import EconometricResults
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._ml_engine import (
@@ -245,7 +246,7 @@ def rologit(
         for j, v in enumerate(names)
         if np.abs(within[:, j]).max() <= 1e-12 * max(1.0, np.abs(X[:, j]).max())
     ]
-    if flat or np.linalg.matrix_rank(within) < X.shape[1]:
+    if flat or _matrix_rank(within) < X.shape[1]:
         raise MethodIncompatibility(
             "rologit: "
             + (

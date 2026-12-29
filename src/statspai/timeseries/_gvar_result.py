@@ -9,6 +9,7 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 __all__ = ["GVARResult"]
@@ -239,7 +240,7 @@ class GVARResult(ResultProtocolMixin):
                     recovery_hint="Lower lags.",
                 )
             rss = [
-                ((Y - D @ np.linalg.lstsq(D, Y, rcond=None)[0]) ** 2).sum(axis=0)
+                ((Y - D @ _lstsq(D, Y, rcond=None)[0]) ** 2).sum(axis=0)
                 for D in (base, full)
             ]
             F = (rss[0] - rss[1]) / df1 / (rss[1] / df2)

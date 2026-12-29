@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..core._linalg import lstsq as _lstsq
 from ..core._term_names import INTERCEPT
 from ..exceptions import (
     ColumnNotFound,
@@ -227,7 +228,7 @@ def _mean_start(s: CountSample, X: np.ndarray) -> np.ndarray:
     target = np.log(s.y + 0.5) - s.offset
     if X.shape[1] == 0:
         return np.zeros(0)
-    b = np.linalg.lstsq(X, target, rcond=None)[0]
+    b = _lstsq(X, target, rcond=None)[0]
     return np.asarray(0.5 * b if not np.all(np.isfinite(b)) else b)
 
 

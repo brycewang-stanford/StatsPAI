@@ -67,6 +67,7 @@ from .._input_validation import missing_named_columns, require_complete, weight_
 from .._result_serialize import ResultProtocolMixin
 from ..core._critical import level_label
 from ..core._learners import clone_learner, positive_class_proba
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import (
     ColumnNotFound,
     ConvergenceWarning,
@@ -223,7 +224,7 @@ def _logit_fit(
         W = sw * mu * (1 - mu)
         grad = X.T @ (sw * (y - mu))
         info = (X * W[:, None]).T @ X
-        step = np.linalg.lstsq(info, grad, rcond=None)[0]
+        step = _lstsq(info, grad, rcond=None)[0]
         beta = beta + step
         if np.max(np.abs(step)) < 1e-12:
             break

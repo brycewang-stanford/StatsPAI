@@ -38,6 +38,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import NumericalInstability
 
 _SE_ROWS = ("Homoscedastic", "EHW", "Reg. cluster", "AKM", "AKM0")
@@ -49,14 +50,14 @@ _SHARE_CONDITION_LIMIT = 1e8
 
 def _resid(v: np.ndarray, M: np.ndarray) -> np.ndarray:
     """Residual of ``v`` (vector or matrix) from least squares on ``M``."""
-    coef = np.linalg.lstsq(M, v, rcond=None)[0]
+    coef = _lstsq(M, v, rcond=None)[0]
     r: np.ndarray = v - M @ coef
     return r
 
 
 def _weighted_resid(v: np.ndarray, Z: np.ndarray, sw: np.ndarray) -> np.ndarray:
     """Residual of ``v`` from weighted least squares on ``Z`` (weights ``sw**2``)."""
-    coef = np.linalg.lstsq(Z * sw[:, None], v * sw, rcond=None)[0]
+    coef = _lstsq(Z * sw[:, None], v * sw, rcond=None)[0]
     r: np.ndarray = v - Z @ coef
     return r
 
@@ -273,7 +274,7 @@ def _akm_fit(
 
     # -- AKM ----------------------------------------------------------------
     shares = _independent_share_columns(W)
-    shock_adj = np.linalg.lstsq(shares * sw[:, None], Xr * sw, rcond=None)[0]
+    shock_adj = _lstsq(shares * sw[:, None], Xr * sw, rcond=None)[0]
     Wt = shares.T * wv  # (S, n): column i scaled by w_i
 
     def _share_sums(u: np.ndarray) -> np.ndarray:

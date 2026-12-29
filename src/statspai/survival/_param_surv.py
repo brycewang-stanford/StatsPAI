@@ -24,6 +24,7 @@ from typing import Callable, Tuple
 import numpy as np
 from scipy import optimize, special, stats
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import ConvergenceFailure, MethodIncompatibility
 
 DISTS = ("weibull", "exponential", "lognormal")
@@ -153,7 +154,7 @@ def fit(
         return _ret
 
     ev = du == 1
-    beta0 = np.linalg.lstsq(
+    beta0 = _lstsq(
         Xu[ev] * np.sqrt(wu[ev])[:, None], lu[ev] * np.sqrt(wu[ev]), rcond=None
     )[0]
     theta = np.concatenate([beta0, [] if dist == "exponential" else [0.0]])

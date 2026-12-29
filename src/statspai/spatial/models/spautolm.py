@@ -21,6 +21,7 @@ from scipy import optimize
 from scipy import stats as sp_stats
 
 from ...core._call_record import records_call
+from ...core._linalg import matrix_rank as _matrix_rank
 from ...core.results import EconometricResults
 from ...exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
 from ..esda._base import finite_vector
@@ -367,7 +368,7 @@ def spautolm(
             f"spautolm: {n} units for {k + 2} parameters.",
             recovery_hint="Use more units or fewer regressors.",
         )
-    if np.linalg.matrix_rank(X) < k:
+    if _matrix_rank(X) < k:
         raise NumericalInstability(
             "spautolm: the regressors are collinear.",
             recovery_hint="Drop the redundant regressors.",

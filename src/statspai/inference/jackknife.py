@@ -29,6 +29,7 @@ import numpy as np
 import pandas as pd
 
 from ..core._fit_rows import fit_rows
+from ..core._linalg import lstsq as _lstsq
 from ..core._projection import is_least_squares_fit, recentre, recentre_unless
 from ..core.results import EconometricResults
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
@@ -123,7 +124,7 @@ def jackknife_se(
         try:
             beta_loo[g_idx] = np.linalg.solve(X_g.T @ X_g, X_g.T @ Y_g)
         except np.linalg.LinAlgError:
-            beta_loo[g_idx] = np.linalg.lstsq(X_g, Y_g, rcond=None)[0]
+            beta_loo[g_idx] = _lstsq(X_g, Y_g, rcond=None)[0]
 
     # Jackknife variance: V_jk = ((G-1)/G) * sum (beta_g - beta_bar)^2
     beta_bar = beta_loo.mean(axis=0)
@@ -578,7 +579,7 @@ def wild_cluster_boot(
         H0: beta_variable = null, with the weights drawn once."""
         t_obs = (beta_test - null) / se_cl if se_cl > 0 else 0.0
         # Restricted OLS (impose H0)
-        beta_other = np.linalg.lstsq(X_other, Y - null * X[:, test_idx], rcond=None)[0]
+        beta_other = _lstsq(X_other, Y - null * X[:, test_idx], rcond=None)[0]
         beta_r = np.zeros(k)
         for i, j in enumerate(other_cols):
             beta_r[j] = beta_other[i]

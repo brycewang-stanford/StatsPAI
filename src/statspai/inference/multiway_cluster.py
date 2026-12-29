@@ -38,6 +38,7 @@ from typing import Any, List, Optional, Sequence, Tuple, Union
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import lstsq as _lstsq
 from ..core._projection import recentre
 
 # ======================================================================
@@ -301,14 +302,14 @@ def cr3_jackknife_vcov(
     n, k = X.shape
 
     # Full-sample coefs
-    coef_full = np.linalg.lstsq(X, y, rcond=None)[0]
+    coef_full = _lstsq(X, y, rcond=None)[0]
 
     coefs = np.empty((G, k))
     for g in range(G):
         mask = codes != g
         Xg = X[mask]
         yg = y[mask]
-        coefs[g] = np.linalg.lstsq(Xg, yg, rcond=None)[0]
+        coefs[g] = _lstsq(Xg, yg, rcond=None)[0]
 
     diff = coefs - coef_full
     V = (G - 1) / G * (diff.T @ diff)

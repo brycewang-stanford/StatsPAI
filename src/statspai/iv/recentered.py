@@ -60,6 +60,7 @@ import pandas as pd
 
 from .._input_validation import check_columns, require_choice, without_zero_weights
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
 from ..core.results import CausalResult
 from ..exceptions import (
     AssumptionViolation,
@@ -148,7 +149,7 @@ def _counterfactual_matrix(
 def _wls_residualize(V: np.ndarray, C: np.ndarray, w: np.ndarray) -> np.ndarray:
     """Residuals of each column of ``V`` from a weighted projection on ``C``."""
     sw = np.sqrt(w)[:, None]
-    coef, *_ = np.linalg.lstsq(C * sw, V * sw, rcond=None)
+    coef, *_ = _lstsq(C * sw, V * sw, rcond=None)
     return np.asarray(V - C @ coef)
 
 

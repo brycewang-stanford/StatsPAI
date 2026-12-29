@@ -13,6 +13,7 @@ from scipy.stats import norm
 
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import (
     AssumptionWarning,
     ConvergenceFailure,
@@ -323,7 +324,7 @@ def cnls(
             "only zeros in x.",
             recovery_hint="Drop it or use rts='vrs'.",
         )
-    if np.linalg.matrix_rank(X / np.maximum(X.max(axis=0), 1e-300)) < m or np.any(
+    if _matrix_rank(X / np.maximum(X.max(axis=0), 1e-300)) < m or np.any(
         np.ptp(X, axis=0) == 0
     ):
         warnings.warn(

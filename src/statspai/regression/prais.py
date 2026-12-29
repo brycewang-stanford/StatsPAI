@@ -20,6 +20,7 @@ from scipy import stats
 
 from .._input_validation import check_columns
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
 from ..core.results import EconometricResults
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
@@ -202,7 +203,7 @@ def prais(
                 "data, or test for a unit root with sp.unitroot.",
             )
         Xs, ys = _transform(X, new, keep_first), _transform(y, new, keep_first)
-        beta = np.linalg.lstsq(Xs, ys, rcond=None)[0]
+        beta = _lstsq(Xs, ys, rcond=None)[0]
         path.append(float(new))
         done = abs(new - rho) < tol
         rho = float(new)

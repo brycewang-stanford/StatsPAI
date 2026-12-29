@@ -22,6 +22,7 @@ from scipy import stats
 
 from .._input_validation import check_columns
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
 from ..core.results import EconometricResults
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
@@ -72,7 +73,7 @@ def _iv(y: np.ndarray, X: np.ndarray, W: np.ndarray) -> tuple:
     # are constants), so the dependent columns are dropped first.
     Q, _ = np.linalg.qr(W[:, _independent(W)])
     PX = Q @ (Q.T @ X)
-    return np.linalg.lstsq(PX, y, rcond=None)[0], PX
+    return _lstsq(PX, y, rcond=None)[0], PX
 
 
 @records_call("xthtaylor")
@@ -335,7 +336,7 @@ def xthtaylor(
     # 1. within estimator and sigma_e
     y_mean, X_mean = unit_mean(y), unit_mean(X)
     X_dev = X - X_mean
-    b_within = np.linalg.lstsq(X_dev, y - y_mean, rcond=None)[0]
+    b_within = _lstsq(X_dev, y - y_mean, rcond=None)[0]
     e_within = (y - y_mean) - X_dev @ b_within
     sigma2_e = float(e_within @ e_within) / (n_obs - n_units)
 

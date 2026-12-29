@@ -24,6 +24,7 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 from . import _meta_core as _core
 from .basic_tests import _check_alpha
@@ -466,7 +467,7 @@ def meta_regression(
     p = X.shape[1]
     scale = np.sqrt((X**2).sum(axis=0))
     scale[scale == 0] = 1.0
-    if np.linalg.matrix_rank(X / scale) < p:
+    if _matrix_rank(X / scale) < p:
         raise MethodIncompatibility(
             f"{who}: the moderators {mod_names!r} are collinear"
             + (" with each other or with the intercept." if intercept else "."),

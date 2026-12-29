@@ -9,6 +9,8 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import matrix_rank as _matrix_rank
+from ..core._linalg import pinv as _pinv
 from ..exceptions import MethodIncompatibility
 from . import _varma_core as core
 
@@ -269,7 +271,7 @@ class VARMAResult(ResultProtocolMixin):
         k = len(self.var_names)
         N = self._free.N
         # coefficients: covariance of the free ones
-        V = np.linalg.pinv(N) @ self.vcov.to_numpy() @ np.linalg.pinv(N).T
+        V = _pinv(N) @ self.vcov.to_numpy() @ _pinv(N).T
         J = []
         scale = np.sqrt(np.clip(np.diag(V), 1e-300, None))
         for j in range(N.shape[1]):
@@ -391,7 +393,7 @@ class VARMAResult(ResultProtocolMixin):
 
         if adj is None:
             rows = [i for i, c in enumerate(self._spec.coefs) if c.kind != "cons"]
-            adj = int(np.linalg.matrix_rank(self._free.N[rows]))
+            adj = int(_matrix_rank(self._free.N[rows]))
         return mq(self.residuals, lags=lags, adj=int(adj))
 
     def refine(self, threshold: float = 1.0) -> "VARMAResult":

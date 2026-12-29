@@ -25,6 +25,8 @@ from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ..gmm._dynpanel._estimate import psd_rank
 
@@ -356,7 +358,7 @@ def _panel_var_fe(
     Yw, Xw = within(Y), within(X)
     scale = np.linalg.norm(Xw, axis=0)
     if np.any(scale <= 1e-12 * np.linalg.norm(X, axis=0)) or (
-        np.linalg.matrix_rank(Xw / np.where(scale > 0, scale, 1.0)) < k
+        _matrix_rank(Xw / np.where(scale > 0, scale, 1.0)) < k
     ):
         raise DataInsufficient(
             "panel_var: the lagged variables are collinear after removing the "
@@ -364,7 +366,7 @@ def _panel_var_fe(
             recovery_hint="Drop a variable that is constant within units or a "
             "combination of the others.",
         )
-    B, *_ = np.linalg.lstsq(Xw, Yw, rcond=None)
+    B, *_ = _lstsq(Xw, Yw, rcond=None)
     E = Yw - Xw @ B
     XXi = np.linalg.inv(Xw.T @ Xw)
     sigma = E.T @ E / df
@@ -613,7 +615,7 @@ def panel_var(
     W1 = _panelvar_inverse(ZHZ)
     A1 = XZ @ W1 @ XZ.T
     m = XZ.shape[0]
-    if np.linalg.matrix_rank(A1) < m:
+    if _matrix_rank(A1) < m:
         raise DataInsufficient(
             "panel_var: the instruments do not identify the lag coefficients.",
             recovery_hint="Use more periods or allow more instrument lags.",

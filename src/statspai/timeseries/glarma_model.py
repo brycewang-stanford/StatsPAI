@@ -18,6 +18,7 @@ from scipy import stats
 from scipy.special import logit
 
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 from . import _count_ts_core as core
 from ._forecast_common import Levels, read_series
@@ -378,7 +379,7 @@ def glarma(
         if family == "binomial"
         else np.log(values + 0.5)
     )
-    b0 = np.linalg.lstsq(X, g0 - off, rcond=None)[0] if k else np.zeros(0)
+    b0 = _lstsq(X, g0 - off, rcond=None)[0] if k else np.zeros(0)
     spread = np.sqrt(np.mean(X * X, axis=0)) if k else np.ones(0)
     shape0 = [max(values.mean() ** 2 / max(values.var() - values.mean(), 0.1), 0.2)]
     head = np.concatenate([b0, shape0 if nb else []])

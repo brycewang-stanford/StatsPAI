@@ -26,6 +26,7 @@ import pandas as pd
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns, require_complete
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 
 __all__ = [
     "causal_bandit",
@@ -357,7 +358,7 @@ def counterfactual_policy_optimization(
     r = data[reward].to_numpy(dtype=float)
     # Fit linear model r ~ s + a
     X = np.column_stack([np.ones_like(s), s, a])
-    beta, *_ = np.linalg.lstsq(X, r, rcond=None)
+    beta, *_ = _lstsq(X, r, rcond=None)
     intercept, alpha, beta_a = beta
     # Residual / "noise" per trajectory (for noise inversion).
     eps = r - (intercept + alpha * s + beta_a * a)
@@ -512,7 +513,7 @@ def structural_mdp(
     #   so any future refactor that changes the slice semantics will
     #   fail loudly instead of silently returning a transposed matrix.
     X = np.column_stack([S, A])  # n × (ds + da)
-    AB, *_ = np.linalg.lstsq(X, Sn, rcond=None)
+    AB, *_ = _lstsq(X, Sn, rcond=None)
     ds = len(state_cols)
     da = len(action_cols)
     A_mat = AB[:ds, :].T  # shape (ds, ds): s_next = A_mat @ s
@@ -527,7 +528,7 @@ def structural_mdp(
     ), f"B_mat shape mismatch: expected {(ds, da)}, got {B_mat.shape}"
 
     # r_t = coef @ [s_t; a_t]
-    coef, *_ = np.linalg.lstsq(X, r, rcond=None)
+    coef, *_ = _lstsq(X, r, rcond=None)
     return StructuralMDPResult(
         state_dim=ds,
         action_dim=len(action_cols),

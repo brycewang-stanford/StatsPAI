@@ -22,6 +22,7 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 __all__ = ["tvar", "TVARResult"]
@@ -39,7 +40,7 @@ def _design(levels: np.ndarray, lags: int, trend: str) -> Tuple[np.ndarray, np.n
 
 
 def _ols_resid(X: np.ndarray, Y: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
-    B = np.linalg.lstsq(X, Y, rcond=None)[0]
+    B = _lstsq(X, Y, rcond=None)[0]
     return B, Y - X @ B
 
 

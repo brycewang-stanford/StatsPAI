@@ -32,6 +32,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 from scipy import stats
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._core import _kernel_fn
 
@@ -147,7 +148,7 @@ def _lsq(X: np.ndarray, y: np.ndarray, w: Optional[np.ndarray] = None) -> np.nda
         sw = np.sqrt(w)
         X = X * sw[:, None]
         y = y * sw if y.ndim == 1 else y * sw[:, None]
-    coef: np.ndarray = np.linalg.lstsq(X, y, rcond=None)[0]
+    coef: np.ndarray = _lstsq(X, y, rcond=None)[0]
     return coef
 
 
@@ -823,7 +824,7 @@ def _independent_columns(base: np.ndarray, Z: np.ndarray, w: np.ndarray) -> List
         norm = float(np.linalg.norm(col))
         if norm == 0.0:
             continue
-        resid = col - current @ np.linalg.lstsq(current, col, rcond=None)[0]
+        resid = col - current @ _lstsq(current, col, rcond=None)[0]
         if float(np.linalg.norm(resid)) > 1e-8 * norm:
             keep.append(j)
             current = np.hstack([current, col[:, None]])

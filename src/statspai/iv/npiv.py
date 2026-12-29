@@ -41,6 +41,9 @@ import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
 from ..core._critical import Z95
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
+from ..core._linalg import pinv as _pinv
 from ..exceptions import DataInsufficient, IdentificationFailure, MethodIncompatibility
 
 
@@ -168,7 +171,7 @@ class _Basis:
 def _residualize(M: np.ndarray, W: Optional[np.ndarray]) -> np.ndarray:
     if W is None or W.size == 0 or W.shape[1] == 0:
         return M
-    b, *_ = np.linalg.lstsq(W, M, rcond=None)
+    b, *_ = _lstsq(W, M, rcond=None)
     return np.asarray(M - W @ b)
 
 
@@ -355,8 +358,8 @@ def npiv(
         bread = np.linalg.inv(A)
         theta = bread @ (Pq.T @ (Q.T @ Y))
     else:
-        theta = np.linalg.lstsq(Pq, Q.T @ Y, rcond=None)[0]
-        half = np.linalg.pinv(Pq)
+        theta = _lstsq(Pq, Q.T @ Y, rcond=None)[0]
+        half = _pinv(Pq)
         bread = half @ half.T
     residuals = Y - P @ theta
     score = (Q @ Pq) * residuals[:, None]
@@ -367,7 +370,7 @@ def npiv(
     r_full = _residualize(D.reshape(-1, 1), Q).ravel()
     r_null = _residualize(D.reshape(-1, 1), W).ravel()
     rss = float(r_full @ r_full)
-    extra_terms = Q.shape[1] - (np.linalg.matrix_rank(W) if W.shape[1] else 0)
+    extra_terms = Q.shape[1] - (_matrix_rank(W) if W.shape[1] else 0)
     first_f = float("inf")
     if rss > 1e-20 * float(r_null @ r_null):
         gain = float(r_null @ r_null) - rss

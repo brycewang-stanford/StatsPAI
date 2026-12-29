@@ -39,6 +39,7 @@ from .._aliases import accepts_aliases
 from .._input_validation import MissingPolicy, check_columns, checks_input, weight_rule
 from ..core._call_record import records_call
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
+from ..core._linalg import pinv as _pinv
 from ..core._vcov_spec import accepts_vce
 from ..core.results import CausalResult
 from ..exceptions import MethodIncompatibility
@@ -1314,7 +1315,7 @@ def _joint_wald_test(
     except np.linalg.LinAlgError:
         # Singular pre-period covariance block: fall back to a
         # pseudo-inverse rather than reporting a fabricated zero statistic.
-        wald = float(beta_sub @ np.linalg.pinv(V_sub) @ beta_sub)
+        wald = float(beta_sub @ _pinv(V_sub) @ beta_sub)
     f_stat = wald / q
     df_denom = max(n_clusters - 1, 1)
     pvalue = float(sp_stats.f.sf(f_stat, q, df_denom))

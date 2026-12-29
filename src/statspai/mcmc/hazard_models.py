@@ -22,6 +22,7 @@ import pandas as pd
 from scipy import special
 
 from .._frame_input import accepts_frames
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ..output._lineage import records_provenance
 from . import _models as M
@@ -549,7 +550,7 @@ verbose, keep_burnin
     raw = X_df[[c for c in X_df.columns if c != "Intercept"]].to_numpy(dtype=float)
     mean = raw.mean(axis=0)
     X = raw - mean
-    if np.linalg.matrix_rank(X) < X.shape[1]:
+    if _matrix_rank(X) < X.shape[1]:
         raise _fail(
             "the regressors are collinear (a constant counts as collinear with the "
             "baseline hazard).",

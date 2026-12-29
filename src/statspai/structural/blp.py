@@ -57,6 +57,7 @@ from scipy import optimize, stats
 
 from .._input_validation import check_columns
 from ..core._collinear import independent_columns
+from ..core._linalg import pinv as _pinv
 from ..core._units import column_scales
 from ..core._validate import require_numeric_columns
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
@@ -813,7 +814,7 @@ def blp(
         try:
             W_opt = np.linalg.inv(Omega)
         except np.linalg.LinAlgError:
-            W_opt = np.linalg.pinv(Omega)
+            W_opt = _pinv(Omega)
 
     # Re-estimate with optimal W
     best_delta_2 = delta_hat.copy()

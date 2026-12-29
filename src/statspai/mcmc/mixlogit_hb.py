@@ -17,6 +17,7 @@ from scipy import linalg
 
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import AssumptionWarning, DataInsufficient, MethodIncompatibility
 from ..output._lineage import records_provenance
 from ._assemble import assemble
@@ -319,7 +320,7 @@ def bayes_mixlogit(
         Z = g.first().reindex(units).to_numpy(dtype=float)
         z_mean = Z.mean(axis=0)
         Z = Z - z_mean
-        if np.linalg.matrix_rank(Z) < Z.shape[1]:
+        if _matrix_rank(Z) < Z.shape[1]:
             raise MethodIncompatibility(
                 f"sp.{_WHO}: the unit_regressors are collinear or constant."
             )

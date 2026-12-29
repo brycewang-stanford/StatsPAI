@@ -51,6 +51,8 @@ from .._export_path import checks_export_path
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 from ..core.results import SummaryText, _to_jsonable
 from ..did import _crit
 from ..did._core import fe_dof_not_nested
@@ -751,7 +753,7 @@ def _linear_fit(
     within = _twoway_within(df, [y, *x_cols], unit, time)
     X = np.column_stack([within[c].to_numpy(dtype=float) for c in x_cols])
     Y = within[y].to_numpy(dtype=float)
-    beta, *_ = np.linalg.lstsq(X, Y, rcond=None)
+    beta, *_ = _lstsq(X, Y, rcond=None)
     resid = Y - X @ beta
     return beta, resid, X
 
@@ -762,7 +764,7 @@ def _cluster_vcov(X: np.ndarray, resid: np.ndarray, cluster: np.ndarray) -> np.n
     # Byte-identical to the prior hand-rolled sandwich for G >= 2.
     from ..core._vcov import sandwich_vcov
 
-    XtX_inv = np.linalg.pinv(X.T @ X)
+    XtX_inv = _pinv(X.T @ X)
     return np.asarray(
         sandwich_vcov(XtX_inv, X * resid[:, None], clusters=cluster, correction="cr1"),
         dtype=float,
@@ -771,7 +773,7 @@ def _cluster_vcov(X: np.ndarray, resid: np.ndarray, cluster: np.ndarray) -> np.n
 
 def _hc1_vcov(X: np.ndarray, resid: np.ndarray) -> np.ndarray:
     n, k = X.shape
-    XtX_inv = np.linalg.pinv(X.T @ X)
+    XtX_inv = _pinv(X.T @ X)
     meat = X.T @ ((resid**2)[:, None] * X)
     return np.asarray((n / max(n - k, 1)) * XtX_inv @ meat @ XtX_inv, dtype=float)
 
@@ -847,7 +849,7 @@ def _conley_spatial_vcov(
     kernel: str,
 ) -> np.ndarray:
     n, k = X.shape
-    XtX_inv = np.linalg.pinv(X.T @ X)
+    XtX_inv = _pinv(X.T @ X)
     scores = X * resid[:, None]
     meat = np.zeros((k, k))
     unit_codes = df[unit].map(unit_index).to_numpy()
@@ -1031,7 +1033,7 @@ def _lookup(
 def _wald_zero(beta: np.ndarray, V: np.ndarray) -> Dict[str, Any]:
     if beta.size == 0:
         return {}
-    Vinv = np.linalg.pinv(V)
+    Vinv = _pinv(V)
     stat = float(beta.T @ Vinv @ beta)
     df = int(beta.size)
     return {"statistic": stat, "df": df, "pvalue": float(stats.chi2.sf(stat, df))}

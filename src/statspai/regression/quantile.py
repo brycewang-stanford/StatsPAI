@@ -37,6 +37,9 @@ from .._input_validation import (
 )
 from ..core._call_record import records_call
 from ..core._fitted_series import StoredFitMixin
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
+from ..core._linalg import pinv as _pinv
 from ..core._term_names import INTERCEPT, aliased, aliased_frame, attach_term_aliases
 from ..core.results import CausalResult, EconometricResults
 from ..exceptions import ColumnNotFound, MethodIncompatibility
@@ -720,7 +723,7 @@ def _solution_is_unique(
     if int(zero.sum()) != k:
         return None
     Xh = X[zero]
-    if np.linalg.matrix_rank(Xh) < k:
+    if _matrix_rank(Xh) < k:
         return None
     psi = tau - (resid[~zero] < 0)
     xi = np.linalg.solve(Xh.T, X[~zero].T @ psi)
@@ -840,7 +843,7 @@ def _qreg_frisch_newton(
     if not 0.0 < tau < 1.0 or n <= k:
         return None
     try:
-        beta0 = np.linalg.lstsq(X, Y, rcond=None)[0]
+        beta0 = _lstsq(X, Y, rcond=None)[0]
     except np.linalg.LinAlgError:
         return None
     r = Y - X @ beta0
@@ -944,7 +947,7 @@ def _qreg_irls(
 ) -> np.ndarray:
     """IRLS fallback for quantile regression."""
     n, k = X.shape
-    beta = np.linalg.lstsq(X, Y, rcond=None)[0]
+    beta = _lstsq(X, Y, rcond=None)[0]
     # the offset and the stopping rule are relative to the size of a residual
     size = float(np.abs(Y - X @ beta).mean())
     if not size > 0:
@@ -1158,7 +1161,7 @@ def _statsmodels_vcov(
             diagnostics={"bandwidth": c, "density": f},
         )
     d = np.where(u > 0, (tau / f) ** 2, ((1 - tau) / f) ** 2)
-    xtxi = np.linalg.pinv(X.T @ X)
+    xtxi = _pinv(X.T @ X)
     V = xtxi @ ((X * d[:, None]).T @ X) @ xtxi
     return (V + V.T) / 2, c
 
@@ -1245,7 +1248,7 @@ def _qreg_se(
     # default (1.32). Earlier versions of this
     # file divided by an extra factor of n, producing SE that were
     # smaller by sqrt(n) (~20x at n=500) and meaningless inference.
-    XtX_inv = np.linalg.pinv(X.T @ X)
+    XtX_inv = _pinv(X.T @ X)
     vcov = tau * (1 - tau) / (f0**2) * XtX_inv
 
     return _as_float_array(np.sqrt(np.maximum(np.diag(vcov), 0.0)))

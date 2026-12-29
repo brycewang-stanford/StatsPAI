@@ -41,6 +41,7 @@ from scipy import optimize, special, stats
 from .._aliases import accepts_aliases
 from .._default_change import external_stacklevel
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
 from ..core._units import column_scales
 from ..core._vcov import ml_vcov
 from ..core._vcov_spec import markout_clusters
@@ -857,7 +858,7 @@ def zip_model(
 
     # --- Initial values ---
     # Count: log-linear OLS on log(y+1)
-    beta0 = np.linalg.lstsq(X_count, np.log(Y + 1), rcond=None)[0]
+    beta0 = _lstsq(X_count, np.log(Y + 1), rcond=None)[0]
     gamma0 = np.zeros(k_inflate)
 
     theta0 = np.concatenate([beta0, gamma0])
@@ -1265,7 +1266,7 @@ def zinb(
         return _as_float_array(ll)
 
     # Initial values
-    beta0 = np.linalg.lstsq(X_count, np.log(Y + 1), rcond=None)[0]
+    beta0 = _lstsq(X_count, np.log(Y + 1), rcond=None)[0]
     gamma0 = np.zeros(k_inflate)
     log_alpha0 = np.array([0.0])  # alpha = 1 initial guess
     theta0 = np.concatenate([beta0, gamma0, log_alpha0])
@@ -1822,7 +1823,7 @@ def hurdle(
 
     # Initial values
     delta0 = np.zeros(k_hurdle)
-    beta0 = np.linalg.lstsq(X_pos, np.log(Y_pos), rcond=None)[0]
+    beta0 = _lstsq(X_pos, np.log(Y_pos), rcond=None)[0]
     if use_negbin:
         theta0 = np.concatenate([delta0, beta0, [0.0]])
     else:

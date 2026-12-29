@@ -22,6 +22,7 @@ from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
 from ..core._critical import level_label
+from ..core._linalg import pinv as _pinv
 from ..exceptions import MethodIncompatibility
 
 
@@ -285,7 +286,7 @@ def dnc_gnn_did(
         beta = np.linalg.solve(X.T @ X, X.T @ Yd)
         resid = Yd - X @ beta
         sigma2 = float(np.sum(resid**2) / max(len(Yd) - X.shape[1], 1))
-        cov = sigma2 * np.linalg.pinv(X.T @ X)
+        cov = sigma2 * _pinv(X.T @ X)
         att = float(beta[1])
         se_closed = float(np.sqrt(max(cov[1, 1], 0.0)))
     except np.linalg.LinAlgError:

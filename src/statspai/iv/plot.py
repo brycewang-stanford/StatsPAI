@@ -23,6 +23,7 @@ from typing import Any, List, Optional, Tuple, Union
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import lstsq as _lstsq
 from ..core._projection import residualize, unit_lstsq
 from .mte import MTEResult
 from .plausibly_exogenous import PlausiblyExogenousResult
@@ -303,7 +304,7 @@ def plot_ar_confidence_set(
     ar_f = np.empty_like(beta_grid)
     for i, b0 in enumerate(beta_grid):
         u = Yt - b0 * Dt
-        pi, *_ = np.linalg.lstsq(Zt, u, rcond=None)
+        pi, *_ = _lstsq(Zt, u, rcond=None)
         u_hat = Zt @ pi
         rss_full = float((u - u_hat) @ (u - u_hat))
         rss_red = float(u @ u)

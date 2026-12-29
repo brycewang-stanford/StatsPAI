@@ -43,6 +43,8 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 
 
 @dataclass
@@ -320,13 +322,13 @@ def icp(
         for S in accepted:
             names = sorted(S)
             Xs = np.column_stack([np.ones(n), X[names].to_numpy(dtype=float)])
-            beta, *_ = np.linalg.lstsq(Xs, y, rcond=None)
+            beta, *_ = _lstsq(Xs, y, rcond=None)
             resid = y - Xs @ beta
             sigma2 = float(resid @ resid / max(n - Xs.shape[1], 1))
             try:
                 xtx_inv = np.linalg.inv(Xs.T @ Xs)
             except np.linalg.LinAlgError:
-                xtx_inv = np.linalg.pinv(Xs.T @ Xs)
+                xtx_inv = _pinv(Xs.T @ Xs)
             se = np.sqrt(np.diag(sigma2 * xtx_inv))
             for i, v in enumerate(names, start=1):
                 if v not in parents:
@@ -407,7 +409,7 @@ def _invariance_test(
     n = X.shape[0]
     X_with_const = np.column_stack([np.ones(n), X]) if X.size else np.ones((n, 1))
 
-    beta, *_ = np.linalg.lstsq(X_with_const, y, rcond=None)
+    beta, *_ = _lstsq(X_with_const, y, rcond=None)
     resid = y - X_with_const @ beta
 
     env_labels = np.unique(env)

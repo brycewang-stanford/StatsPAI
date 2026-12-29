@@ -31,6 +31,7 @@ import pandas as pd
 from scipy import stats
 
 from .._input_validation import check_columns, weight_rule
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core.results import EconometricResults
 from ..exceptions import DataInsufficient, IdentificationFailure, MethodIncompatibility
 
@@ -220,7 +221,7 @@ def eivreg(
             f"sp.eivreg: {n} observations for {k} coefficients.",
             recovery_hint="Use fewer regressors or more data.",
         )
-    if np.linalg.matrix_rank(X) < k:
+    if _matrix_rank(X) < k:
         raise MethodIncompatibility(
             "sp.eivreg: the regressors are collinear.",
             recovery_hint="Drop the redundant regressors (sp.regress reports "

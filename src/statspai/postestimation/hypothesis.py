@@ -29,6 +29,7 @@ import pandas as pd
 from scipy import stats as sp_stats
 
 from .._default_change import external_stacklevel
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import MethodIncompatibility
 from ._covariance import (
     coefficient_scale,
@@ -979,12 +980,12 @@ def _independent_restrictions(
                 "coefficients (e.g. 'x1 = x1').",
             )
         candidate = np.vstack(kept_rows + [row])
-        if np.linalg.matrix_rank(candidate) > len(kept_rows):
+        if _matrix_rank(candidate) > len(kept_rows):
             kept_rows.append(row)
             kept_values.append(float(value))
             continue
         augmented = np.column_stack([candidate, kept_values + [float(value)]])
-        if np.linalg.matrix_rank(augmented) > len(kept_rows):
+        if _matrix_rank(augmented) > len(kept_rows):
             raise MethodIncompatibility(
                 f"test({hypothesis!r}) contains inconsistent restrictions.",
             )

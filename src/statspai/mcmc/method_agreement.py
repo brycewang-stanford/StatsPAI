@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 
 from .._input_validation import check_columns, require_finite
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ..output._lineage import records_provenance
 from ._assemble import assemble
@@ -124,7 +125,7 @@ class _Compare:
             C = rinvwishart(rng, 20.0, 18.0 * C)
             v = v + rng.normal(0, 0.3 * np.sqrt(s), self.n)
         B = np.column_stack([np.ones(self.n), v])
-        ab = np.linalg.lstsq(B, self.sum[:, 1] / self.J, rcond=None)[0]
+        ab = _lstsq(B, self.sum[:, 1] / self.J, rcond=None)[0]
         return {
             "v": v,
             "w": np.zeros(self.n),

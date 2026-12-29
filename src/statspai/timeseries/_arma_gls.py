@@ -21,6 +21,7 @@ from typing import Callable, List, NamedTuple, Optional, Sequence, Tuple
 import numpy as np
 from numba import njit
 
+from ..core._linalg import lstsq as _lstsq
 from ._arma_core import expand
 
 _BAD = 1.0e10
@@ -498,7 +499,7 @@ def hannan_rissanen_start(
     n = w.shape[0]
     u = w
     if X is not None and X.shape[1]:
-        u = w - X @ np.linalg.lstsq(X, w, rcond=None)[0]
+        u = w - X @ _lstsq(X, w, rcond=None)[0]
     lags_ar = list(range(1, orders.p + 1)) + [
         orders.s * j for j in range(1, orders.P + 1)
     ]
@@ -512,11 +513,11 @@ def hannan_rissanen_start(
         return zero
     Z = np.column_stack([u[long - j : n - j] for j in range(1, long + 1)])
     e = np.zeros(n)
-    e[long:] = u[long:] - Z @ np.linalg.lstsq(Z, u[long:], rcond=None)[0]
+    e[long:] = u[long:] - Z @ _lstsq(Z, u[long:], rcond=None)[0]
     t0 = long + top
     cols = [u[t0 - j : n - j] for j in lags_ar] + [e[t0 - j : n - j] for j in lags_ma]
     if not cols:
         return zero
-    b = np.linalg.lstsq(np.column_stack(cols), u[t0:], rcond=None)[0]
+    b = _lstsq(np.column_stack(cols), u[t0:], rcond=None)[0]
     a, m = b[: len(lags_ar)], b[len(lags_ar) :]
     return np.concatenate([a[: orders.p], m[: orders.q], a[orders.p :], m[orders.q :]])

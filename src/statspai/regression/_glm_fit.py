@@ -29,6 +29,7 @@ from typing import Any, Dict, Optional, Tuple
 import numpy as np
 from scipy import special
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import ConvergenceFailure, MethodIncompatibility, NumericalInstability
 
 _POSITIVE_MEAN = (
@@ -142,7 +143,7 @@ def irls(
             params = np.linalg.solve(R, Q.T @ zw)
         except np.linalg.LinAlgError:
             warnings.warn("Singular matrix in IRLS; using pseudo-inverse")
-            params = np.linalg.lstsq(Xw, zw, rcond=None)[0]
+            params = _lstsq(Xw, zw, rcond=None)[0]
 
         newton = None
         if iteration >= _SCORING_STEPS and params_old is not None and not canonical:

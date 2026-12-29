@@ -23,6 +23,8 @@ import pandas as pd
 from scipy import stats
 
 from .._input_validation import check_columns
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core.results import CausalResult
 from ..exceptions import (
     AssumptionWarning,
@@ -237,7 +239,7 @@ def products(a: np.ndarray, b: np.ndarray) -> np.ndarray:
 def check_rank(X: np.ndarray, what: str, function: str) -> None:
     """Refuse a rank-deficient design (columns scaled to unit length)."""
     scale = np.sqrt((X**2).sum(axis=0))
-    if (scale == 0).any() or np.linalg.matrix_rank(X / scale) < X.shape[1]:
+    if (scale == 0).any() or _matrix_rank(X / scale) < X.shape[1]:
         raise MethodIncompatibility(
             f"{function}: the design of the {what} is rank deficient.",
             recovery_hint="Drop collinear or constant covariates, mediators or "
@@ -250,7 +252,7 @@ def wls(X: np.ndarray, y: np.ndarray, w: np.ndarray) -> np.ndarray:
     """Weighted least-squares coefficients (one column of ``y`` or several)."""
     sw = np.sqrt(w)
     ys = y * sw if y.ndim == 1 else y * sw[:, None]
-    coef: np.ndarray = np.linalg.lstsq(X * sw[:, None], ys, rcond=None)[0]
+    coef: np.ndarray = _lstsq(X * sw[:, None], ys, rcond=None)[0]
     return coef
 
 

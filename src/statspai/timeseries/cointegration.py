@@ -24,6 +24,7 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from .var import _consecutive_rows, _require_independent_series
 
@@ -341,7 +342,7 @@ def engle_granger(
     if trend == "ctt":
         det.append(tt**2)
     X_const = np.column_stack([det[0], X] + det[1:])
-    beta = np.linalg.lstsq(X_const, y, rcond=None)[0]
+    beta = _lstsq(X_const, y, rcond=None)[0]
     residuals = y - X_const @ beta
     # A first variable that is an exact linear function of the others
     # leaves residuals of rounding size (root mean square below 1e-10 of
@@ -384,7 +385,7 @@ def engle_granger(
         lag_slice = dy[max_lag - j : max_lag - j + n_adf]
         X_adf = np.column_stack([X_adf, lag_slice])
 
-    beta_adf = np.linalg.lstsq(X_adf, Y_adf, rcond=None)[0]
+    beta_adf = _lstsq(X_adf, Y_adf, rcond=None)[0]
     resid_adf = Y_adf - X_adf @ beta_adf
     XtX_inv = np.linalg.inv(X_adf.T @ X_adf)
     se_rho = np.sqrt(np.sum(resid_adf**2) / (n_adf - X_adf.shape[1]) * XtX_inv[0, 0])
@@ -495,8 +496,8 @@ def _johansen_residuals(
         Y_lag_trim = np.column_stack([Y_lag_trim, tt])
 
     if Z.shape[1] > 0:
-        coefs0 = np.linalg.lstsq(Z, dY_trim, rcond=None)[0]
-        coefs1 = np.linalg.lstsq(Z, Y_lag_trim, rcond=None)[0]
+        coefs0 = _lstsq(Z, dY_trim, rcond=None)[0]
+        coefs1 = _lstsq(Z, Y_lag_trim, rcond=None)[0]
         R0 = dY_trim - Z @ coefs0
         R1 = Y_lag_trim - Z @ coefs1
     else:

@@ -30,6 +30,8 @@ import pandas as pd
 
 from .._aliases import accepts_aliases
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core.results import EconometricResults
 from ..core.utils import create_design_matrices
 from ..exceptions import ConvergenceFailure, DataInsufficient, MethodIncompatibility
@@ -143,7 +145,7 @@ def _tuning_for_breakdown(bdp: float) -> float:
 
 def _wls(X: np.ndarray, y: np.ndarray, w: np.ndarray) -> np.ndarray:
     sw = np.sqrt(w)
-    beta, *_ = np.linalg.lstsq(X * sw[:, None], y * sw, rcond=None)
+    beta, *_ = _lstsq(X * sw[:, None], y * sw, rcond=None)
     return np.asarray(beta, dtype=float)
 
 
@@ -662,7 +664,7 @@ def robreg(
             recovery_hint="Robust regression needs clearly more rows than "
             "regressors.",
         )
-    if np.linalg.matrix_rank(X) < p:
+    if _matrix_rank(X) < p:
         raise MethodIncompatibility(
             "robreg: the regressors are collinear.",
             recovery_hint="Drop the redundant regressor(s).",
@@ -680,7 +682,7 @@ def robreg(
         beta = (
             _lad(X, y)
             if init_key == "lad"
-            else np.asarray(np.linalg.lstsq(X, y, rcond=None)[0], dtype=float)
+            else np.asarray(_lstsq(X, y, rcond=None)[0], dtype=float)
         )
         fixed: Optional[float]
         if isinstance(scale, str):

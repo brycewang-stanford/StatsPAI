@@ -60,6 +60,7 @@ from scipy import stats
 
 from .._frame_input import accepts_frames
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..core._method_access import CallableArray
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
@@ -306,7 +307,7 @@ def _init_values(
         A = np.column_stack([np.ones(n), Xsub])
     else:
         A = Xsub
-    sol, *_ = np.linalg.lstsq(A, y, rcond=None)
+    sol, *_ = _lstsq(A, y, rcond=None)
     slopes = sol[1:] if intercept else sol
     coefficients[index] = slopes
     coefficients[np.isnan(coefficients)] = 0.0
@@ -878,7 +879,7 @@ def _hdm_iterate(
             return coefTemp, ind1, e1, Ups1, lam, lambda0, mm, True
 
         if post:
-            coefT, *_ = np.linalg.lstsq(x1, yc, rcond=None)
+            coefT, *_ = _lstsq(x1, yc, rcond=None)
             coefT = np.nan_to_num(coefT, nan=0.0)
             e1 = yc - x1 @ coefT
             coefTemp[ind1] = coefT
@@ -913,7 +914,7 @@ def _lassopack_init_residuals(
         corr = np.abs((y @ X) / (num * den))
     key = np.where(np.isnan(corr), -np.inf, corr)
     index = np.argsort(-key, kind="stable")[: min(number, kx)]
-    b, *_ = np.linalg.lstsq(X[:, index], y, rcond=None)
+    b, *_ = _lstsq(X[:, index], y, rcond=None)
     out: np.ndarray = y - X[:, index] @ b
     return out
 
@@ -953,7 +954,7 @@ def _lassopack_fit(
     x1 = Xc[:, ind]
     e_lasso = yc - x1 @ coef[ind]
     if post or not lassopsi:
-        coefT, *_ = np.linalg.lstsq(x1, yc, rcond=None)
+        coefT, *_ = _lstsq(x1, yc, rcond=None)
         coefT = np.nan_to_num(coefT, nan=0.0)
         e_post = yc - x1 @ coefT
         if post:

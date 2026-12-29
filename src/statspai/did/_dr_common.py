@@ -38,6 +38,7 @@ from typing import Optional, Tuple
 
 import numpy as np
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import ConvergenceWarning
 
 __all__ = [
@@ -133,7 +134,7 @@ def wls_coef(
     """Weighted least squares of ``y`` on ``x`` over the selected rows."""
     rows = np.asarray(rows, dtype=bool)
     sw = np.sqrt(w[rows])
-    coef, *_ = np.linalg.lstsq(x[rows] * sw[:, None], y[rows] * sw, rcond=None)
+    coef, *_ = _lstsq(x[rows] * sw[:, None], y[rows] * sw, rcond=None)
     return coef
 
 

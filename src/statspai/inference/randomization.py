@@ -34,6 +34,9 @@ from scipy import stats
 from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin, attach_result_protocol
 from ..core._covariates import expands_categorical_covariates
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
+from ..core._linalg import pinv as _pinv
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from . import _ri_options as _ro
@@ -639,9 +642,9 @@ def fisher_exact(
     if controls:
         X_ctrl = df[controls].values.astype(float)
         X_ctrl = np.column_stack([np.ones(n), X_ctrl])
-        beta_ctrl = np.linalg.lstsq(X_ctrl, Y, rcond=None)[0]
+        beta_ctrl = _lstsq(X_ctrl, Y, rcond=None)[0]
         Y = Y - X_ctrl @ beta_ctrl
-        D_shift = D - X_ctrl @ np.linalg.lstsq(X_ctrl, D, rcond=None)[0]
+        D_shift = D - X_ctrl @ _lstsq(X_ctrl, D, rcond=None)[0]
 
     # Select test statistic function
     stat_fn = _get_stat_fn(statistic)
@@ -1310,7 +1313,7 @@ def _ols_stat_factory(
         )
     Wm = np.column_stack(parts)
     Q, _ = np.linalg.qr(Wm)
-    k = int(np.linalg.matrix_rank(Wm)) + 1
+    k = int(_matrix_rank(Wm)) + 1
     cl_codes = None if clusters is None else pd.factorize(clusters)[0]
 
     def fn(y_: np.ndarray, d_: np.ndarray) -> float:
@@ -1518,7 +1521,7 @@ def _lin_stat_factory(X: np.ndarray, t_stat: bool) -> StatFn:
 
     def fn(y_: np.ndarray, d_: np.ndarray) -> float:
         design = np.column_stack([ones, d_, Xc, Xc * d_[:, None]])
-        gram_inv = np.linalg.pinv(design.T @ design)
+        gram_inv = _pinv(design.T @ design)
         beta = gram_inv @ (design.T @ y_)
         if not t_stat:
             return float(beta[1])

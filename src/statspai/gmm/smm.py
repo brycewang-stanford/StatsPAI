@@ -67,6 +67,7 @@ from scipy.optimize import minimize
 
 from .._aliases import accepts_aliases
 from ..core._call_record import records_call
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core.results import EconometricResults
 from ..exceptions import (
     ConvergenceWarning,
@@ -605,7 +606,7 @@ def smm(
         for j in range(k)
         if np.max(np.abs(D[:, j])) <= 1e-12 * max(1.0, np.max(np.abs(m_hat)))
     ]
-    if zero_cols or np.linalg.matrix_rank(D) < k:
+    if zero_cols or _matrix_rank(D) < k:
         raise NumericalInstability(
             "smm: the derivative of the simulated moments is (numerically) "
             f"rank deficient at the estimate (flat in {zero_cols or 'a combination'}). "

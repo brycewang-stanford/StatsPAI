@@ -13,6 +13,8 @@ from typing import Any, List, Optional, Sequence, Tuple
 
 import numpy as np
 
+from ...core._linalg import matrix_rank as _matrix_rank
+from ...core._linalg import pinv as _pinv
 from ...core.utils import refuse_label_columns
 from ...exceptions import IdentificationFailure, MethodIncompatibility
 from ._data import PanelArrays, add_time_dummies, build_panel_arrays, unit_cluster_codes
@@ -363,7 +365,7 @@ def fit_dynamic_panel(
                 dummy_iv = dummy_iv[:-1]
         if len(kept) < len(dummy_names):
             design = build(kept, dummy_iv)
-        while kept and np.linalg.matrix_rank(design.W) < design.n_params:
+        while kept and _matrix_rank(design.W) < design.n_params:
             kept = kept[:-1]
             design = build(kept, dummy_iv)
         dummy_names = kept
@@ -905,7 +907,7 @@ def _cue(W, Z, dy, meat_rows, start, tol, maxiter, stacklevel, index=None):
         try:
             weight = np.linalg.inv(Omega)
         except np.linalg.LinAlgError:
-            weight = np.linalg.pinv(Omega)
+            weight = _pinv(Omega)
         return float(g @ weight @ g)
 
     result = minimize(

@@ -53,6 +53,7 @@ from scipy import stats
 from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin
 from ..core._critical import level_label
+from ..core._linalg import lstsq as _lstsq
 
 
 @dataclass
@@ -262,7 +263,7 @@ def _canay_step1(
     """Canay (2011) step 1: individual effects from a mean FE regression."""
     Yc = Y - _group_mean(Y, unit_codes, n_units)[unit_codes]
     Wc = W - _group_mean_2d(W, unit_codes, n_units)[unit_codes]
-    beta, *_ = np.linalg.lstsq(Wc, Yc, rcond=None)
+    beta, *_ = _lstsq(Wc, Yc, rcond=None)
     resid = Y - W @ beta
     return np.asarray(_group_mean(resid, unit_codes, n_units))
 

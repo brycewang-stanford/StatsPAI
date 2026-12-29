@@ -20,6 +20,8 @@ import numpy as np
 import pandas as pd
 from scipy import linalg, stats
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 __all__ = ["arch_lm", "instant_causality", "fluctuation", "var_autocov"]
@@ -61,7 +63,7 @@ def arch_lm(resid: np.ndarray, lags: int = 5, who: str = "arch_test") -> pd.Data
         )
     dep = v[h:]
     X = np.column_stack([np.ones(n)] + [v[h - j : T - j] for j in range(1, h + 1)])
-    e1 = dep - X @ np.linalg.lstsq(X, dep, rcond=None)[0]
+    e1 = dep - X @ _lstsq(X, dep, rcond=None)[0]
     e0 = dep - dep.mean(axis=0)
     omega0 = e0.T @ e0
     omega1 = e1.T @ e1
@@ -103,7 +105,7 @@ def instant_causality(result: Any, cause: Union[str, Sequence[str]]) -> Dict[str
     for j, (r, c) in enumerate(zip(rows, cols)):
         D[c * k + r, j] = 1.0
         D[r * k + c, j] = 1.0
-    D_plus = np.linalg.pinv(D)
+    D_plus = _pinv(D)
     C = np.zeros((len(idx), len(rows)))
     C[np.arange(len(idx)), idx] = 1.0
     middle = 2.0 * C @ D_plus @ np.kron(sigma, sigma) @ D_plus.T @ C.T
@@ -158,13 +160,13 @@ def fluctuation(result: Any) -> pd.DataFrame:
     processes: Dict[str, np.ndarray] = {}
     for eq, name in enumerate(result.var_names):
         y = Y[:, eq]
-        b_hat = np.linalg.lstsq(X, y, rcond=None)[0]
+        b_hat = _lstsq(X, y, rcond=None)[0]
         resid = y - X @ b_hat
         sigma = float(np.sqrt(resid @ resid / (n - k)))
         proc = np.zeros((n - k + 2, k))
         for i in range(k, n):
             Xi = X[:i]
-            bi = np.linalg.lstsq(Xi, y[:i], rcond=None)[0]
+            bi = _lstsq(Xi, y[:i], rcond=None)[0]
             root = _sym_sqrt(Xi.T @ Xi) / (sigma * np.sqrt(i))
             proc[i - k + 1] = root @ (bi - b_hat) * i / np.sqrt(n)
         stat = float(np.max(np.abs(proc[1:])))

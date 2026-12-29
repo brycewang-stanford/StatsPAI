@@ -29,6 +29,7 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional
 import numpy as np
 import pandas as pd
 
+from ...core._linalg import pinv as _pinv
 from ._stata_expr import StataExprError
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -263,7 +264,7 @@ class _Algebra:
                 a = _Algebra(self.session, args[0]).parse()
                 if a["values"].shape[0] != a["values"].shape[1]:
                     raise StataExprError("conformability error")
-                return _mat(np.linalg.pinv(a["values"]), a["cols"], a["rows"])
+                return _mat(_pinv(a["values"]), a["cols"], a["rows"])
             if low in ("diag", "vecdiag", "trace") and len(args) == 1:
                 a = _Algebra(self.session, args[0]).parse()["values"]
                 if low == "diag":

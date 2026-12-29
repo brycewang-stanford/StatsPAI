@@ -34,6 +34,8 @@ from .._input_validation import (
     weight_rule,
 )
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 from ..core.results import CausalResult
 from ..exceptions import (
     AssumptionWarning,
@@ -2278,7 +2280,7 @@ def _weighted_poly_fit_ci(
     k = order + 1
 
     try:
-        coef_map = np.linalg.pinv(V_data * sqw[:, None])
+        coef_map = _pinv(V_data * sqw[:, None])
         beta = coef_map @ (yv * sqw)
         fit = V_grid @ beta
         score = (yv - V_data @ beta) * sqw
@@ -2796,7 +2798,7 @@ def _local_residual_var(
     yw = y_bw * sqw
 
     try:
-        beta = np.linalg.lstsq(Xw, yw, rcond=None)[0]
+        beta = _lstsq(Xw, yw, rcond=None)[0]
         resid = y_bw - X @ beta
         return float(np.average(resid**2, weights=w_bw))
     except Exception as exc:
@@ -2834,7 +2836,7 @@ def _estimate_second_deriv(
     yw = y_bw * sqw
 
     try:
-        beta = np.linalg.lstsq(Xw, yw, rcond=None)[0]
+        beta = _lstsq(Xw, yw, rcond=None)[0]
         return float(2 * beta[2] / h**2)  # m''(0) = 2 * β₂ / h²
     except Exception as exc:
         from ..core._fallback import warn_fallback

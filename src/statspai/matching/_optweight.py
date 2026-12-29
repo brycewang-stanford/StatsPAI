@@ -35,6 +35,7 @@ from typing import List, Optional, Tuple
 
 import numpy as np
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import MethodIncompatibility
 from ._energy import solve_qp
 
@@ -69,7 +70,7 @@ def _independent_rows(A: np.ndarray, b: np.ndarray) -> Tuple[np.ndarray, np.ndar
     keep = np.sort(piv[:rank])
     A_k, b_k = A[keep], b[keep]
     if rank < A.shape[0]:
-        coef = np.linalg.lstsq(A_k.T, A.T, rcond=None)[0]
+        coef = _lstsq(A_k.T, A.T, rcond=None)[0]
         if np.abs(coef.T @ b_k - b).max() > 1e-8 * max(1.0, float(np.abs(b).max())):
             raise MethodIncompatibility(
                 "weightit(method='optweight'): the exact balance constraints "

@@ -16,6 +16,7 @@ import numpy as np
 from scipy.optimize import minimize
 from scipy.special import gammaln
 
+from ..core._linalg import lstsq as _lstsq
 from . import _mgarch_core as _mc
 
 Bound = Tuple[Optional[float], Optional[float]]
@@ -59,7 +60,7 @@ class Design:
             if x.shape[1] == 0:
                 coefs.append(np.zeros(0))
                 continue
-            b = np.linalg.lstsq(x, self.Y[:, i], rcond=None)[0]
+            b = _lstsq(x, self.Y[:, i], rcond=None)[0]
             coefs.append(b)
             resid[:, i] -= x @ b
         return coefs, resid

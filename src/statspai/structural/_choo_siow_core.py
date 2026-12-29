@@ -21,6 +21,8 @@ from typing import Dict, Tuple
 
 import numpy as np
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import ConvergenceFailure, IdentificationFailure
 
 
@@ -171,12 +173,12 @@ def poisson_glm_fit(
     Z, w = _design(basis)
     n_ind = float(2.0 * mu.sum() + mu_x0.sum() + mu_0y.sum())
     c = np.concatenate([mu.ravel(), mu_x0, mu_0y]) / n_ind
-    if np.linalg.matrix_rank(Z) < Z.shape[1]:
+    if _matrix_rank(Z) < Z.shape[1]:
         raise IdentificationFailure(
             "choo_siow: the basis functions are collinear (with each other or "
             "with the type fixed effects), so beta is not identified.",
             recovery_hint="Drop redundant basis functions.",
-            diagnostics={"rank": int(np.linalg.matrix_rank(Z)), "n_params": Z.shape[1]},
+            diagnostics={"rank": int(_matrix_rank(Z)), "n_params": Z.shape[1]},
         )
 
     # start: exact single-type fixed effects, beta from least squares on
@@ -188,7 +190,7 @@ def poisson_glm_fit(
     fin = np.isfinite(phi_np).ravel()
     P = basis.reshape(X * Y, Kb)
     if fin.sum() >= Kb:
-        beta0 = np.linalg.lstsq(P[fin], phi_np.ravel()[fin], rcond=None)[0]
+        beta0 = _lstsq(P[fin], phi_np.ravel()[fin], rcond=None)[0]
     else:
         beta0 = np.zeros(Kb)
     gamma = np.concatenate([u0, v0, beta0])

@@ -10,6 +10,7 @@ import pandas as pd
 
 from .._input_validation import weight_rule
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
 from ..core._units import column_scales, unscale_matrix
 from ..exceptions import ConvergenceFailure, MethodIncompatibility
 from ._mean_build import designer, prepare
@@ -130,7 +131,7 @@ class _System:
         size = np.sqrt(np.sum((J * root[:, None]) ** 2, axis=0))
         size = np.where(size > 0, size, 1.0)
         r = (self.y - m.mu) * root
-        full = np.linalg.lstsq(J * root[:, None] / size, r, rcond=None)[0] / size
+        full = _lstsq(J * root[:, None] / size, r, rcond=None)[0] / size
         rss = float(r @ r)
         step = np.concatenate([full, np.zeros(self.n_theta)])
         for _ in range(40):
@@ -158,7 +159,7 @@ class _System:
 
         V, D = self.var(mu, th)
         root = np.sqrt(self.w) / V
-        step = np.linalg.lstsq(D * root[:, None], (s - V) * root, rcond=None)[0]
+        step = _lstsq(D * root[:, None], (s - V) * root, rcond=None)[0]
         now = crit(th)
         at = t.size - self.n_theta
         for _ in range(40):
@@ -404,7 +405,7 @@ def pglm(
     start = Glm("poisson", 1.0, who).fit(X, y / unit)
     if fixed_link:
         mu0 = np.exp(X @ start)
-        start = np.linalg.lstsq(X, (mu0**fixed_link - 1) / fixed_link, rcond=None)[0]
+        start = _lstsq(X, (mu0**fixed_link - 1) / fixed_link, rcond=None)[0]
     lam0 = [] if fixed_link is not None else [0.0]
     mu0 = np.maximum(_inverse_link(X @ start, fixed_link or 0.0).mu, 1e-8)
     s0 = float(w @ ((y / unit - mu0) ** 2) / (w @ mu0**1.5))

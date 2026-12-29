@@ -34,6 +34,7 @@ from typing import List, Sequence, Tuple
 
 import numpy as np
 
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import MethodIncompatibility
 
 __all__ = ["KRComponent", "KRAdjustment", "kenward_roger", "kr_wald"]
@@ -137,7 +138,7 @@ def kr_wald(
     already multiplied by ``lambda``.
     """
     L = np.atleast_2d(np.asarray(L, dtype=float))
-    ell = int(np.linalg.matrix_rank(L))
+    ell = int(_matrix_rank(L))
     Lb = L @ beta
     F_raw = float(Lb @ np.linalg.solve(L @ PhiA @ L.T, Lb)) / ell
     Theta = L.T @ np.linalg.solve(L @ Phi @ L.T, L)

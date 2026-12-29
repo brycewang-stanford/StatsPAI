@@ -16,6 +16,7 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 import numpy as np
 from scipy import linalg, special, stats
 
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import MethodIncompatibility
 from ._core import log_mvnorm, normal_prior
 from ._priors import MIXTURE, Prior, _number
@@ -411,7 +412,7 @@ class CoefPrior:
             m = A @ mu
             C = A @ V @ A.T
             lo, hi = self.con.lower, self.con.upper  # type: ignore[assignment]
-            if np.linalg.matrix_rank(C) == A.shape[0]:
+            if _matrix_rank(C) == A.shape[0]:
                 val = stats.multivariate_normal.cdf(
                     hi,
                     mean=m,

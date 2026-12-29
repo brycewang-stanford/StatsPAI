@@ -31,6 +31,7 @@ from typing import Any, Callable, Optional, Tuple, Union
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 #: Statistics that estimate the effect itself, so that under a constant
@@ -215,7 +216,7 @@ def ipw_stat_factory(
             return float(w1 @ y_ / w1.sum() - w0 @ y_ / w0.sum())
         Z = np.column_stack([ones, d_, Xc])
         sw = np.sqrt(w)
-        beta = np.linalg.lstsq(Z * sw[:, None], y_ * sw, rcond=None)[0]
+        beta = _lstsq(Z * sw[:, None], y_ * sw, rcond=None)[0]
         return float(beta[1])
 
     return ipw

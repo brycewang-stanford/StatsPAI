@@ -12,11 +12,13 @@ from typing import List, Sequence, Tuple
 import numpy as np
 from scipy import optimize
 
+from ..core._linalg import lstsq as _lstsq
+
 
 def _poly_at_minus_one(grid: np.ndarray, values: np.ndarray, degree: int) -> np.ndarray:
     """Least-squares polynomial in lambda, evaluated at lambda = -1 (columns)."""
     V = np.vander(grid, degree + 1, increasing=True)
-    coef = np.linalg.lstsq(V, values, rcond=None)[0]
+    coef = _lstsq(V, values, rcond=None)[0]
     out: np.ndarray = np.vander(np.array([-1.0]), degree + 1, increasing=True) @ coef
     return out.ravel()
 
@@ -36,7 +38,7 @@ def _rational_fit(
 ) -> Tuple[float, Tuple[float, float, float]]:
     """``_rational_at_minus_one`` with the fitted ``(a, b, c)``."""
     V = np.vander(grid, 3, increasing=True)
-    q = np.linalg.lstsq(V, path, rcond=None)[0]
+    q = _lstsq(V, path, rcond=None)[0]
     h = float(grid.max()) / 2.0
     p0, p1, p2 = (float(q @ np.array([1.0, t, t * t])) for t in (0.0, h, 2 * h))
     scale = max(abs(p0), abs(p1), abs(p2), 1e-12)
@@ -79,7 +81,7 @@ def _loglinear_fit(grid: np.ndarray, path: np.ndarray) -> Tuple[float, float, fl
     low = float(path.min())
     shift = (abs(low) + 1.0) if low <= 0 else 0.0
     V = np.vander(grid, 2, increasing=True)
-    a, b = np.linalg.lstsq(V, np.log(path + shift), rcond=None)[0]
+    a, b = _lstsq(V, np.log(path + shift), rcond=None)[0]
     return float(a), float(b), shift
 
 

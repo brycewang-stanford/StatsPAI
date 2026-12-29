@@ -21,6 +21,8 @@ from scipy import special, stats
 
 from .._aliases import accepts_formula_first
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core._term_names import INTERCEPT
 from ..core.results import EconometricResults
 from ..exceptions import DataInsufficient, MethodIncompatibility
@@ -189,7 +191,7 @@ def _fit(
     n = len(df)
     Y = df[yname].to_numpy(dtype=float)
     X = np.column_stack([np.ones(n), df[x_names].to_numpy(dtype=float)])
-    if np.linalg.matrix_rank(X) < X.shape[1]:
+    if _matrix_rank(X) < X.shape[1]:
         raise MethodIncompatibility(
             f"{fn}: the regressors are collinear (with each other or the " "constant).",
             recovery_hint="Drop the redundant regressor.",
@@ -205,7 +207,7 @@ def _fit(
         return np.asarray(_log_pmf(Y, xb, lna) - _log_inside(xb, lna, lo, hi))
 
     # start: Poisson on log(y) via least squares, then the truncated Poisson
-    b0 = np.linalg.lstsq(X, np.log(Y + 0.5), rcond=None)[0]
+    b0 = _lstsq(X, np.log(Y + 0.5), rcond=None)[0]
 
     def pois_ll(t: np.ndarray) -> np.ndarray:
         xb = X @ t

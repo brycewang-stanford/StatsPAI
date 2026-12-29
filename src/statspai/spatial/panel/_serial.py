@@ -32,6 +32,7 @@ import numpy as np
 from scipy import linalg
 from scipy.optimize import minimize
 
+from ...core._linalg import matrix_rank as _matrix_rank
 from ...exceptions import AssumptionWarning, ConvergenceFailure, NumericalInstability
 
 __all__ = ["fit_serial_panel"]
@@ -386,7 +387,7 @@ def fit_serial_panel(
     k = X.shape[2]
     flat = X.reshape(N * T, k)
     norm = np.sqrt(np.sum(flat**2, axis=0))
-    if np.any(norm == 0) or np.linalg.matrix_rank(flat / np.maximum(norm, 1e-300)) < k:
+    if np.any(norm == 0) or _matrix_rank(flat / np.maximum(norm, 1e-300)) < k:
         raise NumericalInstability(
             f"spatial_panel: the regressors {labels[1:]} are collinear with each "
             "other or with the constant.",

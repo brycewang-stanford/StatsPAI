@@ -27,6 +27,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import MethodIncompatibility
 
 FORMS = ("multiplicative", "additive")
@@ -72,7 +73,7 @@ def read_all(
     design = np.column_stack([np.ones(T), Z])
     size = np.sqrt(np.sum(design**2, axis=0))
     if Z.shape[1] == 0 or np.any(size == 0.0) or (
-        np.linalg.matrix_rank(design / size) < design.shape[1]
+        _matrix_rank(design / size) < design.shape[1]
     ):  # fmt: skip
         raise MethodIncompatibility(
             "garch: the regressors of the variance are collinear or constant; "

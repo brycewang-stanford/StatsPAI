@@ -49,6 +49,7 @@ from scipy import optimize
 
 from ..._aliases import accepts_aliases
 from ..._input_validation import check_columns
+from ...core._linalg import lstsq as _lstsq
 from ...exceptions import ConvergenceFailure, ConvergenceWarning
 from ._core import elasticities_at, expand_inputs, panel_lag, polynomial_basis
 from ._result import ProductionResult
@@ -426,7 +427,7 @@ class _OPLPStage2:
             V, degree=polynomial_degree, include_intercept=False
         )
         X1 = np.column_stack([np.ones(len(y)), F, P])
-        b1, *_ = np.linalg.lstsq(X1, y, rcond=None)
+        b1, *_ = _lstsq(X1, y, rcond=None)
         nf = len(free)
         self.fitted = X1 @ b1
         self.eta = y - self.fitted
@@ -641,7 +642,7 @@ class _ACFStage2:
             V, degree=polynomial_degree, include_intercept=False
         )
         X1 = np.column_stack([np.ones(len(y)), P])
-        b1, *_ = np.linalg.lstsq(X1, y, rcond=None)
+        b1, *_ = _lstsq(X1, y, rcond=None)
         self.fitted = X1 @ b1
         self.eta = y - self.fitted
         self.stage1_r2 = float(1.0 - np.var(self.eta) / np.var(y))

@@ -17,6 +17,7 @@ from typing import Any, List, Optional, Sequence, Tuple
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import MethodIncompatibility
 from ._assemble import assemble
 from ._core import rtruncnorm, spawn_rngs
@@ -162,7 +163,7 @@ def stochvol_in_mean(
         )
     gamma_prior = (np.r_[np.full(k, bb), ab], np.r_[np.full(k, BB), AB])
     names: List[str] = ["mu", "phi", "sigma", *xnames, "in_mean"]
-    beta0 = np.linalg.lstsq(X, y, rcond=None)[0] if k else np.empty(0)
+    beta0 = _lstsq(X, y, rcond=None)[0] if k else np.empty(0)
     var0 = float(np.mean((y - X @ beta0) ** 2))
     ctl.setup(
         {"y": y, "X": X, "prior": prior, "gamma_prior": gamma_prior, "in_mean": True},

@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 
 from .._input_validation import check_columns
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core.utils import create_design_matrices
 from ..exceptions import AssumptionWarning, DataInsufficient, MethodIncompatibility
 from . import _approx as A
@@ -237,7 +238,7 @@ class ExtOptions:
                 "variance= has no regressor.", "Write the variance regressors, 'z1'."
             )
         Z = np.asarray(Z_df, dtype=float)
-        if np.linalg.matrix_rank(np.column_stack([np.ones(len(Z)), Z[:, keep]])) < (
+        if _matrix_rank(np.column_stack([np.ones(len(Z)), Z[:, keep]])) < (
             1 + len(keep)
         ):
             raise _refuse(

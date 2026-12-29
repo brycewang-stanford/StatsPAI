@@ -44,6 +44,7 @@ from scipy import optimize
 
 from ..._aliases import accepts_aliases
 from ...core._call_record import records_call
+from ...core._linalg import lstsq as _lstsq
 from ...exceptions import ConvergenceFailure
 from ._core import polynomial_basis
 from ._result import ProductionResult
@@ -153,7 +154,7 @@ def _wrdg_design(
 
 def _two_sls(design: Dict[str, Any], vce: str) -> Dict[str, Any]:
     X, Z, Y = design["X"], design["Z"], design["y"]
-    Xhat = Z @ np.linalg.lstsq(Z, X, rcond=None)[0]
+    Xhat = Z @ _lstsq(Z, X, rcond=None)[0]
     A = Xhat.T @ X
     b = np.linalg.solve(A, Xhat.T @ Y)
     u = Y - X @ b

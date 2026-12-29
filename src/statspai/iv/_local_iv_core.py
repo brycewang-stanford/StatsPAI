@@ -15,6 +15,7 @@ from typing import Callable, Dict, List, Optional, Tuple
 import numpy as np
 from scipy import stats
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import IdentificationFailure
 
 _EPS = 1e-12
@@ -37,7 +38,7 @@ def fit_propensity(d: np.ndarray, H: np.ndarray, link: str) -> FirstStage:
     """Probit, logit or linear probability model by Fisher scoring."""
     n = len(d)
     if link == "linear":
-        coef = np.linalg.lstsq(H, d, rcond=None)[0]
+        coef = _lstsq(H, d, rcond=None)[0]
         raw = H @ coef
         p = np.clip(raw, 0.0, 1.0)
         inside = (raw > 0) & (raw < 1)
@@ -56,7 +57,7 @@ def fit_propensity(d: np.ndarray, H: np.ndarray, link: str) -> FirstStage:
         q = np.clip(p * (1 - p), _EPS, None)
         score = H * ((d - p) * f / q)[:, None]
         info = (H * (f**2 / q)[:, None]).T @ H
-        step = np.linalg.lstsq(info, score.sum(axis=0), rcond=None)[0]
+        step = _lstsq(info, score.sum(axis=0), rcond=None)[0]
         coef = coef + step
         converged = bool(np.abs(H @ step).max() <= 1e-10 * (1 + np.abs(index).max()))
     if separated or not converged:
@@ -174,7 +175,7 @@ def rule_of_thumb(x: np.ndarray, Y: np.ndarray, kernel: str) -> np.ndarray:
     n = len(x)
     center, scale = x.mean(), x.std()
     V = np.vander((x - center) / scale, 5, increasing=True)
-    coef = np.linalg.lstsq(V, Y, rcond=None)[0]
+    coef = _lstsq(V, Y, rcond=None)[0]
     s2 = ((Y - V @ coef) ** 2).mean(axis=0)
     lo, hi = x.min(), x.max()
     nodes, weights = np.polynomial.legendre.leggauss(8)
@@ -191,8 +192,8 @@ def instrument_residual(
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     """First-stage fitted treatment net of the covariates: ``q = Zt pi``; also
     ``Zt`` (instruments net of ``X1``) and ``pi``."""
-    Zt = Z - X1 @ np.linalg.lstsq(X1, Z, rcond=None)[0]
-    pi = np.linalg.lstsq(Zt, d, rcond=None)[0]
+    Zt = Z - X1 @ _lstsq(X1, Z, rcond=None)[0]
+    pi = _lstsq(Zt, d, rcond=None)[0]
     return Zt @ pi, Zt, pi
 
 

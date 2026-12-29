@@ -14,6 +14,8 @@ from typing import Callable, Dict, Optional, Sequence, Tuple
 import numpy as np
 from scipy import optimize
 
+from ..core._linalg import lstsq as _lstsq
+
 # ---------------------------------------------------------------------------
 # initial values
 # ---------------------------------------------------------------------------
@@ -69,7 +71,7 @@ def seasonal_starts(
         return float(a0), float(b0), s * L / s.sum()
     t = np.arange(1.0, block.size + 1.0)
     D = np.tile(np.eye(L), (years, 1))
-    coef = np.linalg.lstsq(np.column_stack([t, D]), block, rcond=None)[0]
+    coef = _lstsq(np.column_stack([t, D]), block, rcond=None)[0]
     a0 = float(coef[1])
     seasonal = coef[1:] - a0
     if line is not None:

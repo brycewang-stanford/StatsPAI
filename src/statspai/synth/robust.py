@@ -39,6 +39,7 @@ import pandas as pd
 from scipy import stats
 
 from .._aliases import accepts_aliases
+from ..core._linalg import lstsq as _lstsq
 from ..core.results import CausalResult
 from ..exceptions import MethodIncompatibility
 from ._core import (
@@ -363,7 +364,7 @@ def _solve_robust_weights(
             b = np.concatenate([yc, np.zeros(J)])
         else:
             A, b = Xc, yc
-        beta = np.linalg.lstsq(A, b, rcond=None)[0]
+        beta = _lstsq(A, b, rcond=None)[0]
 
     if fit_intercept:
         return beta, float(y_bar - x_bar @ beta)

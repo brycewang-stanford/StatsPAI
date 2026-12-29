@@ -36,6 +36,7 @@ import pandas as pd
 
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns, require_choice, weight_rule
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import MethodIncompatibility
 
 
@@ -627,8 +628,8 @@ def _residualize(
         X_w = X
 
     try:
-        beta_y = np.linalg.lstsq(Z_w, Y_w, rcond=None)[0]
-        beta_x = np.linalg.lstsq(Z_w, X_w, rcond=None)[0]
+        beta_y = _lstsq(Z_w, Y_w, rcond=None)[0]
+        beta_x = _lstsq(Z_w, X_w, rcond=None)[0]
         Y_resid = Y - Z_c @ beta_y
         X_resid = X - Z_c @ beta_x
     except np.linalg.LinAlgError:

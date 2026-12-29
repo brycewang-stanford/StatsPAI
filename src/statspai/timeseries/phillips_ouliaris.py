@@ -33,6 +33,7 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 __all__ = ["phillips_ouliaris", "PhillipsOuliarisResult"]
@@ -323,7 +324,7 @@ def phillips_ouliaris(
         "ct": np.column_stack([np.ones(T), t_idx]),
     }[trend]
     X = np.column_stack([det, z[:, 1:]])
-    coef = np.linalg.lstsq(X, z[:, 0], rcond=None)[0]
+    coef = _lstsq(X, z[:, 0], rcond=None)[0]
     u = z[:, 0] - X @ coef
     n = T - 1
     lag = _resolve_lags(lags, test, T)
@@ -336,7 +337,7 @@ def phillips_ouliaris(
     pvalue: Optional[float] = None
     if test in ("Pu", "Pz"):
         R = np.column_stack([z[:-1], det[1:]])
-        xi = z[1:] - R @ np.linalg.lstsq(R, z[1:], rcond=None)[0]
+        xi = z[1:] - R @ _lstsq(R, z[1:], rcond=None)[0]
         omega = _bartlett_lrv(xi, lag)
         if test == "Pu":
             o22 = omega[1:, 1:]
@@ -345,7 +346,7 @@ def phillips_ouliaris(
         else:
             zd = z
             if det.shape[1]:  # detrended over the whole sample
-                zd = z - det @ np.linalg.lstsq(det, z, rcond=None)[0]
+                zd = z - det @ _lstsq(det, z, rcond=None)[0]
             zz = zd[1:]
             M = zz.T @ zz / zz.shape[0]
             stat = float(n * np.trace(omega @ np.linalg.inv(M)))

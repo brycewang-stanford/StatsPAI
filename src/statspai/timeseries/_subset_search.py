@@ -16,6 +16,8 @@ from typing import List, Tuple
 import numpy as np
 from numba import njit
 
+from ..core._linalg import lstsq as _lstsq
+
 #: subsets are held as bits of a 64-bit integer
 MAX_COLUMNS = 60
 
@@ -128,7 +130,7 @@ def best_subsets(
     scale = np.sqrt((Z**2).sum(axis=0))
     Z = Z / scale
     # strong columns first: the good subsets are then met early
-    coef = np.linalg.lstsq(Z, u, rcond=None)[0]
+    coef = _lstsq(Z, u, rcond=None)[0]
     inv = np.linalg.inv(np.linalg.qr(Z, mode="r"))
     order = np.argsort(-np.abs(coef) / np.sqrt((inv**2).sum(axis=1)), kind="stable")
     Q, R = np.linalg.qr(Z[:, order])

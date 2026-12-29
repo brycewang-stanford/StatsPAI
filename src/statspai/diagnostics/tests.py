@@ -40,6 +40,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..core._linalg import lstsq as _lstsq
 from ..core._units import column_scales, unit_scale
 
 
@@ -95,7 +96,7 @@ def diagnose(
     Y = df[y].values
     X = np.column_stack([np.ones(len(df))] + [df[v].values for v in x])
     n, k = X.shape
-    beta = np.linalg.lstsq(X, Y, rcond=None)[0]
+    beta = _lstsq(X, Y, rcond=None)[0]
     resid = Y - X @ beta
     yhat = X @ beta
 
@@ -161,7 +162,7 @@ def het_test(
     Y = df[y].values
     X = np.column_stack([np.ones(len(df))] + [df[v].values for v in x])
     n, k = X.shape
-    beta = np.linalg.lstsq(X, Y, rcond=None)[0]
+    beta = _lstsq(X, Y, rcond=None)[0]
     resid = Y - X @ beta
     return _bp_test(resid, X, n, k)
 
@@ -228,7 +229,7 @@ def reset_test(
     X = np.column_stack([np.ones(len(df))] + [df[v].values for v in x])
     X = X / column_scales(X)
     n, k = X.shape
-    beta = np.linalg.lstsq(X, Y, rcond=None)[0]
+    beta = _lstsq(X, Y, rcond=None)[0]
     resid = Y - X @ beta
     yhat = X @ beta
     return _reset_test(Y, X, resid, yhat, n, k, powers)
@@ -289,7 +290,7 @@ def _bp_test(resid: Any, X: Any, n: int, k: int) -> Dict[str, Any]:
     """Breusch-Pagan test."""
     e2 = resid**2
     # Regress e² on X
-    beta_e = np.linalg.lstsq(X, e2, rcond=None)[0]
+    beta_e = _lstsq(X, e2, rcond=None)[0]
     e2_hat = X @ beta_e
     rss_restricted = np.sum((e2 - e2.mean()) ** 2)
     rss_unrestricted = np.sum((e2 - e2_hat) ** 2)
@@ -319,7 +320,7 @@ def _reset_test(
     X_aug = np.column_stack(X_aug_cols)
     k_aug = X_aug.shape[1]
 
-    beta_aug = np.linalg.lstsq(X_aug, Y, rcond=None)[0]
+    beta_aug = _lstsq(X_aug, Y, rcond=None)[0]
     resid_aug = Y - X_aug @ beta_aug
 
     rss_r = np.sum(resid**2)
@@ -354,7 +355,7 @@ def _vif(data: pd.DataFrame, x_vars: List[str]) -> pd.DataFrame:
         # Regress x_j on all other x
         y_j = X[:, j]
         X_other = np.column_stack([np.ones(n)] + [X[:, i] for i in range(k) if i != j])
-        beta_j = np.linalg.lstsq(X_other, y_j, rcond=None)[0]
+        beta_j = _lstsq(X_other, y_j, rcond=None)[0]
         resid_j = y_j - X_other @ beta_j
         tss_j = np.sum((y_j - y_j.mean()) ** 2)
         rss_j = np.sum(resid_j**2)

@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 
 from .._dict_result import DictResult
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 
 _LOG2PI = float(np.log(2.0 * np.pi))
@@ -326,7 +327,7 @@ class SkewTModel:
         SkewTModel
         """
         A = np.atleast_2d(np.asarray(weights, dtype=float))
-        if A.shape[1] != self.dim or np.linalg.matrix_rank(A) < A.shape[0]:
+        if A.shape[1] != self.dim or _matrix_rank(A) < A.shape[0]:
             raise MethodIncompatibility(
                 f"SkewTModel.affine: weights must have {self.dim} columns and "
                 "linearly independent rows.",

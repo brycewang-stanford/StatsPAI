@@ -27,6 +27,7 @@ from scipy import stats as sp_stats
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
+from ..core._linalg import lstsq as _lstsq
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
@@ -369,7 +370,7 @@ class MultiTreatment:
                         f"fewer than the {Xc.shape[1]} outcome-model parameters.",
                         recovery_hint="Use fewer covariates.",
                     )
-                beta = np.linalg.lstsq(Xc[mask_k], Y[mask_k], rcond=None)[0]
+                beta = _lstsq(Xc[mask_k], Y[mask_k], rcond=None)[0]
                 betas[k] = beta
                 mu_hats[k] = Xc @ beta
             elif mask_k.sum() > 2:

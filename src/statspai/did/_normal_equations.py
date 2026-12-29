@@ -16,6 +16,8 @@ import numpy as np
 from scipy import sparse
 from scipy.sparse.linalg import SuperLU, splu
 
+from ..core._linalg import lstsq as _lstsq
+
 __all__ = ["identified_rows", "less_level_means", "solve_normal_equations"]
 
 #: A pivot of the scaled matrix is one minus the R-squared of its column on the
@@ -137,7 +139,7 @@ def solve_normal_equations(
     if not float(np.abs(m @ out - b)[held].max(initial=0.0)) <= 1e-9 * size:
         # The right-hand side is outside the column space (a prediction the
         # sample does not identify), or the rank decision was a close call.
-        out = np.linalg.lstsq(m.toarray(), b, rcond=None)[0]
+        out = _lstsq(m.toarray(), b, rcond=None)[0]
     return np.asarray((scale * out.T).T, dtype=float)
 
 

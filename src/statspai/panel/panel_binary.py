@@ -26,6 +26,7 @@ from scipy import optimize, special, stats
 
 from .._aliases import accepts_aliases
 from ..core._call_record import records_call
+from ..core._linalg import pinv as _pinv
 from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
 from ._re_quadrature import (
@@ -763,7 +764,7 @@ def panel_logit(
     separation, separated_terms = check_separation(
         "panel_logit",
         x_vars,
-        np.linalg.pinv(vcov) if np.all(np.isfinite(vcov)) else np.zeros((k, k)),
+        _pinv(vcov) if np.all(np.isfinite(vcov)) else np.zeros((k, k)),
         np.where(top > 0, top, 1.0),
         lambda: conditional_rows(
             Xw,

@@ -11,6 +11,7 @@ import pandas as pd
 from scipy import linalg
 
 from .._input_validation import require_finite
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import MethodIncompatibility
 from ..output._lineage import records_provenance
 from ._assemble import assemble
@@ -179,7 +180,7 @@ def bayes_ivqr(
     if not sd > 1e-10 * float(np.abs(y).max()):
         raise MethodIncompatibility(f"{_FN}: the outcome is fitted exactly.")
     q = float(np.quantile(r, tau))
-    one = np.linalg.lstsq(W, np.ones(n), rcond=None)[0]
+    one = _lstsq(W, np.ones(n), rcond=None)[0]
     b = b + q * one
     r = y - W @ b
     iqr = float(np.subtract(*np.quantile(r, [0.75, 0.25])))

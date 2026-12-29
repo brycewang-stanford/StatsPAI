@@ -24,6 +24,7 @@ from typing import Sequence, Tuple, Union
 
 import numpy as np
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import (
     ConvergenceFailure,
     DataInsufficient,
@@ -66,7 +67,7 @@ def _basis(d: np.ndarray, order: int) -> np.ndarray:
 
 
 def _ols_fit(X: np.ndarray, y: np.ndarray, at: np.ndarray) -> np.ndarray:
-    fitted: np.ndarray = at @ np.linalg.lstsq(X, y, rcond=None)[0]
+    fitted: np.ndarray = at @ _lstsq(X, y, rcond=None)[0]
     return fitted
 
 
@@ -92,7 +93,7 @@ def _logit_fit(X: np.ndarray, y: np.ndarray, label: str) -> np.ndarray:
         if np.abs(grad).max() <= 1e-11 * len(y):
             break
         hess = q.T @ (q * (p * (1.0 - p))[:, None])
-        beta = beta + np.linalg.lstsq(hess, grad, rcond=None)[0]
+        beta = beta + _lstsq(hess, grad, rcond=None)[0]
         p = 1.0 / (1.0 + np.exp(-np.clip(q @ beta, -500.0, 500.0)))
     else:
         raise ConvergenceFailure(

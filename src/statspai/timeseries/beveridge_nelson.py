@@ -17,6 +17,7 @@ import pandas as pd
 
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import (
     ConvergenceWarning,
     DataInsufficient,
@@ -185,7 +186,7 @@ def _ols_ar(dy: np.ndarray, p: int, start: int) -> Tuple[float, np.ndarray, np.n
     design = np.column_stack(
         [np.ones(n - start)] + [dy[start - j : n - j] for j in range(1, p + 1)]
     )
-    coef, *_ = np.linalg.lstsq(design, dy[start:], rcond=None)
+    coef, *_ = _lstsq(design, dy[start:], rcond=None)
     return float(coef[0]), coef[1:], dy[start:] - design @ coef
 
 

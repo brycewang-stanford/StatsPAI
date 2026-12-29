@@ -29,6 +29,8 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
@@ -195,7 +197,7 @@ def xtevent_smpath(
         est_times = [t for t in est_times if t < 0 or t < postwindow]
     b = es.set_index("relative_time").loc[est_times, "att"].to_numpy(dtype=float)
     V = v_ev.loc[est_times, est_times].to_numpy(dtype=float)
-    W = np.linalg.pinv(V)
+    W = _pinv(V)
     df = len(est_times)
     crit = float(stats.chi2.ppf(level, df))
     scale = float(max(np.max(np.abs(k_all)), 1.0))
@@ -227,7 +229,7 @@ def xtevent_smpath(
         A = X @ N
         H = A.T @ W @ A
         g = A.T @ W @ b
-        z0 = np.linalg.lstsq(H, g, rcond=None)[0]
+        z0 = _lstsq(H, g, rcond=None)[0]
         resid = A @ z0 - b
         q_min = float(resid @ W @ resid)
         q_by.append(q_min)
@@ -236,7 +238,7 @@ def xtevent_smpath(
         # Leading (scaled) coefficient is c'z over the ellipsoid
         # (z - z0)' H (z - z0) <= crit - q_min.
         c = N[p - 1]
-        h_inv_c = np.linalg.lstsq(H, c, rcond=None)[0]
+        h_inv_c = _lstsq(H, c, rcond=None)[0]
         spread = float(c @ h_inv_c)
         slack = max(crit - q_min, 0.0)
         centre = float(c @ z0)

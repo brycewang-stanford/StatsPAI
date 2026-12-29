@@ -40,6 +40,7 @@ from scipy import stats
 from .._frame_input import accepts_frames
 from .._input_validation import MissingPolicy, checks_input
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
 from ..core._projection import _LARGE, TallGram
 from ..core._projection import gram_inverse as _gram_inverse
 from ..core._projection import gram_residualize as _gram_residualize
@@ -1701,7 +1702,7 @@ def _robust_endogeneity_tests(
             r = _residualize(v_hat, X_orig)
             g = r * u0[:, None]
             ones = np.ones(n)
-            coef = np.linalg.lstsq(g, ones, rcond=None)[0]
+            coef = _lstsq(g, ones, rcond=None)[0]
             score = float(n - np.sum((ones - g @ coef) ** 2))
             out.update(score_chi2=score, score_pvalue=float(stats.chi2.sf(score, k2)))
     except np.linalg.LinAlgError:

@@ -57,6 +57,8 @@ from typing import Any, Callable, Dict, Tuple
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 __all__ = ["RANDOM_METHODS", "RE_EFFECTS", "re_components"]
@@ -74,7 +76,7 @@ def _group_mean(M: np.ndarray, codes: np.ndarray, n_groups: int) -> np.ndarray:
 
 
 def _ols_resid(X: np.ndarray, y: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
-    beta = np.linalg.lstsq(X, y, rcond=None)[0]
+    beta = _lstsq(X, y, rcond=None)[0]
     return beta, y - X @ beta
 
 
@@ -132,7 +134,7 @@ def _oneway(parts: Dict[str, Any], random_method: str) -> Tuple[float, float]:
 
     Xw, yw = within(Xs), within(y)
     k = _rank(Xw, Xs)
-    beta_w = np.linalg.lstsq(Xw, yw, rcond=None)[0] if Xs.shape[1] else np.zeros(0)
+    beta_w = _lstsq(Xw, yw, rcond=None)[0] if Xs.shape[1] else np.zeros(0)
     e_w = yw - Xw @ beta_w
     ssr_w = float(e_w @ e_w)
     if n - N - k <= 0:
@@ -167,7 +169,7 @@ def _oneway(parts: Dict[str, Any], random_method: str) -> Tuple[float, float]:
                 "'nerlove', which do not need the between regression.",
                 diagnostics={"N": N, "k_between": k_b},
             )
-        A_p = np.linalg.pinv(Xc.T @ (Xb[unit]))  # (X'PX)^-1
+        A_p = _pinv(Xc.T @ (Xb[unit]))  # (X'PX)^-1
         xsum = Xb * Ti[:, None]
         tr_zz = float(np.trace(A_p @ (xsum.T @ xsum)))
         s2u = (float(Ti @ eb**2) - (N - k_b) * s2e) / (n - tr_zz)
@@ -192,7 +194,7 @@ def _oneway(parts: Dict[str, Any], random_method: str) -> Tuple[float, float]:
                 "'nerlove', which do not need the between regression.",
                 diagnostics={"N": N, "k_between": k_b},
             )
-        A_p = np.linalg.pinv(Xc.T @ (Xb[unit]))  # (X'PX)^-1
+        A_p = _pinv(Xc.T @ (Xb[unit]))  # (X'PX)^-1
         xsum = Xb * Ti[:, None]
         tr_zz = float(np.trace(A_p @ (xsum.T @ xsum)))
         s2u = (float(eb @ eb) - (N - k_b) * s2e) / (n - tr_zz)
@@ -238,7 +240,7 @@ def anova_traces(
     zz_c = xsum.T @ xsum  # X'ZZ'X
     sum_t2 = float(Ti @ Ti)
     if random_method == "walhus":
-        A = np.linalg.pinv(Xc.T @ Xc)
+        A = _pinv(Xc.T @ Xc)
         XQX = Xc.T @ within(Xc)
         XPX = Xc.T @ Xc - XQX
         a11 = (n - N) - float(np.trace(A @ XQX))
@@ -248,7 +250,7 @@ def anova_traces(
     else:
         Xw = within(Xs)
         k = _rank(Xw, Xs)
-        G = np.linalg.pinv(Xw.T @ Xw)
+        G = _pinv(Xw.T @ Xw)
         Xd = Xs - Xs.mean(axis=0)
         Xp = _group_mean(Xd, unit, N)[unit]
         a11, a12 = float(n - N - k), 0.0
@@ -275,7 +277,7 @@ def _twoway(parts: Dict[str, Any], random_method: str) -> Tuple[float, float, fl
 
     Xq, yq = q2(Xs), q2(y)
     k = _rank(Xq, Xs)
-    beta = np.linalg.lstsq(Xq, yq, rcond=None)[0] if Xs.shape[1] else np.zeros(0)
+    beta = _lstsq(Xq, yq, rcond=None)[0] if Xs.shape[1] else np.zeros(0)
     e_w = yq - Xq @ beta
     ssr = float(e_w @ e_w)
     df_w = (N - 1) * (T - 1) - k

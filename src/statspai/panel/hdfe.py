@@ -73,6 +73,7 @@ import pandas as pd
 
 from .._input_validation import refuse_weights
 from .._rust_backend import rust as _rust
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import MethodIncompatibility
 
 _VALID_SOLVERS = ("map", "lsmr", "lsqr")
@@ -1293,7 +1294,7 @@ def absorb_ols(
     try:
         coef = np.linalg.solve(XtX, Xty)
     except np.linalg.LinAlgError:  # pragma: no cover
-        coef = np.linalg.lstsq(XtX, Xty, rcond=None)[0]
+        coef = _lstsq(XtX, Xty, rcond=None)[0]
     resid = yw - Xw @ coef
 
     # DOF: n - p - absorbed. Intercept-bearing FE dimensions share one
@@ -1463,7 +1464,7 @@ def _reghdfe_kept_columns(
             try:
                 resid = ajj - akj @ np.linalg.solve(Akk, akj)
             except np.linalg.LinAlgError:  # pragma: no cover
-                resid = ajj - akj @ np.linalg.lstsq(Akk, akj, rcond=None)[0]
+                resid = ajj - akj @ _lstsq(Akk, akj, rcond=None)[0]
         else:
             resid = ajj
         if ajj > 0 and resid > 1e-12 * ajj:

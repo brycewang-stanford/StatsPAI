@@ -27,6 +27,7 @@ import pandas as pd
 from .._input_validation import missing_named_columns, weight_rule
 from ..core._call_record import records_call
 from ..core._collinear import drop_collinear
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core.utils import create_design_matrices
 from ..exceptions import (
     ColumnNotFound,
@@ -361,7 +362,7 @@ def fmm(
         [sub[c].to_numpy(dtype=float) for c in zcols] + [np.ones(len(rows))]
     )
     znames = [str(c) for c in zcols] + ["_cons"]
-    if zcols and np.linalg.matrix_rank(Z) < Z.shape[1]:
+    if zcols and _matrix_rank(Z) < Z.shape[1]:
         raise IdentificationFailure(
             "fmm: the class covariates are collinear (with each other or the "
             "constant).",

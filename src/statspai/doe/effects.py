@@ -21,6 +21,8 @@ from scipy import stats
 
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 
 
@@ -333,7 +335,7 @@ def factorial_effects(
             terms.append(label)
             columns.append(col)
     X = np.column_stack([np.ones(n)] + columns)
-    rank = int(np.linalg.matrix_rank(X))
+    rank = int(_matrix_rank(X))
     if rank < X.shape[1]:
         raise MethodIncompatibility(
             f"The {X.shape[1] - 1} terms are not all estimable from these "
@@ -346,7 +348,7 @@ def factorial_effects(
             f"The outcome {y!r} does not vary over the runs: there is no "
             "effect to estimate."
         )
-    beta, *_ = np.linalg.lstsq(X, yy, rcond=None)
+    beta, *_ = _lstsq(X, yy, rcond=None)
     resid = yy - X @ beta
     df = n - X.shape[1]
     eff = 2.0 * beta[1:]

@@ -14,6 +14,8 @@ from typing import List, NamedTuple, Optional, Tuple
 import numpy as np
 from numba import njit
 
+from ..core._linalg import lstsq as _lstsq
+
 
 @njit(cache=True)
 def forward(
@@ -107,7 +109,7 @@ def stationary(P: np.ndarray) -> np.ndarray:
     """Stationary distribution of a transition matrix."""
     k = P.shape[0]
     A = np.vstack([np.eye(k) - P.T, np.ones(k)])
-    d = np.linalg.lstsq(A, np.r_[np.zeros(k), 1.0], rcond=None)[0]
+    d = _lstsq(A, np.r_[np.zeros(k), 1.0], rcond=None)[0]
     d = np.maximum(d, 0.0)
     return np.asarray(d / d.sum())
 

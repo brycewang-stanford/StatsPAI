@@ -39,6 +39,7 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import ConvergenceWarning, DataInsufficient
 
 
@@ -51,7 +52,7 @@ def _bic_score_local(data: np.ndarray, j: int, parents: List[int]) -> float:
         k = 1
     else:
         X = np.column_stack([np.ones(n), data[:, parents]])
-        beta = np.linalg.lstsq(X, y, rcond=None)[0]
+        beta = _lstsq(X, y, rcond=None)[0]
         rss = float(np.sum((y - X @ beta) ** 2))
         k = len(parents) + 1
     rss = max(rss, 1e-12)

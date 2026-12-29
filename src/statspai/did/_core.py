@@ -38,6 +38,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..core._linalg import pinv as _pinv
 from ..core._validate import (  # noqa: F401  (re-exported for the DiD family)
     require_bool_flag as require_bool,
 )
@@ -286,9 +287,9 @@ def scaled_pinv(left: np.ndarray, right: np.ndarray) -> np.ndarray:
     size = np.abs(right).max(axis=0, initial=0.0)
     ok = np.isfinite(size) & (size > 0)
     if not ok.any() or size[ok].max() <= 1e3 * size[ok].min():
-        return np.asarray(np.linalg.pinv(left.T @ right), dtype=float)
+        return np.asarray(_pinv(left.T @ right), dtype=float)
     unit = np.where(ok, 2.0 ** np.floor(np.log2(np.where(ok, size, 1.0))), 1.0)
-    inner = np.linalg.pinv((left / unit).T @ (right / unit))
+    inner = _pinv((left / unit).T @ (right / unit))
     return np.asarray(inner / np.outer(unit, unit), dtype=float)
 
 
@@ -484,7 +485,7 @@ def joint_wald(
     try:
         w = float(est @ np.linalg.solve(cov_reg, est))
     except np.linalg.LinAlgError:
-        w = float(est @ np.linalg.pinv(cov_reg) @ est)
+        w = float(est @ _pinv(cov_reg) @ est)
     pval = float(stats.chi2.sf(w, k)) if k > 0 else np.nan
     return {"statistic": w, "df": int(k), "pvalue": pval}
 

@@ -16,6 +16,7 @@ import numpy as np
 import pandas as pd
 
 from .._input_validation import missing_named_columns
+from ..core._linalg import lstsq as _lstsq
 from ..core._validate import require_numeric_columns
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 from .stepwise import SelectionResult
@@ -265,7 +266,7 @@ def best_subset(
     selected = forced + [c for c in cand if c in chosen]
     dropped = [c for c in cand if c not in chosen]
     Xf = np.column_stack([np.ones(n)] + [frame[c].to_numpy(float) for c in selected])
-    beta = np.linalg.lstsq(Xf, yv, rcond=None)[0]
+    beta = _lstsq(Xf, yv, rcond=None)[0]
     final = {
         "n": int(n),
         "k": int(Xf.shape[1]),

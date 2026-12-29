@@ -31,6 +31,7 @@ import pandas as pd
 from scipy import linalg, special, stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core.utils import create_design_matrices
 from ..exceptions import AssumptionWarning, DataInsufficient, MethodIncompatibility
 from ._core import rinvwishart, rows_by_position
@@ -359,7 +360,7 @@ def conjugate_mvreg(
         )
     if n <= k + m + 3:
         raise DataInsufficient(f"{n} complete observations for {k * m} coefficients.")
-    if np.linalg.matrix_rank(X) < k:
+    if _matrix_rank(X) < k:
         raise MethodIncompatibility("The regressors are collinear.")
     B0 = _as_matrix(prior_mean, (k, m), "prior_mean")
     V0 = _row_cov(prior_var, k)

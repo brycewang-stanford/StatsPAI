@@ -11,6 +11,7 @@ from scipy import stats
 
 from .._input_validation import weight_rule
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import ConvergenceWarning, MethodIncompatibility, NumericalInstability
 from ._erm_build import _covariance, _vce
 from ._mean_build import designer, prepare
@@ -186,7 +187,7 @@ def gengam(
     W = w / w.mean()
     # standardise: the search runs on log y less its OLS fit, in units of s
     root = np.sqrt(W)[:, None]
-    b0 = np.linalg.lstsq(X * root, ly * root[:, 0], rcond=None)[0]
+    b0 = _lstsq(X * root, ly * root[:, 0], rcond=None)[0]
     e = ly - X @ b0
     s0 = float(np.sqrt(np.mean(W * e * e)))
     if s0 <= 1e-10 * max(1.0, float(np.abs(ly).max())):

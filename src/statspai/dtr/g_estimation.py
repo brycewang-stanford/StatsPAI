@@ -30,6 +30,7 @@ from scipy import stats as sp_stats
 
 from .._aliases import accepts_aliases
 from .._input_validation import weight_rule
+from ..core._linalg import lstsq as _lstsq
 from ..core.results import CausalResult
 from ..exceptions import ColumnNotFound, MethodIncompatibility, NumericalInstability
 from ._stacked import stacked_sandwich
@@ -518,12 +519,10 @@ class GEstimation:
             if self.propensity_model == "logit":
                 A_hat = _logit_fit_predict(P_k, A_k, W)
             elif W is None:
-                A_hat = P_k @ np.linalg.lstsq(P_k, A_k, rcond=None)[0]
+                A_hat = P_k @ _lstsq(P_k, A_k, rcond=None)[0]
             else:
                 rw = np.sqrt(W)
-                A_hat = (
-                    P_k @ np.linalg.lstsq(P_k * rw[:, None], A_k * rw, rcond=None)[0]
-                )
+                A_hat = P_k @ _lstsq(P_k * rw[:, None], A_k * rw, rcond=None)[0]
 
             # Blip gamma(H_k, a_k) = psi_k * a_k. G-estimation solves
             #   sum [X_k ; A_k - A_hat] (Y~ - X_k beta - psi_k A_k) = 0,

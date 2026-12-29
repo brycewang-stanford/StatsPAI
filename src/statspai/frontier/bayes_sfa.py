@@ -22,6 +22,7 @@ import pandas as pd
 from scipy import linalg, special, stats
 
 from .._input_validation import check_columns, require_finite
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ..mcmc._assemble import assemble
 from ..mcmc._chains import ChainRun
@@ -124,7 +125,7 @@ class FrontierModel(MarginalModel):
         self.names = list(names) + ["sigma_v", "sigma_u"]
         if dist == "truncated-normal":
             self.names.append("mu")
-        self.b_ols = np.linalg.lstsq(X, y, rcond=None)[0]
+        self.b_ols = _lstsq(X, y, rcond=None)[0]
         res = y - X @ self.b_ols
         self.s2 = float(res @ res) / max(y.size - self.k, 1)
         prec = X.T @ X / self.s2

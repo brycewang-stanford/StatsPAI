@@ -25,6 +25,7 @@ import pandas as pd
 
 from .._aliases import accepts_aliases
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import MethodIncompatibility
 from ._grf_family import (
     GRFFamilyForest,
@@ -334,7 +335,7 @@ def _dml_best_linear_projection(
 
     mat, names = _projection_design(A, _N, context)
     design = np.ones((n, 1)) if mat is None else np.column_stack([np.ones(n), mat])
-    beta = np.linalg.lstsq(design, scores, rcond=None)[0]
+    beta = _lstsq(design, scores, rcond=None)[0]
     resid = scores - design @ beta
     V = cluster_robust_vcov(
         design, resid, weights=np.ones(n), clusters=None, vcov_type=vce

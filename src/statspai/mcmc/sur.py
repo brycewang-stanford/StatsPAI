@@ -19,6 +19,8 @@ import numpy as np
 import pandas as pd
 from scipy import linalg
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core.utils import create_design_matrices
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 from ..output._lineage import records_provenance
@@ -186,7 +188,7 @@ def bayes_sur(
     if n <= max(ks) + M:
         raise DataInsufficient(f"{n} complete observations for {K} coefficients.")
     for yn, X in zip(ynames, Xl):
-        if np.linalg.matrix_rank(X) < X.shape[1]:
+        if _matrix_rank(X) < X.shape[1]:
             raise MethodIncompatibility(f"The regressors of {yn} are collinear.")
     b0, B0, A = normal_prior(K, prior_mean, prior_var, names)
     default_prior = is_default(prior_mean, 0.0) and is_default(prior_var, 1000.0)
@@ -246,7 +248,7 @@ def bayes_sur(
             beta = np.array(ctl.starts[ch], dtype=float)
         else:
             beta = np.concatenate(
-                [np.linalg.lstsq(Xl[m], Y[:, m], rcond=None)[0] for m in range(M)]
+                [_lstsq(Xl[m], Y[:, m], rcond=None)[0] for m in range(M)]
             )
             if chains > 1:
                 beta = beta + 0.1 * np.abs(beta).max() * rng.standard_normal(K)

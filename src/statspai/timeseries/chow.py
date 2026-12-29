@@ -16,6 +16,8 @@ from scipy import stats
 
 from .._input_validation import check_columns
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from .ardl import _check_alpha
 from .structural_break import _refuse_exact_split
@@ -242,7 +244,7 @@ def chow_test(
         d[edges[j] : edges[j + 1]] = 1.0
         blocks.append(X[:, cols] * d[:, None])
     W = np.column_stack(blocks)
-    if np.linalg.matrix_rank(W) < kk:
+    if _matrix_rank(W) < kk:
         raise MethodIncompatibility(
             "chow_test: the regressors are collinear within a regime.",
             recovery_hint=(
@@ -255,7 +257,7 @@ def chow_test(
     e = yv - W @ beta
     rss_u = float(e @ e)
     _refuse_exact_split(yv, rss_u, sizes[0], "chow_test")
-    b0 = np.linalg.lstsq(X, yv, rcond=None)[0]
+    b0 = _lstsq(X, yv, rcond=None)[0]
     rss_r = float(np.sum((yv - X @ b0) ** 2))
 
     df1, df2 = m * q, n - kk

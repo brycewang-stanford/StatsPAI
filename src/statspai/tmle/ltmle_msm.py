@@ -44,6 +44,7 @@ from scipy.special import expit, logit
 
 from .._input_validation import require_complete, weight_rule
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
 from .ltmle import Regime, _logit_fit, _logit_fit_predict
 
@@ -189,7 +190,7 @@ def _weighted_logit(
         mu = expit(off + X @ b)
         g = X.T @ (w * (y - mu))
         H = (X * (w * mu * (1 - mu))[:, None]).T @ X
-        step = np.linalg.lstsq(H, g, rcond=None)[0]
+        step = _lstsq(H, g, rcond=None)[0]
         b = b + step
         if np.max(np.abs(step)) < 1e-13:
             b_out: np.ndarray = b / size

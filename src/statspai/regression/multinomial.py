@@ -37,6 +37,7 @@ from .._aliases import accepts_aliases
 from .._default_change import external_stacklevel
 from ..core._call_record import records_call
 from ..core._diag_keys import DiagnosticsDict
+from ..core._linalg import pinv as _pinv
 from ..core._term_names import attach_constant_synonyms
 from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
@@ -1911,7 +1912,7 @@ def clogit(
     try:
         H_inv = _as_float_array(np.linalg.inv(info))
     except np.linalg.LinAlgError:
-        H_inv = _as_float_array(np.linalg.pinv(info))
+        H_inv = _as_float_array(_pinv(info))
 
     from ._separation import check_separation, conditional_rows
 

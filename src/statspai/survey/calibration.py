@@ -30,6 +30,8 @@ import pandas as pd
 from .._aliases import accepts_aliases
 from .._input_validation import refuse_weights
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import matrix_rank as _matrix_rank
+from ..core._linalg import pinv as _pinv
 from ..exceptions import MethodIncompatibility
 
 
@@ -299,7 +301,7 @@ def linear_calibration(
     # g-weights: g = 1 + X (X' D X)^{-1} (T - T_current) where D = diag(d)
     DX = d[:, None] * X
     XtDX = X.T @ DX
-    if np.linalg.matrix_rank(XtDX) < XtDX.shape[0]:
+    if _matrix_rank(XtDX) < XtDX.shape[0]:
         warnings.warn(
             "calibration variables are collinear; using the pseudo-inverse "
             "(the totals of the redundant columns are matched only if they "
@@ -307,7 +309,7 @@ def linear_calibration(
             UserWarning,
             stacklevel=2,
         )
-        lam = np.linalg.pinv(XtDX) @ (T_pop - T_current)
+        lam = _pinv(XtDX) @ (T_pop - T_current)
     else:
         lam = np.linalg.solve(XtDX, T_pop - T_current)
     g = 1.0 + X @ lam

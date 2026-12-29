@@ -23,6 +23,7 @@ import numpy as np
 import pandas as pd
 from scipy import linalg
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 from ._chains import ChainRun
 from ._results import posterior_table
@@ -345,7 +346,7 @@ def abc(
             w = 1.0 - (dk / eps) ** 2  # Epanechnikov
             Z = np.column_stack([np.ones(n_acc), (Sk - s_obs) / sc])
             sw = np.sqrt(w)[:, None]
-            coef, *_ = np.linalg.lstsq(Z * sw, th * sw, rcond=None)
+            coef, *_ = _lstsq(Z * sw, th * sw, rcond=None)
             th = th - Z[:, 1:] @ coef[1:]
             # an unweighted sample from the weighted adjusted draws
             th = th[rng.choice(n_acc, size=n_acc, replace=True, p=w / w.sum())]

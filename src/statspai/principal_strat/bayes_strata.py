@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 
 from .._input_validation import check_columns, require_finite
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import AssumptionWarning, DataInsufficient, MethodIncompatibility
 from ..mcmc._assemble import assemble
 from ..mcmc._chains import ChainRun
@@ -269,7 +270,7 @@ def bayes_principal_strat(
     mx, sx = X.mean(axis=0), X.std(axis=0)
     if p and (
         np.any(sx <= 1e-12 * np.maximum(np.abs(mx), 1e-300))
-        or np.linalg.matrix_rank((X - mx) / np.where(sx > 0, sx, 1.0)) < p
+        or _matrix_rank((X - mx) / np.where(sx > 0, sx, 1.0)) < p
     ):
         raise MethodIncompatibility(
             f"{_FN}: the covariates are collinear or constant.",

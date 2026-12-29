@@ -32,6 +32,7 @@ from scipy import stats
 from .._aliases import accepts_aliases
 from .._input_validation import missing_named_columns
 from ..core._call_record import records_call
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core._validate import require_numeric_columns
 from ..core.results import CausalResult, EconometricResults
 from ..exceptions import (
@@ -285,7 +286,7 @@ def ivpoisson(
     k, q = X.shape[1], Z.shape[1]
     if n <= q:
         raise DataInsufficient(f"ivpoisson: {n} observations for {q} moments.")
-    if np.linalg.matrix_rank(Z) < q:
+    if _matrix_rank(Z) < q:
         raise MethodIncompatibility(
             "ivpoisson: the exogenous variables and instruments are collinear."
         )

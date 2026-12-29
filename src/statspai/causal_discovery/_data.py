@@ -15,6 +15,7 @@ from typing import List, Sequence
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 __all__ = [
@@ -79,7 +80,7 @@ def check_gaussian_columns(X: np.ndarray, names: Sequence[str], function: str) -
     Z = (X - X.mean(axis=0)) / X.std(axis=0)
     rank = 0
     for k in range(Z.shape[1]):
-        new_rank = int(np.linalg.matrix_rank(Z[:, : k + 1]))
+        new_rank = int(_matrix_rank(Z[:, : k + 1]))
         if new_rank == rank:
             raise DataInsufficient(
                 f"{function}: column {names[k]!r} is an exact linear "

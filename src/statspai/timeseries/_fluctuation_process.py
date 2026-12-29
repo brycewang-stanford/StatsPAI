@@ -14,6 +14,7 @@ from typing import Any, Dict, Tuple
 
 import numpy as np
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 __all__ = ["fluctuation_process", "bridge_increment_sup"]
@@ -112,7 +113,7 @@ def fluctuation_process(
     norms = np.sqrt(np.mean(X**2, axis=0))
     if np.any(norms == 0):
         _refuse_singular(np.array([np.inf]), "the whole sample")
-    beta = np.linalg.lstsq(X, y, rcond=None)[0]
+    beta = _lstsq(X, y, rcond=None)[0]
     e = y - X @ beta
     sigma = float(np.sqrt(e @ e / (n - k)))
     window = 0

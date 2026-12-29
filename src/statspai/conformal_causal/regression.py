@@ -29,6 +29,9 @@ from typing import Optional, Tuple
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
+from ..core._linalg import pinv as _pinv
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._conformal_core import fold_labels, plus_interval, split_quantile
 
@@ -58,7 +61,7 @@ def _full_interval(
     """
     n = X.shape[0]
     Xa = np.vstack([X, x0])
-    G = np.linalg.pinv(Xa.T @ Xa)
+    G = _pinv(Xa.T @ Xa)
     Hc = Xa @ (G @ x0)  # last column of the hat matrix
     ya = np.append(y, 0.0)
     a = ya - Xa @ (G @ (Xa.T @ ya))
@@ -96,7 +99,7 @@ def _full_interval(
 def _jackknife_plus(
     X: np.ndarray, y: np.ndarray, X0: np.ndarray, alpha: float
 ) -> Tuple[np.ndarray, np.ndarray]:
-    G = np.linalg.pinv(X.T @ X)
+    G = _pinv(X.T @ X)
     beta = G @ (X.T @ y)
     h = np.einsum("ij,jk,ik->i", X, G, X)
     if np.any(h >= 1.0 - 1e-10):
@@ -129,7 +132,7 @@ def _cv_plus(
     for k in range(folds):
         held = label == k
         Xt = X[~held]
-        if len(Xt) < p or np.linalg.matrix_rank(Xt) < np.linalg.matrix_rank(X):
+        if len(Xt) < p or _matrix_rank(Xt) < _matrix_rank(X):
             raise DataInsufficient(
                 f"conformal_regression: without fold {k + 1} of {folds} the "
                 "coefficients are not identified.",
@@ -137,7 +140,7 @@ def _cv_plus(
                 "drop the regressor that only a few rows identify.",
                 diagnostics={"n_obs": n, "n_coefficients": p, "folds": folds},
             )
-        beta = np.linalg.lstsq(Xt, y[~held], rcond=None)[0]
+        beta = _lstsq(Xt, y[~held], rcond=None)[0]
         residual[held] = np.abs(y[held] - X[held] @ beta)
         left_out[:, held] = (X0 @ beta)[:, None]
     return plus_interval(left_out, residual, alpha)
@@ -289,7 +292,7 @@ def conformal_regression(
     upper = np.empty(m)
 
     def fit_predict(Xt: np.ndarray, yt: np.ndarray, Z: np.ndarray) -> np.ndarray:
-        return np.asarray(Z @ np.linalg.lstsq(Xt, yt, rcond=None)[0], dtype=float)
+        return np.asarray(Z @ _lstsq(Xt, yt, rcond=None)[0], dtype=float)
 
     if key == "split":
         if not 0.0 < train_frac < 1.0:
@@ -310,7 +313,7 @@ def conformal_regression(
                     "fit or to calibrate."
                 )
             fit_rows, cal_rows = perm[:n_fit], perm[n_fit:]
-            beta = np.linalg.lstsq(Xs[fit_rows], ys[fit_rows], rcond=None)[0]
+            beta = _lstsq(Xs[fit_rows], ys[fit_rows], rcond=None)[0]
             q = split_quantile(np.abs(ys[cal_rows] - Xs[cal_rows] @ beta), alpha)
             centre = Z @ beta
             return centre, centre - q, centre + q

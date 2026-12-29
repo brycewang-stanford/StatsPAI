@@ -34,6 +34,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..core._linalg import lstsq as _lstsq
 from ..core._projection import recentre_unless
 
 
@@ -205,7 +206,7 @@ def wild_cluster_bootstrap(
     Y_tilde = Y - h0 * X[:, test_idx]
     other_cols = [j for j in range(k) if j != test_idx]
     X_other = X[:, other_cols]
-    beta_other = np.linalg.lstsq(X_other, Y_tilde, rcond=None)[0]
+    beta_other = _lstsq(X_other, Y_tilde, rcond=None)[0]
     # Reconstruct full beta_r with the constraint β_test = h0
     beta_r = np.zeros(k)
     for i, j in enumerate(other_cols):

@@ -25,6 +25,7 @@ from .._aliases import accepts_aliases
 from .._frame_input import accepts_frames
 from .._input_validation import MissingPolicy, checks_input
 from ..core._call_record import records_call
+from ..core._linalg import pinv as _pinv
 from ..core._vcov_spec import markout_clusters
 from ..core.base import BaseEstimator, BaseModel
 from ..core.results import EconometricResults
@@ -1243,7 +1244,7 @@ class GLMEstimator(BaseEstimator):
         try:
             XtWX_inv = np.linalg.inv(XtWX)
         except np.linalg.LinAlgError:
-            XtWX_inv = np.linalg.pinv(XtWX)
+            XtWX_inv = _pinv(XtWX)
             warnings.warn("Singular X'WX, using pseudo-inverse for covariance")
 
         # Pearson residuals
@@ -1469,7 +1470,7 @@ class GLMEstimator(BaseEstimator):
             return _as_float_array(np.linalg.inv(info))
         except np.linalg.LinAlgError:
             warnings.warn("Singular observed information; using pseudo-inverse")
-            return _as_float_array(np.linalg.pinv(info))
+            return _as_float_array(_pinv(info))
 
     @staticmethod
     def _score_obs(

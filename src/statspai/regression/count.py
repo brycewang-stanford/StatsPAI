@@ -22,6 +22,8 @@ from scipy import optimize, special, stats
 from .._aliases import accepts_aliases
 from .._input_validation import MissingPolicy, checks_input, weight_rule
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
@@ -480,7 +482,7 @@ def _sandwich_vcov(
         try:
             XtWX_inv = np.linalg.inv(XtWX)
         except np.linalg.LinAlgError:
-            XtWX_inv = np.linalg.pinv(XtWX)
+            XtWX_inv = _pinv(XtWX)
     else:
         XtWX_inv = XtX_inv_bread
 
@@ -513,7 +515,7 @@ def _cluster_vcov(
     try:
         XtWX_inv = np.linalg.inv(XtWX)
     except np.linalg.LinAlgError:
-        XtWX_inv = np.linalg.pinv(XtWX)
+        XtWX_inv = _pinv(XtWX)
 
     # correction='cgm' = n_clusters/(n_clusters-1). Byte-identical for G>=2.
     return sandwich_vcov(
@@ -544,7 +546,7 @@ def _twoway_cluster_vcov(
     try:
         bread = np.linalg.inv(XtWX)
     except np.linalg.LinAlgError:
-        bread = np.linalg.pinv(XtWX)
+        bread = _pinv(XtWX)
 
     scores = X * _obs_weighted(residuals, weights)[:, None]
     k = X.shape[1]
@@ -603,7 +605,7 @@ def _poisson_vcov(
     try:
         XtWX_inv = np.linalg.inv(XtWX)
     except np.linalg.LinAlgError:
-        XtWX_inv = np.linalg.pinv(XtWX)
+        XtWX_inv = _pinv(XtWX)
 
     kind = str(robust).lower()
     if kind == "nonrobust":
@@ -698,9 +700,7 @@ def _poisson_irls(
         try:
             return np.asarray(np.linalg.solve(XtWX, XtWz), dtype=np.float64)
         except np.linalg.LinAlgError:
-            return np.asarray(
-                np.linalg.lstsq(XtWX, XtWz, rcond=None)[0], dtype=np.float64
-            )
+            return np.asarray(_lstsq(XtWX, XtWz, rcond=None)[0], dtype=np.float64)
 
     # Start from the data, mu = y + 0.1, as glm.fit does. The start used
     # before, a least-squares fit of log(y) with zeros set to 0.5, could put
@@ -858,7 +858,7 @@ def _nb2_fit(
             try:
                 beta_new = np.linalg.solve(XtWX, XtWz)
             except np.linalg.LinAlgError:
-                beta_new = np.linalg.lstsq(XtWX, XtWz, rcond=None)[0]
+                beta_new = _lstsq(XtWX, XtWz, rcond=None)[0]
 
             # Step-halving: on heavily overdispersed data the full scoring
             # step can overshoot, mu overflows and the alternation runs off
@@ -949,7 +949,7 @@ def _nb1_fit(
             try:
                 beta_new = np.linalg.solve(XtWX, XtWz)
             except np.linalg.LinAlgError:
-                beta_new = np.linalg.lstsq(XtWX, XtWz, rcond=None)[0]
+                beta_new = _lstsq(XtWX, XtWz, rcond=None)[0]
 
             delta_b = np.max(np.abs(beta_new - beta) / (np.abs(beta) + 1e-12))
             beta = beta_new
@@ -1319,7 +1319,7 @@ def _ppml_hdfe_irls(
             eta += np.log(np.maximum(gm, 0.1 if offset is None else 1e-300))[codes]
         mu = _safe_exp(eta)
     else:
-        beta = np.linalg.lstsq(X, np.log(y_init) - off, rcond=None)[0]
+        beta = _lstsq(X, np.log(y_init) - off, rcond=None)[0]
         mu = _safe_exp(X @ beta + off)
 
     converged = False
@@ -1373,7 +1373,7 @@ def _ppml_hdfe_irls(
         try:
             beta_new = np.linalg.solve(XtWX, XtWz)
         except np.linalg.LinAlgError:
-            beta_new = np.linalg.lstsq(XtWX, XtWz, rcond=None)[0]
+            beta_new = _lstsq(XtWX, XtWz, rcond=None)[0]
 
         # Update the linear predictor.  With absorbed effects this is the
         # IRLS step of Correia, Guimaraes & Zylkin's ppmlhdfe: the fitted
@@ -2237,7 +2237,7 @@ def nbreg(
         residuals = y_arr - mu
     if at_boundary:
         w_fit = np.ones(n) if w_arr is None else w_arr
-        bread = np.linalg.pinv(X.T @ (X * (w_fit * mu)[:, None]))
+        bread = _pinv(X.T @ (X * (w_fit * mu)[:, None]))
         scores = X * (w_fit * residuals)[:, None]
         warnings.warn(
             f"nbreg: the dispersion {disp_label} sits at its lower boundary 0 "
@@ -2257,7 +2257,7 @@ def nbreg(
     irls_w = mu / nb_var_ratio
     if w_arr is not None:
         irls_w = irls_w * w_arr
-    cov_conditional = np.linalg.pinv(X.T @ (X * irls_w[:, None]))
+    cov_conditional = _pinv(X.T @ (X * irls_w[:, None]))
     if information == "expected" and not at_boundary:
         h_disp = float(np.linalg.inv(bread)[k, k])
         bread = np.zeros((k + 1, k + 1))
@@ -3167,7 +3167,7 @@ def _ppml_absorbed_columns(
         v = Xd[:, j]
         if kept:
             B = Xd[:, kept]
-            coef, *_ = np.linalg.lstsq(B, v, rcond=None)
+            coef, *_ = _lstsq(B, v, rcond=None)
             v = v - B @ coef
         if scale[j] <= 0 or float(v @ v) <= rtol * float(scale[j]):
             omitted.append(j)

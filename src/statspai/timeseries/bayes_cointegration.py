@@ -9,6 +9,8 @@ import numpy as np
 import pandas as pd
 
 from .._input_validation import check_columns
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ..mcmc._assemble import assemble
 from ..mcmc._chains import ChainRun
@@ -607,7 +609,7 @@ def _linear_start(
     for j in range(rank):
         # the combination of the ML vectors closest to the fixed elements
         fix = ~np.isnan(pattern[:, j])
-        w = np.linalg.lstsq(ml_beta[fix], pattern[fix, j], rcond=None)[0]
+        w = _lstsq(ml_beta[fix], pattern[fix, j], rcond=None)[0]
         beta[~fix, j] = (ml_beta @ w)[~fix]
     start = beta[free[:, 0], free[:, 1]]
     se = ml.beta_se.to_numpy(dtype=float)
@@ -649,7 +651,7 @@ def _space_prior(
     if center is not None:
         H = np.asarray(center, dtype=float)
         H = H[:, None] if H.ndim == 1 else H
-        if H.shape != (k1, rank) or np.linalg.matrix_rank(H) < rank:
+        if H.shape != (k1, rank) or _matrix_rank(H) < rank:
             raise MethodIncompatibility(
                 f"{FN}: space_center must be a {k1} x {rank} matrix of full "
                 f"column rank; got shape {H.shape}.",
@@ -659,7 +661,7 @@ def _space_prior(
         q, _ = np.linalg.qr(H)
         P_inv = q @ q.T + (np.eye(k1) - q @ q.T) / tau
     X = np.column_stack([L, Z])
-    U = dY - X @ np.linalg.lstsq(X, dY, rcond=None)[0]
+    U = dY - X @ _lstsq(X, dY, rcond=None)[0]
     S_ls = U.T @ U / dY.shape[0]
     nu0, S0 = sigma_prior(df, scale, S_ls)
     return {

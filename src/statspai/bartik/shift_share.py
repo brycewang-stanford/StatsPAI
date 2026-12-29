@@ -25,6 +25,7 @@ from scipy import stats
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns, weight_rule
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
 from ..core.results import CausalResult, EconometricResults
 from ..exceptions import MethodIncompatibility
 
@@ -439,7 +440,7 @@ class BartikIV:
         def _annihilate(v: np.ndarray) -> np.ndarray:
             out: np.ndarray
             if X_exog is not None:
-                coef = np.linalg.lstsq(X_exog * sw[:, None], v * sw, rcond=None)[0]
+                coef = _lstsq(X_exog * sw[:, None], v * sw, rcond=None)[0]
                 out = v - X_exog @ coef
             else:
                 out = v - np.average(v, axis=0, weights=wv)
@@ -523,12 +524,12 @@ class BartikIV:
 
         # --- First stage: endog ~ B + exog ---
         Z = np.column_stack([X_exog, B])
-        gamma = np.linalg.lstsq(Z * sw[:, None], X_endog * sw, rcond=None)[0]
+        gamma = _lstsq(Z * sw[:, None], X_endog * sw, rcond=None)[0]
         X_endog_hat = Z @ gamma
 
         # First-stage F
         resid_full = X_endog - Z @ gamma
-        gamma_r = np.linalg.lstsq(X_exog * sw[:, None], X_endog * sw, rcond=None)[0]
+        gamma_r = _lstsq(X_exog * sw[:, None], X_endog * sw, rcond=None)[0]
         resid_restricted = X_endog - X_exog @ gamma_r
         rss_f = resid_full @ (wv * resid_full)
         rss_r = resid_restricted @ (wv * resid_restricted)

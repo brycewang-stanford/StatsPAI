@@ -16,6 +16,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 from scipy.linalg import block_diag
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
 
 __all__ = [
@@ -113,7 +114,7 @@ def single_fit(
             "regressors, or choose random_method='walhus' (pooled residuals), "
             "or 'amemiya' (within residuals), which skip the between regression.",
         )
-    return np.asarray(np.linalg.lstsq(G, X.T @ y, rcond=None)[0])
+    return np.asarray(_lstsq(G, X.T @ y, rcond=None)[0])
 
 
 def _within_residual(eq: Equation) -> Tuple[np.ndarray, np.ndarray]:

@@ -28,6 +28,7 @@ from scipy import stats
 
 from .._input_validation import weight_rule
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import (
     ConvergenceFailure,
     DataInsufficient,
@@ -342,7 +343,7 @@ def gformula_survival(
     info_design = Xpt.design_info
     names = list(Xpt.columns)
     X = Xpt.to_numpy(dtype=float)
-    if np.linalg.matrix_rank(X) < X.shape[1]:
+    if _matrix_rank(X) < X.shape[1]:
         raise IdentificationFailure(
             f"{fn}: the hazard model's regressors are collinear.",
             recovery_hint="Drop redundant terms from the formula.",

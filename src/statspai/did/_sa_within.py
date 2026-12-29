@@ -28,6 +28,8 @@ from typing import Dict, Optional, Tuple
 import numpy as np
 from scipy import sparse
 
+from ..core._linalg import pinv as _pinv
+
 
 class TwoWayFE:
     """Exact weighted projection onto unit and period effects."""
@@ -57,7 +59,7 @@ class TwoWayFE:
         S = np.diag(C) - BtAinvB
         # Pseudo-inverse: exact on a connected design, and still the right
         # projection when the unit-period graph splits into components.
-        self.S_pinv = np.linalg.pinv(S, hermitian=True) if S.size else S
+        self.S_pinv = _pinv(S, hermitian=True) if S.size else S
 
     def coefficients(
         self, Fu: np.ndarray, Ft: np.ndarray

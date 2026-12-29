@@ -31,6 +31,8 @@ from typing import Dict, List, Tuple
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import lstsq as _lstsq
+
 #: Timing-group codes of the never- and the already-treated units.
 NEVER = np.inf
 ALWAYS = -np.inf
@@ -62,7 +64,7 @@ def twfe_coefficient(
     Tw = within(T[:, 1:]) if T.shape[1] > 1 else np.zeros((len(t), 0))
     V = within(np.column_stack([y, d]).astype(float))
     if Tw.shape[1]:
-        V = V - Tw @ np.linalg.lstsq(Tw, V, rcond=None)[0]
+        V = V - Tw @ _lstsq(Tw, V, rcond=None)[0]
     ry, rd = V[:, 0], V[:, 1]
     ss = float(rd @ rd)
     if ss <= 1e-10 * max(float(d @ d), 1.0):

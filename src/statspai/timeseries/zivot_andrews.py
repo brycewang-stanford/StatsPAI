@@ -17,6 +17,7 @@ import pandas as pd
 
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._forecast_common import require_time_order
 from .var import _refuse_repeated_dates
@@ -150,7 +151,7 @@ def _ols(X: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, np.ndarray, float]:
     returns NaN throughout."""
     keep = np.flatnonzero(np.abs(X).sum(axis=0) > 0)
     Xk = X[:, keep]
-    beta, _, rank, _ = np.linalg.lstsq(Xk, y, rcond=None)
+    beta, _, rank, _ = _lstsq(Xk, y, rcond=None)
     coef = np.full(X.shape[1], np.nan)
     se = np.full(X.shape[1], np.nan)
     if rank < Xk.shape[1] or Xk.shape[0] <= Xk.shape[1]:

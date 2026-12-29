@@ -11,6 +11,8 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import ConvergenceFailure, DataInsufficient, MethodIncompatibility
 from . import _varma_core as core
 from .varma import _prepare, _start_rows
@@ -492,7 +494,7 @@ def reg_var_errors(
             f"{who}: no regressor.", recovery_hint="Use sp.var instead."
         )
     _require_independent_series(Z, y, who, constant=intercept)
-    if np.linalg.matrix_rank(X / np.linalg.norm(X, axis=0)) < kx:
+    if _matrix_rank(X / np.linalg.norm(X, axis=0)) < kx:
         raise MethodIncompatibility(
             f"{who}: the regressors are collinear.",
             recovery_hint="Drop the redundant column (a constant regressor "
@@ -543,9 +545,9 @@ def reg_var_errors(
 
     from ._varma_fit import numerical_hessian
 
-    B = np.linalg.lstsq(X, Z, rcond=None)[0].T
+    B = _lstsq(X, Z, rcond=None)[0].T
     U = Z - X @ B.T
-    A = np.linalg.lstsq(lagged(U), U[p:], rcond=None)[0].T if p else np.zeros((k, 0))
+    A = _lstsq(lagged(U), U[p:], rcond=None)[0].T if p else np.zeros((k, 0))
     theta = np.concatenate([B.ravel(), A.ravel()])
     ll, decrement = value(theta), np.inf
     for step in range(1, maxiter + 1):

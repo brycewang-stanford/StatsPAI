@@ -45,6 +45,8 @@ from typing import List, Optional, Sequence, Tuple
 import numpy as np
 from scipy.interpolate import BSpline
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 __all__ = [
@@ -167,13 +169,13 @@ def bspline_basis(
 
 def _ols(X: np.ndarray, y: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
     """Least squares with a rank check; returns ``(coefficients, residuals)``."""
-    if np.linalg.matrix_rank(X) < X.shape[1]:
+    if _matrix_rank(X) < X.shape[1]:
         raise DataInsufficient(
             f"{_CONTEXT}: the dose spline basis is collinear on this cell -- "
             "usually too many knots for the doses actually observed.",
             diagnostics={"context": _CONTEXT, "n": X.shape[0], "k": X.shape[1]},
         )
-    beta = np.linalg.lstsq(X, y, rcond=None)[0]
+    beta = _lstsq(X, y, rcond=None)[0]
     return beta, y - X @ beta
 
 

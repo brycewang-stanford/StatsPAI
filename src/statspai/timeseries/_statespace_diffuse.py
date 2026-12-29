@@ -32,6 +32,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import MethodIncompatibility
 from . import _statespace_core as core
 
@@ -174,13 +175,13 @@ def filter_exact(
         x_new = Ft @ x
         Ps_new = Ft @ Ps @ Ft.T + Q[t if Q.shape[0] > 1 else 0]
         Pi_new = Ft @ Pi @ Ft.T
-        if np.linalg.matrix_rank(Pi_new) == 0:
+        if _matrix_rank(Pi_new) == 0:
             d = t
             break
         x = x_new
         Ps = 0.5 * (Ps_new + Ps_new.T)
         Pi = 0.5 * (Pi_new + Pi_new.T)
-        rank = int(np.linalg.matrix_rank(Pi))
+        rank = int(_matrix_rank(Pi))
         xp.append(x.copy())
         Pp.append(Ps.copy())
         Ppi.append(Pi.copy())

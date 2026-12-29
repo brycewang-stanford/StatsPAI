@@ -49,6 +49,8 @@ from scipy import stats
 from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin
 from ..core._critical import Z95
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 from ..core._units import binary_scale
 
 
@@ -312,7 +314,7 @@ def mte(
     X_here = X[mask1]
     p1 = p_hat[mask1]
     M1 = build_design(p1, "treated")
-    theta1_flat, *_ = np.linalg.lstsq(M1, Y[mask1], rcond=None)
+    theta1_flat, *_ = _lstsq(M1, Y[mask1], rcond=None)
     resid1 = Y[mask1] - M1 @ theta1_flat
     var1 = _hc1_cov(M1, resid1)
     se1_flat = np.sqrt(np.maximum(np.diag(var1), 0))
@@ -320,7 +322,7 @@ def mte(
     X_here = X[mask0]
     p0 = p_hat[mask0]
     M0 = build_design(p0, "untreated")
-    theta0_flat, *_ = np.linalg.lstsq(M0, Y[mask0], rcond=None)
+    theta0_flat, *_ = _lstsq(M0, Y[mask0], rcond=None)
     resid0 = Y[mask0] - M0 @ theta0_flat
     var0 = _hc1_cov(M0, resid0)
     se0_flat = np.sqrt(np.maximum(np.diag(var0), 0))
@@ -460,7 +462,7 @@ def mte(
 def _fit_propensity(D: np.ndarray, Z: np.ndarray, model: str = "logit") -> np.ndarray:
     model = model.lower()
     if model == "linear":
-        beta, *_ = np.linalg.lstsq(Z, D, rcond=None)
+        beta, *_ = _lstsq(Z, D, rcond=None)
         p = Z @ beta
         return np.asarray(np.clip(p, 1e-4, 1 - 1e-4))
     # Newton-Raphson for logit / probit
@@ -482,7 +484,7 @@ def _fit_propensity(D: np.ndarray, Z: np.ndarray, model: str = "logit") -> np.nd
         try:
             step = np.linalg.solve(H + 1e-8 * np.eye(k), g)
         except np.linalg.LinAlgError:  # pragma: no cover
-            step = np.linalg.lstsq(H, g, rcond=None)[0]
+            step = _lstsq(H, g, rcond=None)[0]
         beta += step
         if np.linalg.norm(step) < 1e-8:
             break
@@ -495,7 +497,7 @@ def _wald_tsls(Y: np.ndarray, D: np.ndarray, X: np.ndarray, p: np.ndarray) -> fl
     """Reference 2SLS of Y on D using p(Z, X) as instrument after partialling out X."""
 
     def _partial(M: Any) -> Any:
-        b, *_ = np.linalg.lstsq(X, M, rcond=None)
+        b, *_ = _lstsq(X, M, rcond=None)
         return M - X @ b
 
     Yp = _partial(Y)
@@ -509,7 +511,7 @@ def _wald_tsls(Y: np.ndarray, D: np.ndarray, X: np.ndarray, p: np.ndarray) -> fl
 def _hc1_cov(M: np.ndarray, resid: np.ndarray) -> np.ndarray:
     """Heteroskedasticity-robust covariance of the least-squares fit."""
     n, k = M.shape
-    bread = np.linalg.pinv(M.T @ M)
+    bread = _pinv(M.T @ M)
     meat = M.T @ (M * (resid**2)[:, None])
     return np.asarray(bread @ meat @ bread * n / max(n - k, 1))
 
@@ -598,9 +600,9 @@ def _mte_point_only(
         return np.column_stack(cols)
 
     M1 = build(p[mask1], X[mask1], "treated")
-    t1_flat, *_ = np.linalg.lstsq(M1, Y[mask1], rcond=None)
+    t1_flat, *_ = _lstsq(M1, Y[mask1], rcond=None)
     M0 = build(p[mask0], X[mask0], "untreated")
-    t0_flat, *_ = np.linalg.lstsq(M0, Y[mask0], rcond=None)
+    t0_flat, *_ = _lstsq(M0, Y[mask0], rcond=None)
     theta1 = t1_flat.reshape(K + 1, dx)
     theta0 = t0_flat.reshape(K + 1, dx)
     x_bar = X.mean(axis=0)

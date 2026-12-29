@@ -15,6 +15,7 @@ from typing import Any, Dict, List, NamedTuple, Optional, Sequence
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 from ._ml_engine import group_constant
 
@@ -127,7 +128,7 @@ def prepare_choice(
     flat = [
         c for c, w, s in zip(cols, np.abs(within).max(axis=0), scale) if w <= 1e-12 * s
     ]
-    if flat or np.linalg.matrix_rank(within / scale) < len(cols):
+    if flat or _matrix_rank(within / scale) < len(cols):
         raise MethodIncompatibility(
             f"{who}: "
             + (

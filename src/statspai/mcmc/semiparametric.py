@@ -40,6 +40,8 @@ import numpy as np
 import pandas as pd
 from scipy import linalg, special
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core._mvn import draw_mvn
 from ..core.utils import create_design_matrices
 from ..exceptions import (
@@ -290,7 +292,7 @@ def _augmented_chain(
                 elif rate > 0.45:
                     scale *= 1.3
                 emp = np.cov(hist[: it + 1][(it + 1) // 2 :].T)
-                if np.all(np.isfinite(emp)) and np.linalg.matrix_rank(emp) == dim:
+                if np.all(np.isfinite(emp)) and _matrix_rank(emp) == dim:
                     cov = 0.5 * (emp + emp.T) + 1e-10 * np.eye(dim)
             continue
         acc_sum += acc
@@ -325,7 +327,7 @@ def _efficient_estimate(
 ) -> Tuple[np.ndarray, np.ndarray, str]:
     n, p = X0.shape
     if model == "student_t":
-        b, *_ = np.linalg.lstsq(X0, y, rcond=None)
+        b, *_ = _lstsq(X0, y, rcond=None)
         r = y - X0 @ b
         s2 = float(r @ r) / (n - p)
         V = s2 * linalg.inv(X0.T @ X0)
@@ -578,7 +580,7 @@ def semiparametric_bayes(
     if model != "custom":
         if n <= p + 2:
             raise DataInsufficient(f"{n} observations for {p} coefficients.")
-        if np.linalg.matrix_rank(X0) < p:
+        if _matrix_rank(X0) < p:
             raise MethodIncompatibility(
                 "sp.semiparametric_bayes: The regressors are collinear.",
                 recovery_hint="Drop the redundant regressors.",

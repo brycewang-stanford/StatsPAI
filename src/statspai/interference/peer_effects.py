@@ -40,6 +40,8 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import matrix_rank as _matrix_rank
+from ..core._linalg import pinv as _pinv
 
 
 @dataclass
@@ -202,15 +204,13 @@ def peer_effects(
 
     # 2SLS
     # Projection applied, not formed (the n x n PZ was O(n^2) memory).
-    X_hat = instruments @ (
-        np.linalg.pinv(instruments.T @ instruments) @ (instruments.T @ full)
-    )
+    X_hat = instruments @ (_pinv(instruments.T @ instruments) @ (instruments.T @ full))
     # Bramoulle, Djebbari & Fortin (2009): the model is identified only when
     # the instruments move WY independently of [1, X, WX]. In complete groups
     # of one size (I, G, G^2 linearly dependent) they do not; pinv then
     # returned a minimum-norm "estimate" with a small SE (0.67 +/- 0.03 for
     # a true 0.3) until 2026-10.
-    rank = int(np.linalg.matrix_rank(X_hat))
+    rank = int(_matrix_rank(X_hat))
     if rank < full.shape[1]:
         from ..exceptions import IdentificationFailure
 
@@ -228,12 +228,12 @@ def peer_effects(
             ),
             diagnostics={"rank": rank, "n_regressors": int(full.shape[1])},
         )
-    beta = np.linalg.pinv(X_hat.T @ full) @ X_hat.T @ Y
+    beta = _pinv(X_hat.T @ full) @ X_hat.T @ Y
     resid = Y - full @ beta
     vcov = (
-        np.linalg.pinv(X_hat.T @ full)
+        _pinv(X_hat.T @ full)
         @ ((X_hat * (resid**2)[:, None]).T @ X_hat)
-        @ np.linalg.pinv(X_hat.T @ full).T
+        @ _pinv(X_hat.T @ full).T
     )
     se = np.sqrt(np.diag(vcov))
 

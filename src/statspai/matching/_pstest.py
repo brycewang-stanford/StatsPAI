@@ -51,6 +51,8 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import DataInsufficient
 
 _RUBIN_B_MAX = 25.0
@@ -99,7 +101,7 @@ def _independent_columns(Z: np.ndarray, w: np.ndarray) -> list:
     keep: list = []
     for j in range(Z.shape[1]):
         cand = zw[:, keep + [j]]
-        if np.linalg.matrix_rank(cand) == len(keep) + 1:
+        if _matrix_rank(cand) == len(keep) + 1:
             keep.append(j)
     return keep
 
@@ -138,7 +140,7 @@ def _probit_index_and_fit(
         mills_0 = np.exp(log_pdf - stats.norm.logsf(xb))
         score = Z.T @ (w * (y * mills_1 - (1 - y) * mills_0))
         info_w = w * mills_1 * mills_0  # phi^2 / (Phi (1 - Phi))
-        step = np.linalg.lstsq(Z.T @ (Z * info_w[:, None]), score, rcond=None)[0]
+        step = _lstsq(Z.T @ (Z * info_w[:, None]), score, rcond=None)[0]
         b = b + step
         if np.max(np.abs(step)) <= 1e-13 * max(1.0, float(np.max(np.abs(b)))):
             converged = True

@@ -18,6 +18,7 @@ from scipy import stats
 
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 __all__ = ["xcorr", "CrossCorrelogram"]
@@ -184,7 +185,7 @@ def _ols_ar(z: np.ndarray, p: int, start: int) -> Tuple[np.ndarray, float]:
     design = np.column_stack(
         [np.ones(n - start)] + [z[start - j : n - j] for j in range(1, p + 1)]
     )
-    coef, *_ = np.linalg.lstsq(design, z[start:], rcond=None)
+    coef, *_ = _lstsq(design, z[start:], rcond=None)
     resid = z[start:] - design @ coef
     return coef[1:], float(resid @ resid)
 

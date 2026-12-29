@@ -35,6 +35,7 @@ from typing import Any, Callable, Dict, Optional, Sequence, Union
 import numpy as np
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from .network_exposure import _to_adj
 
@@ -104,7 +105,7 @@ class InterferenceTestResult(ResultProtocolMixin):
 
 
 def _ols_last_coefficient(X: np.ndarray, y: np.ndarray) -> float:
-    beta, *_ = np.linalg.lstsq(X, y, rcond=None)
+    beta, *_ = _lstsq(X, y, rcond=None)
     return float(beta[-1])
 
 

@@ -21,6 +21,8 @@ from .._input_validation import weight_rule
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
 from ..core._critical import level_label
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 from ..core._units import column_scales
 from ..core.results import EconometricResults
 from ..exceptions import AssumptionWarning, DataInsufficient, MethodIncompatibility
@@ -518,7 +520,7 @@ class CoxResult(EconometricResults):
         try:
             I_bb_inv = np.linalg.inv(I_bb)
         except np.linalg.LinAlgError:
-            I_bb_inv = np.linalg.pinv(I_bb)
+            I_bb_inv = _pinv(I_bb)
         V_theta = I_gg - I_bg @ I_bb_inv @ I_bg
 
         # Scaled Schoenfeld residuals: the descriptive correlation, and the
@@ -565,7 +567,7 @@ class CoxResult(EconometricResults):
             try:
                 chi2_g = float(U @ np.linalg.solve(V_theta, U))
             except np.linalg.LinAlgError:
-                chi2_g = float(U @ np.linalg.pinv(V_theta) @ U)
+                chi2_g = float(U @ _pinv(V_theta) @ U)
         rows.append(
             {
                 "variable": "GLOBAL",
@@ -1498,7 +1500,7 @@ def logrank_test(
     try:
         chi2 = float(O_E @ np.linalg.solve(var_mat, O_E))
     except np.linalg.LinAlgError:
-        chi2 = float(O_E @ np.linalg.lstsq(var_mat, O_E, rcond=None)[0])
+        chi2 = float(O_E @ _lstsq(var_mat, O_E, rcond=None)[0])
 
     df = K - 1
     p_value = float(stats.chi2.sf(chi2, df=df))
@@ -2150,7 +2152,7 @@ def cox(
                 reg = max(0, -np.min(eigvals) + 1e-6) * np.eye(p)
                 step = np.linalg.solve(neg_H + reg, score)
         except np.linalg.LinAlgError:
-            step = np.linalg.lstsq(neg_H, score, rcond=None)[0]
+            step = _lstsq(neg_H, score, rcond=None)[0]
 
         # Converged when the Newton step itself is below 1e-9; that step is
         # not taken, which is where R coxph stops too (the R parity of the
@@ -2228,7 +2230,7 @@ def cox(
     try:
         info_inv = np.linalg.inv(neg_H)
     except np.linalg.LinAlgError:
-        info_inv = np.linalg.pinv(neg_H)
+        info_inv = _pinv(neg_H)
 
     svy_df: Optional[float] = None
     n_robust: Optional[float] = None
@@ -3144,7 +3146,7 @@ def survreg(
     if not has_const:
         # no constant carries the level: project the start on the regressors
         level = log_t if family != "gompertz" and not native_ph else theta0[0]
-        theta0[:p] = np.linalg.lstsq(X, np.ones(n) * level, rcond=None)[0]
+        theta0[:p] = _lstsq(X, np.ones(n) * level, rcond=None)[0]
     # regressor units for the definiteness check: one standard deviation
     # (1 for the constant, a constant column and the ancillary parameters)
     x_sd = np.std(X, axis=0)

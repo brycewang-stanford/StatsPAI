@@ -34,6 +34,7 @@ import pandas as pd
 from ..core._call_record import records_call
 from ..core._collinear import drop_collinear
 from ..core._label_guard import refuses_label_columns
+from ..core._linalg import lstsq as _lstsq
 from ..core._validate import require_bool_flag
 from ..core._vcov_spec import accepts_vce
 from ..core.results import EconometricResults
@@ -235,7 +236,7 @@ def interactive_fe(
     # Iterated least squares (Bai 2009): start from pooled OLS.
     Y_vec = Y_mat.ravel()
     X_pool = np.column_stack([xm.ravel() for xm in X_mats])
-    beta = np.linalg.lstsq(X_pool, Y_vec, rcond=None)[0]
+    beta = _lstsq(X_pool, Y_vec, rcond=None)[0]
 
     converged = False
     iteration = 0
@@ -244,7 +245,7 @@ def interactive_fe(
         _, Lambda, F, _ = _factors(beta)
         M_F = np.eye(T) - F @ np.linalg.solve(F.T @ F, F.T)
         X_stacked = np.column_stack([(xm @ M_F).ravel() for xm in X_mats])
-        beta = np.linalg.lstsq(X_stacked, (Y_mat @ M_F).ravel(), rcond=None)[0]
+        beta = _lstsq(X_stacked, (Y_mat @ M_F).ravel(), rcond=None)[0]
         if np.max(np.abs(beta - beta_old)) < tol:
             converged = True
             break

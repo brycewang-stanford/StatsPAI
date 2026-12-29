@@ -43,6 +43,8 @@ from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
 from ..core._covariates import expands_categorical_covariates
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core._validate import treatment_as_float
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 from ..exceptions import warn as _sp_warn
@@ -182,8 +184,8 @@ def _sigma_prior(
     ys: np.ndarray, Z: np.ndarray, nu: float, q: float
 ) -> Tuple[float, float]:
     n = len(ys)
-    if n > Z.shape[1] + 1 and np.linalg.matrix_rank(Z) == Z.shape[1]:
-        res = ys - Z @ np.linalg.lstsq(Z, ys, rcond=None)[0]
+    if n > Z.shape[1] + 1 and _matrix_rank(Z) == Z.shape[1]:
+        res = ys - Z @ _lstsq(Z, ys, rcond=None)[0]
         s2 = float(res @ res / (n - Z.shape[1]))
     else:  # pragma: no cover - more columns than rows
         s2 = float(ys.var(ddof=1))

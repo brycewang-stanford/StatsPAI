@@ -9,6 +9,7 @@ from typing import Any, Callable, Dict, List, Optional
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core.utils import create_design_matrices
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ..output._lineage import records_provenance
@@ -225,7 +226,7 @@ def bayes_bootstrap(
         n, k = X.shape
         if n <= k:
             raise DataInsufficient(f"{n} observations for {k} coefficients.")
-        if np.linalg.matrix_rank(X) < k:
+        if _matrix_rank(X) < k:
             raise MethodIncompatibility(
                 "sp.bayes_bootstrap: The regressors are collinear."
             )

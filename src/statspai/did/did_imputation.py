@@ -34,6 +34,8 @@ from .._input_validation import (
 from ..core._bootstrap import bootstrap_se as _bootstrap_se
 from ..core._call_record import records_call
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core._vcov_spec import cluster_from_vce
 from ..core.results import CausalResult
 from ..exceptions import ColumnNotFound, MethodIncompatibility
@@ -1509,7 +1511,7 @@ def _ols_coef(X: np.ndarray, y: np.ndarray) -> np.ndarray:
     if X.shape[1] == 0:
         return np.array([])
     try:
-        return np.asarray(np.linalg.lstsq(X, y, rcond=None)[0], dtype=float)
+        return np.asarray(_lstsq(X, y, rcond=None)[0], dtype=float)
     except np.linalg.LinAlgError:
         return np.zeros(X.shape[1])
 
@@ -1843,7 +1845,7 @@ def _project_treatment_effects(
 
     Zw = Z if weights is None else Z * weights[t_idx][:, None]
     zz = Z.T @ Zw
-    if np.linalg.matrix_rank(zz) < p:
+    if _matrix_rank(zz) < p:
         raise ValueError(
             f"project={project_vars} is collinear on the treated sample "
             "(after adding the constant), so the projection coefficients "

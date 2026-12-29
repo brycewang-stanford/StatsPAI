@@ -48,6 +48,7 @@ from scipy import stats
 
 from .._input_validation import check_columns, weight_rule
 from ..core._call_record import records_call
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core.results import EconometricResults
 from ..exceptions import (
     ConvergenceFailure,
@@ -486,7 +487,7 @@ def simex(
             f"sp.simex: {n} observations for {k} coefficients.",
             recovery_hint="Use fewer regressors or more data.",
         )
-    if np.linalg.matrix_rank(X) < k:
+    if _matrix_rank(X) < k:
         raise MethodIncompatibility(
             "sp.simex: the regressors are collinear.",
             recovery_hint="Drop the redundant regressors.",
@@ -579,7 +580,7 @@ def simex(
             f"sp.simex: {n_used} rows of positive weight for {k} coefficients.",
             recovery_hint="Use fewer regressors or more data.",
         )
-    if n_used < n and np.linalg.matrix_rank(X[used]) < k:
+    if n_used < n and _matrix_rank(X[used]) < k:
         raise MethodIncompatibility(
             "sp.simex: the regressors are collinear in the rows of positive weight.",
             recovery_hint="Drop the redundant regressors.",

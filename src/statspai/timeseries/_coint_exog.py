@@ -14,6 +14,7 @@ from typing import Any, List, Optional, Sequence, Tuple
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import MethodIncompatibility
 from .var import _consecutive_rows
 
@@ -99,7 +100,7 @@ def check_full_rank(Z: np.ndarray, labels: List[str], who: str) -> None:
     seasonal dummy)."""
     if Z.shape[1] == 0:
         return
-    rank = np.linalg.matrix_rank(Z)
+    rank = _matrix_rank(Z)
     if rank < Z.shape[1]:
         raise MethodIncompatibility(
             f"{who}: the short-run regressors (lagged differences, "

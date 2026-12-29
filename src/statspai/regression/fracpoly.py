@@ -29,6 +29,7 @@ import pandas as pd
 from scipy import stats
 
 from ..core._formula_missing import drop_undecided_rows
+from ..core._linalg import lstsq as _lstsq
 from ..core.utils import formula_eval_env, r_formula_idioms
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 
@@ -55,7 +56,7 @@ def _fp_terms(x: np.ndarray, powers: Sequence[float]) -> np.ndarray:
 
 
 def _rss(X: np.ndarray, y: np.ndarray) -> Tuple[float, int]:
-    beta, _, rank, _ = np.linalg.lstsq(X, y, rcond=None)
+    beta, _, rank, _ = _lstsq(X, y, rcond=None)
     e = y - X @ beta
     return float(e @ e), int(rank)
 

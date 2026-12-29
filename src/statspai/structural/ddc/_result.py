@@ -9,6 +9,7 @@ import pandas as pd
 from scipy import stats
 
 from ..._result_serialize import ResultProtocolMixin
+from ...core._linalg import lstsq as _lstsq
 from ...exceptions import MethodIncompatibility
 from ._core import controlled_transition, solve_value
 
@@ -24,7 +25,7 @@ def stationary_distribution(T: np.ndarray) -> np.ndarray:
     S = T.shape[0]
     A = np.vstack([T.T - np.eye(S), np.ones((1, S))])
     b = np.r_[np.zeros(S), 1.0]
-    pi = np.linalg.lstsq(A, b, rcond=None)[0]
+    pi = _lstsq(A, b, rcond=None)[0]
     pi = np.clip(pi, 0.0, None)
     return np.asarray(pi / pi.sum())
 

@@ -29,6 +29,7 @@ from typing import List, Sequence
 
 import numpy as np
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import ConvergenceFailure
 from ._core import pow2_scale
 
@@ -113,7 +114,7 @@ class _Block:
         rhs[nF, 0] = b
         if coupled:
             rhs[:nF, 1:] = MF.T
-        sol, _, rank, _ = np.linalg.lstsq(K, rhs, rcond=None)
+        sol, _, rank, _ = _lstsq(K, rhs, rcond=None)
         self.F = F
         self.z0 = sol[:nF, 0]
         self.mu0 = float(sol[nF, 0])
@@ -320,5 +321,5 @@ def _dense_kkt(
     K[:nF, :nF] = H_FF
     K[:nF, nF:] = A_F.T
     K[nF:, :nF] = A_F
-    sol = np.linalg.lstsq(K, np.concatenate([-c[F], b]), rcond=None)[0]
+    sol = _lstsq(K, np.concatenate([-c[F], b]), rcond=None)[0]
     return sol[:nF], sol[nF:]

@@ -27,6 +27,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 import numpy as np
 from scipy import optimize, stats
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import ConvergenceFailure, IdentificationFailure
 
 __all__ = [
@@ -303,7 +304,7 @@ def _solve_treatment_bridge(
             # Gauss-Newton polish to the stationary point.
             for _ in range(25):
                 J = root @ jacobian(t)
-                step = np.linalg.lstsq(J, -(root @ moments(t)), rcond=None)[0]
+                step = _lstsq(J, -(root @ moments(t)), rcond=None)[0]
                 if not np.isfinite(step).all() or np.abs(step).max() > 1.0:
                     break
                 t = t + step

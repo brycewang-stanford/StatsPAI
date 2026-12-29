@@ -35,6 +35,8 @@ from scipy import stats
 from .._input_validation import check_columns, require_choice
 from ..core._call_record import records_call
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core._vcov_spec import accepts_vce
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
@@ -78,7 +80,7 @@ def _cluster_fit(
     dummies for ``didregress``.
     """
     n, k = X.shape
-    if np.linalg.matrix_rank(X) < k:
+    if _matrix_rank(X) < k:
         raise DataInsufficient(
             f"{context}: the regressors are collinear after the group and "
             "time effects are removed.",
@@ -87,7 +89,7 @@ def _cluster_fit(
                 "is absorbed by the effects; drop it."
             ),
         )
-    beta, *_ = np.linalg.lstsq(X, y, rcond=None)
+    beta, *_ = _lstsq(X, y, rcond=None)
     resid = y - X @ beta
     bread = np.linalg.inv(X.T @ X)
     codes, _ = pd.factorize(cluster)
@@ -474,7 +476,7 @@ def _fit_aggregated(
     yv, X = swept[:, 0], swept[:, 1:]
     n, k = X.shape
     if dlang:
-        if np.linalg.matrix_rank(X) < k:
+        if _matrix_rank(X) < k:
             raise DataInsufficient(
                 f"{context}: the treatment or a cell-level covariate is "
                 "collinear with the group and period effects.",
@@ -488,7 +490,7 @@ def _fit_aggregated(
                 recovery_hint="Aggregation needs more cells than fixed effects.",
                 diagnostics={"cells": n, "parameters": k + n_absorbed},
             )
-        beta, *_ = np.linalg.lstsq(X, yv, rcond=None)
+        beta, *_ = _lstsq(X, yv, rcond=None)
         resid = yv - X @ beta
         vcov = (resid @ resid / dof) * np.linalg.inv(X.T @ X)
         df_stata = float(n - k - n_periods)

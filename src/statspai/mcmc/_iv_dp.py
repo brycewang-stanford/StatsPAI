@@ -15,6 +15,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import AssumptionWarning, MethodIncompatibility
 from ._assemble import assemble
 from ._chains import ChainRun
@@ -104,7 +106,7 @@ def fit_dp(
     w_mean, z_mean = W_all[:, cw].mean(axis=0), Z[:, cz].mean(axis=0)
     Wc, Zc = W_all[:, cw] - w_mean, Z[:, cz] - z_mean
     for M, what in ((Wc, "regressors"), (Zc, "instruments")):
-        if np.linalg.matrix_rank(M) < M.shape[1]:
+        if _matrix_rank(M) < M.shape[1]:
             raise MethodIncompatibility(
                 f"sp.bayes_ivreg: with errors='dp' the {what} must not be "
                 "collinear with a constant (the error means replace the "
@@ -119,7 +121,7 @@ def fit_dp(
 
     # unit of the errors: least-squares residual standard deviations
     def resid_sd(M: np.ndarray, t: np.ndarray) -> float:
-        e = t - t.mean() - M @ np.linalg.lstsq(M, t - t.mean(), rcond=None)[0]
+        e = t - t.mean() - M @ _lstsq(M, t - t.mean(), rcond=None)[0]
         return float(np.sqrt(e @ e / (n - M.shape[1] - 1)))
 
     unit = np.array([resid_sd(Zc, d), resid_sd(Wc, y)])

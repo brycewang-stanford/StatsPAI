@@ -26,6 +26,7 @@ import numpy as np
 import pandas as pd
 from scipy import special
 
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 __all__ = [
@@ -361,7 +362,7 @@ def _check_tail_design(
         )
     for M, cols, what in ((tail.S, scale, "scale"), (tail.T, threshold, "threshold")):
         one = np.column_stack([np.ones(len(M)), M])
-        if M.shape[1] and np.linalg.matrix_rank(one) < one.shape[1]:
+        if M.shape[1] and _matrix_rank(one) < one.shape[1]:
             raise MethodIncompatibility(
                 f"{func}(): the {what}_covariates {cols} are collinear or " "constant.",
                 recovery_hint="Drop constant or redundant columns; the constant "

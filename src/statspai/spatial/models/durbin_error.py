@@ -27,6 +27,7 @@ import numpy as np
 import pandas as pd
 
 from ...core._call_record import records_call
+from ...core._linalg import matrix_rank as _matrix_rank
 from ...core.results import EconometricResults
 from ...exceptions import MethodIncompatibility, NumericalInstability
 from ._eim import eim_vcov
@@ -56,7 +57,7 @@ def _durbin_model(
     M = _coerce_W(W, n_expected=n, row_normalize=row_normalize)
     Wd = M.toarray()
     Z = np.column_stack([X, Wd @ X[:, 1:]])
-    if np.linalg.matrix_rank(Z) < Z.shape[1]:
+    if _matrix_rank(Z) < Z.shape[1]:
         raise NumericalInstability(
             "spatial ML: X and WX are collinear.",
             recovery_hint="Drop regressors whose spatial lag is (nearly) constant.",

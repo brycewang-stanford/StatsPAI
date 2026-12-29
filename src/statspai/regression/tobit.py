@@ -28,6 +28,7 @@ from scipy import special, stats
 from .._aliases import accepts_aliases, accepts_formula_first
 from .._input_validation import MissingPolicy, checks_input, missing_named_columns
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
 from ..core._reference_dist import critical_value, pick_crit_dist, two_sided_p
 from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core.results import CausalResult
@@ -323,7 +324,7 @@ def tobit(
     ul_std = ul / std.y_scale
 
     # Initial values from OLS on uncensored
-    beta_init = np.linalg.lstsq(X_std[uncensored], Y_std[uncensored], rcond=None)[0]
+    beta_init = _lstsq(X_std[uncensored], Y_std[uncensored], rcond=None)[0]
     resid_init = Y_std[uncensored] - X_std[uncensored] @ beta_init
     theta0 = np.concatenate([beta_init, [np.log(max(float(np.std(resid_init)), 1e-3))]])
 
@@ -521,7 +522,7 @@ def _tobit_scls(
     mid = Ys > 0
     if int(mid.sum()) < k + 1:
         raise DataInsufficient("Not enough uncensored observations.")
-    b = np.linalg.lstsq(X[mid], Ys[mid], rcond=None)[0]
+    b = _lstsq(X[mid], Ys[mid], rcond=None)[0]
     converged = False
     for n_iter in range(1, 5001):
         xb = X @ b

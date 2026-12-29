@@ -40,6 +40,8 @@ from typing import Any, Dict, Optional
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import lstsq as _lstsq
+
 __all__ = ["dcdh_fe_weights"]
 
 _ZERO_BELOW = 1e-10
@@ -63,7 +65,7 @@ def _two_way_residual(
     keep_t = ti > 0
     X[np.where(keep_t)[0], n_g + ti[keep_t] - 1] = 1.0
     sw = np.sqrt(w)
-    coef, *_ = np.linalg.lstsq(X * sw[:, None], v * sw, rcond=None)
+    coef, *_ = _lstsq(X * sw[:, None], v * sw, rcond=None)
     return np.asarray(v - X @ coef)
 
 

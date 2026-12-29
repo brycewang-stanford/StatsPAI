@@ -14,6 +14,8 @@ import numpy as np
 import pandas as pd
 
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core._term_names import INTERCEPT
 from ..core.results import EconometricResults
 from ..exceptions import DataInsufficient, IdentificationFailure, MethodIncompatibility
@@ -66,7 +68,7 @@ def _pick(value: Any, allowed: Sequence[str], arg: str) -> str:
 
 
 def _ols(X: np.ndarray, y: np.ndarray) -> np.ndarray:
-    out: np.ndarray = np.linalg.lstsq(X, y, rcond=None)[0]
+    out: np.ndarray = _lstsq(X, y, rcond=None)[0]
     return out
 
 
@@ -487,7 +489,7 @@ def _fit_modified(
     kd = D.shape[1]
     W = np.column_stack([D, X])
     span = slice(None) if sample == "all" else slice(1, None)
-    if np.linalg.matrix_rank(W[1:] / np.linalg.norm(W[1:], axis=0)) < W.shape[1]:
+    if _matrix_rank(W[1:] / np.linalg.norm(W[1:], axis=0)) < W.shape[1]:
         raise IdentificationFailure(
             "cointreg: the regressors are collinear.",
             recovery_hint="Drop the regressor that repeats the others or the trend.",
@@ -579,7 +581,7 @@ def _fit_dols(
             recovery_hint="Use fewer leads and lags.",
         )
     W = _dols_design(D, X, n_lead, n_lag, first, last)
-    if np.linalg.matrix_rank(W / np.linalg.norm(W, axis=0)) < k:
+    if _matrix_rank(W / np.linalg.norm(W, axis=0)) < k:
         raise IdentificationFailure(
             "cointreg: the regressors and their differences are collinear.",
             recovery_hint="Drop a regressor that repeats the others or the trend.",

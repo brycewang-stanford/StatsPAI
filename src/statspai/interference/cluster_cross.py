@@ -18,6 +18,8 @@ import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
 from ..core._critical import wald_intervals
+from ..core._linalg import matrix_rank as _matrix_rank
+from ..core._linalg import pinv as _pinv
 from ..exceptions import DataInsufficient, IdentificationFailure, MethodIncompatibility
 
 
@@ -188,7 +190,7 @@ def cluster_cross_interference(
             recovery_hint="Use more clusters (at least four).",
             diagnostics={"n_clusters": int(n_cl), "n_coefficients": int(k)},
         )
-    rank = int(np.linalg.matrix_rank(X))
+    rank = int(_matrix_rank(X))
     if rank < k:
         raise IdentificationFailure(
             "sp.cluster_cross_interference: the cluster-level design "
@@ -205,7 +207,7 @@ def cluster_cross_interference(
     beta = np.linalg.solve(X.T @ X, X.T @ Y)
     resid = Y - X @ beta
     sigma2 = float(np.sum(resid**2) / (n_cl - k))
-    cov = sigma2 * np.linalg.pinv(X.T @ X)
+    cov = sigma2 * _pinv(X.T @ X)
     direct = float(beta[1])
     se_direct = float(np.sqrt(max(cov[1, 1], 0.0)))
     spillover = float(beta[2])

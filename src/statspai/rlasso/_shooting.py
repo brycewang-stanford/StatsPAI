@@ -22,6 +22,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from ..core._linalg import lstsq as _lstsq
+
 try:  # numba is a core dependency; the fallback keeps imports safe.
     from numba import njit  # type: ignore[import-untyped]
 except ImportError:  # pragma: no cover - numba missing
@@ -84,7 +86,7 @@ def ridge_start(
     try:
         sol = np.linalg.solve(A, Xy[use])
     except np.linalg.LinAlgError:
-        sol = np.linalg.lstsq(A, Xy[use], rcond=None)[0]
+        sol = _lstsq(A, Xy[use], rcond=None)[0]
     if np.all(np.isfinite(sol)):
         beta[use] = sol
     return beta

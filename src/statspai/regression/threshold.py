@@ -40,6 +40,8 @@ from scipy import optimize
 from .._frame_input import accepts_frames
 from .._input_validation import check_columns
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core._validate import require_numeric_columns
 from ..core._vcov import sandwich_vcov
 from ..core._vcov_spec import cluster_from_vce
@@ -444,7 +446,7 @@ def threshold(
 
     def sse_at(gamma: float) -> float:
         D = partial(gamma)
-        coef = np.linalg.lstsq(D, y_r, rcond=None)[0]
+        coef = _lstsq(D, y_r, rcond=None)[0]
         resid = y_r - D @ coef
         return float(resid @ resid)
 
@@ -480,13 +482,13 @@ def threshold(
         for _ in range(25):
             D = _within(_switch(q, gamma_hat, Z, True, False), codes, n_groups)
             Wg = np.column_stack([Xw, D])
-            bg = np.linalg.lstsq(Wg, yw, rcond=None)[0]
+            bg = _lstsq(Wg, yw, rcond=None)[0]
             eg = yw - Wg @ bg
             slope = np.where(q < gamma_hat, -bg[k_x], 0.0) + np.where(
                 q > gamma_hat, -bg[k_x + 1], 0.0
             )
             Jg = np.column_stack([Wg, _within(slope, codes, n_groups)])
-            step = float(np.linalg.lstsq(Jg, eg, rcond=None)[0][-1])
+            step = float(_lstsq(Jg, eg, rcond=None)[0][-1])
             trial = gamma_hat + step
             if not (gammas[0] <= trial <= gammas[-1]) or sse_at(trial) > sse_at(
                 gamma_hat
@@ -501,7 +503,7 @@ def threshold(
     D_hat = _switch(q, gamma_hat, Z, kink, shift)
     W = np.column_stack([Xw, _within(D_hat, codes, n_groups)])
     coef_names = names + switch_names
-    rank = int(np.linalg.matrix_rank(W))
+    rank = int(_matrix_rank(W))
     if rank < W.shape[1]:
         raise DataInsufficient(
             "sp.threshold: the regressors are collinear at the estimated "
@@ -509,7 +511,7 @@ def threshold(
             recovery_hint="A regime variable may not vary on one side of the "
             "threshold; shorten regime=, or raise trim.",
         )
-    beta = np.linalg.lstsq(W, yw, rcond=None)[0]
+    beta = _lstsq(W, yw, rcond=None)[0]
     resid = yw - W @ beta
     rss = float(resid @ resid)
 
@@ -524,7 +526,7 @@ def threshold(
         J = np.column_stack([W, _within(slope, codes, n_groups)])
         theta = np.append(beta, gamma_hat)
         out_names.append("threshold")
-        if np.linalg.matrix_rank(J) < J.shape[1]:
+        if _matrix_rank(J) < J.shape[1]:
             raise DataInsufficient(
                 "sp.threshold: the two slopes are equal at the estimate, so "
                 "the kink point is not identified.",
@@ -739,7 +741,7 @@ def _linearity_test(
         if null_extra is None:
             return v
         e = null_extra[:, None] if null_extra.ndim == 1 else null_extra
-        return np.asarray(v - e @ np.linalg.lstsq(e, v, rcond=None)[0])
+        return np.asarray(v - e @ _lstsq(e, v, rcond=None)[0])
 
     # orthonormal bases of what each candidate adds to the null model
     bases = []

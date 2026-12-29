@@ -50,6 +50,7 @@ from typing import Callable, Dict, Optional, Tuple
 import numpy as np
 from scipy import optimize, stats
 
+from ..core._linalg import lstsq as _lstsq
 from ..core._units import binary_scale
 
 __all__ = [
@@ -292,7 +293,7 @@ def _ll_residuals(
         unit = float(binary_scale(h))
         X = np.column_stack([np.ones(m.sum()), d[m] / unit])
         sw = np.sqrt(k[m])
-        beta, *_ = np.linalg.lstsq(X * sw[:, None], y[m] * sw, rcond=None)
+        beta, *_ = _lstsq(X * sw[:, None], y[m] * sw, rcond=None)
         e[m] = y[m] - X @ beta
     return e, inwin
 
@@ -310,7 +311,7 @@ def _power_coefficients(
     u = d / unit
     lead = [np.ones(d.size)] + ([] if jump is None else [jump])
     X = np.column_stack(lead + [u**p for p in range(1, degree + 1)])
-    b = np.asarray(np.linalg.lstsq(X, y, rcond=None)[0])
+    b = np.asarray(_lstsq(X, y, rcond=None)[0])
     b[len(lead) :] /= unit ** np.arange(1, degree + 1)
     return b
 

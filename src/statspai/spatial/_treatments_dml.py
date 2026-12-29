@@ -47,6 +47,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 from scipy import sparse
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient
 from ..matching.cbps import _logit_mle
 from .treatments import _ring_variance
@@ -116,7 +117,7 @@ def _post_lasso_fit(
     Xp = X[:, pen_idx]
     sel = np.zeros(pen_idx.size, dtype=bool)
     if pen_idx.size:
-        Bf, *_ = np.linalg.lstsq(Xf, np.column_stack([Xp, y]), rcond=None)
+        Bf, *_ = _lstsq(Xf, np.column_stack([Xp, y]), rcond=None)
         R = np.column_stack([Xp, y]) - Xf @ Bf
         Xr, yr = R[:, :-1], R[:, -1]
         norms = np.sqrt((Xr**2).sum(axis=0))
@@ -128,7 +129,7 @@ def _post_lasso_fit(
             sel[np.flatnonzero(keep)] = fit.index
     cols = np.concatenate([np.flatnonzero(forced), pen_idx[sel]])
     beta = np.zeros(X.shape[1])
-    b, *_ = np.linalg.lstsq(X[:, cols], y, rcond=None)
+    b, *_ = _lstsq(X[:, cols], y, rcond=None)
     beta[cols] = b
     return beta, sel
 
@@ -241,7 +242,7 @@ def dml_rings(
                     "from each fold's locations.",
                     diagnostics={"fold": f, "n_train": int(train.sum())},
                 )
-            beta, *_ = np.linalg.lstsq(X_tr, Y[train], rcond=None)
+            beta, *_ = _lstsq(X_tr, Y[train], rcond=None)
             fits = [(beta, mhat)]
         for beta, target in fits:
             b_base, b_exp = beta[: Xbase.shape[1]], beta[Xbase.shape[1] :]

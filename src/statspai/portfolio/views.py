@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 
 from .._dict_result import DictResult
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import (
     ConvergenceFailure,
     DataInsufficient,
@@ -604,7 +605,7 @@ def copula_opinion_pooling(
             f"{fn}: confidence must lie in [0, 1].",
             recovery_hint="It is the weight of the view against the market.",
         )
-    if np.linalg.matrix_rank(M) < K:
+    if _matrix_rank(M) < K:
         raise IdentificationFailure(
             f"{fn}: the rows of P are linearly dependent.",
             recovery_hint="Drop a view that repeats the others.",

@@ -17,6 +17,7 @@ from scipy import linalg, special
 
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._forecast_common import require_time_order
 
@@ -632,7 +633,7 @@ def tsfilter(
         design = np.column_stack(
             [np.ones(n - start)] + [x[start - h - j : n - h - j] for j in range(p)]
         )
-        coef, _, rank, _ = np.linalg.lstsq(design, x[start:], rcond=None)
+        coef, _, rank, _ = _lstsq(design, x[start:], rcond=None)
         if rank < p + 1:
             raise DataInsufficient(
                 "sp.tsfilter: the lags of the series are collinear; the "

@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Any, Dict, Optional, Tuple, Union
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -50,7 +51,7 @@ def _spectral_fit(y: np.ndarray, p: int) -> Dict[str, float]:
     cols = [np.ones(n), y[p:-1]] + [dy[p - j : dy.size - j] for j in range(1, p + 1)]
     X = np.column_stack(cols)
     target = dy[p:]
-    coef, *_ = np.linalg.lstsq(X, target, rcond=None)
+    coef, *_ = _lstsq(X, target, rcond=None)
     resid = target - X @ coef
     rss = float(resid @ resid)
     k = X.shape[1]
@@ -81,7 +82,7 @@ def ers_ptest(
         z = np.column_stack([np.ones(T), np.arange(1.0, T + 1.0)])
     yq = np.concatenate([y[:1], y[1:] - a * y[:-1]])
     zq = np.vstack([z[:1], z[1:] - a * z[:-1]])
-    delta, *_ = np.linalg.lstsq(zq, yq, rcond=None)
+    delta, *_ = _lstsq(zq, yq, rcond=None)
     res = yq - zq @ delta
     s_a = float(res @ res)
     null = np.concatenate([[0.0], np.diff(y)])

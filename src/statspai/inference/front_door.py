@@ -59,6 +59,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..core._linalg import lstsq as _lstsq
 from ..core._validate import treatment_as_float as _treatment_as_float
 from ..core.results import CausalResult
 from ..exceptions import IdentificationFailure
@@ -424,7 +425,7 @@ def _ols_fit(
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Minimal OLS with intercept; returns (beta, residuals)."""
     design = np.column_stack([np.ones(len(y)), X])
-    beta, *_ = np.linalg.lstsq(design, y, rcond=None)
+    beta, *_ = _lstsq(design, y, rcond=None)
     resid = y - design @ beta
     return beta, resid, design
 
@@ -434,7 +435,7 @@ def _mediator_varies(M: np.ndarray, X: Optional[np.ndarray]) -> bool:
     design = (
         np.ones((len(M), 1)) if X is None else np.column_stack([np.ones(len(M)), X])
     )
-    coef, *_ = np.linalg.lstsq(design, M, rcond=None)
+    coef, *_ = _lstsq(design, M, rcond=None)
     resid = M - design @ coef
     scale = max(float(np.max(np.abs(M))), 1.0) if len(M) else 1.0
     return bool(len(M) > 0 and float(np.max(np.abs(resid))) > 1e-9 * scale)

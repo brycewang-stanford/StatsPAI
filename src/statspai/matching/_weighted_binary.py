@@ -16,6 +16,7 @@ import numpy as np
 from scipy.special import expit
 from scipy.stats import norm
 
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import ConvergenceWarning, MethodIncompatibility
 
 __all__ = ["weighted_binary_fit"]
@@ -83,7 +84,7 @@ def weighted_binary_fit(
             recovery_hint="Drop the constant covariate.",
         )
     Z = np.column_stack([np.ones(n), (X - mean) / np.where(sd > 0, sd, 1.0)])
-    if np.linalg.matrix_rank(Z) < Z.shape[1]:
+    if _matrix_rank(Z) < Z.shape[1]:
         raise MethodIncompatibility(
             "the covariates of the weighted score model are collinear.",
             recovery_hint="Drop the redundant covariate.",

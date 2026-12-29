@@ -36,6 +36,9 @@ import numpy as np
 from scipy import linalg as _sp_linalg
 from scipy import stats as _sp_stats
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
+
 _KERNEL_TABLE = {
     "triangular": {"C_K": 3.4375, "mu_2": 1 / 6, "nu_0": 2 / 3},
     "epanechnikov": {"C_K": 3.0, "mu_2": 1 / 5, "nu_0": 3 / 5},
@@ -138,7 +141,7 @@ def _sandwich_variance(
     try:
         bread = np.linalg.inv(XtWX)
     except np.linalg.LinAlgError:
-        bread = np.linalg.pinv(XtWX)
+        bread = _pinv(XtWX)
 
     if cluster_in_bw is not None:
         unique_cl = np.unique(cluster_in_bw)
@@ -248,7 +251,7 @@ def _local_poly_wls(
         XtWX = Xw.T @ Xw
         beta_full = np.linalg.solve(XtWX, Xw.T @ yw)
     except np.linalg.LinAlgError:
-        beta_full = np.linalg.lstsq(Xw, yw, rcond=None)[0]
+        beta_full = _lstsq(Xw, yw, rcond=None)[0]
         XtWX = Xw.T @ Xw
 
     resid = y_bw - X @ beta_full

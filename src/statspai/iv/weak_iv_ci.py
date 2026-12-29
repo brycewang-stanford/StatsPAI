@@ -44,6 +44,8 @@ import numpy as np
 import pandas as pd
 from scipy import integrate, optimize, special, stats
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core._projection import TallGram, unit_lstsq
 from ..exceptions import DataInsufficient, IdentificationFailure, MethodIncompatibility
 
@@ -351,7 +353,7 @@ def _check_instrument_rank(
         # certificate looks at unit-length columns, so a column that is the
         # rounding residue of partialling out is caught by its length.
         return
-    rank = int(np.linalg.matrix_rank(Zt))
+    rank = int(_matrix_rank(Zt))
     k = int(Zt.shape[1])
     if rank >= k:
         return
@@ -514,7 +516,7 @@ def anderson_rubin_ci(
         if cl_codes is not None:
             return _ar_cluster(b0)
         u0 = Yt - b0 * Dt
-        pi, *_ = np.linalg.lstsq(Zt, u0, rcond=None)
+        pi, *_ = _lstsq(Zt, u0, rcond=None)
         u_hat = Zt @ pi
         rss_full = float((u0 - u_hat) @ (u0 - u_hat))
         rss_red = float(u0 @ u0)

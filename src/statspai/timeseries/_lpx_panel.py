@@ -32,6 +32,7 @@ from scipy import stats
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import AssumptionWarning, DataInsufficient
 from ..exceptions import warn as _warn
 from . import _lpx_common as C
@@ -125,7 +126,7 @@ def sweep_effects(
     D = np.zeros((len(M), t.max() + 1))
     D[np.arange(len(M)), t] = 1.0
     Du = _group_demean(D[:, 1:], units)
-    coef, *_ = np.linalg.lstsq(Du, Mu, rcond=None)
+    coef, *_ = _lstsq(Du, Mu, rcond=None)
     return Mu - Du @ coef, absorbed
 
 

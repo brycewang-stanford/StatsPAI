@@ -30,6 +30,7 @@ import numpy as np
 import pandas as pd
 from scipy.linalg import lapack
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import ConvergenceFailure
 from ._pmatch_sets import MatchedSet
 
@@ -161,7 +162,7 @@ def _logit_irls(
         w = mu * (1 - mu)
         z = eta + (y - mu) / w
         sw = np.sqrt(w)
-        beta, *_ = np.linalg.lstsq(X * sw[:, None], z * sw, rcond=None)
+        beta, *_ = _lstsq(X * sw[:, None], z * sw, rcond=None)
         eta = X @ beta
         mu = 1 / (1 + np.exp(-eta))
         dev = deviance(mu)

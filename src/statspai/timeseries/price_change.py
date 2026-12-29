@@ -19,6 +19,8 @@ import pandas as pd
 from scipy.special import expit, log_expit
 
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import DataInsufficient, IdentificationFailure, MethodIncompatibility
 from ._forecast_common import future_index, read_series
 from ._nlts_common import CoefMixin, check_choice, check_int
@@ -42,7 +44,7 @@ def _logit_fit(
             f"the {what} part.",
             recovery_hint="Use fewer regressors in that part or more data.",
         )
-    if np.linalg.matrix_rank(X) < k:
+    if _matrix_rank(X) < k:
         raise IdentificationFailure(
             f"price_change_model: the regressors of the {what} part are collinear.",
             recovery_hint="Drop one; L1.S is constant when only D differs, "
@@ -50,7 +52,7 @@ def _logit_fit(
         )
     scale = np.sqrt(np.mean(X * X, axis=0))
     Z = X / scale
-    b = np.linalg.lstsq(
+    b = _lstsq(
         Z, np.full(n, np.log(share / (1 - share)) if 0 < share < 1 else 0.0), rcond=None
     )[0]
 

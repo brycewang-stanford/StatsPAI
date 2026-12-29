@@ -25,6 +25,8 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from .gpscore import TRANSFORMS, NormalGPS
@@ -70,7 +72,7 @@ class _Fit:
         F = _design(t, self.r, *self.shape)
         self.scale = np.sqrt(np.mean(F**2, axis=0))
         self.F = F / self.scale
-        if np.linalg.matrix_rank(self.F) < F.shape[1]:
+        if _matrix_rank(self.F) < F.shape[1]:
             raise MethodIncompatibility(
                 "dose_response(method='hirano_imbens'): the terms in the dose and "
                 "its score are collinear.",
@@ -79,7 +81,7 @@ class _Fit:
         who = "dose_response(method='hirano_imbens')"
         self.kind = opts["outcome_type"]
         if self.kind == "linear":
-            self.gamma = np.linalg.lstsq(self.F, y, rcond=None)[0]
+            self.gamma = _lstsq(self.F, y, rcond=None)[0]
         else:
             self.gamma = fit_glm(y, self.F, self.kind, who)
         self._mean = glm_mean

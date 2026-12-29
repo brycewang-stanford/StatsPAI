@@ -18,6 +18,7 @@ import pandas as pd
 from scipy import optimize, stats
 
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 from . import _smooth_derivs as _sd
 from ._forecast_common import (
@@ -371,7 +372,7 @@ def _fit(
     args = (lags, order, constant, fn == "charma", covariance == "diagonal")
     lik = _Likelihood(values / unit, *args)
     k, m = lik.k, lik.m
-    b0 = np.linalg.lstsq(lik.X, lik.y, rcond=None)[0] if k else np.zeros(0)
+    b0 = _lstsq(lik.X, lik.y, rcond=None)[0] if k else np.zeros(0)
     s0 = float(np.mean((lik.y - lik.X @ b0) ** 2))
     diag = (lik.i == lik.j).astype(float)
     best = None

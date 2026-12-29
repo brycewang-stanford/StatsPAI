@@ -63,6 +63,7 @@ from scipy import stats as sp_stats
 
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import pinv as _pinv
 from ..exceptions import MethodIncompatibility
 
 __all__ = [
@@ -342,7 +343,7 @@ def _partial_corr_pvalue(
     if not np.all(np.isfinite(corr)):
         return float("nan")
     try:
-        precision = np.linalg.pinv(corr)
+        precision = _pinv(corr)
     except np.linalg.LinAlgError:
         return float("nan")
     pii = precision[0, 0]

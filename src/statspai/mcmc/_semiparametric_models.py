@@ -13,6 +13,7 @@ from typing import Any, Callable, List, Optional, Sequence, Tuple, cast
 import numpy as np
 from scipy import linalg, special
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import MethodIncompatibility
 
 _SCORE_HINT = (
@@ -99,7 +100,7 @@ def _orthogonalise(
     if not other:
         return X, pos, np.zeros((0, 0))
     W = X[:, other]
-    Pi = np.linalg.lstsq(W, X[:, pos], rcond=None)[0]
+    Pi = _lstsq(W, X[:, pos], rcond=None)[0]
     Xo = X.copy()
     Xo[:, pos] = X[:, pos] - W @ Pi
     return Xo, pos, Pi
@@ -167,7 +168,7 @@ def _student_t_spec(
         B = _back_transform(U[:, :p], pos, Pi, p)
         return np.column_stack([B, np.exp(U[:, p]), 2.0 + np.exp(U[:, p + 1])])
 
-    b0 = np.linalg.lstsq(X, y, rcond=None)[0]
+    b0 = _lstsq(X, y, rcond=None)[0]
     r = y - X @ b0
     start = np.concatenate([b0, [np.log(max(np.std(r), 1e-8)), np.log(2.0)]])
     return _Spec(
@@ -188,7 +189,7 @@ def _student_t_spec(
 
 def _gamma_qmle(y: np.ndarray, X: np.ndarray) -> np.ndarray:
     """Solve sum_i x_i (y_i exp(-x_i'b) - 1) = 0 by Newton's method."""
-    b = np.linalg.lstsq(X, np.log(y), rcond=None)[0]
+    b = _lstsq(X, np.log(y), rcond=None)[0]
     for _ in range(200):
         r = y * np.exp(-X @ b)
         g = X.T @ (r - 1.0)

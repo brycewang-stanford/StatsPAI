@@ -14,6 +14,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import MethodIncompatibility, StatsPAIWarning
 from ..mcmc._assemble import assemble
 from ..mcmc._chains import ChainRun
@@ -365,7 +366,7 @@ def bayes_garch(
         X, xnames = np.empty((n, 0)), []
     if mean:
         X, xnames = np.column_stack([np.ones(n), X]), ["mu", *xnames]
-        if np.linalg.matrix_rank(X) < X.shape[1]:
+        if _matrix_rank(X) < X.shape[1]:
             raise MethodIncompatibility(
                 f"{FN}: the covariates are collinear with the intercept.",
                 recovery_hint="Drop the constant column or pass mean=False.",

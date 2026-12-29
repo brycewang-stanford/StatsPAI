@@ -24,6 +24,9 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
+
 # ======================================================================
 # Hausman test: FE vs RE
 # ======================================================================
@@ -120,7 +123,7 @@ def _bp_lm_test(
     try:
         beta = np.linalg.solve(X.T @ X, X.T @ Y)
     except np.linalg.LinAlgError:  # pragma: no cover
-        beta = np.linalg.lstsq(X.T @ X, X.T @ Y, rcond=None)[0]
+        beta = _lstsq(X.T @ X, X.T @ Y, rcond=None)[0]
 
     e = Y - X @ beta
 
@@ -194,7 +197,7 @@ def _f_test_effects(
     try:
         beta_r = np.linalg.solve(X.T @ X, X.T @ Y)
     except np.linalg.LinAlgError:  # pragma: no cover
-        beta_r = np.linalg.lstsq(X.T @ X, X.T @ Y, rcond=None)[0]
+        beta_r = _lstsq(X.T @ X, X.T @ Y, rcond=None)[0]
     rss_r = np.sum((Y - X @ beta_r) ** 2)
 
     # Unrestricted model: FE (within estimator)
@@ -212,7 +215,7 @@ def _f_test_effects(
     try:
         beta_u = np.linalg.solve(X_dm.T @ X_dm, X_dm.T @ Y_dm)
     except np.linalg.LinAlgError:  # pragma: no cover
-        beta_u = np.linalg.lstsq(X_dm.T @ X_dm, X_dm.T @ Y_dm, rcond=None)[0]
+        beta_u = _lstsq(X_dm.T @ X_dm, X_dm.T @ Y_dm, rcond=None)[0]
     rss_u = np.sum((Y_dm - X_dm @ beta_u) ** 2)
 
     # F-statistic
@@ -342,12 +345,12 @@ def _within_estimator(
     try:
         beta = np.linalg.solve(XtX, XtY)
     except np.linalg.LinAlgError:  # pragma: no cover
-        beta = np.linalg.lstsq(XtX, XtY, rcond=None)[0]
+        beta = _lstsq(XtX, XtY, rcond=None)[0]
 
     resid = Y_dm - X_dm @ beta
     n_groups = len(np.unique(ids))
     sigma2 = np.sum(resid**2) / (n - n_groups - k)
-    vcov = sigma2 * np.linalg.pinv(XtX)
+    vcov = sigma2 * _pinv(XtX)
 
     return beta, vcov
 
@@ -383,7 +386,7 @@ def _re_estimator(
         [np.ones(N)]
         + [np.array([df[v].values[ids == uid].mean() for uid in unique_ids]) for v in x]
     )
-    beta_between = np.linalg.lstsq(group_means_x, group_means_y, rcond=None)[0]
+    beta_between = _lstsq(group_means_x, group_means_y, rcond=None)[0]
     resid_between = group_means_y - group_means_x @ beta_between
     sigma2_b = max(np.var(resid_between) - sigma2_e / T_bar, 0)
 
@@ -401,7 +404,7 @@ def _re_estimator(
     try:
         beta_full = np.linalg.solve(XtX, XtY)
     except np.linalg.LinAlgError:  # pragma: no cover
-        beta_full = np.linalg.lstsq(XtX, XtY, rcond=None)[0]
+        beta_full = _lstsq(XtX, XtY, rcond=None)[0]
 
     # Use the idiosyncratic-error variance sigma2_e (computed from the
     # FE-within residuals) as the scale of the GLS sandwich, not the
@@ -411,7 +414,7 @@ def _re_estimator(
     # (Baltagi 2008, eq. 2.39; this matches plm::plm(model="random") at
     # rel < 1e-6 and is required for the Hausman test statistic to align
     # with plm::phtest and Stata `hausman`).
-    vcov_full = sigma2_e * np.linalg.pinv(XtX)
+    vcov_full = sigma2_e * _pinv(XtX)
 
     beta_re = beta_full[1:]
     vcov_re = vcov_full[1:, 1:]

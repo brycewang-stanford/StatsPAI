@@ -30,6 +30,7 @@ from typing import Any, Dict, List, Optional, Tuple, cast
 import numpy as np
 from scipy import linalg, special
 
+from ..core._linalg import lstsq as _lstsq
 from ._chains import as_array
 from ._core import rinvgamma, rinvwishart, rmvnorm_prec
 from ._polyagamma import rpolyagamma
@@ -302,7 +303,7 @@ def sample_mixed(
             ref = np.log(y + 0.5)
         elif latent:
             ref = special.logit((y + 0.5) / (trials + 1.0))  # type: ignore[operator]
-        beta = np.linalg.lstsq(X, ref, rcond=None)[0]
+        beta = _lstsq(X, ref, rcond=None)[0]
         e = ref - X @ beta
         v = float(e @ e / max(n - k, 1))
         s2 = max(0.5 * v, 1e-8) if has_s2 else 1.0

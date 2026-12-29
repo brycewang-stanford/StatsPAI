@@ -15,6 +15,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import MethodIncompatibility
 from ._lmm_general import (
     GeneralFit,
@@ -314,7 +315,7 @@ def fit_mixed_general(
     yv = d[y].to_numpy(dtype=float)
     reml = method == "reml"
     model = GeneralLMM(yv, X, terms, resid, reml)
-    if np.linalg.matrix_rank(X) < X.shape[1]:
+    if _matrix_rank(X) < X.shape[1]:
         raise MethodIncompatibility(
             "sp.mixed: the fixed-effect design is rank deficient; drop "
             "collinear regressors.",

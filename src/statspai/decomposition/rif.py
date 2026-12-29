@@ -29,6 +29,7 @@ import pandas as pd
 from scipy import stats as sp_stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ._common import influence_function as _influence_function
 from ._results import DecompResultMixin
 
@@ -399,8 +400,8 @@ def rif_decomposition(
     )
     names = ["Intercept"] + indep
 
-    beta0 = np.linalg.lstsq(X0, rif0, rcond=None)[0]
-    beta1 = np.linalg.lstsq(X1, rif1, rcond=None)[0]
+    beta0 = _lstsq(X0, rif0, rcond=None)[0]
+    beta1 = _lstsq(X1, rif1, rcond=None)[0]
 
     total_diff = float(rif1.mean() - rif0.mean())
     if reference == 0:

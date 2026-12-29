@@ -68,6 +68,7 @@ from scipy import special, stats
 from scipy.optimize import minimize
 
 from ..core import _units
+from ..core._linalg import lstsq as _lstsq
 from ..core._term_names import INTERCEPT
 from ..core._units import unit_scale, unscale_matrix
 from ..exceptions import ConvergenceWarning
@@ -953,7 +954,7 @@ def column_scales(X: np.ndarray) -> np.ndarray:
 
 def outcome_scale(y: np.ndarray, X: np.ndarray) -> float:
     """Power-of-two scale of the OLS residual SD, the size of ``v + sign u``."""
-    beta = np.linalg.lstsq(X, y, rcond=None)[0]
+    beta = _lstsq(X, y, rcond=None)[0]
     return unit_scale(float(np.std(y - X @ beta)), 2.0**-5, 4.0)
 
 

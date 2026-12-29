@@ -58,6 +58,7 @@ from scipy import stats
 
 from .._frame_input import accepts_frames
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ._core import _known_keys
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -176,7 +177,7 @@ def _glm_logit(
         try:
             new_coef = np.linalg.solve(H, g)
         except np.linalg.LinAlgError:  # pragma: no cover - rank-deficient guard
-            new_coef = np.linalg.lstsq(H, g, rcond=None)[0]
+            new_coef = _lstsq(H, g, rcond=None)[0]
         if np.max(np.abs(new_coef - coef)) < tol:
             coef = new_coef
             break

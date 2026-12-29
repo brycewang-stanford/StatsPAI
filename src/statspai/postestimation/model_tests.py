@@ -13,6 +13,8 @@ import pandas as pd
 from scipy import stats
 
 from ..core._formula_missing import drop_undecided_rows
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 from ..core.utils import formula_eval_env, r_formula_idioms
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
@@ -40,7 +42,7 @@ def _formula_of(model: Any, which: str) -> str:
 
 
 def _ols(X: np.ndarray, y: np.ndarray) -> Tuple[np.ndarray, np.ndarray, int]:
-    beta, _, rank, _ = np.linalg.lstsq(X, y, rcond=None)
+    beta, _, rank, _ = _lstsq(X, y, rcond=None)
     return beta, y - X @ beta, int(rank)
 
 
@@ -56,7 +58,7 @@ def _j_test(X: np.ndarray, y: np.ndarray, fitted_other: np.ndarray) -> Dict[str,
     n = y.size
     df = n - rank
     s2 = float(e @ e) / df
-    XtX_inv = np.linalg.pinv(Xa.T @ Xa)
+    XtX_inv = _pinv(Xa.T @ Xa)
     se = float(np.sqrt(s2 * XtX_inv[-1, -1]))
     t = float(beta[-1] / se)
     return {

@@ -59,6 +59,7 @@ from scipy import sparse, stats
 from scipy.sparse.csgraph import connected_components
 from scipy.sparse.linalg import splu
 
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import (
     AssumptionWarning,
     DataInsufficient,
@@ -340,7 +341,7 @@ def imputation_design(
             if scale > 0 and float(r @ r) > 1e-8 * scale:
                 if (
                     not resid_cols
-                    or np.linalg.matrix_rank(np.column_stack(resid_cols + [r]))
+                    or _matrix_rank(np.column_stack(resid_cols + [r]))
                     == len(resid_cols) + 1
                 ):
                     resid_cols.append(r)
@@ -791,7 +792,7 @@ def best_linear_projection_fe(
     D = np.column_stack([np.ones(rows.size), A_all[rows]])
     ow = design.obs_weight[rows]
     DtWD = D.T @ (D * ow[:, None])
-    if np.linalg.matrix_rank(DtWD) < D.shape[1]:
+    if _matrix_rank(DtWD) < D.shape[1]:
         raise MethodIncompatibility(
             f"{context}: the covariates are collinear on the treated cells.",
             recovery_hint=(
@@ -847,7 +848,7 @@ def calibration_fe(
     tau_bar = float(np.sum(ow * tau) / np.sum(ow))
     D = np.column_stack([np.full(rows.size, tau_bar), tau - tau_bar])
     DtWD = D.T @ (D * ow[:, None])
-    if abs(tau_bar) < 1e-12 or np.linalg.matrix_rank(DtWD) < 2:
+    if abs(tau_bar) < 1e-12 or _matrix_rank(DtWD) < 2:
         raise NumericalInstability(
             f"{context}: the forest predictions have a zero mean or no "
             "variation on the treated cells, so the calibration regression "

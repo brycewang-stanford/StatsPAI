@@ -31,6 +31,7 @@ import numpy as np
 from scipy import sparse
 from scipy.optimize import linprog
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import ConvergenceFailure, IdentificationFailure
 
 __all__ = ["Pairs", "minimise", "objective", "sandwich_parts"]
@@ -88,7 +89,7 @@ def _censored_lsq(p: Pairs, b: np.ndarray) -> np.ndarray:
         if np.max(np.abs(g) / np.sqrt(np.diag(scale))) <= 1e-12 * (1 + np.sqrt(f)):
             return b
         while True:
-            step = np.linalg.lstsq(H + ridge * scale, g, rcond=None)[0]
+            step = _lstsq(H + ridge * scale, g, rcond=None)[0]
             new = b + step
             f_new = objective(p, new, "censored", "lsq")
             if f_new <= f * (1 + 1e-14):
@@ -188,7 +189,7 @@ def minimise(
     if start is not None:
         return _truncated(p, start, loss)
     w = np.sqrt(p.weight)[:, None]
-    ols = np.linalg.lstsq(p.dx * w, (p.y1 - p.y2) * w[:, 0], rcond=None)[0]
+    ols = _lstsq(p.dx * w, (p.y1 - p.y2) * w[:, 0], rcond=None)[0]
     found = [_truncated(p, b0, loss) for b0 in (ols, np.zeros(k), 2.0 * ols)]
     values = [objective(p, b, sample, loss) for b in found]
     return found[int(np.argmin(values))]

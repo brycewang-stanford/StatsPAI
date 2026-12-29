@@ -38,6 +38,8 @@ from scipy import stats
 
 from .._dict_result import DictResult
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 from ..exceptions import DataInsufficient, IdentificationFailure, MethodIncompatibility
 
 __all__ = [
@@ -189,7 +191,7 @@ def _tsls(y: np.ndarray, X: np.ndarray, W: np.ndarray) -> Tuple[np.ndarray, ...]
     """2SLS coefficients, residuals and the projected regressors."""
     Q, _ = np.linalg.qr(W)
     X_hat = Q @ (Q.T @ X)
-    beta = np.linalg.lstsq(X_hat, y, rcond=None)[0]
+    beta = _lstsq(X_hat, y, rcond=None)[0]
     return beta, y - X @ beta, X_hat
 
 
@@ -318,7 +320,7 @@ def _moment_cov(
 
 def _gmm_j(y: np.ndarray, X: np.ndarray, W: np.ndarray, S: np.ndarray) -> float:
     """Hansen's J at the efficient GMM estimate for moment covariance ``S``."""
-    S_inv = np.linalg.pinv(S)
+    S_inv = _pinv(S)
     XW = X.T @ W
     beta = np.linalg.solve(XW @ S_inv @ XW.T, XW @ S_inv @ (W.T @ y))
     g = W.T @ (y - X @ beta)
@@ -505,7 +507,7 @@ def c_statistic(
 def _residualize(A: np.ndarray, B: np.ndarray) -> np.ndarray:
     if B.shape[1] == 0:
         return A
-    out: np.ndarray = A - B @ np.linalg.lstsq(B, A, rcond=None)[0]
+    out: np.ndarray = A - B @ _lstsq(B, A, rcond=None)[0]
     return out
 
 

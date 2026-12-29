@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Any, Dict, Optional, Tuple
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import MethodIncompatibility
 from ..mcmc._core import rinvwishart, rmvnorm_prec
 from ._bvar_priors import coef_variances, sigma_prior
@@ -221,7 +222,7 @@ def sample(
     XtX, XtY = X.T @ X, X.T @ Y
     v = v0.copy()
     if start is None:
-        B = np.linalg.lstsq(X, Y, rcond=None)[0]
+        B = _lstsq(X, Y, rcond=None)[0]
         E = Y - X @ B
         Sigma = E.T @ E / n
         h = np.tile(np.log(np.diag(Sigma)), (n, 1))
@@ -374,7 +375,7 @@ def fit(
                 f"(got {n}).",
                 recovery_hint="Use fewer lags, or prior='minnesota'.",
             )
-        E = Y - X @ np.linalg.lstsq(X, Y, rcond=None)[0]
+        E = Y - X @ _lstsq(X, Y, rcond=None)[0]
         se = np.sqrt(
             np.outer(
                 np.diag(np.linalg.inv(X.T @ X)), np.diag(E.T @ E) / (n - m)

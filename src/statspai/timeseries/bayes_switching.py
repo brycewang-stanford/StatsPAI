@@ -7,6 +7,8 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import MethodIncompatibility
 from ..mcmc._assemble import assemble
 from ..mcmc._chains import ChainRun
@@ -30,7 +32,7 @@ def ergodic(P: np.ndarray) -> np.ndarray:
     A = np.vstack([P.T - np.eye(M), np.ones(M)])
     b = np.zeros(M + 1)
     b[-1] = 1.0
-    out: np.ndarray = np.clip(np.linalg.lstsq(A, b, rcond=None)[0], 1e-300, None)
+    out: np.ndarray = np.clip(_lstsq(A, b, rcond=None)[0], 1e-300, None)
     return np.asarray(out / out.sum())
 
 
@@ -295,7 +297,7 @@ def bayes_mswitch(
     X = np.column_stack([one, lagm]) if switch_ar else one
     W = com if switch_ar else np.column_stack([lagm, com])
     full = np.column_stack([one, lagm, com])
-    if np.linalg.matrix_rank(full) < full.shape[1]:
+    if _matrix_rank(full) < full.shape[1]:
         raise MethodIncompatibility(
             f"{FN}: the regressors are collinear (with the intercept).",
             recovery_hint="Drop the constant or the repeated column.",

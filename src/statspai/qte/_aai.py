@@ -16,6 +16,8 @@ from typing import Dict, Tuple
 
 import numpy as np
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import IdentificationFailure
 
 
@@ -28,7 +30,7 @@ def aai_weights(
     for arm in (0.0, 1.0):
         m = D == arm
         H = np.column_stack([X1[m], Y[m]])
-        projected[m] = H @ np.linalg.lstsq(H, kappa[m], rcond=None)[0]
+        projected[m] = H @ _lstsq(H, kappa[m], rcond=None)[0]
     return kappa, projected
 
 
@@ -44,7 +46,7 @@ def aai_point(
 
     w = np.maximum(weights, 0.0)
     keep = w > 0
-    if np.linalg.matrix_rank(W[keep]) < W.shape[1]:
+    if _matrix_rank(W[keep]) < W.shape[1]:
         raise IdentificationFailure(
             "dist_iv: the covariates are collinear among rows with positive "
             "complier weight.",
@@ -92,7 +94,7 @@ def aai_covariances(
             rows = D == arm
             H = np.column_stack([X1[rows], Y[rows]])
             active = m[rows] * (weights[rows] > 0)[:, None]
-            p[rows] = H @ np.linalg.lstsq(H, active, rcond=None)[0]
+            p[rows] = H @ _lstsq(H, active, rcond=None)[0]
         G = (p * slope[:, None]).T @ X1 / n
         psi = w[:, None] * m + p * (kappa - weights)[:, None] + if_logit @ G.T
         out.append(_sandwich(psi, W, u, w))
@@ -130,7 +132,7 @@ def ivqte_covariances(
     for b, tau in zip(coef, taus):
         u = Y - W @ b
         m = W * (tau - (u < -tiny))[:, None]
-        H = X1 @ np.linalg.lstsq(X1, m * slope[:, None], rcond=None)[0]
+        H = X1 @ _lstsq(X1, m * slope[:, None], rcond=None)[0]
         psi = kappa[:, None] * m + H * (Z - pi)[:, None]
         h = float(np.std(u, ddof=1)) * len(u) ** -0.2
         k = 0.9375 * np.maximum(1.0 - (u / h) ** 2, 0.0) ** 2 / h

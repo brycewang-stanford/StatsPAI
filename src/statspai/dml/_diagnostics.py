@@ -46,6 +46,7 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 
 
 @dataclass
@@ -315,7 +316,7 @@ def _nuisance_fit(
         fitted = np.empty(n)
         for j in labels:
             train = fold != j
-            beta = np.linalg.lstsq(A[train], target[train], rcond=None)[0]
+            beta = _lstsq(A[train], target[train], rcond=None)[0]
             fitted[~train] = A[~train] @ beta
         gain = resid**2 - (target - fitted) ** 2
         spread = float(gain.std(ddof=1)) / np.sqrt(n)

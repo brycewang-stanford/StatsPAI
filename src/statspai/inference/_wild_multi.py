@@ -31,6 +31,7 @@ from typing import Any, Dict, List, Sequence
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import lstsq as _lstsq
 from ..core._projection import recentre_unless
 from ..exceptions import MethodIncompatibility
 
@@ -166,7 +167,7 @@ def wild_wald(
     # restricted fit: beta[idx] = r, the rest by least squares
     other = [j for j in range(k) if j not in idx]
     y_r = Y - X[:, idx] @ r
-    b_o = np.linalg.lstsq(X[:, other], y_r, rcond=None)[0] if other else np.zeros(0)
+    b_o = _lstsq(X[:, other], y_r, rcond=None)[0] if other else np.zeros(0)
     beta_r = np.zeros(k)
     beta_r[idx] = r
     beta_r[other] = b_o

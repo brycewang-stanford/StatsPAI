@@ -14,6 +14,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
+from ..core._linalg import lstsq as _lstsq
+
 
 def differences(
     levels: np.ndarray, lags: int, constant: bool
@@ -231,7 +233,7 @@ def search(
 
 
 def ols(X: np.ndarray, Y: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
-    B = np.linalg.lstsq(X, Y, rcond=None)[0]
+    B = _lstsq(X, Y, rcond=None)[0]
     return B, Y - X @ B
 
 

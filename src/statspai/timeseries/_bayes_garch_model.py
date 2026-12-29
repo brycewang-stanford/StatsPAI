@@ -16,6 +16,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 import numpy as np
 from scipy import special, stats
 
+from ..core._linalg import lstsq as _lstsq
 from ..mcmc._ts_common import MarginalModel
 
 _K: Dict[str, Any] = {}
@@ -256,7 +257,7 @@ class GarchModel(MarginalModel):
         return self.log_posterior(th) + jac
 
     def start(self) -> np.ndarray:
-        b = np.linalg.lstsq(self.X, self.y, rcond=None)[0] if self.k else np.empty(0)
+        b = _lstsq(self.X, self.y, rcond=None)[0] if self.k else np.empty(0)
         e = self.y - self.X @ b if self.k else self.y
         v = float(np.mean(e * e))
         arch = 0.1 if self.p else 0.3

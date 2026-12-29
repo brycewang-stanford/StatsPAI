@@ -9,6 +9,7 @@ import pandas as pd
 
 from .._input_validation import weight_rule
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import (
     ColumnNotFound,
     DataInsufficient,
@@ -363,7 +364,7 @@ def _start(
     outcome model on the predicted covariate."""
     k = np.isfinite(R).sum(axis=1)
     mean = np.nanmean(R, axis=1)
-    gam = np.linalg.lstsq(G, mean, rcond=None)[0]
+    gam = _lstsq(G, mean, rcond=None)[0]
     e = mean - G @ gam
     if free_error:
         within = float(np.nansum((R - mean[:, None]) ** 2)) / max(int((k - 1).sum()), 1)

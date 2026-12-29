@@ -48,6 +48,7 @@ from .._deprecated_keywords import deprecated_keywords as _deprecated_keywords
 from .._input_validation import check_columns, missing_named_columns, weight_rule
 from ..core._call_record import records_call
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core._vcov_spec import accepts_vce
 from ..core.results import CausalResult
 from ..exceptions import (
@@ -664,7 +665,7 @@ def wooldridge_did(
     # a collinear control, which fixest and reghdfe simply drop and which
     # leaves the reported aggregates estimable under the minimum-norm
     # solution. Warn rather than raise, matching _etwfe_repeated_cs.
-    _rank = int(np.linalg.matrix_rank(X))
+    _rank = int(_matrix_rank(X))
     if _rank < X.shape[1]:
         warnings.warn(
             f"wooldridge_did: the saturated ETWFE design is rank-deficient by "
@@ -1785,7 +1786,7 @@ def _warn_if_rank_deficient(X: np.ndarray) -> None:
     """H6: the cohort/period-dummy design is more collinearity-prone than the
     within-demeaned panel path.  Say so loudly; results still come from
     ``pinv`` so the caller can inspect them."""
-    rank = int(np.linalg.matrix_rank(X))
+    rank = int(_matrix_rank(X))
     if rank < X.shape[1]:
         deficit = X.shape[1] - rank
         warnings.warn(

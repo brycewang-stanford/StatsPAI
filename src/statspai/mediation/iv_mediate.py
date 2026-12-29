@@ -49,6 +49,7 @@ from scipy import stats
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
 from ..core._covariates import expands_categorical_covariates
+from ..core._linalg import lstsq as _lstsq
 from ..core._vcov_spec import accepts_vce
 from ..exceptions import (
     AssumptionWarning,
@@ -221,7 +222,7 @@ def _partial_out(
         return Mc, k_fe
     scale = max(float(np.abs(Wc).max()), 1.0)
     rank = int(np.linalg.matrix_rank(Wc, tol=1e-10 * scale * np.sqrt(Wc.shape[0])))
-    b, *_ = np.linalg.lstsq(Wc, Mc, rcond=None)
+    b, *_ = _lstsq(Wc, Mc, rcond=None)
     out: np.ndarray = Mc - Wc @ b
     return out, k_fe + rank
 

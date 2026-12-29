@@ -27,6 +27,7 @@ from typing import Any, Dict
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import pinv as _pinv
 from ..exceptions import MethodIncompatibility
 
 
@@ -34,7 +35,7 @@ def _partial_with_first(M: np.ndarray, weights: Any = None) -> np.ndarray:
     """Partial correlation of column 0 with each other column, given the
     remaining ones (and a constant). With ``weights`` the moments are the
     weighted ones, the ones a weighted least-squares fit uses."""
-    P = np.linalg.pinv(np.cov(M, rowvar=False, aweights=weights))
+    P = _pinv(np.cov(M, rowvar=False, aweights=weights))
     d = np.sqrt(np.diag(P))
     return np.asarray(-P[0, 1:] / (d[0] * d[1:]), dtype=float)
 

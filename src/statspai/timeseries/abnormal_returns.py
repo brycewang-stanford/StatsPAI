@@ -45,6 +45,8 @@ import pandas as pd
 from .._frame_input import reads_part
 from .._input_validation import missing_named_columns
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 
 _MODELS = ("market", "market_adjusted", "mean_adjusted", "factor")
@@ -905,10 +907,10 @@ def abnormal_returns(
                 [np.ones(n)] + [est[c].to_numpy(dtype=float) for c in regressors]
             )
             Xw = np.column_stack([np.ones(n_used), x_win])
-            if np.linalg.matrix_rank(X) < X.shape[1]:
+            if _matrix_rank(X) < X.shape[1]:
                 skip("collinear regressors in the estimation window")
                 continue
-            beta, *_ = np.linalg.lstsq(X, y_est, rcond=None)
+            beta, *_ = _lstsq(X, y_est, rcond=None)
             res_est = y_est - X @ beta
             ar = y_win - Xw @ beta
             dof = n - k

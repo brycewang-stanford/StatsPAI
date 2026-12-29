@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 
 from .._input_validation import check_columns
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._gvar_result import GVARResult
 
@@ -302,7 +303,7 @@ def gvar(
                 recovery_hint="Lower lags or foreign_lags, or drop variables.",
             )
         scale = np.linalg.norm(D, axis=0)
-        if scale.min() == 0 or np.linalg.matrix_rank(D / scale) < D.shape[1]:
+        if scale.min() == 0 or _matrix_rank(D / scale) < D.shape[1]:
             raise MethodIncompatibility(
                 f"{_WHO}: the regressors of unit {s.unit!r} are collinear.",
                 recovery_hint="Two units with the same series, or a variable "

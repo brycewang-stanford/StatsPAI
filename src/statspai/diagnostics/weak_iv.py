@@ -49,6 +49,7 @@ from scipy import stats
 from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
+from ..core._linalg import pinv as _pinv
 from ..core._projection import group_sums, residualize
 from ..exceptions import MethodIncompatibility
 
@@ -247,7 +248,7 @@ def _effective_f(
     try:
         ZtZt_inv = np.linalg.inv(ZtZt)
     except np.linalg.LinAlgError:
-        ZtZt_inv = np.linalg.pinv(ZtZt)
+        ZtZt_inv = _pinv(ZtZt)
 
     pi_hat = ZtZt_inv @ (Z_t.T @ D_t)
     eta_hat = D_t - Z_t @ pi_hat
@@ -1200,7 +1201,7 @@ def anderson_rubin_test(
     try:
         ZtZt_inv = np.linalg.inv(ZtZt)
     except np.linalg.LinAlgError:
-        ZtZt_inv = np.linalg.pinv(ZtZt)
+        ZtZt_inv = _pinv(ZtZt)
     pi_hat = ZtZt_inv @ (Z_t.T @ D_t)
     D_hat = Z_t @ pi_hat
     denom_2sls = float(D_hat @ D_t)

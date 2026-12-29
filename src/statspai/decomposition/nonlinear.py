@@ -38,6 +38,8 @@ import numpy as np
 import pandas as pd
 
 from .._input_validation import require_choice
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 from ..exceptions import MethodIncompatibility
 from ._common import add_constant, logit_fit, logit_predict, prepare_frame
 from ._results import DecompResultMixin
@@ -69,7 +71,7 @@ def _probit_fit(
         try:
             step = np.linalg.solve(H, grad)
         except np.linalg.LinAlgError:
-            step = np.linalg.lstsq(H, grad, rcond=None)[0]
+            step = _lstsq(H, grad, rcond=None)[0]
         beta_new = beta - step
         if np.max(np.abs(beta_new - beta)) < tol:
             beta = beta_new
@@ -112,7 +114,7 @@ def _probit_fit(
     if np.linalg.cond(info) < 1.0 / np.finfo(info.dtype).eps:
         vcov = np.linalg.inv(info)
     else:
-        vcov = np.linalg.pinv(info)
+        vcov = _pinv(info)
     # A covariance is symmetric by definition; inv/pinv of the (symmetric)
     # information matrix can pick up asymmetric float noise on singular or
     # ill-conditioned designs, and that noise is BLAS-backend dependent. Force

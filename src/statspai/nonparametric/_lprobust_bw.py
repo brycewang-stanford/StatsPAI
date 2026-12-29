@@ -31,6 +31,7 @@ from typing import Any, Dict, Optional, Tuple
 
 import numpy as np
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 KERNELS = ("epanechnikov", "triangular", "uniform", "gaussian")
@@ -457,7 +458,7 @@ def residual_variance_global(x: np.ndarray, y: np.ndarray, degree: int) -> float
     mid = 0.5 * (x.max() + x.min())
     half = 0.5 * float(np.ptp(x)) or 1.0
     design = np.vander((x - mid) / half, degree + 1, increasing=True)
-    coef, *_ = np.linalg.lstsq(design, y, rcond=None)
+    coef, *_ = _lstsq(design, y, rcond=None)
     resid = y - design @ coef
     return float(resid @ resid) / (x.size - degree - 1)
 

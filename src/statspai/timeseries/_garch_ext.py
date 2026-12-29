@@ -27,6 +27,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple, cast
 import numpy as np
 from scipy.optimize import minimize
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import MethodIncompatibility
 from . import _garch_complex as _gc
 from . import _garch_dists as _gd
@@ -360,7 +361,7 @@ def fit_extended(
     if lay.n_x:
         # n_x > 0 only when exog= was given, so X is an array here
         design = np.column_stack(([np.ones(T)] if mean else []) + [cast(np.ndarray, X)])
-        coef = np.linalg.lstsq(design, y, rcond=None)[0]
+        coef = _lstsq(design, y, rcond=None)[0]
         y_mean = float(coef[0]) if mean else 0.0
         b_x = np.asarray(coef[int(mean) :], float)
         eps0 = y - design @ coef
@@ -372,7 +373,7 @@ def fit_extended(
         lagged = np.column_stack(
             [np.concatenate([np.zeros(k), eps0[:-k]]) for k in range(1, n_ar + 1)]
         )
-        rho0 = np.linalg.lstsq(lagged, eps0, rcond=None)[0]
+        rho0 = _lstsq(lagged, eps0, rcond=None)[0]
 
     def spread(total: float, n: int) -> List[float]:
         return [total / n] * n if n else []

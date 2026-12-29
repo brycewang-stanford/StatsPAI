@@ -39,6 +39,7 @@ import pandas as pd
 from scipy import stats
 
 from .._input_validation import check_columns
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import (
     AssumptionWarning,
     DataInsufficient,
@@ -129,7 +130,7 @@ def _fit(
     # Appendix A, Part 1: theta from the regression of Gc on W; the
     # residual variance is sigma_T^2 = sigma_V^2 + sigma_eps^2.
     X = np.column_stack([np.ones(n), W])
-    theta, *_ = np.linalg.lstsq(X, z, rcond=None)
+    theta, *_ = _lstsq(X, z, rcond=None)
     sigma_t2 = float(np.mean((z - X @ theta) ** 2))
     # Part 2: liability-scale R2 of the probit of L on Gc alone.
     lam = _probit_params(df, "_L", ["_G"])[1]

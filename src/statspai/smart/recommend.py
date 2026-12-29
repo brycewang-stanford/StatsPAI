@@ -32,6 +32,7 @@ import pandas as pd
 
 from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import MethodIncompatibility
 
 
@@ -1498,8 +1499,8 @@ def recommend(
                 ones = np.ones(n_obs)
                 X_full = np.column_stack([ones, z_vec] + exog_arrays)
                 X_restricted = np.column_stack([ones] + exog_arrays)
-                beta_full, *_ = np.linalg.lstsq(X_full, d_vec, rcond=None)
-                beta_rest, *_ = np.linalg.lstsq(X_restricted, d_vec, rcond=None)
+                beta_full, *_ = _lstsq(X_full, d_vec, rcond=None)
+                beta_rest, *_ = _lstsq(X_restricted, d_vec, rcond=None)
                 rss_full = float(np.sum((d_vec - X_full @ beta_full) ** 2))
                 rss_rest = float(np.sum((d_vec - X_restricted @ beta_rest) ** 2))
                 df_denom = n_obs - X_full.shape[1]

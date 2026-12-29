@@ -7,6 +7,7 @@ from typing import Any, Callable, List, Optional, Sequence, Tuple
 
 import numpy as np
 
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import MethodIncompatibility, NumericalInstability
 
 
@@ -234,7 +235,7 @@ def gauss_newton(
                 # every parameter on a bound, each pushed outwards: a KKT point
                 return theta, it, True
             Hf = (DtW @ D)[np.ix_(free, free)]
-            if np.linalg.matrix_rank(Hf) < free.sum():
+            if _matrix_rank(Hf) < free.sum():
                 return theta, it, False
             step = np.zeros(k)
             step[free] = -np.linalg.solve(Hf, grad[free])

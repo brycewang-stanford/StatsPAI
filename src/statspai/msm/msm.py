@@ -74,6 +74,8 @@ import pandas as pd
 from scipy import stats
 
 from .._input_validation import check_columns, require_choice
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 from ..core.results import CausalResult
 from ..exceptions import MethodIncompatibility
 
@@ -818,7 +820,7 @@ def _gauss_density(X: np.ndarray, y: np.ndarray, ml: bool = False) -> np.ndarray
     """
     design = np.column_stack([np.ones(X.shape[0]), X])
     try:
-        beta, *_ = np.linalg.lstsq(design, y, rcond=None)
+        beta, *_ = _lstsq(design, y, rcond=None)
         fitted = design @ beta
         resid = y - fitted
         # Use N - k df for sigma
@@ -870,7 +872,7 @@ def _design_outcome_fit(
         beta = _weighted_logit_cluster(X, y, w, np.zeros(len(y)))[0]
         mu = 1 / (1 + np.exp(-np.clip(X @ beta, -30, 30)))
         h = w * mu * (1 - mu)
-    bread = np.linalg.pinv((X * h[:, None]).T @ X)
+    bread = _pinv((X * h[:, None]).T @ X)
     scores = (w * (y - mu))[:, None] * X
     vcov = bread @ design_vcov(scores, design, rows) @ bread
     return beta, np.sqrt(np.maximum(np.diag(vcov), 0.0))
@@ -891,7 +893,7 @@ def _wls_cluster(
     W = np.sqrt(w).reshape(-1, 1)
     Xw = X * W
     yw = y * w**0.5  # y * sqrt(w)
-    beta = np.asarray(np.linalg.lstsq(Xw, yw, rcond=None)[0], dtype=float)
+    beta = np.asarray(_lstsq(Xw, yw, rcond=None)[0], dtype=float)
     resid = y - X @ beta
     # Score contributions u_i = w_i * x_i * resid_i
     u = (w * resid)[:, None] * X
@@ -906,7 +908,7 @@ def _wls_cluster(
         u_cluster[g] = u[mask].sum(axis=0)
 
     meat = u_cluster.T @ u_cluster
-    bread_inv = np.linalg.pinv((X * w[:, None]).T @ X)
+    bread_inv = _pinv((X * w[:, None]).T @ X)
     # CR1 small-sample adjustment
     adj = (G / (G - 1)) * ((n - 1) / (n - p)) if G > 1 and n > p else 1.0
     vcov = adj * (bread_inv @ meat @ bread_inv)
@@ -965,7 +967,7 @@ def _weighted_logit_cluster(
             beta_new = np.asarray(np.linalg.solve(XtWX, XtWz), dtype=float)
         except np.linalg.LinAlgError:
             beta_new = np.asarray(
-                np.linalg.lstsq(XtWX, XtWz, rcond=None)[0],
+                _lstsq(XtWX, XtWz, rcond=None)[0],
                 dtype=float,
             )
         if np.max(np.abs(beta_new - beta)) < tol:
@@ -988,7 +990,7 @@ def _weighted_logit_cluster(
         u_cluster[g] = u[mask].sum(axis=0)
     meat = u_cluster.T @ u_cluster
     W_diag = w * p_hat * (1 - p_hat)
-    bread_inv = np.linalg.pinv((X * W_diag[:, None]).T @ X)
+    bread_inv = _pinv((X * W_diag[:, None]).T @ X)
     adj = (G / (G - 1)) * ((n - 1) / (n - p)) if G > 1 and n > p else 1.0
     vcov = adj * (bread_inv @ meat @ bread_inv)
     se = np.sqrt(np.maximum(np.diag(vcov), 0.0))

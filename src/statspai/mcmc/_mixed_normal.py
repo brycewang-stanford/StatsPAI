@@ -11,6 +11,7 @@ from typing import Any, Dict, Optional
 import numpy as np
 from scipy import linalg
 
+from ..core._linalg import lstsq as _lstsq
 from ._chains import as_array
 from ._core import rinvgamma, rinvwishart, rmvnorm_prec
 from ._mixed_result import _re_names, _Running
@@ -63,7 +64,7 @@ def _sample_normal(
                 as_array(start[4]),
             )
     else:
-        beta = np.linalg.lstsq(X, y, rcond=None)[0]
+        beta = _lstsq(X, y, rcond=None)[0]
         e = y - X @ beta
         s2 = float(e @ e / max(n - k, 1))
         D = np.eye(q) * max(s2, 1e-8)

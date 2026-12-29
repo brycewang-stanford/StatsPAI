@@ -61,6 +61,7 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 
 # ═══════════════════════════════════════════════════════════════════════
 #  Conditional-independence test (default: partial correlation)
@@ -131,8 +132,8 @@ def partial_corr_pvalue(
         k = Z.shape[1]
         # Regress x and y on Z; correlate residuals
         Z_aug = np.column_stack([np.ones(n), Z])
-        beta_x, *_ = np.linalg.lstsq(Z_aug, x, rcond=None)
-        beta_y, *_ = np.linalg.lstsq(Z_aug, y, rcond=None)
+        beta_x, *_ = _lstsq(Z_aug, x, rcond=None)
+        beta_y, *_ = _lstsq(Z_aug, y, rcond=None)
         rx = x - Z_aug @ beta_x
         ry = y - Z_aug @ beta_y
         # Pearson on residuals
@@ -183,8 +184,8 @@ def _partial_corr(x: np.ndarray, y: np.ndarray, Z: Optional[np.ndarray]) -> floa
         rx, ry = x - x.mean(), y - y.mean()
     else:
         Z_aug = np.column_stack([np.ones(len(x)), Z])
-        rx = x - Z_aug @ np.linalg.lstsq(Z_aug, x, rcond=None)[0]
-        ry = y - Z_aug @ np.linalg.lstsq(Z_aug, y, rcond=None)[0]
+        rx = x - Z_aug @ _lstsq(Z_aug, x, rcond=None)[0]
+        ry = y - Z_aug @ _lstsq(Z_aug, y, rcond=None)[0]
     sx, sy = float(np.sqrt(rx @ rx)), float(np.sqrt(ry @ ry))
     scale = max(float(np.sqrt(x @ x)), float(np.sqrt(y @ y)), 1e-300)
     if sx <= 1e-12 * scale or sy <= 1e-12 * scale:

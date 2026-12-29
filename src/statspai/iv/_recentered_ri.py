@@ -7,6 +7,8 @@ from typing import List, Sequence, Tuple
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import pinv as _pinv
+
 
 def _ri_pvalue(a: float, c: float, a_s: np.ndarray, c_s: np.ndarray, b: float) -> float:
     """Two-sided RI p-value of ``beta = b`` (the realised draw counted once)."""
@@ -106,7 +108,7 @@ def _balance_tests(
     if R.shape[1] > 1:
         sw = np.sqrt(w)
         Rw = R * sw[:, None]
-        proj = Rw @ np.linalg.pinv(Rw.T @ Rw) @ Rw.T
+        proj = Rw @ _pinv(Rw.T @ Rw) @ Rw.T
 
         def quad(v: np.ndarray) -> float:
             vw = v * sw

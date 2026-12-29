@@ -31,6 +31,7 @@ from scipy.optimize import minimize
 
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from . import _garch_numerics as _gn
 from . import _garch_pocket as _gp
@@ -1889,7 +1890,7 @@ def garch(
         lagged = np.column_stack(
             [np.concatenate([np.zeros(k), eps0[:-k]]) for k in range(1, n_ar + 1)]
         )
-        rho0 = np.linalg.lstsq(lagged, eps0, rcond=None)[0]
+        rho0 = _lstsq(lagged, eps0, rcond=None)[0]
 
     def _spread(total: float, n: int, shape: str) -> List[float]:
         if n == 0:

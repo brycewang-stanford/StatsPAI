@@ -39,6 +39,7 @@ from .._default_change import external_stacklevel
 from .._frame_input import accepts_frames
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core.results import EconometricResults
 from ..exceptions import (
     AssumptionWarning,
@@ -2022,7 +2023,7 @@ def _drop_absorbed_regressors(
         scale = np.where(raw_scale > 0, raw_scale, 1.0)
         alive = np.linalg.norm(M, axis=0) > 1e-9 * scale
         M = np.where(alive[None, :], M / scale[None, :], 0.0)
-        if alive.all() and np.linalg.matrix_rank(M) == M.shape[1]:
+        if alive.all() and _matrix_rank(M) == M.shape[1]:
             return list(indep_vars), []
         kept = _independent_columns(M, list(indep_vars))
         return kept, [v for v in indep_vars if v not in kept]
@@ -2045,7 +2046,7 @@ def _drop_absorbed_regressors(
     scale = np.where(raw_scale > 0, raw_scale, 1.0)
     alive = np.linalg.norm(W, axis=0) > 1e-9 * scale
     W = np.where(alive[None, :], W / scale[None, :], 0.0)
-    if alive.all() and np.linalg.matrix_rank(W) == W.shape[1]:
+    if alive.all() and _matrix_rank(W) == W.shape[1]:
         # the usual case: nothing is absorbed
         return list(indep_vars), []
     kept = _independent_columns(W, list(indep_vars))

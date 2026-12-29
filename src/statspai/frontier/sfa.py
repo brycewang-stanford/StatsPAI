@@ -41,6 +41,7 @@ from scipy.optimize import minimize
 from .._frame_input import accepts_frames
 from ..core._call_record import records_call
 from ..core._label_guard import refuses_label_columns
+from ..core._linalg import lstsq as _lstsq
 from ..core._term_names import INTERCEPT, RENAMED_IN_SYSTEMS, attach_term_aliases
 from ..core.results import EconometricResults
 from ..exceptions import (
@@ -1425,7 +1426,7 @@ def frontier(
     # ---------------------- Starting values ----------------------
 
     if start is None:
-        beta0, _, _, _ = np.linalg.lstsq(X_mat, y_vec, rcond=None)
+        beta0, _, _, _ = _lstsq(X_mat, y_vec, rcond=None)
         resid0 = y_vec - X_mat @ beta0
         sigma0 = float(np.std(resid0))
         sigma0 = max(sigma0, 1e-3)
@@ -1673,7 +1674,7 @@ def frontier(
     # ---------------------- Specification tests ----------------------
 
     # OLS log-likelihood (H0: no inefficiency).
-    resid_ols = y_vec - X_mat @ np.linalg.lstsq(X_mat, y_vec, rcond=None)[0]
+    resid_ols = y_vec - X_mat @ _lstsq(X_mat, y_vec, rcond=None)[0]
     sigma_ols = np.std(resid_ols, ddof=0)
     ll_ols = np.sum(stats.norm.logpdf(resid_ols, loc=0.0, scale=max(sigma_ols, 1e-12)))
     lr_stat_noineff = _fc.lr_test_statistic(ll_val, ll_ols)

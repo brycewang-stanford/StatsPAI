@@ -22,6 +22,8 @@ from scipy import special, stats
 
 from .._aliases import accepts_formula_first
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core._term_names import INTERCEPT
 from ..core.results import EconometricResults
 from ..exceptions import DataInsufficient, MethodIncompatibility
@@ -315,14 +317,14 @@ def hetregress(
         + [f"lnsigma2:{INTERCEPT}"]
     )
     for M, what in ((X, "x"), (Z, "het")):
-        if np.linalg.matrix_rank(M) < M.shape[1]:
+        if _matrix_rank(M) < M.shape[1]:
             raise MethodIncompatibility(
                 f"hetregress: the {what}= variables are collinear (with "
                 "each other or the constant).",
                 recovery_hint="Drop the redundant variable.",
             )
 
-    b_ols = np.linalg.lstsq(X, Y, rcond=None)[0]
+    b_ols = _lstsq(X, Y, rcond=None)[0]
     e = Y - X @ b_ols
     if np.any(e == 0):
         raise MethodIncompatibility(
@@ -330,7 +332,7 @@ def hetregress(
             "defined for the variance equation.",
             recovery_hint="Use method='ml'.",
         )
-    g2 = np.linalg.lstsq(Z, np.log(e * e), rcond=None)[0]
+    g2 = _lstsq(Z, np.log(e * e), rcond=None)[0]
     g2[-1] += _LN_CHI2_BIAS
 
     if method == "twostep":

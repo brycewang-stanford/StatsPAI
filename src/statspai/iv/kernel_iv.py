@@ -46,6 +46,7 @@ import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
 from ..core._critical import level_label
+from ..core._linalg import pinv as _pinv
 from ..exceptions import DataInsufficient, IdentificationFailure, MethodIncompatibility
 
 
@@ -324,7 +325,7 @@ def _partial_out(
             "function of the treatment and the control variable.",
             recovery_hint="Drop the redundant columns of exog=.",
         )
-    half = np.linalg.pinv(Xt)
+    half = _pinv(Xt)
     return np.asarray(half - half @ L)
 
 

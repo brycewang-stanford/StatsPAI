@@ -25,6 +25,7 @@ import pandas as pd
 
 from .._input_validation import check_columns, require_finite
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from . import _kernels as _k
 from ._data import check_alpha, check_gaussian_columns, numeric_columns
@@ -87,7 +88,7 @@ def _predict(
         A, B = basis.transform(X), basis.transform(X_new)
     A = np.column_stack([np.ones(len(A)), A])
     B = np.column_stack([np.ones(len(B)), B])
-    return np.asarray(B @ np.linalg.lstsq(A, y, rcond=None)[0])
+    return np.asarray(B @ _lstsq(A, y, rcond=None)[0])
 
 
 def _independence(

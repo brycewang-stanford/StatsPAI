@@ -29,6 +29,7 @@ from scipy import stats
 
 from .._dict_result import DictResult
 from ..core._call_record import records_call
+from ..core._linalg import pinv as _pinv
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from .spec_tests import _design, _resolve_vce, _sample_column, _tsls
 
@@ -689,7 +690,7 @@ def cumby_huizinga(
         Psi = (evecs * np.abs(evals)) @ evecs.T
     h = Z.shape[1]
     if d_weight == "efficient":
-        weight = np.linalg.pinv(Psi[:h, :h])
+        weight = _pinv(Psi[:h, :h])
     elif des["weight"] is not None:
         weight = des["weight"]
     else:

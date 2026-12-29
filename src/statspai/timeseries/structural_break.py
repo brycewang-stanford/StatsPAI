@@ -34,6 +34,8 @@ import pandas as pd
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
 from ..core._collinear import drop_collinear
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._supf_options import resolve_candidates, resolve_hac_lags, wald_covariance
 
@@ -488,7 +490,7 @@ def structural_break(
         )
 
     # Full sample RSS
-    beta_full = np.linalg.lstsq(X_full, y_data, rcond=None)[0]
+    beta_full = _lstsq(X_full, y_data, rcond=None)[0]
     rss_full = np.sum((y_data - X_full @ beta_full) ** 2)
     _refuse_exact_fit(y_data, float(rss_full), "structural_break")
 
@@ -578,12 +580,12 @@ def structural_break(
         for t in range(t_from, t_to + 1):
             # Segment 1
             X1, y1 = X_full[:t], y_data[:t]
-            b1 = np.linalg.lstsq(X1, y1, rcond=None)[0]
+            b1 = _lstsq(X1, y1, rcond=None)[0]
             rss1 = np.sum((y1 - X1 @ b1) ** 2)
 
             # Segment 2
             X2, y2 = X_full[t:], y_data[t:]
-            b2 = np.linalg.lstsq(X2, y2, rcond=None)[0]
+            b2 = _lstsq(X2, y2, rcond=None)[0]
             rss2 = np.sum((y2 - X2 @ b2) ** 2)
 
             rss_break = rss1 + rss2
@@ -680,7 +682,7 @@ def _sup_wald_break(
     for t in dates.tolist():
         d = (np.arange(n) >= t).astype(float)
         W = np.column_stack([X, Z * d[:, None]])
-        WtW_inv = np.linalg.pinv(W.T @ W)
+        WtW_inv = _pinv(W.T @ W)
         beta = WtW_inv @ (W.T @ y)
         e = y - W @ beta
         V = wald_covariance(W, e, WtW_inv, vce, hac_lags)
@@ -910,7 +912,7 @@ def _segment_rss_table(y: np.ndarray, X: np.ndarray, h: int) -> np.ndarray:
             # back to direct fits for this start
             for j in range(i + k, n):
                 Xs, ys = X[i : j + 1], y[i : j + 1]
-                b = np.linalg.lstsq(Xs, ys, rcond=None)[0]
+                b = _lstsq(Xs, ys, rcond=None)[0]
                 rss[i, j] = float(np.sum((ys - Xs @ b) ** 2))
             continue
         b = P @ (Xi.T @ yi)
@@ -1211,7 +1213,7 @@ def cusum_test(
             f"cusum_test: {n} observation(s) for {k} coefficient(s).",
             recovery_hint="Use a longer series or fewer regressors.",
         )
-    beta = np.linalg.lstsq(X_data, y_data, rcond=None)[0]
+    beta = _lstsq(X_data, y_data, rcond=None)[0]
     e = y_data - X_data @ beta
     _refuse_exact_fit(y_data, float(e @ e), "cusum_test")
     if method in estimates:
@@ -1258,7 +1260,7 @@ def cusum_test(
     for t in range(k, n):
         Xt = X_data[:t]
         yt = y_data[:t]
-        bt = np.linalg.lstsq(Xt, yt, rcond=None)[0]
+        bt = _lstsq(Xt, yt, rcond=None)[0]
         pred = X_data[t] @ bt
         resid = y_data[t] - pred
         ft = 1 + X_data[t] @ np.linalg.solve(Xt.T @ Xt, X_data[t])

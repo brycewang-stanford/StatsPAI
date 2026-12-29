@@ -12,6 +12,7 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import AssumptionWarning, DataInsufficient, MethodIncompatibility
 from .mts_tests import _acf
 
@@ -234,7 +235,7 @@ def eccm(
     for p in range(1, P + 1):
         lags = np.hstack([z[p - j : T - j] for j in range(1, p + 1)])
         y = z[p:]
-        b = np.linalg.lstsq(lags, y, rcond=None)[0]
+        b = _lstsq(lags, y, rcond=None)[0]
         e = y - lags @ b
         coefs[(p, 0)] = b.T
         # test='single' looks at lag q + 1 and needs no more
@@ -246,7 +247,7 @@ def eccm(
             extra = np.hstack([extra[:-1], e[:-1]])
             y, lags = y[1:], lags[1:]
             X = np.hstack([lags, extra])
-            b = np.linalg.lstsq(X, y, rcond=None)[0]
+            b = _lstsq(X, y, rcond=None)[0]
             w = y - lags @ b[: k * p]
             e = y - X @ b
             coefs[(p, q)] = b[: k * p].T

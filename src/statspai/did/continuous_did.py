@@ -46,6 +46,7 @@ from .._input_validation import require_choice
 from ..core._bootstrap import bootstrap_se as _bootstrap_se
 from ..core._call_record import records_call
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
+from ..core._linalg import lstsq as _lstsq
 from ..core._vcov_spec import accepts_vce
 from ..core.results import CausalResult
 
@@ -326,7 +327,7 @@ def _continuous_did_twfe(
     X_v = dem[:, 1:]
     n, k = X_v.shape
 
-    beta = np.linalg.lstsq(X_v, y_v, rcond=None)[0]
+    beta = _lstsq(X_v, y_v, rcond=None)[0]
     resid = y_v - X_v @ beta
     XtX_inv = np.linalg.inv(X_v.T @ X_v)
 

@@ -30,6 +30,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 from scipy import sparse
 
+from ...core._linalg import lstsq as _lstsq
 from ...exceptions import NumericalInstability
 
 #: A column is collinear with the ones kept before it when the norm of its
@@ -301,7 +302,7 @@ def gs2sls_fit(
         )
 
     # Step 1 -- 2SLS
-    Zp = H1 @ np.linalg.lstsq(H1, Z, rcond=None)[0]
+    Zp = H1 @ _lstsq(H1, Z, rcond=None)[0]
     delta1 = np.linalg.solve(Zp.T @ Z, Zp.T @ y)
     u1 = y - Z @ delta1
 

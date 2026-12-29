@@ -30,6 +30,8 @@ import numpy as np
 from scipy import sparse
 from scipy.linalg import cho_solve, solve_triangular
 
+from ._linalg import lstsq as _lstsq
+
 #: smallest Cholesky pivot of the unit-length cross-product that the
 #: normal-equations route accepts (a column with at least one millionth of
 #: its sum of squares left after the columns before it)
@@ -140,7 +142,7 @@ def is_least_squares_fit(X: np.ndarray, y: np.ndarray, coef: np.ndarray) -> bool
     near, _ = recentre(X)
     length = np.linalg.norm(near, axis=0)
     near = near / np.where(length > 0, length, 1.0)
-    best = near @ np.linalg.lstsq(near, y, rcond=None)[0]
+    best = near @ _lstsq(near, y, rcond=None)[0]
     gap = float(np.max(np.abs(best - X @ coef), initial=0.0))
     spread = float(np.max(np.abs(y - np.mean(y)), initial=0.0))
     rounding = float(np.max(np.abs(X) @ np.abs(coef), initial=0.0))
@@ -255,7 +257,7 @@ def unit_lstsq(W: np.ndarray, M: np.ndarray) -> np.ndarray:
     """
     length = np.sqrt(np.einsum("ij,ij->j", W, W))
     length = np.where(length > 0, length, 1.0)
-    coef = np.linalg.lstsq(W / length, M, rcond=None)[0]
+    coef = _lstsq(W / length, M, rcond=None)[0]
     return np.asarray(coef / (length[:, None] if M.ndim == 2 else length))
 
 

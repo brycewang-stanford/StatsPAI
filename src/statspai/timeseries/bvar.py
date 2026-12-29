@@ -30,6 +30,7 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import MethodIncompatibility
 
 
@@ -542,13 +543,13 @@ def bvar(
         Xk = np.column_stack(
             [Y_raw[lags - l_ : T - l_, k] for l_ in range(1, lags + 1)] + [np.ones(n)]
         )
-        bk = np.linalg.lstsq(Xk, Y[:, k], rcond=None)[0]
+        bk = _lstsq(Xk, Y[:, k], rcond=None)[0]
         ek = Y[:, k] - Xk @ bk
         s2[k] = float(ek @ ek) / n
     if sigma == "ar":
         Sigma0 = np.diag(s2)
     else:
-        B_ols = np.linalg.lstsq(X, Y, rcond=None)[0]
+        B_ols = _lstsq(X, Y, rcond=None)[0]
         E_ols = Y - X @ B_ols
         Sigma0 = np.diag(np.diag(E_ols.T @ E_ols) / n)
 

@@ -35,6 +35,7 @@ from .._aliases import accepts_aliases
 from .._input_validation import MissingPolicy, checks_input
 from ..core._call_record import records_call
 from ..core._design_guardrails import check_design as _check_design
+from ..core._linalg import lstsq as _lstsq
 from ..core._vcov_spec import markout_clusters, stata_vce_to_fixest
 from ..core._vcov_spellings import (
     backend_rejection,
@@ -3109,16 +3110,16 @@ def _iv_diagnostics_core(
             info["first_stage_f_pvalue"] = float(p1)
     df_over = Z.shape[1] - X.shape[1]
     if df_over > 0:
-        fitted = Z @ np.linalg.lstsq(Z, u, rcond=None)[0]
+        fitted = Z @ _lstsq(Z, u, rcond=None)[0]
         sargan = n * float(u @ fitted) / float(u @ u)
         diag["Sargan statistic"] = sargan
         diag["Sargan p-value"] = float(stats.chi2.sf(sargan, df_over))
         diag["Sargan df"] = int(df_over)
     E = X[:, endo]
-    V = E - Z @ np.linalg.lstsq(Z, E, rcond=None)[0]
+    V = E - Z @ _lstsq(Z, E, rcond=None)[0]
     XA = np.column_stack([X, V])
-    rss1 = float(np.sum((Y - XA @ np.linalg.lstsq(XA, Y, rcond=None)[0]) ** 2))
-    rss0 = float(np.sum((Y - X @ np.linalg.lstsq(X, Y, rcond=None)[0]) ** 2))
+    rss1 = float(np.sum((Y - XA @ _lstsq(XA, Y, rcond=None)[0]) ** 2))
+    rss0 = float(np.sum((Y - X @ _lstsq(X, Y, rcond=None)[0]) ** 2))
     q = len(endo)
     df2 = n - max(k_total, X.shape[1]) - q
     if df2 > 0 and rss1 > 0:

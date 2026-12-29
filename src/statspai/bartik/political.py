@@ -36,6 +36,9 @@ from .._aliases import accepts_aliases
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
 from ..core._critical import level_label
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
+from ..core._linalg import pinv as _pinv
 from ..core.results import CausalResult, EconometricResults
 from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
 from .shift_share import bartik as _bartik_cs
@@ -362,13 +365,13 @@ def _share_balance_test(
     # Shares that sum to one make the intercept collinear with them, so the
     # number of restrictions is rank([1, S]) - 1, not the number of columns
     # (the old df1 = K, df2 = n - K - 1 overstated df1 by one).
-    rank = int(np.linalg.matrix_rank(X_design))
+    rank = int(_matrix_rank(X_design))
     k = rank - 1
     for col in covariates.columns:
         z = covariates[col].to_numpy(dtype=float)
         if not np.isfinite(z).all():
             continue
-        beta, *_ = np.linalg.lstsq(X_design, z, rcond=None)
+        beta, *_ = _lstsq(X_design, z, rcond=None)
         resid = z - X_design @ beta
         rss = float(np.sum(resid**2))
         tss = float(np.sum((z - z.mean()) ** 2))
@@ -1186,12 +1189,12 @@ def shift_share_political_panel(
 
     # Stage 1: D ~ Z + X
     S1 = np.column_stack([np.ones(len(Y)), Z, X_cov])
-    pi, *_ = np.linalg.lstsq(S1, D, rcond=None)
+    pi, *_ = _lstsq(S1, D, rcond=None)
     D_hat = S1 @ pi
 
     # Stage 2: Y ~ D_hat + X
     S2 = np.column_stack([np.ones(len(Y)), D_hat, X_cov])
-    b2, *_ = np.linalg.lstsq(S2, Y, rcond=None)
+    b2, *_ = _lstsq(S2, Y, rcond=None)
     beta = float(b2[1])
 
     # Residuals from the STRUCTURAL equation (Y ~ D, not Y ~ D_hat)
@@ -1260,7 +1263,7 @@ def shift_share_political_panel(
         # 'twoway' is Cameron-Gelbach-Miller two-way clustering,
         # V_unit + V_time - V_unit x time (the old code clustered on the
         # unit x time cell, i.e. HC0, under the 'twoway' label).
-        bread = np.linalg.pinv(S2.T @ S2)
+        bread = _pinv(S2.T @ S2)
         scores_all = S2 * resid[:, None]
 
         def _meat(codes: np.ndarray) -> np.ndarray:
@@ -1298,7 +1301,7 @@ def shift_share_political_panel(
     # model drops Z), df = n - (FE parameters + instrument + covariates).
     rss_u = float(np.sum((D - D_hat) ** 2))
     S1r = np.column_stack([np.ones(n_obs), X_cov])
-    pir, *_ = np.linalg.lstsq(S1r, D, rcond=None)
+    pir, *_ = _lstsq(S1r, D, rcond=None)
     rss_r = float(np.sum((D - S1r @ pir) ** 2))
     df_fs = n_obs - (k_fe + 1 + X_cov.shape[1])
     first_stage_F = (
@@ -1316,12 +1319,12 @@ def shift_share_political_panel(
         if n_t < 5 or float(np.std(zt)) < 1e-12:
             continue
         s1 = np.column_stack([np.ones(n_t), zt])
-        pi_t, *_ = np.linalg.lstsq(s1, dt, rcond=None)
+        pi_t, *_ = _lstsq(s1, dt, rcond=None)
         dth = s1 @ pi_t
         s2 = np.column_stack([np.ones(n_t), dth])
-        b_t, *_ = np.linalg.lstsq(s2, yt, rcond=None)
+        b_t, *_ = _lstsq(s2, yt, rcond=None)
         r_t = yt - np.column_stack([np.ones(n_t), dt]) @ b_t
-        bread_t = np.linalg.pinv(s2.T @ s2)
+        bread_t = _pinv(s2.T @ s2)
         meat_t = (s2 * r_t[:, None]).T @ (s2 * r_t[:, None])
         v_t = float((bread_t @ meat_t @ bread_t)[1, 1])
         per_period_rows.append(
@@ -1343,7 +1346,7 @@ def shift_share_political_panel(
     # the sum of absolute values.)
     if X_cov.shape[1]:
         Xc1 = np.column_stack([np.ones(n_obs), X_cov])
-        x_tilde = D - Xc1 @ np.linalg.lstsq(Xc1, D, rcond=None)[0]
+        x_tilde = D - Xc1 @ _lstsq(Xc1, D, rcond=None)[0]
     else:
         x_tilde = D - (D.mean() if fe == "none" else 0.0)
     rot_acc = {ind: 0.0 for ind in industries}

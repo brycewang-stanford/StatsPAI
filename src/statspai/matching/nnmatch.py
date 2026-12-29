@@ -58,6 +58,7 @@ from scipy import stats
 
 from .._input_validation import check_columns
 from ..core._collinear import drop_collinear, independent_columns
+from ..core._linalg import lstsq as _lstsq
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._nnmatch_pivot import stata_pivot_order
@@ -188,7 +189,7 @@ def _wls_slopes(
             recovery_hint="Use fewer bias-adjustment covariates.",
             diagnostics={"n_matched": int(use.sum()), "n_covariates": k},
         )
-    coef = np.linalg.lstsq(A[:, keep], y[use] * sw, rcond=None)[0]
+    coef = _lstsq(A[:, keep], y[use] * sw, rcond=None)[0]
     beta = np.zeros(k + 1)
     beta[keep] = coef
     return np.asarray(beta[1:], dtype=float), [o["variable"] for o in omitted]

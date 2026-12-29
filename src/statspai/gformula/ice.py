@@ -29,6 +29,7 @@ from .._aliases import accepts_aliases
 from .._input_validation import require_complete
 from .._result_serialize import ResultProtocolMixin
 from ..core._critical import Z95
+from ..core._linalg import lstsq as _lstsq
 
 
 @dataclass
@@ -272,7 +273,7 @@ def _ice_once(
         # Fit linear regression of pseudo on hist (+ intercept)
         X = df[hist].to_numpy(dtype=float)
         X = np.column_stack([np.ones(len(X)), X])
-        beta, *_ = np.linalg.lstsq(X, pseudo, rcond=None)
+        beta, *_ = _lstsq(X, pseudo, rcond=None)
 
         # Plug-in the strategy's A_t value
         X_intervened = X.copy()
@@ -342,7 +343,7 @@ def _ice_sandwich_se(
     X_star_next = None
     for t in reversed(range(K)):
         X, X_star = designs[t]
-        beta = np.linalg.lstsq(X, q, rcond=None)[0]
+        beta = _lstsq(X, q, rcond=None)[0]
         resid = q - X @ beta
         M = X.T @ X / n
         rhs = X * resid[:, None]

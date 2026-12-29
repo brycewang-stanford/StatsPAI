@@ -36,6 +36,7 @@ from scipy import stats
 
 from .._input_validation import missing_named_columns
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import (
     AssumptionWarning,
     ColumnNotFound,
@@ -623,7 +624,7 @@ def score_blp(
     n = scores.size
     design = np.ones((n, 1)) if A is None else np.column_stack([np.ones(n), A])
     XtWX = design.T @ (design * w[:, None])
-    beta = np.linalg.lstsq(XtWX, design.T @ (w * scores), rcond=None)[0]
+    beta = _lstsq(XtWX, design.T @ (w * scores), rcond=None)[0]
     resid = scores - design @ beta
     V = cluster_robust_vcov(
         design, resid, weights=w, clusters=clusters, vcov_type=vcov_type

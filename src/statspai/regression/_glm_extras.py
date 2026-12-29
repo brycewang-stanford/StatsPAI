@@ -17,6 +17,7 @@ from typing import Any, Dict, List, NamedTuple, Optional, Sequence, Tuple
 
 import numpy as np
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import ConvergenceWarning, MethodIncompatibility
 from ._index_ml import IndexFit, fit_index_ml
 from ._nb_loglik import nb_log_pmf
@@ -86,7 +87,7 @@ def nb_canonical_fit(
         if constant.size:
             b[constant[0]] = (target - float(np.mean(offset))) / X[0, constant[0]]
         else:
-            b = np.linalg.lstsq(X, target - offset, rcond=None)[0]
+            b = _lstsq(X, target - offset, rcond=None)[0]
         starts.append(np.r_[b, lna])
     fit = fit_index_ml(
         obs, [X, np.ones((n, 1))], starts, weights=weights, maxiter=maxiter, who="glm"

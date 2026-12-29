@@ -63,6 +63,7 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import pinv as _pinv
 from ..exceptions import MethodIncompatibility
 
 # Edge-mark constants used in the mark matrix.
@@ -164,7 +165,7 @@ def _fisher_z(X: np.ndarray, i: int, j: int, S: Sequence[int], n: int) -> float:
     sub = X[:, idx]
     corr = np.corrcoef(sub, rowvar=False)
     try:
-        precision = np.linalg.pinv(corr)
+        precision = _pinv(corr)
     except np.linalg.LinAlgError:
         return 1.0
     denom = np.sqrt(precision[0, 0] * precision[1, 1])

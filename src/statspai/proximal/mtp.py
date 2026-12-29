@@ -20,6 +20,7 @@ import pandas as pd
 from scipy import stats
 
 from ..core._bootstrap import bootstrap_se as _bootstrap_se
+from ..core._linalg import pinv as _pinv
 from ..core.results import CausalResult
 
 
@@ -104,10 +105,10 @@ def pci_mtp(
         instruments = np.hstack([X_exog, Zi])
         regressors = np.hstack([X_exog, Wi])
         try:
-            ZZ_inv = np.linalg.pinv(instruments.T @ instruments)
+            ZZ_inv = _pinv(instruments.T @ instruments)
             Pi = ZZ_inv @ instruments.T @ regressors
             X_hat = instruments @ Pi
-            beta = np.linalg.pinv(X_hat.T @ X_hat) @ X_hat.T @ Yi
+            beta = _pinv(X_hat.T @ X_hat) @ X_hat.T @ Yi
             gamma_d = float(beta[1])
             # MTP effect = γ_D * δ for linear bridge
             return gamma_d * delta

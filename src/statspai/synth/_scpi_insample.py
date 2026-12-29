@@ -35,6 +35,7 @@ from typing import Any, Dict, Optional, Sequence, Tuple, Union
 import numpy as np
 from scipy import optimize
 
+from ..core._linalg import lstsq as _lstsq
 from ._scpi_qp import _sum_nullspace
 
 _EPS = np.finfo(float).eps
@@ -384,7 +385,7 @@ def _multipliers_one_dim(
     X = np.column_stack(cols)
     XF = X[idx_f]
     if len(idx_f):
-        sol, *_ = np.linalg.lstsq(XF, -c[idx_f], rcond=None)
+        sol, *_ = _lstsq(XF, -c[idx_f], rcond=None)
         if len(idx_f) and np.abs(XF @ sol + c[idx_f]).max() > tol:
             return None
         _, sv, vt = np.linalg.svd(XF)

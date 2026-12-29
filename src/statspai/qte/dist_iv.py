@@ -41,6 +41,7 @@ from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
 from ..core._critical import level_label
+from ..core._linalg import pinv as _pinv
 from ..exceptions import (
     AssumptionWarning,
     DataInsufficient,
@@ -246,7 +247,7 @@ def _analytic_se(
     design = np.ones((n, 1)) if X is None else np.column_stack([np.ones(n), X])
     score = design * (Z - pi)[:, None]
     info = (design * (pi * (1.0 - pi))[:, None]).T @ design
-    if_b = n * score @ np.linalg.pinv(info)
+    if_b = n * score @ _pinv(info)
 
     se = np.empty(len(taus))
     for j, tau in enumerate(taus):

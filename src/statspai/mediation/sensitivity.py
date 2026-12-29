@@ -44,6 +44,7 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import ColumnNotFound, ConvergenceWarning, MethodIncompatibility
 
 
@@ -243,8 +244,8 @@ def _fixed_correlation_sur(
     km = Xm.shape[1]
     coef = np.concatenate(
         [
-            np.linalg.lstsq(Xm, m, rcond=None)[0],
-            np.linalg.lstsq(Xy, y, rcond=None)[0],
+            _lstsq(Xm, m, rcond=None)[0],
+            _lstsq(Xy, y, rcond=None)[0],
         ]
     )
     info: Optional[np.ndarray] = None
@@ -269,7 +270,7 @@ def _fixed_correlation_sur(
 
 
 def _ols_resid(X: np.ndarray, v: np.ndarray) -> np.ndarray:
-    r: np.ndarray = v - X @ np.linalg.lstsq(X, v, rcond=None)[0]
+    r: np.ndarray = v - X @ _lstsq(X, v, rcond=None)[0]
     return r
 
 
@@ -423,8 +424,8 @@ def mediate_sensitivity(
     km = Xm.shape[1]
     i_t, i_m = 1, km + 2  # a_T in the mediator block, b_M in the outcome block
 
-    a_hat = np.linalg.lstsq(Xm, Mv, rcond=None)[0]
-    b_hat = np.linalg.lstsq(Xy, Yv, rcond=None)[0]
+    a_hat = _lstsq(Xm, Mv, rcond=None)[0]
+    b_hat = _lstsq(Xy, Yv, rcond=None)[0]
     acme_zero = float(a_hat[1] * b_hat[2])
     r2_m = _r_squared(Xm, Mv)
     r2_y = _r_squared(Xy, Yv)

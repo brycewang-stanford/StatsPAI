@@ -105,6 +105,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..core._linalg import lstsq as _lstsq
 from ..core.results import CausalResult
 from ..exceptions import (
     ColumnNotFound,
@@ -173,7 +174,7 @@ def _jwdid_parametrisation(
             recovery_hint="Use response_se='profile'.",
             diagnostics={"rank_jwdid": int(B.shape[1]), "rank_fit": int(A.shape[1])},
         )
-    T_blk = np.linalg.lstsq(B, A, rcond=None)[0]
+    T_blk = _lstsq(B, A, rcond=None)[0]
     scale = max(1.0, float(np.abs(A).max()))
     if float(np.abs(B @ T_blk - A).max()) > 1e-8 * scale:  # pragma: no cover
         raise MethodIncompatibility(

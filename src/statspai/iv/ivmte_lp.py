@@ -52,6 +52,7 @@ import pandas as pd
 from scipy.optimize import linprog
 
 from .._aliases import accepts_aliases
+from ..core._linalg import lstsq as _lstsq
 from ..core._units import binary_scale
 
 
@@ -135,7 +136,7 @@ def _fit_logit(D: np.ndarray, Z: np.ndarray) -> np.ndarray:
         try:
             step = np.linalg.solve(H, g)
         except np.linalg.LinAlgError:  # pragma: no cover
-            step = np.linalg.lstsq(H, g, rcond=None)[0]
+            step = _lstsq(H, g, rcond=None)[0]
         beta += step
         if np.linalg.norm(step) < 1e-8:
             break
@@ -599,9 +600,7 @@ def ivmte_bounds(
     # The slack absorbs sampling error so the LP is always feasible; MST
     # (2018) §4 propose a data-driven choice, which we approximate by the
     # standard error of each moment estimated via plug-in residuals.
-    moment_se = np.sqrt(
-        (A_eq @ np.linalg.lstsq(A_eq, b_eq, rcond=None)[0] - b_eq) ** 2 + 1e-8
-    )
+    moment_se = np.sqrt((A_eq @ _lstsq(A_eq, b_eq, rcond=None)[0] - b_eq) ** 2 + 1e-8)
     # Use a fixed small slack (2 × residual scale) to accommodate over-id
     slack = 2.0 * moment_se
 

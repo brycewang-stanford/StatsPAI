@@ -30,6 +30,8 @@ from typing import Dict, Optional
 
 import numpy as np
 
+from ..core._linalg import lstsq as _lstsq
+
 
 def ebalance_mestimation_se(
     Y: np.ndarray,
@@ -83,7 +85,7 @@ def ebalance_mestimation_se(
     for a in arms:
         rows = d == a
         design = np.column_stack([np.ones(int(rows.sum())), R[rows]])
-        coef, *_ = np.linalg.lstsq(design, np.log(arm_weights[a] / q[rows]), rcond=None)
+        coef, *_ = _lstsq(design, np.log(arm_weights[a] / q[rows]), rcond=None)
         lam[a] = coef[1:]
         wa = np.zeros(n)
         wa[rows] = q[rows] * np.exp(R[rows] @ lam[a])

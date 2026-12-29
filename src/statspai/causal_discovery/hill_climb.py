@@ -26,6 +26,7 @@ import numpy as np
 import pandas as pd
 
 from .._input_validation import check_columns
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 from ._viz import DAGDict
 
@@ -82,7 +83,7 @@ class _GaussianScore:
     def __call__(self, node: int, parents: FrozenSet[int]) -> float:
         y = self.X[:, node]
         Z = np.column_stack([np.ones(self.n)] + [self.X[:, j] for j in sorted(parents)])
-        beta, *_ = np.linalg.lstsq(Z, y, rcond=None)
+        beta, *_ = _lstsq(Z, y, rcond=None)
         rss = float(np.sum((y - Z @ beta) ** 2))
         k = Z.shape[1]
         # the residual variance with its degrees of freedom, as bnlearn's

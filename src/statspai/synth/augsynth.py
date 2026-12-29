@@ -37,6 +37,7 @@ from scipy import stats as sp_stats
 
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns, require_complete_panel
+from ..core._linalg import pinv as _pinv
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._augsynth_r import _augsynth_r_backend, _find_rscript  # noqa: F401
@@ -488,7 +489,7 @@ def _solve_ridge_system(a: np.ndarray, b: np.ndarray) -> np.ndarray:
     try:
         return np.asarray(np.linalg.solve(a, b))
     except np.linalg.LinAlgError:
-        return np.asarray(np.linalg.pinv(a) @ b)
+        return np.asarray(_pinv(a) @ b)
 
 
 def _is_list_like(x: Any) -> bool:

@@ -11,6 +11,7 @@ import pandas as pd
 from scipy import special
 
 from .._input_validation import check_columns, require_finite
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ..output._lineage import records_provenance
 from ._assemble import assemble
@@ -474,7 +475,7 @@ def bayes_impute_po(
             f"{_FN}: {int(W.sum())} treated and {int((~W).sum())} control units; "
             f"each arm needs at least {need}."
         )
-    if p and min(np.linalg.matrix_rank(X[a]) for a in (W, ~W)) < p:
+    if p and min(_matrix_rank(X[a]) for a in (W, ~W)) < p:
         raise MethodIncompatibility(
             f"{_FN}: the covariates are collinear or constant within an arm.",
             recovery_hint="Drop a redundant covariate.",

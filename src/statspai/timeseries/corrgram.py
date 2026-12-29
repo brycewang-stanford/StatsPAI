@@ -10,6 +10,7 @@ import pandas as pd
 from scipy import stats
 
 from .._input_validation import check_columns
+from ..core._linalg import lstsq as _lstsq
 from ..core._tidy_option import rename_tidy
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._forecast_common import require_time_order
@@ -197,7 +198,7 @@ def corrgram(
             design = np.column_stack(
                 [np.ones(n - k)] + [x[k - j : n - j] for j in range(1, k + 1)]
             )
-            part[k - 1] = np.linalg.lstsq(design, x[k:], rcond=None)[0][-1]
+            part[k - 1] = _lstsq(design, x[k:], rcond=None)[0][-1]
     else:
         rho = np.concatenate([[1.0], ac])
         for k in range(1, lags + 1):

@@ -26,6 +26,8 @@ import numpy as np
 import pandas as pd
 
 from .._input_validation import check_columns
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core.results import EconometricResults
 from ..core.utils import create_design_matrices
 from ..exceptions import DataInsufficient, MethodIncompatibility
@@ -137,10 +139,10 @@ def fama_macbeth(
         mask = codes == code
         Xt, yt = X[mask], y[mask]
         n_t = int(mask.sum())
-        if n_t <= k or np.linalg.matrix_rank(Xt) < k:
+        if n_t <= k or _matrix_rank(Xt) < k:
             skipped.append(label)
             continue
-        b, *_ = np.linalg.lstsq(Xt, yt, rcond=None)
+        b, *_ = _lstsq(Xt, yt, rcond=None)
         resid = yt - Xt @ b
         tss = float(np.sum((yt - yt.mean()) ** 2))
         r2 = 1.0 - float(resid @ resid) / tss if tss > 0 else np.nan

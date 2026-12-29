@@ -20,6 +20,7 @@ import pandas as pd
 from scipy.optimize import minimize
 
 from ...core._call_record import records_call
+from ...core._linalg import lstsq as _lstsq
 from ...core._vcov_spec import accepts_vce
 from ...core.results import EconometricResults
 from ...exceptions import MethodIncompatibility, NumericalInstability
@@ -487,7 +488,7 @@ def _tsls(y: np.ndarray, Z: np.ndarray, Q: np.ndarray, robust: bool, sig2n_k: bo
     with its endogenous columns replaced by their first-stage fits.
     """
     n = y.shape[0]
-    coef_fs, *_ = np.linalg.lstsq(Q, Z, rcond=None)
+    coef_fs, *_ = _lstsq(Q, Z, rcond=None)
     Zp = Q @ coef_fs
     ZpZp_inv = np.linalg.inv(Zp.T @ Zp)
     coef = ZpZp_inv @ (Zp.T @ y)

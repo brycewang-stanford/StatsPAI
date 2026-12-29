@@ -30,6 +30,7 @@ from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
 from ..core._critical import level_label
+from ..core._linalg import pinv as _pinv
 
 
 @dataclass
@@ -162,8 +163,8 @@ def ivdml(
     try:
         ZX = np.hstack([np.ones((n, 1)), X, Z])
         Z_only = np.hstack([np.ones((n, 1)), X])
-        b_full = np.linalg.pinv(ZX.T @ ZX) @ ZX.T @ D
-        b_red = np.linalg.pinv(Z_only.T @ Z_only) @ Z_only.T @ D
+        b_full = _pinv(ZX.T @ ZX) @ ZX.T @ D
+        b_red = _pinv(Z_only.T @ Z_only) @ Z_only.T @ D
         rss_full = float(np.sum((D - ZX @ b_full) ** 2))
         rss_red = float(np.sum((D - Z_only @ b_red) ** 2))
         q = Z.shape[1]

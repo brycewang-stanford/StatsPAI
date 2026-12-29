@@ -19,6 +19,7 @@ from scipy import stats as sp_stats
 
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import ConvergenceFailure, DataInsufficient, MethodIncompatibility
 
 if TYPE_CHECKING:
@@ -333,7 +334,7 @@ def _calibration_residuals(scores: np.ndarray, w: np.ndarray, cal: dict) -> np.n
     # zero-weight rows have zero scores; their influence is zero as well
     with np.errstate(divide="ignore", invalid="ignore"):
         a = np.where(w[:, None] > 0, scores / w[:, None], 0.0)
-    coef, *_ = np.linalg.lstsq(X * rw[:, None], a * rw[:, None], rcond=None)
+    coef, *_ = _lstsq(X * rw[:, None], a * rw[:, None], rcond=None)
     resid: np.ndarray = w[:, None] * (a - X @ coef)
     return resid
 
@@ -980,7 +981,7 @@ def _wls_fit(
     W = np.sqrt(w)
     Xw = X * W[:, None]
     yw = y * W
-    params = np.linalg.lstsq(Xw, yw, rcond=None)[0]
+    params = _lstsq(Xw, yw, rcond=None)[0]
     residuals = y - X @ params
     return params, residuals
 
@@ -1042,7 +1043,7 @@ def _irls_fit(
         mu, var_mu = _mu_var(eta)
         z = eta + (y - mu) / var_mu
         W = np.sqrt(w * var_mu)
-        beta = np.linalg.lstsq(X * W[:, None], z * W, rcond=None)[0]
+        beta = _lstsq(X * W[:, None], z * W, rcond=None)[0]
         eta = X @ beta
         dev = _dev(_mu_var(eta)[0])
         if abs(dev - dev_old) / (abs(dev) + 0.1) < tol:

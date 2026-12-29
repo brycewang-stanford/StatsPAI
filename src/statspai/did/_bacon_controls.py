@@ -32,6 +32,8 @@ from typing import Any, Dict, List, Optional
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import lstsq as _any_lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 __all__ = ["bacon_with_controls"]
@@ -102,10 +104,10 @@ def _sumsq(v: np.ndarray, w: Optional[np.ndarray]) -> float:
 
 def _lstsq(X: np.ndarray, y: np.ndarray, w: Optional[np.ndarray]) -> np.ndarray:
     if w is None:
-        return np.linalg.lstsq(X, y, rcond=None)[0]
+        return _any_lstsq(X, y, rcond=None)[0]
     r = np.sqrt(w)
     X = X * (r[:, None] if X.ndim == 2 else r)
-    return np.linalg.lstsq(X, y * r, rcond=None)[0]
+    return _any_lstsq(X, y * r, rcond=None)[0]
 
 
 def _slope(y: np.ndarray, x: np.ndarray, w: Optional[np.ndarray] = None) -> float:
@@ -176,13 +178,13 @@ def bacon_with_controls(
             recovery_hint="Drop them; they do not change the TWFE estimate.",
             diagnostics={"absorbed": flat},
         )
-    if np.linalg.matrix_rank(Xd) < Xd.shape[1]:
+    if _matrix_rank(Xd) < Xd.shape[1]:
         raise MethodIncompatibility(
             "bacon_decomposition: the covariates are collinear with each "
             "other once unit and period effects are removed.",
             recovery_hint="Drop the redundant covariate(s).",
         )
-    if np.linalg.matrix_rank(np.column_stack([Xd, Dd])) < Xd.shape[1] + 1:
+    if _matrix_rank(np.column_stack([Xd, Dd])) < Xd.shape[1] + 1:
         raise MethodIncompatibility(
             "bacon_decomposition: the treatment is collinear with the "
             "covariates once unit and period effects are removed.",

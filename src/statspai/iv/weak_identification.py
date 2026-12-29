@@ -45,6 +45,8 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 from ..core._projection import group_sums, residualize
 from ..exceptions import DataInsufficient, IdentificationFailure, MethodIncompatibility
 
@@ -513,7 +515,7 @@ def kleibergen_paap_rk(
     try:
         ZZ_inv = np.linalg.inv(ZtZ)
     except np.linalg.LinAlgError:  # pragma: no cover
-        ZZ_inv = np.linalg.pinv(ZtZ)
+        ZZ_inv = _pinv(ZtZ)
     Pi = ZZ_inv @ (Z_tilde.T @ D_tilde)  # k x p
     V = D_tilde - Z_tilde @ Pi
 
@@ -582,7 +584,7 @@ def kleibergen_paap_rk(
     if p == 1:
         # KP rk Wald: vec(Pi)' cov_vec^{-1} vec(Pi) -- with one endogenous
         # regressor rank p - 1 = 0 is Pi = 0
-        cov_pinv = np.linalg.pinv(cov_vec)
+        cov_pinv = _pinv(cov_vec)
         rk_wald = float(vec_Pi @ cov_pinv @ vec_Pi)
     else:
         rk_wald = _rk_statistic(Pi, cov_vec, ZtZ, DtD, n)
@@ -617,7 +619,7 @@ def kleibergen_paap_rk(
     if p == 1:
         # H0 is Pi = 0, so the rank test is the score test of that
         # restriction.
-        rk_lm = float(vec_Pi @ np.linalg.pinv(cov_null) @ vec_Pi)
+        rk_lm = float(vec_Pi @ _pinv(cov_null) @ vec_Pi)
     else:
         rk_lm = _rk_statistic(Pi, cov_null, ZtZ, DtD, n)
     rk_lm = _defined_rk(rk_lm, "LM")
@@ -730,8 +732,8 @@ def sanderson_windmeijer(
             # and the F below tests Z in the regression of the residual
             # D_j - D_o delta on Z, with k - (p - 1) numerator degrees of
             # freedom (p - 1 directions of Z are used up by delta).
-            fitted_other = Z_tilde @ np.linalg.lstsq(Z_tilde, D_other, rcond=None)[0]
-            delta, *_ = np.linalg.lstsq(fitted_other, D_j, rcond=None)
+            fitted_other = Z_tilde @ _lstsq(Z_tilde, D_other, rcond=None)[0]
+            delta, *_ = _lstsq(fitted_other, D_j, rcond=None)
             Zc = Z_tilde
             y_j = np.asarray(D_j - D_other @ delta, dtype=float)
         else:
@@ -739,7 +741,7 @@ def sanderson_windmeijer(
             y_j = np.asarray(D_j, dtype=float)
 
         # First-stage regression of y_j on Zc
-        beta, *_ = np.linalg.lstsq(Zc, y_j, rcond=None)
+        beta, *_ = _lstsq(Zc, y_j, rcond=None)
         resid = y_j - Zc @ beta
         rss = float(resid @ resid)
         tss = float(y_j @ y_j)

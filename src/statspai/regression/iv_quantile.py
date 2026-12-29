@@ -69,6 +69,7 @@ from scipy import stats
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
 from ..core._label_guard import refuses_label_columns
+from ..core._linalg import lstsq as _lstsq
 from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core._units import binary_scale
 from ..core.results import EconometricResults
@@ -233,7 +234,7 @@ def ivqreg(
 
     if project and Z.shape[1] > D.shape[1]:
         W_all = np.column_stack([X, Z])
-        Z = W_all @ np.linalg.lstsq(W_all, D, rcond=None)[0]
+        Z = W_all @ _lstsq(W_all, D, rcond=None)[0]
 
     # The grid and the stopping rules are for variables of order
     # one. Powers of two are exact; with more instruments than endogenous

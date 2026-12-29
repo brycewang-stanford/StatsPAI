@@ -17,6 +17,7 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._forecast_common import read_series
 from ._nlts_common import check_int
@@ -305,5 +306,5 @@ def _roughness(x: np.ndarray, degree: int) -> float:
     t = np.linspace(-1.0, 1.0, x.size)[1:]
     Z = np.column_stack([t**j for j in range(degree)])
     dy = np.diff(x)
-    u = dy - Z @ np.linalg.lstsq(Z, dy, rcond=None)[0]
+    u = dy - Z @ _lstsq(Z, dy, rcond=None)[0]
     return float(np.sqrt(np.mean(u**2)))

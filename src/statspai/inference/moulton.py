@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 
 from ..core._fit_rows import fit_rows
+from ..core._linalg import lstsq as _lstsq
 from ..core.results import EconometricResults
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
@@ -82,7 +83,7 @@ def _fitted_design(
         y = np.asarray(iv["y"], dtype=float).ravel()
         names = [str(v) for v in iv["var_names"]]
         resid = y - X @ np.asarray(result.params[names], dtype=float)
-        regs = W @ np.linalg.lstsq(W, X, rcond=None)[0]
+        regs = W @ _lstsq(W, X, rcond=None)[0]
     elif di.get("X") is not None and di.get("var_names") is not None:
         regs = np.asarray(di["X"], dtype=float)
         names = [str(v) for v in di["var_names"]]
@@ -240,7 +241,7 @@ def moulton(
             others = np.delete(regs, j, axis=1)
             r = regs[:, j]
             if others.shape[1]:
-                r = r - others @ np.linalg.lstsq(others, r, rcond=None)[0]
+                r = r - others @ _lstsq(others, r, rcond=None)[0]
             if icc == "moulton":
                 rho = _icc_moulton(r, codes, sizes, df)
             else:

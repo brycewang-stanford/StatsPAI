@@ -12,6 +12,7 @@ import warnings
 
 import numpy as np
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import ConvergenceWarning
 from ._core import pow2_scale
 
@@ -97,7 +98,7 @@ def lasso_path(X: np.ndarray, y: np.ndarray, lambdas: np.ndarray) -> np.ndarray:
     for i in np.argsort(-np.asarray(lambdas, float), kind="stable"):
         lam = float(lambdas[i]) / unit**2
         if lam <= 0.0:  # no penalty: least squares, smallest norm
-            out[i] = np.linalg.lstsq(X, y, rcond=None)[0]
+            out[i] = _lstsq(X, y, rcond=None)[0]
             continue
         if lam >= top:
             continue

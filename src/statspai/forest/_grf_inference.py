@@ -35,6 +35,8 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 # --------------------------------------------------------------------------- #
@@ -124,7 +126,7 @@ def cluster_robust_vcov(
             recovery_hint="Use 'HC0', 'HC1', 'HC2' or 'HC3'.",
         )
     XtWX = X.T @ (X * w[:, None])
-    bread = np.linalg.pinv(XtWX)
+    bread = _pinv(XtWX)
     we = w * e
     if clusters is None:
         codes = np.arange(n)
@@ -622,7 +624,7 @@ def best_linear_projection(
     w = _weights(forest, n)
     design = np.ones((n, 1)) if A is None else np.column_stack([np.ones(n), A])
     XtWX = design.T @ (design * w[:, None])
-    beta = np.linalg.lstsq(XtWX, design.T @ (w * scores), rcond=None)[0]
+    beta = _lstsq(XtWX, design.T @ (w * scores), rcond=None)[0]
     resid = scores - design @ beta
     V = cluster_robust_vcov(
         design,

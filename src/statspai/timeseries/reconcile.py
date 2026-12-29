@@ -20,6 +20,7 @@ import pandas as pd
 
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 _METHODS = {
@@ -506,7 +507,7 @@ def reconcile(
     bottom = list(S.columns)
     Sm = S.to_numpy(dtype=float)
     n, nb = Sm.shape
-    if nb >= n or np.linalg.matrix_rank(Sm) < nb:
+    if nb >= n or _matrix_rank(Sm) < nb:
         raise MethodIncompatibility(
             f"reconcile: S is {n} by {nb}; it needs more rows than columns "
             "and full column rank.",

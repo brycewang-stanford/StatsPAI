@@ -51,6 +51,7 @@ import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
 from ..core._collinear import independent_columns, scaled_qr, warn_omitted
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import IdentificationFailure, MethodIncompatibility
 
 
@@ -353,7 +354,7 @@ def spatial_iv(
     # back as a minimum-norm solution with finite standard errors.
     n_reg = full_design.shape[1]
     length = np.linalg.norm(full_design, axis=0)
-    rank_hat = int(np.linalg.matrix_rank(X_hat / np.where(length > 0, length, 1.0)))
+    rank_hat = int(_matrix_rank(X_hat / np.where(length > 0, length, 1.0)))
     if rank_hat < n_reg:
         raise IdentificationFailure(
             f"spatial_iv: {n_reg} regressors but the instruments identify only "

@@ -16,6 +16,7 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._forecast_common import read_series
 from ._nlts_common import check_choice, check_int, lag_matrix
@@ -149,7 +150,7 @@ def _lag_list(value: Any, name: str) -> List[int]:
 def _long_autoregression(y: np.ndarray, order: int) -> np.ndarray:
     """Least-squares residuals of an AR(order) with a constant."""
     Z = np.column_stack([np.ones(y.size - order), lag_matrix(y, order, order)])
-    return np.asarray(y[order:] - Z @ np.linalg.lstsq(Z, y[order:], rcond=None)[0])
+    return np.asarray(y[order:] - Z @ _lstsq(Z, y[order:], rcond=None)[0])
 
 
 def arma_subsets(
@@ -301,7 +302,7 @@ def arma_subsets(
             W = np.column_stack([np.ones(rows), X[:, cols_]])
             coefs.append(
                 pd.Series(
-                    np.linalg.lstsq(W, target, rcond=None)[0],
+                    _lstsq(W, target, rcond=None)[0],
                     index=["const"] + [f"{names[c][0]}.L{names[c][1]}" for c in cols_],
                 )
             )

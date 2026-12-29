@@ -28,6 +28,7 @@ from typing import Any, Dict, List, Optional, Tuple, cast
 import numpy as np
 from scipy import special
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import ConvergenceFailure, MethodIncompatibility, NumericalInstability
 from ._fmm_families import FAMILY_NAMES, Family
 
@@ -379,7 +380,7 @@ def pooled_start(model: MixtureModel) -> np.ndarray:
         if getattr(model.density, "metric", "") == "ph":
             target = -target
         Xw = model.X.T * model.w
-        par[: model.p] = np.linalg.lstsq(Xw @ model.X, Xw @ target, rcond=None)[0]
+        par[: model.p] = _lstsq(Xw @ model.X, Xw @ target, rcond=None)[0]
     return _class_newton(model, model.w, par, 50)
 
 
@@ -598,7 +599,7 @@ def initial_posterior(
     n, K = model.n, model.K
     if model.family == "gaussian":
         Xw = model.X.T * model.w
-        b = np.linalg.lstsq(Xw @ model.X, Xw @ model.y, rcond=None)[0]
+        b = _lstsq(Xw @ model.X, Xw @ model.y, rcond=None)[0]
         base = model.y - model.X @ b
     elif model.family == "poisson":
         base = np.log1p(model.y)

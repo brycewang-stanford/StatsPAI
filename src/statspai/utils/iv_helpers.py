@@ -15,6 +15,7 @@ import numpy as np
 import pandas as pd
 
 from .._input_validation import check_columns
+from ..core._linalg import lstsq as _lstsq
 
 
 def scalar_iv_projection(
@@ -118,7 +119,7 @@ def scalar_iv_projection(
     X = df[covariates].values.astype(float) if covariates else np.zeros((len(df), 0))
     design = np.column_stack([np.ones(len(df)), Z, X])
 
-    beta, *_ = np.linalg.lstsq(design, Y, rcond=None)
+    beta, *_ = _lstsq(design, Y, rcond=None)
     fitted_in_sample = design @ beta
 
     # Build the fitted series aligned to the ORIGINAL data index.

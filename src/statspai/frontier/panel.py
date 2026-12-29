@@ -40,6 +40,7 @@ from scipy.special import logsumexp
 from ..core._call_record import records_call
 from ..core._collinear import drop_collinear_names
 from ..core._label_guard import refuses_label_columns
+from ..core._linalg import lstsq as _lstsq
 from . import _core as _fc
 from .sfa import FrontierResult
 from .sfa import frontier as _cs_frontier
@@ -516,7 +517,7 @@ def _fit_ti_tvd(
 
     # ---- Starting values ----
 
-    beta0, _, _, _ = np.linalg.lstsq(X_mat, y_vec, rcond=None)
+    beta0, _, _, _ = _lstsq(X_mat, y_vec, rcond=None)
     resid0 = y_vec - X_mat @ beta0
     sigma0 = float(max(np.std(resid0), 1e-3))
     ln_sv0 = np.log(sigma0 * 0.5)
@@ -1046,7 +1047,7 @@ def _fit_tre(
 
     # Starting values: OLS for beta, half residual std for sigma_v and sigma_u,
     # between-unit variance for sigma_alpha.
-    beta0, _, _, _ = np.linalg.lstsq(X_mat, y_vec, rcond=None)
+    beta0, _, _, _ = _lstsq(X_mat, y_vec, rcond=None)
     resid0 = y_vec - X_mat @ beta0
     sigma0 = max(float(np.std(resid0)), 1e-3)
     # Split residual variance between alpha, v, u (rough heuristic).

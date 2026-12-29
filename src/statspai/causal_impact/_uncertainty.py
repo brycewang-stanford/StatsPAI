@@ -35,6 +35,8 @@ from typing import Any, Dict, Tuple
 import numpy as np
 from scipy import optimize
 
+from ..core._linalg import pinv as _pinv
+
 _RHO_MAX = 0.98
 
 
@@ -158,7 +160,7 @@ def predictor_map(X_aug: np.ndarray, pre: np.ndarray, model: Dict) -> np.ndarray
         n, float(model["rho"]), float(model["sigma_obs"]), float(model["sigma_state"])
     )
     Xo, Xp = X_aug[pre], X_aug[~pre]
-    B = np.linalg.pinv(Xo)
+    B = _pinv(Xo)
     K = np.linalg.solve(S[np.ix_(pre, pre)], S[np.ix_(pre, ~pre)]).T
     _ret: np.ndarray = Xp @ B + K @ (np.eye(int(pre.sum())) - Xo @ B)
     return _ret

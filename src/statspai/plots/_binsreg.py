@@ -62,6 +62,8 @@ import numpy as np
 import pandas as pd
 from scipy.stats import norm
 
+from ..core._linalg import lstsq as _any_lstsq
+from ..core._linalg import pinv as _pinv
 from ..exceptions import AssumptionWarning, DataInsufficient
 
 __all__ = ["binsreg_knots", "binsreg_series", "select_nbins"]
@@ -150,14 +152,14 @@ def _hc1(X: np.ndarray, e: np.ndarray) -> np.ndarray:
     size = np.sqrt(np.sum(X**2, axis=0))
     size = np.where(size > 0, size, 1.0)
     X = X / size
-    bread = np.linalg.pinv(X.T @ X)
+    bread = _pinv(X.T @ X)
     meat = (X * (e**2)[:, None]).T @ X
     V: np.ndarray = bread @ meat @ bread * n / (n - k) / np.outer(size, size)
     return V
 
 
 def _lstsq(X: np.ndarray, y: np.ndarray) -> np.ndarray:
-    coef: np.ndarray = np.linalg.lstsq(X, y, rcond=None)[0]
+    coef: np.ndarray = _any_lstsq(X, y, rcond=None)[0]
     return coef
 
 
@@ -188,7 +190,7 @@ def _by_value(X: np.ndarray, e: np.ndarray, value: np.ndarray) -> np.ndarray:
     """CR1 variance clustered on the distinct values of the regressor."""
     n, k = X.shape
     groups = int(value.max()) + 1
-    bread = np.linalg.pinv(X.T @ X)
+    bread = _pinv(X.T @ X)
     score = np.zeros((groups, k))
     np.add.at(score, value, X * e[:, None])
     factor = groups / (groups - 1) * (n - 1) / (n - k)

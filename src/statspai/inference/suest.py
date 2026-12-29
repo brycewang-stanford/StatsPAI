@@ -29,6 +29,7 @@ from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core._projection import recentre
 from ..core._term_names import (
     INTERCEPT,
@@ -127,7 +128,7 @@ class SuestResult(ResultProtocolMixin):
         diff = M @ self.params.to_numpy() - qv
         V = M @ self.vcov.to_numpy() @ M.T
         chi2 = float(diff @ np.linalg.solve(V, diff))
-        df = int(np.linalg.matrix_rank(V))
+        df = int(_matrix_rank(V))
         return {"chi2": chi2, "df": df, "p_value": float(stats.chi2.sf(chi2, df))}
 
     def test_equal(

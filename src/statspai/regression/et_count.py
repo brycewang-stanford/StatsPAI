@@ -24,6 +24,7 @@ from scipy import optimize, special, stats
 from .._aliases import accepts_aliases
 from .._input_validation import missing_named_columns
 from ..core._call_record import records_call
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core._validate import require_numeric_columns
 from ..core._vcov import ml_vcov
 from ..core.results import CausalResult, EconometricResults
@@ -183,7 +184,7 @@ def etpoisson(
         raise DataInsufficient(
             f"etpoisson: {n} observations for {kx + kw + 2} parameters."
         )
-    if np.linalg.matrix_rank(X) < kx or np.linalg.matrix_rank(W) < kw:
+    if _matrix_rank(X) < kx or _matrix_rank(W) < kw:
         raise MethodIncompatibility(
             "etpoisson: the regressors of one equation are collinear."
         )

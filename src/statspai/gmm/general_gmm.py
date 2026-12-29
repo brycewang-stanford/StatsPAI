@@ -59,6 +59,7 @@ from scipy.optimize import minimize
 
 from .._aliases import accepts_aliases
 from ..core._call_record import records_call
+from ..core._linalg import pinv as _pinv
 from ..core.results import EconometricResults
 from ..exceptions import ConvergenceWarning, MethodIncompatibility
 
@@ -146,7 +147,7 @@ def _safe_inv(A: np.ndarray) -> np.ndarray:
     try:
         return np.linalg.inv(A)
     except np.linalg.LinAlgError:  # pragma: no cover - near-singular guard
-        return np.linalg.pinv(A)
+        return _pinv(A)
 
 
 def _weight_root(W: np.ndarray) -> Optional[np.ndarray]:

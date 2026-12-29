@@ -24,6 +24,7 @@ from scipy import stats
 from .._aliases import accepts_aliases
 from .._frame_input import accepts_frames
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
 from ..core.results import EconometricResults
 from ..exceptions import (
     ColumnNotFound,
@@ -208,7 +209,7 @@ def _starts(
     event rate (PH); the ancillary covariates start at zero."""
     tail = [np.zeros(q) for q in sizes[1:]]
     y = np.log(mid)
-    b = np.linalg.lstsq(X, y, rcond=None)[0]
+    b = _lstsq(X, y, rcond=None)[0]
     s = max(float(np.std(y - X @ b)), 0.05)
     if metric == "ph":
         zero = np.zeros(X.shape[1])
@@ -534,7 +535,7 @@ def stintreg(
         # exp(z'a) varies by row: the unit does not map back linearly
         p_i = np.exp(designs[1] @ theta[offsets[1] : offsets[2]])
         target = designs[0] @ theta[: offsets[1]] - p_i * np.log(unit)
-        theta[: offsets[1]] = np.linalg.lstsq(designs[0], target, rcond=None)[0]
+        theta[: offsets[1]] = _lstsq(designs[0], target, rcond=None)[0]
 
     def obs(th: np.ndarray) -> np.ndarray:
         return loglik(th, designs, 1.0)

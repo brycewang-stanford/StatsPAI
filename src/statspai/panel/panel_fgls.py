@@ -25,6 +25,8 @@ import pandas as pd
 
 from ..core._collinear import drop_collinear_names
 from ..core._label_guard import refuses_label_columns
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 from ..core.results import EconometricResults
 
 
@@ -231,7 +233,7 @@ def panel_fgls(
             )
 
     # Step 1: pooled OLS residuals
-    beta_ols = np.linalg.lstsq(X_data, y_data, rcond=None)[0]
+    beta_ols = _lstsq(X_data, y_data, rcond=None)[0]
     resid = y_data - X_data @ beta_ols
 
     # Step 2 (AR(1) only): rho from the OLS residuals, then Prais-Winsten.
@@ -325,7 +327,7 @@ def panel_fgls(
 
     def _gls(sigma):  # type: ignore[no-untyped-def]
         if panels == "correlated":
-            s_inv = np.linalg.pinv(sigma, hermitian=True)
+            s_inv = _pinv(sigma, hermitian=True)
             SX = np.einsum("ij,jtk->itk", s_inv, Xc)
             A = np.einsum("itk,itl->kl", Xc, SX)
             c = np.einsum("itk,it->k", SX, yc)
@@ -357,7 +359,7 @@ def panel_fgls(
     if corr == "independent":
         beta_step = beta_ols
     else:
-        beta_step = np.linalg.lstsq(Xs[keep], ys[keep], rcond=None)[0]
+        beta_step = _lstsq(Xs[keep], ys[keep], rcond=None)[0]
     sigma = _sigma(ys - Xs @ beta_step)
 
     # Step 4: GLS. Stata's `xtgls` stops here (two-step, or three-step with

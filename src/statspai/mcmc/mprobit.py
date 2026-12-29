@@ -24,6 +24,7 @@ import numpy as np
 import pandas as pd
 from scipy import linalg
 
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core.utils import create_design_matrices
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 from ..output._lineage import records_provenance
@@ -475,7 +476,7 @@ def bayes_mvprobit(
     if n <= K:
         raise DataInsufficient(f"{n} complete observations for {K} coefficients.")
     for yn, X in zip(ynames, Xl):
-        if np.linalg.matrix_rank(X) < X.shape[1]:
+        if _matrix_rank(X) < X.shape[1]:
             raise MethodIncompatibility(f"The regressors of {yn} are collinear.")
     names = [f"{yn}:{c}" for yn, X in zip(ynames, Xs) for c in X.columns]
     return _run(
@@ -698,7 +699,7 @@ def bayes_mnprobit(
     n, k = X.shape
     if n <= k * (J - 1):
         raise DataInsufficient(f"{n} observations for {k * (J - 1)} coefficients.")
-    if np.linalg.matrix_rank(X) < k:
+    if _matrix_rank(X) < k:
         raise MethodIncompatibility("sp.bayes_mnprobit: The regressors are collinear.")
     labels = [str(v) for v in levels[1:]]
     names = [f"{lv}:{c}" for lv in labels for c in X_df.columns]

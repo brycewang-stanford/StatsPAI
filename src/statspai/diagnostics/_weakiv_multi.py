@@ -20,6 +20,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import IdentificationFailure, MethodIncompatibility
 from ._weakiv_lm import SubsetAR, WeakIVLM, invert_pvalue, invert_pvalues
 
@@ -55,7 +56,7 @@ def _null_vector(h0: Any, p: int, names: Sequence[str]) -> np.ndarray:
 
 def _tsls(Y: np.ndarray, D: np.ndarray, Z: np.ndarray) -> tuple:
     """2SLS coefficients and homoskedastic standard errors (partialled data)."""
-    Dhat = Z @ np.linalg.lstsq(Z, D, rcond=None)[0]
+    Dhat = Z @ _lstsq(Z, D, rcond=None)[0]
     A = Dhat.T @ D
     try:
         beta = np.linalg.solve(A, Dhat.T @ Y)

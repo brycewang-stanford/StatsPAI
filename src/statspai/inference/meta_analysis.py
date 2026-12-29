@@ -33,6 +33,8 @@ import numpy as np
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import MethodIncompatibility
 from .basic_tests import _check_alpha
 
@@ -140,7 +142,7 @@ class MetaAnalysisResult(ResultProtocolMixin):
         # With equal standard errors the precision is constant and collinear
         # with the intercept: the asymmetry test is not estimable.
         design = np.column_stack([np.ones(k), 1.0 / s])
-        if k < 3 or np.linalg.matrix_rank(design) < 2:
+        if k < 3 or _matrix_rank(design) < 2:
             return {
                 "intercept": float("nan"),
                 "se": float("nan"),
@@ -151,7 +153,7 @@ class MetaAnalysisResult(ResultProtocolMixin):
         snd = y / s  # standard normal deviate
         precision = 1.0 / s
         X = np.column_stack([np.ones(k), precision])
-        beta, *_ = np.linalg.lstsq(X, snd, rcond=None)
+        beta, *_ = _lstsq(X, snd, rcond=None)
         resid = snd - X @ beta
         dof = k - 2
         sigma2 = float(resid @ resid) / dof

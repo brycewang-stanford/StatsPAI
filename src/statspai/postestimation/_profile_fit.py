@@ -14,6 +14,7 @@ from typing import Any, List, Optional, Tuple
 import numpy as np
 from scipy.special import gammaln, xlogy
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import ConvergenceFailure, MethodIncompatibility
 
 __all__ = ["ProfiledModel", "profiled_model"]
@@ -108,7 +109,7 @@ class ProfiledModel:
         try:
             move = np.linalg.solve(Z.T @ WZ, right)
         except np.linalg.LinAlgError:
-            move = np.linalg.lstsq(Z.T @ WZ, right, rcond=None)[0]
+            move = _lstsq(Z.T @ WZ, right, rcond=None)[0]
         return np.asarray(move), float(move @ right) / self.dispersion
 
     def fresh_start(self, Z: np.ndarray, base: np.ndarray) -> Optional[np.ndarray]:
@@ -119,7 +120,7 @@ class ProfiledModel:
         if not (np.all(np.isfinite(W)) and np.all(np.isfinite(eta))):
             return None
         root = np.sqrt(W)
-        gamma = np.linalg.lstsq(Z * root[:, None], (eta - base) * root, rcond=None)[0]
+        gamma = _lstsq(Z * root[:, None], (eta - base) * root, rcond=None)[0]
         return gamma if self.link.valid_eta(base + Z @ gamma) else None
 
     def _scoring(

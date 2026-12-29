@@ -10,6 +10,7 @@ import pandas as pd
 
 from .._aliases import accepts_aliases
 from ..core._call_record import records_call
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core.results import EconometricResults
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._ml_engine import (
@@ -267,7 +268,7 @@ def ordinal_model(
     Z = df[scales].to_numpy(dtype=float) if scales else None
     if Z is not None:
         require_finite(df, scales, function="ordinal_model")
-        if np.linalg.matrix_rank(np.column_stack([np.ones(len(Z)), Z])) <= len(scales):
+        if _matrix_rank(np.column_stack([np.ones(len(Z)), Z])) <= len(scales):
             raise MethodIncompatibility(
                 "ordinal_model: a scale= variable is constant or collinear; "
                 "the overall scale is fixed by the link.",

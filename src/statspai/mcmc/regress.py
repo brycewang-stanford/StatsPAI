@@ -26,6 +26,7 @@ from .._frame_input import accepts_frames
 from .._input_validation import check_columns, weight_rule
 from .._result_serialize import ResultProtocolMixin
 from ..core._levels import level_codes
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core.utils import create_design_matrices
 from ..exceptions import (
     ConvergenceWarning,
@@ -1805,7 +1806,7 @@ def bayes_regress(
             "The outcome or a regressor has infinite values on the "
             "estimation sample; remove or recode those rows."
         )
-    rank = np.linalg.matrix_rank(X)
+    rank = _matrix_rank(X)
     if rank < k:
         raise MethodIncompatibility(
             f"The regressors are collinear (rank {rank} of {k}). Drop the "

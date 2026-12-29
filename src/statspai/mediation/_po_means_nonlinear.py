@@ -33,6 +33,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import ConvergenceFailure, DataInsufficient, MethodIncompatibility
 from ._po_means import (
     _PO_LABELS,
@@ -240,7 +241,7 @@ def potential_outcome_mediation_nonlinear(
             "mediate: too few observations for the outcome equation.",
             diagnostics={"n_obs": n, "n_parameters": kb},
         )
-    if np.linalg.matrix_rank(W) < kb or np.linalg.matrix_rank(Z) < ka:
+    if _matrix_rank(W) < kb or _matrix_rank(Z) < ka:
         raise MethodIncompatibility(
             "mediate: the outcome or mediator design matrix is rank deficient.",
             recovery_hint="Drop collinear covariates.",

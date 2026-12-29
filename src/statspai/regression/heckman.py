@@ -28,6 +28,8 @@ from scipy import stats
 from .._aliases import accepts_aliases
 from .._input_validation import MissingPolicy, check_columns, checks_input, weight_rule
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 from ..core._term_names import INTERCEPT, RENAMED_IN_SYSTEMS, attach_term_aliases
 from ..core.results import CausalResult
 from ..exceptions import AssumptionWarning, MethodIncompatibility
@@ -278,7 +280,7 @@ def heckman(
     imr_v = imr_sel[valid_o]
     n_eff = len(Y_v)
 
-    beta = np.linalg.lstsq(X_v, Y_v, rcond=None)[0]
+    beta = _lstsq(X_v, Y_v, rcond=None)[0]
     resid = Y_v - X_v @ beta
 
     # --- Heckman (1979) two-step analytical variance ---
@@ -331,7 +333,7 @@ def heckman(
         rho2 = 1.0
         sigma2 = beta_lambda**2
 
-    XtX_inv = np.linalg.pinv(X_v.T @ X_v)
+    XtX_inv = _pinv(X_v.T @ X_v)
     # Heteroskedastic contribution  X*'(I − ρ̂² D_δ) X*
     het_w = 1.0 - rho2 * delta_v
     M_het = X_v.T @ (het_w[:, None] * X_v)
@@ -432,7 +434,7 @@ def heckman(
     if x:
         slopes = slice(1, 1 + len(x))
         b_x, V_x = beta[slopes], vcov[slopes, slopes]
-        wald = float(b_x @ np.linalg.pinv(V_x) @ b_x)
+        wald = float(b_x @ _pinv(V_x) @ b_x)
         model_info["wald_chi2"] = wald
         model_info["wald_df"] = len(x)
         model_info["wald_pvalue"] = float(stats.chi2.sf(wald, len(x)))
@@ -664,7 +666,7 @@ def _probit_fit(
         try:
             delta = np.linalg.solve(H, score)
         except np.linalg.LinAlgError:
-            delta = np.linalg.lstsq(H, score, rcond=None)[0]
+            delta = _lstsq(H, score, rcond=None)[0]
 
         gamma -= delta
         if np.max(np.abs(delta)) < 1e-8:
@@ -682,7 +684,7 @@ def _probit_fit(
     try:
         V_gamma = np.linalg.inv(Z.T @ (w_obs[:, None] * Z))
     except np.linalg.LinAlgError:
-        V_gamma = np.linalg.pinv(Z.T @ (w_obs[:, None] * Z))
+        V_gamma = _pinv(Z.T @ (w_obs[:, None] * Z))
     return gamma, V_gamma
 
 

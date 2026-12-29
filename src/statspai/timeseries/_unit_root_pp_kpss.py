@@ -17,6 +17,8 @@ from typing import Any, Dict, List
 
 import numpy as np
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import DataInsufficient
 
 #: Kwiatkowski, Phillips, Schmidt and Shin (1992), Table 1: upper-tail
@@ -83,7 +85,7 @@ def pp_statistics(y: np.ndarray, lags: int, trend: str) -> Dict[str, Any]:
     # rank of the design with its columns scaled to unit length, so that
     # the verdict does not depend on the units of the series
     norms = np.linalg.norm(X, axis=0)
-    if n <= k or np.any(norms == 0) or np.linalg.matrix_rank(X / norms) < k:
+    if n <= k or np.any(norms == 0) or _matrix_rank(X / norms) < k:
         raise DataInsufficient(
             "unitroot: the Phillips-Perron regression is singular: the "
             "lagged series is an exact linear function of the deterministic "
@@ -121,7 +123,7 @@ def kpss_statistic(y: np.ndarray, lags: int, trend: str) -> Dict[str, Any]:
     sums of the residuals from the regression on the deterministic terms."""
     T = y.size
     Z = _deterministics(T, trend)
-    e = y - Z @ np.linalg.lstsq(Z, y, rcond=None)[0]
+    e = y - Z @ _lstsq(Z, y, rcond=None)[0]
     partial = np.cumsum(e)
     lrv = _checked_long_run_variance(e, lags, float(np.max(np.abs(y))), "KPSS")
     return {"stat": float(partial @ partial) / (T**2 * lrv), "n": int(T)}

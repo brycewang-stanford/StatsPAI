@@ -51,6 +51,8 @@ from .._aliases import accepts_aliases
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
 from ..core._critical import level_label
+from ..core._linalg import matrix_rank as _matrix_rank
+from ..core._linalg import pinv as _pinv
 from ..exceptions import AssumptionWarning, DataInsufficient, MethodIncompatibility
 from ._core import calendar_time_aware as _calendar_time_aware
 
@@ -730,8 +732,8 @@ def did_forest(
     if pre_idx:
         b = event_study.loc[pre_idx, "att"].to_numpy()
         V = es_cov[np.ix_(pre_idx, pre_idx)]
-        stat = float(b @ np.linalg.pinv(V) @ b)
-        dof = int(np.linalg.matrix_rank(V))
+        stat = float(b @ _pinv(V) @ b)
+        dof = int(_matrix_rank(V))
         pretrend = {
             "statistic": stat,
             "df": dof,

@@ -76,6 +76,7 @@ from .._aliases import accepts_aliases
 from .._input_validation import check_columns, without_zero_weights
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core._learners import learner_class_name
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core.results import CausalResult
 from ..exceptions import (
     ColumnNotFound,
@@ -549,7 +550,7 @@ def _cls_exact(
     sq = np.sqrt(sw)
     E = (target[:, None] - predictions) * sq[:, None]  # residual of each candidate
     G = E.T @ E  # ||y - F w||^2 = w' G w when sum w = 1
-    if np.linalg.matrix_rank(G) < K:
+    if _matrix_rank(G) < K:
         return None
     best, best_val = None, np.inf
     for size in range(1, K + 1):

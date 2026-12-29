@@ -37,6 +37,7 @@ import pandas as pd
 
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import AssumptionWarning, DataInsufficient, MethodIncompatibility
 from ..panel.unit_root import _adf_unit, mackinnon1994_pvalue
 from ._critvals import DFGLS_MIN_T, dfgls_cv, fuller_cv, mackinnon_cv
@@ -357,7 +358,7 @@ def _gls_detrend(y: np.ndarray, trend: str) -> np.ndarray:
         z = np.column_stack([np.ones(T), np.arange(1.0, T + 1.0)])
     yq = np.concatenate([y[:1], y[1:] - a * y[:-1]])
     zq = np.vstack([z[:1], z[1:] - a * z[:-1]])
-    delta = np.linalg.lstsq(zq, yq, rcond=None)[0]
+    delta = _lstsq(zq, yq, rcond=None)[0]
     return np.asarray(y - z @ delta)
 
 
@@ -819,7 +820,7 @@ def _long_run_test(
         # Newey-West truncation lag, so other names are refused.
         if test_key == "kpss" and lags.lower() == "hobijn":
             Z = _deterministics(T, trend)
-            resid = series - Z @ np.linalg.lstsq(Z, series, rcond=None)[0]
+            resid = series - Z @ _lstsq(Z, series, rcond=None)[0]
             chosen = hobijn_lags(resid)
             selection = "Hobijn-Franses-Ooms automatic bandwidth"
         elif lags.lower() not in ("aic", "auto"):

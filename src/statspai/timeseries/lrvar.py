@@ -17,6 +17,7 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 __all__ = ["lrvar", "LongRunVariance"]
@@ -207,7 +208,7 @@ def _prewhiten(u: np.ndarray, order: int) -> Tuple[np.ndarray, np.ndarray]:
     """Residuals of a VAR(order) without intercept, and ``(I - sum A)^-1``."""
     n, k = u.shape
     lagged = np.hstack([u[order - j : n - j] for j in range(1, order + 1)])
-    coef, *_ = np.linalg.lstsq(lagged, u[order:], rcond=None)
+    coef, *_ = _lstsq(lagged, u[order:], rcond=None)
     resid = u[order:] - lagged @ coef
     a_sum = np.zeros((k, k))
     for j in range(order):

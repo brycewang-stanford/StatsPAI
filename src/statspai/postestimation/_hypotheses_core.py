@@ -14,6 +14,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import MethodIncompatibility
 from ._covariance import AttrArray
 from ._hypothesis_formula import (
@@ -326,12 +327,12 @@ def _joint_wald(
         g = beta[idx]
     q = G.shape[0]
     M = G @ cov @ G.T
-    if np.linalg.matrix_rank(M) < q:
+    if _matrix_rank(M) < q:
         raise MethodIncompatibility(
             "hypotheses: the restrictions are linearly dependent (or one has "
             "zero variance); their Wald statistic is not defined.",
             recovery_hint="Drop the redundant restriction(s).",
-            diagnostics={"n_restrictions": q, "rank": int(np.linalg.matrix_rank(M))},
+            diagnostics={"n_restrictions": q, "rank": int(_matrix_rank(M))},
         )
     W = float(g @ np.linalg.solve(M, g))
     row: Dict[str, Any] = {"hypothesis": "; ".join(texts)}

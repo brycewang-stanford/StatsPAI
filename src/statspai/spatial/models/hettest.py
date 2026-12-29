@@ -10,6 +10,7 @@ from scipy import stats as sp_stats
 
 from ..._dict_result import DictResult
 from ...core._call_record import get_call_record
+from ...core._linalg import matrix_rank as _matrix_rank
 from ...exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 
 __all__ = ["spatial_hettest"]
@@ -181,7 +182,7 @@ def spatial_hettest(
         Z = np.column_stack([np.ones(n), V])
     Q, R = np.linalg.qr(Z)
     d = np.abs(np.diag(R))
-    rank = int(np.linalg.matrix_rank(Z))
+    rank = int(_matrix_rank(Z))
     if rank < Z.shape[1] or d.min() == 0:
         U, s, _ = np.linalg.svd(Z, full_matrices=False)
         Q = U[:, :rank]

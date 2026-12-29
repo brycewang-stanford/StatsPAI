@@ -29,6 +29,7 @@ from scipy import stats
 
 from .._input_validation import require_columns
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import pinv as _pinv
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 Term = Mapping[str, Any]
@@ -77,7 +78,7 @@ def rank_mahalanobis(x: np.ndarray, treated: np.ndarray) -> np.ndarray:
         )
     scale = np.sqrt(untied) / sd
     cov = cov * np.outer(scale, scale)
-    inv = np.linalg.pinv(cov)
+    inv = _pinv(cov)
     rt, rc = ranks[treated], ranks[~treated]
     diff = rt[:, None, :] - rc[None, :, :]
     return np.asarray(
@@ -121,7 +122,7 @@ def mahalanobis_squared(x: np.ndarray, treated: np.ndarray) -> np.ndarray:
     x = np.asarray(x, dtype=float)
     if x.ndim == 1:
         x = x[:, None]
-    inv = np.linalg.pinv(np.atleast_2d(np.cov(x, rowvar=False)))
+    inv = _pinv(np.atleast_2d(np.cov(x, rowvar=False)))
     diff = x[treated][:, None, :] - x[~treated][None, :, :]
     return np.asarray(
         np.einsum("tck,kl,tcl->tc", diff, inv, diff, optimize=True), dtype=float

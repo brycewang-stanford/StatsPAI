@@ -26,6 +26,7 @@ from scipy import stats
 
 from .._input_validation import check_columns
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
 from ..core._vcov import sandwich_vcov
 from ..core._vcov_spec import cluster_from_vce
 from ..core.results import EconometricResults
@@ -231,9 +232,9 @@ def cnsreg(
 
     if method == "cls":
         T = _null_space(R)
-        b0 = np.linalg.lstsq(R, c, rcond=None)[0]
+        b0 = _lstsq(R, c, rcond=None)[0]
         XT = X @ T
-        g = np.linalg.lstsq(XT, y - X @ b0, rcond=None)[0]
+        g = _lstsq(XT, y - X @ b0, rcond=None)[0]
         beta = b0 + T @ g
         resid = y - X @ beta
         cov = T @ _robust_cov(XT, resid, vce, clusters, free) @ T.T

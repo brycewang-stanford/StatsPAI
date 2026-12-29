@@ -11,6 +11,8 @@ import pandas as pd
 from scipy import linalg
 
 from .._input_validation import check_columns, require_finite
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core.utils import create_design_matrices
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ..output._lineage import records_provenance
@@ -325,7 +327,7 @@ def bayes_mvn(
         )
     if n < 2:
         raise DataInsufficient(f"{_FN}: {n} subject.")
-    if np.linalg.matrix_rank(X) < K:
+    if _matrix_rank(X) < K:
         raise MethodIncompatibility(
             f"{_FN}: the regressors {names} are collinear.",
             recovery_hint="Drop a redundant term.",
@@ -357,7 +359,7 @@ def bayes_mvn(
         patterns.append((occ, who, y[at], X[at]))
 
     b0, B0, P0 = normal_prior(K, prior_mean, prior_var, names)
-    sy2 = float(np.var(y - X @ np.linalg.lstsq(X, y, rcond=None)[0]))
+    sy2 = float(np.var(y - X @ _lstsq(X, y, rcond=None)[0]))
     if not sy2 > 1e-20 * float(np.mean(y**2)):
         raise DataInsufficient(f"{_FN}: the formula fits the outcome exactly.")
     if sigma_prior is None:

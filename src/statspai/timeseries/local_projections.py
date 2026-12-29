@@ -28,6 +28,7 @@ from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
 from ..core._collinear import independent_columns
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._forecast_common import require_time_order
 
@@ -227,7 +228,7 @@ def _lpirfs_cholesky(
 
     residuals = np.empty_like(y_lin)
     for k in range(k_endog):
-        beta, *_ = np.linalg.lstsq(x_var, y_lin[:, k], rcond=None)
+        beta, *_ = _lstsq(x_var, y_lin[:, k], rcond=None)
         residuals[:, k] = y_lin[:, k] - x_var @ beta
 
     cov = np.cov(residuals, rowvar=False, ddof=1)
@@ -252,7 +253,7 @@ def _lpirfs_cholesky(
         half_width = np.empty((k_endog, k_endog))
         lag_nw = h if nw_lags is None else nw_lags
         for k in range(k_endog):
-            beta, *_ = np.linalg.lstsq(x_h, yy[:, k], rcond=None)
+            beta, *_ = _lstsq(x_h, yy[:, k], rcond=None)
             resid = yy[:, k] - x_h @ beta
             cov_beta = _newey_west(x_h, resid, lags=lag_nw)
             std = np.sqrt(np.maximum(np.diag(cov_beta), 0.0))
@@ -649,7 +650,7 @@ def local_projections(
                 "if a control duplicates the automatic lags.",
                 diagnostics={"horizon": h, "omitted": dependent},
             )
-        beta, *_ = np.linalg.lstsq(X_use, lhs_use, rcond=None)
+        beta, *_ = _lstsq(X_use, lhs_use, rcond=None)
         e = lhs_use - X_use @ beta
         # nw_lags is the Bartlett truncation lag at every horizon; the
         # default round(1.5 H) is never below h, a user's choice may be.

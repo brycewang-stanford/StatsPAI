@@ -19,6 +19,7 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..core._units import column_scales, unit_scale
 from ..exceptions import MethodIncompatibility, NumericalInstability
 from . import _mswitch_core as core
@@ -234,7 +235,7 @@ def _one_state(
     dr = core.Spec(1, "dr", spec.p, spec.nx, spec.nz, spec.const, False, False)
     design = core.design_dr(dr, data)[:, 0, :]
     yv = data.y[spec.p :]
-    beta = np.linalg.lstsq(design, yv, rcond=None)[0] if dr.n_mean else np.zeros(0)
+    beta = _lstsq(design, yv, rcond=None)[0] if dr.n_mean else np.zeros(0)
     floor = 1e-8 * float(np.var(data.y))
     s2 = max(float(np.mean((yv - design @ beta) ** 2)), floor)
     theta = core.dr_to_model(spec, np.concatenate([beta, [0.5 * np.log(s2)]]))

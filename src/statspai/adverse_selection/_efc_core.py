@@ -14,6 +14,7 @@ from typing import Callable, List, Optional, Tuple, Type
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import AssumptionWarning, MethodIncompatibility, NumericalInstability
 
 _EFC_ROWS = (
@@ -73,7 +74,7 @@ def _ols_influence(
     X: np.ndarray, y: np.ndarray, n_total: int, label: str
 ) -> Tuple[np.ndarray, np.ndarray]:
     """OLS coefficients and their influence rows scaled to ``n_total``."""
-    if np.linalg.matrix_rank(X) < X.shape[1]:
+    if _matrix_rank(X) < X.shape[1]:
         raise NumericalInstability(
             f"the {label} regression is rank deficient",
             recovery_hint="Drop collinear covariates; price must vary within "

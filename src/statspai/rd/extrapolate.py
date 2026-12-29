@@ -36,6 +36,9 @@ import pandas as pd
 from scipy import stats as sp_stats
 
 from .._aliases import accepts_aliases
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
+from ..core._linalg import pinv as _pinv
 from ..core.results import CausalResult
 from ..exceptions import AssumptionWarning, IdentificationFailure, MethodIncompatibility
 from ._constant_bias import constant_bias_fit, pick_cutoffs
@@ -99,10 +102,10 @@ def _ols_fit(
         vcov = sigma2 * (R_inv @ R_inv.T)
     except np.linalg.LinAlgError:  # pragma: no cover
         # Fallback for singular/near-singular design matrices
-        beta, _, _, _ = np.linalg.lstsq(X, y, rcond=None)
+        beta, _, _, _ = _lstsq(X, y, rcond=None)
         resid = y - X @ beta
         sigma2 = np.sum(resid**2) / max(n - k, 1)
-        XtX_inv = np.linalg.pinv(X.T @ X)
+        XtX_inv = _pinv(X.T @ X)
         vcov = sigma2 * XtX_inv
     return beta, resid, vcov
 
@@ -239,7 +242,7 @@ def _covariate_profile(
     Z: np.ndarray, x: np.ndarray, at: np.ndarray, degree: int
 ) -> np.ndarray:
     """Fitted ``E[Z | X = at]``: a polynomial in the score per covariate."""
-    coef = np.linalg.lstsq(_score_powers(x, x, degree), Z, rcond=None)[0]
+    coef = _lstsq(_score_powers(x, x, degree), Z, rcond=None)[0]
     return np.asarray(_score_powers(x, at, degree) @ coef, dtype=float)
 
 
@@ -283,7 +286,7 @@ def _cate_ols(
         ("control", D == 0, W),
         ("score", np.ones(n, dtype=bool), P),
     ):
-        if np.linalg.matrix_rank(design[rows]) < design.shape[1]:
+        if _matrix_rank(design[rows]) < design.shape[1]:
             raise IdentificationFailure(
                 f"rd_extrapolate: the {label} regression is not identified "
                 "(a covariate is constant or collinear there).",
@@ -950,7 +953,7 @@ def rd_multi_extrapolate(
         beta_fit = A_inv @ (VtW @ tau_vals)
     except np.linalg.LinAlgError:  # pragma: no cover
         # Fallback: simple OLS
-        beta_fit = np.linalg.lstsq(V, tau_vals, rcond=None)[0]
+        beta_fit = _lstsq(V, tau_vals, rcond=None)[0]
         A_inv = np.eye(degree + 1)
 
     # Residual variance for SE calculation

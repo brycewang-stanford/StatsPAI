@@ -35,6 +35,8 @@ from typing import Dict, Optional, Sequence
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import MethodIncompatibility
 
 
@@ -57,7 +59,7 @@ def oster_inputs(
     C = df[controls].to_numpy(dtype=float) if controls else np.empty((n, 0))
 
     def _ols(X: np.ndarray, v: np.ndarray) -> np.ndarray:
-        return np.asarray(np.linalg.lstsq(X, v, rcond=None)[0], dtype=float)
+        return np.asarray(_lstsq(X, v, rcond=None)[0], dtype=float)
 
     tss = float(np.sum((Y - Y.mean()) ** 2))
 
@@ -84,7 +86,7 @@ def oster_inputs(
         "t_x": float(np.var(e_xr, ddof=1)),
         "n": float(n),
         # Stata `regress` e(r2_a) of the long regression.
-        "r2_a": 1.0 - (1.0 - r_t) * (n - 1) / (n - np.linalg.matrix_rank(X_long)),
+        "r2_a": 1.0 - (1.0 - r_t) * (n - 1) / (n - _matrix_rank(X_long)),
     }
 
 
@@ -171,7 +173,7 @@ def oster_inputs_fe(
     Cw_l = ab_l.demean(C) if C.shape[1] else C
 
     def _ols(X: np.ndarray, v: np.ndarray) -> np.ndarray:
-        return np.asarray(np.linalg.lstsq(X, v, rcond=None)[0], dtype=float)
+        return np.asarray(_lstsq(X, v, rcond=None)[0], dtype=float)
 
     tss_w = float(np.sum(Yw_s**2))
     b_s = _ols(Dw_s[:, None], Yw_s)

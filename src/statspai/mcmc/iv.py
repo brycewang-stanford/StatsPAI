@@ -22,6 +22,8 @@ import numpy as np
 import pandas as pd
 from scipy import linalg
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core.utils import create_design_matrices
 from ..exceptions import (
     AssumptionWarning,
@@ -305,14 +307,14 @@ def bayes_ivreg(
         )
     if n <= kz + 2:
         raise DataInsufficient(f"{n} observations for {kz} first-stage coefficients.")
-    if np.linalg.matrix_rank(Z) < kz:
+    if _matrix_rank(Z) < kz:
         raise MethodIncompatibility(
             "The exogenous regressors and instruments are collinear."
         )
     W = np.column_stack([X, d])
     wnames = xnames + [endog]
     kw = kx + 1
-    if np.linalg.matrix_rank(W) < kw:
+    if _matrix_rank(W) < kw:
         raise MethodIncompatibility(
             "The endogenous regressor is collinear with the exogenous ones."
         )
@@ -341,7 +343,7 @@ def bayes_ivreg(
 
     # first-stage strength (classical F of the excluded instruments)
     def rss(M: np.ndarray, t: np.ndarray) -> float:
-        e = t - M @ np.linalg.lstsq(M, t, rcond=None)[0]
+        e = t - M @ _lstsq(M, t, rcond=None)[0]
         return float(e @ e)
 
     rss_full, rss_rest = rss(Z, d), rss(X, d)
@@ -354,7 +356,7 @@ def bayes_ivreg(
     # start at two-stage least squares
     delta_ols = np.linalg.solve(ZtZ, Ztd)
     What = np.column_stack([X, Z @ delta_ols])
-    theta_2sls = np.linalg.lstsq(What, y, rcond=None)[0]
+    theta_2sls = _lstsq(What, y, rcond=None)[0]
 
     weak = (
         f"Weak instruments: the first-stage F statistic is {f_stat:.2f}. "

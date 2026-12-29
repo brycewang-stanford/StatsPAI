@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING, Any, Dict, Optional
 
 import numpy as np
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import MethodIncompatibility
 from ..mcmc._core import rinvwishart, rmvnorm_prec
 
@@ -118,7 +119,7 @@ def independent_nw_gibbs(
     prior_prec = 1.0 / v0.ravel(order="F")
     prior_rhs = b0.ravel(order="F") * prior_prec
     if start_sigma is None:
-        B_ols = np.linalg.lstsq(X, Y, rcond=None)[0]
+        B_ols = _lstsq(X, Y, rcond=None)[0]
         E = Y - X @ B_ols
         start_sigma = E.T @ E / n
     Sigma = np.array(start_sigma, dtype=float)

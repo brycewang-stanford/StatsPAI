@@ -30,6 +30,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 from . import _arima_helpers as _lags
 
@@ -172,11 +173,7 @@ def _minimise(
 ) -> Tuple[np.ndarray, bool]:
     from scipy.optimize import least_squares
 
-    beta0 = (
-        np.linalg.lstsq(Xw, w, rcond=None)[0]
-        if Xw is not None and spec.k_x
-        else np.empty(0)
-    )
+    beta0 = _lstsq(Xw, w, rcond=None)[0] if Xw is not None and spec.k_x else np.empty(0)
     starts = [np.r_[beta0, np.zeros(spec.k_arma)]]
     if spec.k_arma:
         starts.append(np.r_[beta0, np.full(spec.k_arma, 0.1)])

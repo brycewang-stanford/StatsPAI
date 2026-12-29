@@ -21,6 +21,7 @@ from scipy import stats
 from .._input_validation import check_columns
 from ..core._call_record import records_call
 from ..core._critical import wald_intervals
+from ..core._linalg import lstsq as _lstsq
 from ..core._vcov_spec import cluster_from_vce
 from ..exceptions import MethodIncompatibility
 from ._common import add_constant as _add_constant
@@ -1269,7 +1270,7 @@ def gelbach(
     X_b1 = np.column_stack([X_base_raw, const])  # x1 (k1 cols)
     X_long = np.column_stack([X_base_raw, X_full_raw[:, len(base_x) :], const])
     voi_pos = base_x.index(var_of_interest)
-    base_coef = float(np.linalg.lstsq(X_b1, y_vec, rcond=None)[0][voi_pos])
+    base_coef = float(_lstsq(X_b1, y_vec, rcond=None)[0][voi_pos])
     k1 = X_b1.shape[1]
     k2 = len(added_x)
     K = k1 + k2

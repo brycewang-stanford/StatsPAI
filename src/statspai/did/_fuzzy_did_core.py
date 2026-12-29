@@ -15,6 +15,8 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple, cast
 import numpy as np
 from scipy import stats
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import (
     ConvergenceFailure,
     IdentificationFailure,
@@ -284,7 +286,7 @@ def _keep_columns(x: np.ndarray) -> np.ndarray:
     rank = 0
     for j in range(x.shape[1]):
         trial = np.column_stack([cur, x[:, j]])
-        r = np.linalg.matrix_rank(trial)
+        r = _matrix_rank(trial)
         if r > rank:
             keep.append(j)
             cur, rank = trial, r
@@ -329,7 +331,7 @@ def _fit_predict(
     keep = _keep_columns(xtr1)
     xtr1, xte1 = xtr1[:, keep], xte1[:, keep]
     if model == "ols":
-        beta = np.linalg.lstsq(xtr1, v, rcond=None)[0]
+        beta = _lstsq(xtr1, v, rcond=None)[0]
         return cast(np.ndarray, xte1 @ beta)
     vals = np.unique(v)
     if not np.all(np.isin(vals, (0.0, 1.0))):

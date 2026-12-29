@@ -41,6 +41,7 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._hetero_core import PanelDesign, independent_columns, panel_design
 
@@ -416,7 +417,7 @@ def panel_lm_test(
             recovery_hint="Check the id and time columns.",
             diagnostics={"n": n, "N": N, "T": T, "k": k},
         )
-    e = y - X @ np.linalg.lstsq(X, y, rcond=None)[0]
+    e = y - X @ _lstsq(X, y, rcond=None)[0]
     s2 = float(e @ e) / n
     raw_u, c_u, _ = _pair_sum(e, design.unit)
     raw_t, c_t, _ = _pair_sum(e, design.period)

@@ -63,6 +63,8 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 import numpy as np
 from scipy import integrate, linalg, optimize, special
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 from ..exceptions import (
     DataInsufficient,
     IdentificationFailure,
@@ -159,7 +161,7 @@ def _rk_kp(D: np.ndarray, G: np.ndarray, W: np.ndarray, q: int) -> float:
         try:
             return float(d @ np.linalg.solve(Wm, d))
         except np.linalg.LinAlgError:
-            return float(d @ np.linalg.pinv(Wm) @ d)
+            return float(d @ _pinv(Wm) @ d)
     theta = G @ D
     T = np.kron(np.eye(p), G)
     w_theta = T @ np.asarray(W, dtype=float) @ T.T
@@ -173,7 +175,7 @@ def _rk_kp(D: np.ndarray, G: np.ndarray, W: np.ndarray, q: int) -> float:
     try:
         return float(lam @ np.linalg.solve(omega, lam))
     except np.linalg.LinAlgError:
-        return float(lam @ np.linalg.pinv(omega) @ lam)
+        return float(lam @ _pinv(omega) @ lam)
 
 
 # ---------------------------------------------------------------------------
@@ -521,7 +523,7 @@ def _liml_excess(Y0: np.ndarray, Z: np.ndarray) -> float:
     """``lambda - 1``: smallest root of ``|Y0'P_Z Y0 - mu Y0'M_Z Y0| = 0``."""
     Ym = _as_matrix(Y0, "Y0")
     Zm = _as_matrix(Z, "Z")
-    coef = np.linalg.lstsq(Zm, Ym, rcond=None)[0]
+    coef = _lstsq(Zm, Ym, rcond=None)[0]
     fit = Zm @ coef
     res = Ym - fit
     A = fit.T @ Ym
@@ -579,7 +581,7 @@ class SubsetAR:
             )
         # second moments of A = [y, x1, X2]: fitted (A'P_Z A) and residual
         A = np.column_stack([self.y, self.x1, self.X2])
-        coef = np.linalg.lstsq(self.Z, A, rcond=None)[0]
+        coef = _lstsq(self.Z, A, rcond=None)[0]
         fit = self.Z @ coef
         pp = fit.T @ A
         res = A - fit

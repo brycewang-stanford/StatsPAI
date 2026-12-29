@@ -29,6 +29,8 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import pandas as pd
 
+from ..core._linalg import lstsq as _lstsq
+
 # ====================================================================== #
 #  Check primitive
 # ====================================================================== #
@@ -631,8 +633,8 @@ def _check_iv_first_stage_strength(
                 + [sub[c].astype(float).to_numpy() for c in X_restricted_cols]
             )
             # Use lstsq so a near-singular design degrades gracefully.
-            beta_full, *_ = np.linalg.lstsq(X_full, y, rcond=None)
-            beta_rest, *_ = np.linalg.lstsq(X_restricted, y, rcond=None)
+            beta_full, *_ = _lstsq(X_full, y, rcond=None)
+            beta_rest, *_ = _lstsq(X_restricted, y, rcond=None)
             rss_full = float(np.sum((y - X_full @ beta_full) ** 2))
             rss_rest = float(np.sum((y - X_restricted @ beta_rest) ** 2))
             tss = float(np.sum((y - y.mean()) ** 2))

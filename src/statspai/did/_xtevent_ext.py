@@ -28,6 +28,8 @@ from typing import Dict, List, Optional, Sequence, Tuple, Union
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 __all__ = ["trend_gmm_adjust", "ols_trend_column", "proxy_normalisations", "iv_within"]
@@ -203,13 +205,13 @@ def iv_within(
     X = within(np.column_stack([endog, exog]))
     Z = within(np.column_stack([instruments, exog]))
     n, k = X.shape
-    if np.linalg.matrix_rank(Z) < Z.shape[1] or Z.shape[1] < k:
+    if _matrix_rank(Z) < Z.shape[1] or Z.shape[1] < k:
         raise DataInsufficient(
             "xtevent: the instruments are collinear with the included regressors "
             "or fewer than the proxies.",
             recovery_hint="Choose other leads (proxy_iv=) or an external instrument.",
         )
-    Xh = Z @ np.linalg.lstsq(Z, X, rcond=None)[0]
+    Xh = Z @ _lstsq(Z, X, rcond=None)[0]
     beta = np.linalg.solve(Xh.T @ X, Xh.T @ yw)
     resid = yw - X @ beta
     bread = np.linalg.inv(Xh.T @ Xh)

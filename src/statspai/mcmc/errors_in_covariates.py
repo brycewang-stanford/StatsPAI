@@ -11,6 +11,8 @@ import pandas as pd
 from scipy import linalg, special
 
 from .._input_validation import check_columns, require_finite
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core.utils import create_design_matrices
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ..output._lineage import records_provenance
@@ -157,7 +159,7 @@ class _EIV:
         sx = X.std(axis=0, ddof=1)
         if jitter:
             X = X + rng.normal(0.0, 0.3 * sx, X.shape)
-        a = np.linalg.lstsq(self.Z, X, rcond=None)[0]
+        a = _lstsq(self.Z, X, rcond=None)[0]
         su = np.array(
             [
                 1.0 if r is None else max(r[0] / max(r[1] - self.n, 1), 1e-12)
@@ -480,7 +482,7 @@ def bayes_measurement_error(
         )
     wbar, info, reps = _measurements(work, error)
     require_finite(pd.DataFrame(wbar, columns=errs), errs, function=_FN)
-    if np.linalg.matrix_rank(np.column_stack([Z, wbar])) < q + p:
+    if _matrix_rank(np.column_stack([Z, wbar])) < q + p:
         raise MethodIncompatibility(
             f"{_FN}: the covariates {zn + errs} are collinear.",
             recovery_hint="Drop a redundant covariate.",

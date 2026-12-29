@@ -24,6 +24,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import MethodIncompatibility, StatsPAIWarning
 
 __all__ = ["anova_models", "is_fitted_model"]
@@ -135,7 +136,7 @@ def _refuse_unrelated(models: Sequence[Any]) -> None:
         small, big = (a, b) if a.shape[1] <= b.shape[1] else (b, a)
         size = np.sqrt(np.einsum("ij,ij->j", small, small))
         size = np.where(size > 0, size, 1.0)
-        fitted = big @ np.linalg.lstsq(big, small / size, rcond=None)[0]
+        fitted = big @ _lstsq(big, small / size, rcond=None)[0]
         gap = np.sqrt(np.max(np.sum((small / size - fitted) ** 2, axis=0)))
         if gap > 1e-6:
             raise MethodIncompatibility(

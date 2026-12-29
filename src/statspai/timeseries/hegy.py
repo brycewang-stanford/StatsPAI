@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._forecast_common import date_frequency, read_series
 from ._nlts_common import check_choice, check_int
@@ -236,7 +237,7 @@ def _null_draws(
 
 
 def _least_squares(d: np.ndarray, Z: np.ndarray) -> float:
-    e = d - Z @ np.linalg.lstsq(Z, d, rcond=None)[0]
+    e = d - Z @ _lstsq(Z, d, rcond=None)[0]
     return float(e @ e)
 
 
@@ -388,7 +389,7 @@ def hegy_test(
     table["reject"] = table["pvalue"] <= alpha
 
     Z = np.column_stack([X[0], D])
-    coef = np.linalg.lstsq(Z, d[0], rcond=None)[0]
+    coef = _lstsq(Z, d[0], rcond=None)[0]
     e = d[0] - Z @ coef
     s2 = float(e @ e) / (T - Z.shape[1])
     R = np.linalg.qr(Z, mode="r")

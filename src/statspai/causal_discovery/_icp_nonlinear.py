@@ -16,6 +16,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import AssumptionWarning, MethodIncompatibility
 
 #: R ``wilcox.test`` uses the exact distribution below this size
@@ -91,7 +92,7 @@ class ResidualTester:
             H = np.column_stack(
                 [np.ones(self.y.size)] + [self.data[f"x{j}"] for j in cols]
             )
-            beta, *_ = np.linalg.lstsq(H, self.y, rcond=None)
+            beta, *_ = _lstsq(H, self.y, rcond=None)
             return np.asarray(self.y - H @ beta, dtype=float)
         levels = {j: int(self.data[f"x{j}"].nunique()) for j in cols}
         smooth = [j for j in cols if levels[j] >= self.k]
@@ -104,7 +105,7 @@ class ResidualTester:
                     for j in groups
                 ]
             )
-            beta, *_ = np.linalg.lstsq(H, self.y, rcond=None)
+            beta, *_ = _lstsq(H, self.y, rcond=None)
             return np.asarray(self.y - H @ beta, dtype=float)
         from ..regression.gam import gam
 

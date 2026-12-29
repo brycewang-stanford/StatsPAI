@@ -43,6 +43,7 @@ import pandas as pd
 from .._input_validation import clean_frame
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import MethodIncompatibility
 from ._interactions import BoolOrList, split_terms
 
@@ -282,7 +283,7 @@ def four_way_decomposition(
     def _linear(
         X: np.ndarray, v: np.ndarray
     ) -> Tuple[np.ndarray, np.ndarray, float, int]:
-        coef, *_ = np.linalg.lstsq(X, v, rcond=None)
+        coef, *_ = _lstsq(X, v, rcond=None)
         resid = v - X @ coef
         dof = X.shape[0] if vce == "ml" else X.shape[0] - X.shape[1]
         s2 = float(resid @ resid) / dof

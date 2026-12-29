@@ -26,6 +26,8 @@ from scipy import special, stats
 from .._aliases import accepts_aliases
 from .._input_validation import weight_rule
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core._vcov import ml_vcov
 from ..core.results import CausalResult
@@ -322,7 +324,7 @@ def intreg(
         return wt * out
 
     mid = np.where(point | inter, 0.5 * (lo0 + hi0), np.where(left, hi0, lo0))
-    b0 = np.linalg.lstsq(X, mid, rcond=None)[0]
+    b0 = _lstsq(X, mid, rcond=None)[0]
     s0 = max(float(np.std(mid - X @ b0)), 1e-3)
     theta_std, scores, H, converged, grad_norm, _ = ml_fit(
         obs_loglik, np.append(b0, np.log(s0)), maxiter=2000, gtol=1e-5
@@ -460,7 +462,7 @@ def _intreg_het_result(
 
     n, k = X_raw.shape
     Z = np.column_stack([np.ones(n)] + [df[v].to_numpy(dtype=float) for v in het_vars])
-    if np.linalg.matrix_rank(Z) < Z.shape[1]:
+    if _matrix_rank(Z) < Z.shape[1]:
         raise MethodIncompatibility(
             "intreg: the het= variables are collinear (with each other or "
             "the constant).",

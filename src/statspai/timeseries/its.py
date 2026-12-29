@@ -46,6 +46,8 @@ from scipy import stats
 
 from .._input_validation import require_columns
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 
@@ -200,7 +202,7 @@ def _plain(value: Any) -> Any:
 
 
 def _newey_west_vcov(X: np.ndarray, resid: np.ndarray, L: int) -> np.ndarray:
-    XtX_inv = np.linalg.pinv(X.T @ X)
+    XtX_inv = _pinv(X.T @ X)
     S = np.zeros((X.shape[1], X.shape[1]))
     for lag in range(L + 1):
         w = 1 - lag / (L + 1.0)
@@ -343,7 +345,7 @@ def its(
             coef_names += [f"sin_{k}", f"cos_{k}"]
 
     X = np.column_stack(parts)
-    beta = np.linalg.lstsq(X, Y, rcond=None)[0]
+    beta = _lstsq(X, Y, rcond=None)[0]
     resid = Y - X @ beta
 
     vcov = _newey_west_vcov(X, resid, hac_lag)

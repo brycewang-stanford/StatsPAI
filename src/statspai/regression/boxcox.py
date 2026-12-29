@@ -21,6 +21,7 @@ import pandas as pd
 from scipy import optimize, stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..core.utils import create_design_matrices
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 
@@ -321,7 +322,7 @@ def boxcox(
     )
     profile = pd.DataFrame({"lambda": grid, "loglik": [loglik(v) for v in grid]})
     z = boxcox_transform(yv, lam_hat)
-    beta = np.linalg.lstsq(X, z, rcond=None)[0]
+    beta = _lstsq(X, z, rcond=None)[0]
     return BoxCoxResult(
         lambda_=lam_hat,
         ci=ci,

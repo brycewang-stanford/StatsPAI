@@ -19,6 +19,8 @@ from typing import NamedTuple
 import numpy as np
 from scipy import optimize, stats
 
+from ..core._linalg import pinv as _pinv
+
 #: the reference needs products of n x n matrices
 MAX_ROWS = 5000
 
@@ -49,7 +51,7 @@ def ar1_reference(
     X, w, e = X[used], weights[used], residuals[used]
     n = len(w)
     root = np.sqrt(w)
-    solve = np.linalg.pinv(X * root[:, None]) * root  # (X'WX)^-1 X'W
+    solve = _pinv(X * root[:, None]) * root  # (X'WX)^-1 X'W
     maker = np.eye(n) - X @ solve
     a = solve[column]
     distance = np.abs(np.subtract.outer(np.arange(n), np.arange(n)))

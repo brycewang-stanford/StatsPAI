@@ -30,6 +30,8 @@ import pandas as pd
 from scipy import stats
 
 from .._aliases import accepts_aliases
+from ..core._linalg import matrix_rank as _matrix_rank
+from ..core._linalg import pinv as _pinv
 from ..exceptions import (
     AssumptionWarning,
     DataInsufficient,
@@ -640,7 +642,7 @@ def cate_pretrend_test(
     V = _two_way_demean(np.column_stack([y, L]), u, tt)
     yd, Ld = V[:, 0], V[:, 1:]
     XtX = Ld.T @ Ld
-    if np.linalg.matrix_rank(XtX) < Ld.shape[1]:
+    if _matrix_rank(XtX) < Ld.shape[1]:
         raise DataInsufficient(
             f"{context}: the lead indicators are collinear with the fixed effects.",
             recovery_hint="Use fewer leads or time_effects='common'.",
@@ -689,8 +691,8 @@ def cate_pretrend_test(
     def _wald(R: np.ndarray) -> Dict[str, float]:
         d = R @ beta
         M = R @ vcov @ R.T
-        stat = float(d @ np.linalg.pinv(M) @ d)
-        dof = int(np.linalg.matrix_rank(M))
+        stat = float(d @ _pinv(M) @ d)
+        dof = int(_matrix_rank(M))
         return {"stat": stat, "df": dof, "p": float(stats.chi2.sf(stat, dof))}
 
     joint = _wald(np.eye(beta.size))

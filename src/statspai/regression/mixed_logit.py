@@ -62,6 +62,7 @@ from scipy import stats
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns, require_complete
 from ..core._call_record import records_call
+from ..core._linalg import pinv as _pinv
 from ..core._units import column_scales, unscale_matrix
 from ..core._validate import require_bool_flag
 from ..core._vcov_spec import accepts_vce
@@ -579,7 +580,7 @@ class _MixedLogitFitter:
                 RuntimeWarning,
                 stacklevel=3,
             )
-            H_inv = _as_float_array(np.linalg.pinv(H))
+            H_inv = _as_float_array(_pinv(H))
 
         if self.robust:
             V = _as_float_array(H_inv @ B @ H_inv)

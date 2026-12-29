@@ -20,6 +20,7 @@ from scipy import stats
 
 from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility, StatsPAIWarning
 
 
@@ -185,7 +186,7 @@ def attrition_test(
             x_v, a_v = x[valid], attrit[valid]
             X = np.column_stack([np.ones(len(x_v)), x_v])
             try:
-                beta = np.linalg.lstsq(X, a_v, rcond=None)[0]
+                beta = _lstsq(X, a_v, rcond=None)[0]
                 resid = a_v - X @ beta
                 se = np.sqrt(
                     np.sum(resid**2) / (len(a_v) - 2) * np.linalg.inv(X.T @ X)[1, 1]

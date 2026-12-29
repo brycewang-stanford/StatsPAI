@@ -15,6 +15,7 @@ from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
+from ..core._linalg import pinv as _pinv
 from ..core._units import column_scales, unit_scale
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 
@@ -365,7 +366,7 @@ def _oim_cov(mod: Any, params: np.ndarray, is_var: np.ndarray) -> np.ndarray:
         params[is_var] > 0.0, 1e-4 * params[is_var], 1e-8 * params[is_var].max()
     )
     H = approx_hess_cs(params, lambda p: mod.loglike(p, complex_step=True), step)
-    return np.asarray(np.linalg.pinv(-H), dtype=float)
+    return np.asarray(_pinv(-H), dtype=float)
 
 
 def _unit_terms(res: Any) -> int:

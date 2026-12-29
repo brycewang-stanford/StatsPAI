@@ -43,6 +43,7 @@ from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import MethodIncompatibility
 
 __all__ = ["RESIDUAL_KINDS", "ResidualSpec", "residual_spec", "check_residual_options"]
@@ -498,7 +499,7 @@ def _scale_design(
     sd = Z.std(axis=0)
     flat = sd <= 1e-12 * np.maximum(np.abs(center), 1.0)
     Zs = (Z - center) / np.where(flat, 1.0, sd)
-    if flat.any() or np.linalg.matrix_rank(Zs) < Z.shape[1]:
+    if flat.any() or _matrix_rank(Zs) < Z.shape[1]:
         raise MethodIncompatibility(
             f"{func}: residual_covariates={list(cols)} are constant or "
             "collinear (the log standard deviation has its own constant).",

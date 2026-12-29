@@ -15,6 +15,7 @@ import numpy as np
 import pandas as pd
 
 from .._input_validation import missing_named_columns
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import ColumnNotFound, MethodIncompatibility
 from ._complex_special import expit, gammaln, softplus
 from ._fmm_families import Family, Parts, make_family
@@ -126,7 +127,7 @@ class Joint(Family):
             t = f.split_variable(extra["ys"][:, r])
             if f.name in ("logit", "probit", "cloglog"):
                 t = 2.0 * t - 1.0
-            b.append(np.linalg.lstsq(Xw @ X, Xw @ t, rcond=None)[0])
+            b.append(_lstsq(Xw @ X, Xw @ t, rcond=None)[0])
         aux = [f.start_aux(extra["ys"][:, r], {}) for r, f in enumerate(self.members)]
         return np.concatenate(b + aux)
 

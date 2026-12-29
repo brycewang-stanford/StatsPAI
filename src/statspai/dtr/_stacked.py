@@ -7,6 +7,7 @@ from typing import Any, List, Optional, Tuple
 
 import numpy as np
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import IdentificationFailure, NumericalInstability
 
 
@@ -107,7 +108,7 @@ def stacked_sandwich(
             slope = fitted * (1 - fitted)
         else:
             root = np.sqrt(w)[:, None]
-            fitted = p @ np.linalg.lstsq(p * root, a * root[:, 0], rcond=None)[0]
+            fitted = p @ _lstsq(p * root, a * root[:, 0], rcond=None)[0]
             slope = np.ones(n)
         inf_p = _solve(
             (p * (w * slope)[:, None]).T @ p, p * (w * (a - fitted))[:, None]

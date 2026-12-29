@@ -61,6 +61,7 @@ import pandas as pd
 from scipy import stats
 
 from .._input_validation import check_columns
+from ..core._linalg import pinv as _pinv
 from ..core.results import CausalResult
 from ..exceptions import NumericalInstability
 
@@ -398,20 +399,20 @@ def _linear_iv_fit(
     # onto Z, which is how 2SLS handles identification)
     ZZ = Zmat.T @ Zmat
     try:
-        ZZ_inv = np.linalg.pinv(ZZ)
+        ZZ_inv = _pinv(ZZ)
     except np.linalg.LinAlgError:
         raise np.linalg.LinAlgError("Singular Z'Z in proximal 2SLS first stage")
     Pi = ZZ_inv @ Zmat.T @ X  # (k_inst, k)
     X_hat = Zmat @ Pi  # projected regressors
 
     # Second stage: OLS of y on X_hat
-    beta = np.linalg.pinv(X_hat.T @ X_hat) @ X_hat.T @ y
+    beta = _pinv(X_hat.T @ X_hat) @ X_hat.T @ y
 
     # Residuals for sandwich SE — use the STRUCTURAL residuals (y - X β),
     # not (y - X_hat β). This is the standard 2SLS convention.
     resid = y - X @ beta
     sigma2 = float(np.sum(resid**2)) / max(n - k, 1)
-    vcov = sigma2 * np.linalg.pinv(X_hat.T @ X_hat)
+    vcov = sigma2 * _pinv(X_hat.T @ X_hat)
 
     # First-stage F: only well-defined for a single endogenous regressor
     # (k_w == 1). For multiple endogenous W's the correct weak-instrument
@@ -427,11 +428,11 @@ def _linear_iv_fit(
             ex = Zmat[:, :k_exog]
             full = Zmat
             # Restricted: regress wj on exog only
-            b_r = np.linalg.pinv(ex.T @ ex) @ ex.T @ wj
+            b_r = _pinv(ex.T @ ex) @ ex.T @ wj
             r_r = wj - ex @ b_r
             rss_restr = float(r_r @ r_r)
             # Unrestricted: regress wj on full (exog + Z)
-            b_u = np.linalg.pinv(full.T @ full) @ full.T @ wj
+            b_u = _pinv(full.T @ full) @ full.T @ wj
             r_u = wj - full @ b_u
             rss_full = float(r_u @ r_u)
             q = full.shape[1] - ex.shape[1]  # # excluded instruments

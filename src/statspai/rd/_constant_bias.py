@@ -20,6 +20,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 _PARALLEL_DEGREE = 2
@@ -69,7 +70,7 @@ def _parallel_test(y: np.ndarray, x: np.ndarray, high: np.ndarray) -> Dict[str, 
     g = high.astype(float)[:, None]
 
     def ssr(design: np.ndarray) -> float:
-        resid = y - design @ np.linalg.lstsq(design, y, rcond=None)[0]
+        resid = y - design @ _lstsq(design, y, rcond=None)[0]
         return float(resid @ resid)
 
     restricted = ssr(np.hstack([powers, g]))

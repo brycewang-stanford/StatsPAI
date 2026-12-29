@@ -26,6 +26,7 @@ import numpy as np
 import pandas as pd
 from scipy import optimize, special, stats
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from .rank_tests import ClassicTestResult, _column, _frame, _groups
 
@@ -335,8 +336,8 @@ def cor_test(
     b = frame[y].to_numpy()
     if k:
         Z = np.column_stack([np.ones(n), frame[covs].to_numpy()])
-        a = a - Z @ np.linalg.lstsq(Z, a, rcond=None)[0]
-        b = b - Z @ np.linalg.lstsq(Z, b, rcond=None)[0]
+        a = a - Z @ _lstsq(Z, a, rcond=None)[0]
+        b = b - Z @ _lstsq(Z, b, rcond=None)[0]
     else:
         a = a - a.mean()
         b = b - b.mean()

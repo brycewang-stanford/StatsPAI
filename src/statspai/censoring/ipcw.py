@@ -26,6 +26,7 @@ import pandas as pd
 
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 
@@ -388,7 +389,7 @@ def _fit_logit(
         try:
             step = np.linalg.solve(H, gradient)
         except np.linalg.LinAlgError:
-            step = np.linalg.lstsq(H, gradient, rcond=None)[0]
+            step = _lstsq(H, gradient, rcond=None)[0]
         beta_new = beta - step
         if np.max(np.abs(beta_new - beta)) < tol:
             beta = beta_new

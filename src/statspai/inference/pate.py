@@ -43,6 +43,7 @@ from scipy.optimize import minimize
 
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
+from ..core._linalg import lstsq as _lstsq
 from ..core.results import CausalResult
 from ..exceptions import (
     AssumptionWarning,
@@ -359,7 +360,7 @@ class PATEEstimator:
         for _ in range(20):
             prob = 1 / (1 + np.exp(-np.clip(X_pool_c @ beta_hat, -30, 30)))
             info = (X_pool_c * (prob * (1 - prob))[:, None]).T @ X_pool_c
-            step = np.linalg.lstsq(info, g, rcond=None)[0]
+            step = _lstsq(info, g, rcond=None)[0]
             g_new = grad(beta_hat - step)
             if not np.max(np.abs(g_new)) < np.max(np.abs(g)):
                 break
@@ -418,7 +419,7 @@ class PATEEstimator:
                 D.reshape(-1, 1) * X,
             ]
         )
-        beta = np.asarray(np.linalg.lstsq(X_c, Y, rcond=None)[0], dtype=float)
+        beta = np.asarray(_lstsq(X_c, Y, rcond=None)[0], dtype=float)
         return beta
 
     @staticmethod
@@ -489,7 +490,7 @@ class PATEEstimator:
             w = np.exp(np.clip(X_exp @ lam, -30, 30))
             w = w / np.sum(w)
             dev = X_exp - w @ X_exp
-            step = np.linalg.lstsq((dev * w[:, None]).T @ dev, g, rcond=None)[0]
+            step = _lstsq((dev * w[:, None]).T @ dev, g, rcond=None)[0]
             g_new = obj_grad(lam - step)
             if not np.max(np.abs(g_new)) < np.max(np.abs(g)):
                 break

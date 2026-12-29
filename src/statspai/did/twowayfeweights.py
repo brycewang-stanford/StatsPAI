@@ -41,6 +41,7 @@ from scipy import sparse, stats
 from .._aliases import accepts_aliases
 from .._input_validation import missing_named_columns, weight_rule
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
+from ..core._linalg import lstsq as _lstsq
 from ..core.results import CausalResult
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 
@@ -82,7 +83,7 @@ def _fe_residuals(
             X[np.where(keep)[0], offset + c[keep] - 1] = 1.0
             offset += k - 1
         sw = np.sqrt(w)[:, None]
-        coef, *_ = np.linalg.lstsq(X * sw, V * sw, rcond=None)
+        coef, *_ = _lstsq(X * sw, V * sw, rcond=None)
         return np.asarray(V - X @ coef, dtype=float)
     projectors = []
     for c, k in zip(fe_codes, levels):
@@ -120,7 +121,7 @@ def _partial_out(
     if X is None or X.shape[1] == 0:
         return v, 0
     sw = np.sqrt(w)
-    coef, _, rank, _ = np.linalg.lstsq(X * sw[:, None], v * sw, rcond=None)
+    coef, _, rank, _ = _lstsq(X * sw[:, None], v * sw, rcond=None)
     return v - X @ coef, int(rank)
 
 

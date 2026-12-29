@@ -28,13 +28,15 @@ from typing import Any, Dict, List, Sequence, Union
 import numpy as np
 from scipy import stats
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 from ..exceptions import MethodIncompatibility
 
 __all__ = ["dm_exogeneity_fe", "dm_exogeneity_subset"]
 
 
 def _rss(y: np.ndarray, X: np.ndarray) -> float:
-    beta = np.linalg.lstsq(X, y, rcond=None)[0]
+    beta = _lstsq(X, y, rcond=None)[0]
     e = y - X @ beta
     return float(e @ e)
 
@@ -72,7 +74,7 @@ def dm_exogeneity_fe(
     first = np.column_stack(
         [
             Zw[:, list(names).index(v)]
-            - Xw @ np.linalg.lstsq(Xw, Zw[:, list(names).index(v)], rcond=None)[0]
+            - Xw @ _lstsq(Xw, Zw[:, list(names).index(v)], rcond=None)[0]
             for v in tested
         ]
     )
@@ -125,14 +127,14 @@ def dm_exogeneity_subset(
     W = R[:, 1 : 1 + len(names)]
     X = R[:, 1 + len(names) :]
     tested = W[:, [names.index(v) for v in wanted]]
-    first = tested - X @ np.linalg.lstsq(X, tested, rcond=None)[0]
+    first = tested - X @ _lstsq(X, tested, rcond=None)[0]
     augmented = np.column_stack([W, first])
     instruments = np.column_stack([X, first])
-    fitted = instruments @ np.linalg.lstsq(instruments, augmented, rcond=None)[0]
-    b = np.linalg.lstsq(fitted, y, rcond=None)[0]
+    fitted = instruments @ _lstsq(instruments, augmented, rcond=None)[0]
+    b = _lstsq(fitted, y, rcond=None)[0]
     e = y - augmented @ b
     df = dm["df_within"] - (_rank(augmented) - 1)
-    V = float(e @ e) / df * np.linalg.pinv(fitted.T @ fitted)
+    V = float(e @ e) / df * _pinv(fitted.T @ fitted)
     q = len(wanted)
     stat = float(b[-q:] @ np.linalg.solve(V[-q:, -q:], b[-q:]))
     return {

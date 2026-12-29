@@ -37,6 +37,8 @@ import numpy as np
 import pandas as pd
 
 from .._input_validation import check_columns
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._interactions import BoolOrList, split_terms
@@ -48,10 +50,10 @@ __all__ = ["mediate_paths"]
 def _ols(X: np.ndarray, y: np.ndarray, w: Optional[np.ndarray] = None) -> np.ndarray:
     coef: np.ndarray
     if w is None:
-        coef, *_ = np.linalg.lstsq(X, y, rcond=None)
+        coef, *_ = _lstsq(X, y, rcond=None)
         return coef
     sw = np.sqrt(w)
-    coef, *_ = np.linalg.lstsq(X * sw[:, None], y * sw, rcond=None)
+    coef, *_ = _lstsq(X * sw[:, None], y * sw, rcond=None)
     return coef
 
 
@@ -97,7 +99,7 @@ def _estimate(
     fits = []
     for j in range(K + 1):
         D = design(A, j)
-        if np.linalg.matrix_rank(D) < D.shape[1]:
+        if _matrix_rank(D) < D.shape[1]:
             raise MethodIncompatibility(
                 f"mediate_paths: outcome model {j} (treatment, covariates and "
                 f"the first {j} mediator blocks) is rank deficient.",

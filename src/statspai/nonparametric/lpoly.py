@@ -22,6 +22,7 @@ from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
 from ..core._critical import level_label
+from ..core._linalg import pinv as _pinv
 from ..exceptions import MethodIncompatibility
 
 
@@ -311,7 +312,7 @@ def _local_poly_fit(
     try:
         bread = np.linalg.inv(XtWX)
     except np.linalg.LinAlgError:
-        bread = np.linalg.pinv(XtWX)
+        bread = _pinv(XtWX)
 
     if pilot is not None:
         s2 = _pilot_residual_variance(x0, x, y, pilot, degree + 2, kernel)

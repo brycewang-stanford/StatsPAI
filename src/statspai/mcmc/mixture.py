@@ -26,6 +26,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core.utils import create_design_matrices
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 from ..output._lineage import records_provenance
@@ -390,7 +391,7 @@ def bayes_mixture(
     n, k = X.shape
     if n < 2 * k + 4:
         raise DataInsufficient(f"{n} observations are too few for a mixture model.")
-    if np.linalg.matrix_rank(X) < k:
+    if _matrix_rank(X) < k:
         raise MethodIncompatibility("sp.bayes_mixture: The regressors are collinear.")
     xtx = X.T @ X
     ols = np.linalg.solve(xtx, X.T @ y)

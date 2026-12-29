@@ -34,6 +34,8 @@ from typing import Optional, Tuple
 import numpy as np
 from scipy.spatial.distance import cdist
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 from ..exceptions import ConvergenceFailure, MethodIncompatibility
 
 DISTANCES = ("scaled_euclidean", "mahalanobis", "euclidean")
@@ -53,7 +55,7 @@ def distance_matrix(X: np.ndarray, dist: str) -> np.ndarray:
         Z = X / np.where(sd > 0, sd, 1.0)
     elif dist == "mahalanobis":
         S = np.atleast_2d(np.cov(X, rowvar=False))
-        Z = X @ np.linalg.cholesky(np.linalg.pinv(S))
+        Z = X @ np.linalg.cholesky(_pinv(S))
     else:
         raise MethodIncompatibility(
             f"weightit: dist must be one of {DISTANCES}; got {dist!r}.",
@@ -157,7 +159,7 @@ def _kkt_solve(
         if not np.all(np.isfinite(sol)):
             raise np.linalg.LinAlgError
     except np.linalg.LinAlgError:
-        sol = np.linalg.lstsq(KKT, rhs, rcond=None)[0]
+        sol = _lstsq(KKT, rhs, rcond=None)[0]
     w[F] = sol[:nF]
     return w, sol[nF:]
 
@@ -214,7 +216,7 @@ def _primal_active_set(
     n = len(c)
     # feasible start: the equality-constrained point closest to uniform
     # weights that stays above the bounds
-    w0 = np.linalg.lstsq(A, b, rcond=None)[0]
+    w0 = _lstsq(A, b, rcond=None)[0]
     if np.any(w0 < lb):
         from scipy.optimize import linprog
 

@@ -75,6 +75,8 @@ import pandas as pd
 from scipy import stats as sp_stats
 
 from .._input_validation import require_choice
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 from ..exceptions import MethodIncompatibility
 from . import _estat_regression as _reg
 from ._estat_count import estat_gof
@@ -514,7 +516,7 @@ def _ols_fit(
     y: np.ndarray,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Fit OLS via normal equations.  Returns (beta, residuals, yhat)."""
-    beta = np.linalg.lstsq(X, y, rcond=None)[0]
+    beta = _lstsq(X, y, rcond=None)[0]
     yhat = X @ beta
     resid = y - yhat
     return beta, resid, yhat
@@ -782,7 +784,7 @@ def _estat_linktest(result: Any, *, alpha: float = 0.05) -> Dict[str, Any]:
             se_hatsq = np.sqrt(mse * XtX_inv[2, 2])
         else:
             sw = np.sqrt(w)
-            beta_link = np.linalg.lstsq(X_link * sw[:, None], y * sw, rcond=None)[0]
+            beta_link = _lstsq(X_link * sw[:, None], y * sw, rcond=None)[0]
             resid_link = y - X_link @ beta_link
             XtX_inv = np.linalg.inv((X_link * w[:, None]).T @ X_link)
             if sampling:
@@ -917,7 +919,7 @@ def _estat_leverage(result: Any, *, alpha: float = 0.05) -> Dict[str, Any]:
     try:
         XtX_inv = np.linalg.inv(X.T @ X)
     except np.linalg.LinAlgError:
-        XtX_inv = np.linalg.pinv(X.T @ X)
+        XtX_inv = _pinv(X.T @ X)
     h = np.einsum("ij,jk,ik->i", X, XtX_inv, X)
 
     mse = np.sum(resid**2) / (n - k)
@@ -1334,7 +1336,7 @@ def _minimum_eigenvalue(design: Dict[str, Any]) -> Optional[Tuple[float, int, in
     def residual(a: np.ndarray, b: np.ndarray) -> np.ndarray:
         if b.shape[1] == 0:
             return a
-        _ret: np.ndarray = a - b @ np.linalg.lstsq(b, a, rcond=None)[0]
+        _ret: np.ndarray = a - b @ _lstsq(b, a, rcond=None)[0]
         return _ret
 
     Y = residual(X[:, columns], exog)

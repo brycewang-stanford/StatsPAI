@@ -63,6 +63,7 @@ import pandas as pd
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
+from ..core._linalg import lstsq as _lstsq
 from ..core._placebo_inversion import invert_placebo_test
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
@@ -101,7 +102,7 @@ def _residualise_covariates(
 ) -> Tuple[np.ndarray, np.ndarray]:
     if X is None or X.size == 0:
         return y, d
-    coef, *_ = np.linalg.lstsq(X, np.column_stack([y, d]), rcond=None)
+    coef, *_ = _lstsq(X, np.column_stack([y, d]), rcond=None)
     fitted = X @ coef
     return y - fitted[:, 0], d - fitted[:, 1]
 
@@ -443,7 +444,7 @@ def did_few_treated(
         for r in range(len(treated_paths)):
             # Var(W_j) = A + B / M_j, fitted on the control draws.
             design = np.column_stack([np.ones(n0), inv_control])
-            coef, *_ = np.linalg.lstsq(design, w_by_path[r] ** 2, rcond=None)
+            coef, *_ = _lstsq(design, w_by_path[r] ** 2, rcond=None)
             g_control = design @ coef
             g_treated = float(coef[0] + coef[1] / sizes[treated_groups[r]])
             fit_kind = "ols"

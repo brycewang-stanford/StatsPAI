@@ -34,6 +34,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 PREFIX = "_lambda_"
@@ -219,10 +220,10 @@ def fit_minimum_distance(
     scale = np.sqrt(((w - w_mean) ** 2).mean(axis=0))
     wc = (w - w_mean) / scale
 
-    pi = np.linalg.lstsq(wc, yc, rcond=None)[0].T  # T x p
+    pi = _lstsq(wc, yc, rcond=None)[0].T  # T x p
     resid = yc - wc @ pi.T
     # x_it = C_t w_i exactly: the regressors are columns of w
-    coef_x = np.linalg.lstsq(wc, xc.reshape(n, -1), rcond=None)[0]
+    coef_x = _lstsq(wc, xc.reshape(n, -1), rcond=None)[0]
     coef_x = coef_x.reshape(p, t, -1).transpose(1, 0, 2)  # T x p x K
     largest = np.abs(coef_x).max(axis=(0, 1), keepdims=True)
     coef_x = np.where(np.abs(coef_x) < 1e-12 * largest, 0.0, coef_x)

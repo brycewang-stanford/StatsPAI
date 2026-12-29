@@ -22,6 +22,8 @@ from typing import Any, Dict, FrozenSet, List, Sequence, Tuple
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import lstsq as _lstsq
+
 _TOL = 1e-9
 
 
@@ -96,7 +98,7 @@ def type3_sums(
     upper: np.ndarray = np.asarray(np.linalg.qr(X, mode="r"))
     R = _row_basis(upper)
     XR = X @ R.T
-    gamma = np.linalg.lstsq(XR, y, rcond=None)[0]
+    gamma = _lstsq(XR, y, rcond=None)[0]
     cov = np.linalg.inv(XR.T @ XR)
 
     def contained(i: int, j: int) -> bool:

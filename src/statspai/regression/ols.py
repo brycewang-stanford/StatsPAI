@@ -27,6 +27,8 @@ from .._frame_input import accepts_frames
 from .._input_validation import ZERO_DF_COEF_ONLY_HINT, MissingPolicy, checks_input
 from ..core._call_record import records_call
 from ..core._collinear import stata_omissions
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 from ..core._projection import TallGram, recentre
 from ..core._vcov_spec import markout_clusters
 from ..core.base import BaseEstimator, BaseModel
@@ -584,7 +586,7 @@ def _detect_low_order_linear_dependence(
         for first_pos, first in enumerate(others[:-1]):
             for second in others[first_pos + 1 :]:
                 basis = X[:, [first, second]]
-                coeffs, *_ = np.linalg.lstsq(basis, y_col, rcond=None)
+                coeffs, *_ = _lstsq(basis, y_col, rcond=None)
                 fitted = basis @ coeffs
                 residual_norm = float(np.linalg.norm(y_col - fitted))
                 scale = y_norm + float(np.linalg.norm(fitted)) + 1.0
@@ -893,7 +895,7 @@ class OLSEstimator(BaseEstimator):
                     ) = _qr_fit_with_bread(X_centered, y_centered)
                 except np.linalg.LinAlgError:
                     params, fitted_values, residuals = _fast_ols(X, y)
-                    XtX_inv = np.linalg.pinv(X.T @ X)
+                    XtX_inv = _pinv(X.T @ X)
                     warnings.warn("X'X matrix is singular, using pseudo-inverse")
                 else:
                     params = np.empty(k, dtype=float)
@@ -953,7 +955,7 @@ class OLSEstimator(BaseEstimator):
                     basis = _orthonormal_basis(Q, R_inv)
                 except np.linalg.LinAlgError:
                     params, fitted_values, residuals = _fast_ols(X, y)
-                    XtX_inv = np.linalg.pinv(X.T @ X)
+                    XtX_inv = _pinv(X.T @ X)
                     warnings.warn("X'X matrix is singular, using pseudo-inverse")
 
         # Variance-covariance via accelerated sandwich kernels

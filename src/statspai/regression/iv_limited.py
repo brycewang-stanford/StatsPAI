@@ -31,6 +31,8 @@ from scipy import optimize, special, stats
 from .._aliases import accepts_aliases
 from .._input_validation import missing_named_columns
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core._term_names import INTERCEPT, RENAMED_IN_SYSTEMS, attach_term_aliases
 from ..core._validate import require_numeric_columns
 from ..core._vcov import ml_vcov
@@ -144,15 +146,15 @@ class _Design:
                 f"{function}: {n} complete observations for "
                 f"{self.kx + self.kz} mean parameters."
             )
-        if np.linalg.matrix_rank(self.X) < self.kx:
+        if _matrix_rank(self.X) < self.kx:
             raise MethodIncompatibility(
                 f"{function}: the exogenous variables and instruments are "
                 "collinear; drop the redundant column."
             )
         # First stage: OLS of every endogenous regressor on X.
-        self.Pi = np.linalg.lstsq(self.X, self.Y2, rcond=None)[0]  # (kx, p)
+        self.Pi = _lstsq(self.X, self.Y2, rcond=None)[0]  # (kx, p)
         self.Vhat = self.Y2 - self.X @ self.Pi
-        rank_pi = np.linalg.matrix_rank(self.Pi[len(self.x) : -1, :])
+        rank_pi = _matrix_rank(self.Pi[len(self.x) : -1, :])
         if rank_pi < self.p:
             raise MethodIncompatibility(
                 f"{function}: the excluded instruments do not move every "
@@ -226,7 +228,7 @@ def _tobit_fit(
     """Tobit on a design matrix. Returns ([beta, ln sigma], inverse information)."""
     k = W.shape[1]
     mid = ~lo & ~hi
-    b0 = np.linalg.lstsq(W[mid], y[mid], rcond=None)[0]
+    b0 = _lstsq(W[mid], y[mid], rcond=None)[0]
     s0 = max(float(np.std(y[mid] - W[mid] @ b0)), 1e-3)
 
     def obs(theta: np.ndarray) -> np.ndarray:

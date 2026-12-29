@@ -51,6 +51,7 @@ from .._aliases import accepts_aliases
 from .._input_validation import check_columns, require_choice
 from ..core._call_record import records_call
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
+from ..core._linalg import lstsq as _lstsq
 from ..core.results import CausalResult
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 from ._fect_stata import stata_em
@@ -230,7 +231,7 @@ def _initial_fit(
     if p > 0:
         blocks.append(np.column_stack([X[:, :, k].ravel(order="F") for k in range(p)]))
     Z = np.hstack(blocks)
-    coef, *_ = np.linalg.lstsq(Z[obs], y_all[obs], rcond=None)
+    coef, *_ = _lstsq(Z[obs], y_all[obs], rcond=None)
     y0 = Z @ coef
     Y0 = y0.reshape((T, N), order="F")
     beta0 = coef[-p:] if p > 0 else np.zeros(0)
@@ -302,7 +303,7 @@ def _initial_fit_iterative(
         assert X is not None
         y_res = (Y - _fit(Y))[M]
         x_res = np.column_stack([(X[:, :, k] - _fit(X[:, :, k]))[M] for k in range(p)])
-        beta0, *_ = np.linalg.lstsq(x_res, y_res, rcond=None)
+        beta0, *_ = _lstsq(x_res, y_res, rcond=None)
         target = Y - np.tensordot(X, beta0, axes=([2], [0]))
     Y0 = _fit(target)
     if p > 0:

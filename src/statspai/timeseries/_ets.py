@@ -19,6 +19,7 @@ import pandas as pd
 from scipy import optimize
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 from . import _ets_core as core
 from ._forecast_common import (
@@ -387,7 +388,7 @@ def _initial_states(
             )
             if m == 2:
                 X = X[:, :3]
-            coef = np.linalg.lstsq(X, y, rcond=None)[0]
+            coef = _lstsq(X, y, rcond=None)[0]
             line = coef[0] + coef[1] * t
             with np.errstate(divide="ignore", invalid="ignore"):
                 seasonal = y / line if mult else y - line

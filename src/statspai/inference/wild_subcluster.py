@@ -29,6 +29,7 @@ from typing import Any, Dict, List, Optional
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import lstsq as _lstsq
 from ..core._projection import recentre_unless
 
 
@@ -151,7 +152,7 @@ def subcluster_wild_bootstrap(
     Y_tilde = Y - h0 * X[:, j_test]
     other = [i for i in range(k) if i != j_test]
     X_o = X[:, other]
-    b_o = np.linalg.lstsq(X_o, Y_tilde, rcond=None)[0]
+    b_o = _lstsq(X_o, Y_tilde, rcond=None)[0]
     beta_r = np.zeros(k)
     for ii, jj in enumerate(other):
         beta_r[jj] = b_o[ii]

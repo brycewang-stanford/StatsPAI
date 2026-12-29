@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
 from .spectral import _series
 
@@ -81,7 +82,7 @@ def _ols_ar(z: np.ndarray, order: int) -> np.ndarray:
     aic=FALSE, demean=FALSE, intercept=FALSE)$ar``)."""
     n = z.size
     design = np.column_stack([z[order - j : n - j] for j in range(1, order + 1)])
-    return np.asarray(np.linalg.lstsq(design, z[order:], rcond=None)[0])
+    return np.asarray(_lstsq(design, z[order:], rcond=None)[0])
 
 
 def eacf(

@@ -26,6 +26,8 @@ from .._frame_input import accepts_frames
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core._validate import require_numeric_columns
 from ..exceptions import (
     ColumnNotFound,
@@ -190,7 +192,7 @@ class LassoLinearResult(ResultProtocolMixin):
 
 
 def _partial(A: np.ndarray, Z: np.ndarray) -> np.ndarray:
-    return np.asarray(A - Z @ np.linalg.lstsq(Z, A, rcond=None)[0])
+    return np.asarray(A - Z @ _lstsq(Z, A, rcond=None)[0])
 
 
 def _drop_duplicates(
@@ -255,7 +257,7 @@ class _Problem:
         self.mean, self.sd = self.Xraw.mean(axis=0), self.Xraw.std(axis=0)
         self.Xs = (self.Xraw - self.mean) / self.sd
         self.Z = np.column_stack([np.ones(self.n), self.Zraw])
-        if np.linalg.matrix_rank(self.Z) < self.q + 1 or self.n <= self.q + 2:
+        if _matrix_rank(self.Z) < self.q + 1 or self.n <= self.q + 2:
             raise MethodIncompatibility(
                 "lasso_linear: the unpenalised regressors are collinear or "
                 "as many as the rows.",
@@ -405,12 +407,12 @@ class _Fits:
         names = [pr.x[j] for j in sup]
         raw = b[sup] / pr.sd[sup]
         fitted = pr.Xraw[:, sup] @ raw
-        left = np.linalg.lstsq(pr.Z, pr.y - fitted, rcond=None)[0]
+        left = _lstsq(pr.Z, pr.y - fitted, rcond=None)[0]
         order = [*pr.zname, *names, "Intercept"]
         A = np.column_stack([pr.Zraw, pr.Xraw[:, sup], np.ones(pr.n)])
         shift = A[:, :-1].mean(axis=0)
         Ac = A[:, :-1] - shift
-        post = np.linalg.lstsq(Ac, pr.y - pr.y.mean(), rcond=None)[0]
+        post = _lstsq(Ac, pr.y - pr.y.mean(), rcond=None)[0]
         std = np.r_[left[1:] * pr.Zraw.std(axis=0), b[sup]]
         return LassoLinearResult(
             params=pd.Series(np.r_[left[1:], raw, left[0]], index=order),

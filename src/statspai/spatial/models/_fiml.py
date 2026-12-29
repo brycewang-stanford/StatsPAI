@@ -16,6 +16,7 @@ from typing import Any, Callable, Dict, Tuple
 import numpy as np
 from scipy.optimize import minimize
 
+from ...core._linalg import lstsq as _lstsq
 from ...exceptions import ConvergenceFailure, NumericalInstability
 
 __all__ = ["_hessian", "_fit"]
@@ -116,7 +117,7 @@ def _fit(y: np.ndarray, Z: np.ndarray, Wd: np.ndarray, lag: bool) -> Dict[str, A
         B = eye - lam * Wd
         yt = B @ (y - rho * Wy)
         Zt = B @ Z
-        g, *_ = np.linalg.lstsq(Zt, yt, rcond=None)
+        g, *_ = _lstsq(Zt, yt, rcond=None)
         e = yt - Zt @ g
         s2 = float(e @ e) / n
         val = -n / 2.0 * np.log(s2) + logdet(lam) + (logdet(rho) if lag else 0.0)

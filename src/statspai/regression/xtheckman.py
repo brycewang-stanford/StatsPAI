@@ -9,6 +9,7 @@ import pandas as pd
 
 from ..core._call_record import records_call
 from ..core._collinear import drop_collinear
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import (
     ColumnNotFound,
     ConvergenceFailure,
@@ -342,7 +343,7 @@ def xtheckman(
 
 def _start(y: np.ndarray, X: np.ndarray, Z: np.ndarray, on: np.ndarray) -> np.ndarray:
     """Least squares and probit, half of each variance in the unit effects."""
-    b = np.linalg.lstsq(X[on], y[on], rcond=None)[0]
+    b = _lstsq(X[on], y[on], rcond=None)[0]
     s2 = float(np.var(y[on] - X[on] @ b))
     g = np.zeros(Z.shape[1])
     q = np.where(on, 1.0, -1.0)

@@ -24,6 +24,7 @@ import pandas as pd
 
 from .._input_validation import check_columns
 from ..core._covariates import expands_categorical_covariates
+from ..core._linalg import lstsq as _lstsq
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
@@ -219,7 +220,7 @@ def cuped(
     yv = frame[y].to_numpy(dtype=float)
     Xc = Xmat - Xmat.mean(axis=0)
     if theta is None:
-        coef, _, rank, _ = np.linalg.lstsq(Xc, yv - yv.mean(), rcond=None)
+        coef, _, rank, _ = _lstsq(Xc, yv - yv.mean(), rcond=None)
         if rank < Xc.shape[1]:
             raise DataInsufficient(
                 "cuped: the covariates are collinear.",

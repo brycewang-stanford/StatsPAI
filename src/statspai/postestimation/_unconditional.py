@@ -32,6 +32,8 @@ import numpy as np
 import pandas as pd
 from scipy import special, stats
 
+from ..core._linalg import matrix_rank as _matrix_rank
+from ..core._linalg import pinv as _pinv
 from ..exceptions import MethodIncompatibility
 
 __all__ = [
@@ -135,7 +137,7 @@ def _robust_or_cluster(result: Any) -> Optional[str]:
 
 def _ols(X: np.ndarray, y: np.ndarray, beta: np.ndarray) -> np.ndarray:
     e = y - X @ beta
-    A = np.linalg.pinv(X.T @ X, hermitian=True)
+    A = _pinv(X.T @ X, hermitian=True)
     out: np.ndarray = (X * e[:, None]) @ A
     return out
 
@@ -153,7 +155,7 @@ def _glm_like(X: np.ndarray, y: np.ndarray, eta: np.ndarray, kind: str) -> np.nd
         log_tail = stats.norm.logcdf(sign * eta)
         q = sign * np.exp(stats.norm.logpdf(eta) - log_tail)
         w = q * (q + eta)
-    A = np.linalg.pinv(X.T @ (X * w[:, None]), hermitian=True)
+    A = _pinv(X.T @ (X * w[:, None]), hermitian=True)
     out: np.ndarray = (X * q[:, None]) @ A
     return out
 
@@ -188,7 +190,7 @@ def _nb2(
             _nb2_scores(X, y, off, up).sum(0) - _nb2_scores(X, y, off, dn).sum(0)
         ) / (2 * h)
     H = (H + H.T) / 2
-    A = np.linalg.pinv(-H, hermitian=True)
+    A = _pinv(-H, hermitian=True)
     out: np.ndarray = (S @ A)[:, : beta.size]
     return out
 
@@ -283,7 +285,7 @@ def tobit_unconditional(model: Any, frame: pd.DataFrame) -> UnconditionalInfluen
         up[j] += h
         dn[j] -= h
         H[:, j] = (scores(up).sum(0) - scores(dn).sum(0)) / (2 * h)
-    A = np.linalg.pinv(-(H + H.T) / 2, hermitian=True)
+    A = _pinv(-(H + H.T) / 2, hermitian=True)
     clusters = None
     if cluster is not None:
         if cluster not in frame.columns:
@@ -334,7 +336,7 @@ def build_unconditional(
     if kind == "ols":
         psi = _ols(X, y, beta)
         n = X.shape[0]
-        rank = int(np.linalg.matrix_rank(X))
+        rank = int(_matrix_rank(X))
         small = (n - 1.0) / (n - rank)
     elif kind == "nb2":
         mi = getattr(result, "model_info", None) or {}

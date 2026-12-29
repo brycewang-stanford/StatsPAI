@@ -20,6 +20,7 @@ import numpy as np
 import pandas as pd
 
 from ..core._collinear import drop_collinear
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from . import _fmm_families as fams
 from ._erm_build import _design, _words
@@ -477,7 +478,7 @@ def _single_fit(
             target = np.log(resp.y + 0.5)
         else:
             target = 2.0 * resp.y - 1.0
-        par[: model.p] = np.linalg.lstsq(resp.X, target, rcond=None)[0]
+        par[: model.p] = _lstsq(resp.X, target, rcond=None)[0]
         if resp.family == "gaussian":
             e = target - resp.X @ par[: model.p]
             par[-1] = 0.5 * np.log(max(float(np.average(e * e, weights=w)), 1e-12))

@@ -12,6 +12,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 from scipy import special, stats
 
+from ..core._linalg import pinv as _pinv
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ..regression._nb_loglik import lgamma_ratio_excess
 from . import _models as M
@@ -170,7 +171,7 @@ class NormalExpSigmaModel(M.NormalModel):
             beta = self._ols()
             s2 = max(self._ssr(beta) / max(self.n - self.k, 1), 1e-12)
             if jitter:
-                cov = s2 * np.linalg.pinv(self.XtX)
+                cov = s2 * _pinv(self.XtX)
                 beta = rng.multivariate_normal(beta, 4.0 * cov, method="svd")
         # From the default start the first proposal is taken as it is (the
         # OLS variance is only a guess); a given start is a state of the

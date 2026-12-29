@@ -21,6 +21,8 @@ import pandas as pd
 from scipy import sparse
 
 from .._input_validation import check_columns
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core._reference_dist import critical_value, two_sided_p
 from ..core.results import CausalResult
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
@@ -299,7 +301,7 @@ def did2s_general(
     if X2.shape[1] == 0:
         raise DataInsufficient("gardner_did: every second-stage column is zero.")
     X2_w = X2 * sw[:, None]
-    if np.linalg.matrix_rank(X2_w) < X2_w.shape[1]:
+    if _matrix_rank(X2_w) < X2_w.shape[1]:
         raise MethodIncompatibility(
             "gardner_did: the second-stage regressors are collinear, so "
             "their coefficients are not identified.",
@@ -308,7 +310,7 @@ def did2s_general(
             "but an indicator plus its complement and a constant is not.",
             diagnostics={"second_stage": kept},
         )
-    coef2 = np.linalg.lstsq(X2_w, y_tilde * sw, rcond=None)[0]
+    coef2 = _lstsq(X2_w, y_tilde * sw, rcond=None)[0]
     e2 = y_tilde - X2 @ coef2
 
     cl = df[cluster].to_numpy()

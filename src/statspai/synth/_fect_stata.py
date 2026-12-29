@@ -23,6 +23,8 @@ from typing import Any, Dict, Optional
 
 import numpy as np
 
+from ..core._linalg import lstsq as _lstsq
+
 __all__ = ["stata_em"]
 
 
@@ -56,7 +58,7 @@ def stata_em(
     dif, niter = np.inf, 0
     while dif > tol and niter <= max_iter:
         if X is not None:
-            beta = np.linalg.lstsq(Xo, (Y - FE)[obs], rcond=None)[0]
+            beta = _lstsq(Xo, (Y - FE)[obs], rcond=None)[0]
             covar = np.tensordot(X, beta, axes=([2], [0]))
         inner = _ife(np.where(obs, Y - covar, FE), force, mc, r, 0, lam)
         FE = inner["FE"]

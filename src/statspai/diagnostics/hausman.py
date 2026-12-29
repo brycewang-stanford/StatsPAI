@@ -20,6 +20,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..core._linalg import pinv as _pinv
 from ..core.results import CausalResult
 from ..exceptions import AssumptionWarning
 
@@ -480,7 +481,7 @@ def _hausman_decision(
     try:
         H = float(b_diff @ np.linalg.inv(V_diff) @ b_diff)
     except np.linalg.LinAlgError:
-        H = float(b_diff @ np.linalg.pinv(V_diff) @ b_diff)
+        H = float(b_diff @ _pinv(V_diff) @ b_diff)
     min_eig = float(np.linalg.eigvalsh((V_diff + V_diff.T) / 2).min())
 
     if H < 0:

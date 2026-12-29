@@ -18,6 +18,8 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..core._linalg import matrix_rank as _matrix_rank
+from ..core._linalg import pinv as _pinv
 from ..core._vcov import ml_vcov
 from ..core.results import EconometricResults
 from ..exceptions import (
@@ -168,7 +170,7 @@ def linear_restrictions(
         labels = [str(c) for c in items]
     rows: List[int] = []
     for i in range(R.shape[0]):
-        if np.linalg.matrix_rank(R[rows + [i]]) > len(rows):
+        if _matrix_rank(R[rows + [i]]) > len(rows):
             rows.append(i)
     if not rows:
         raise MethodIncompatibility(
@@ -176,7 +178,7 @@ def linear_restrictions(
             recovery_hint="Each constraint restricts at least one coefficient.",
         )
     Rk, rk = R[rows], r[rows]
-    b0 = np.linalg.pinv(Rk) @ rk
+    b0 = _pinv(Rk) @ rk
     if not np.allclose(R @ b0, r, atol=1e-8 * max(1.0, float(np.abs(r).max()))):
         raise MethodIncompatibility(
             f"{who}: the constraints contradict each other.",

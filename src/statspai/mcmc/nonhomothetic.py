@@ -17,6 +17,7 @@ import pandas as pd
 from scipy import linalg, optimize, special
 
 from .._input_validation import check_columns
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import ConvergenceFailure, DataInsufficient, MethodIncompatibility
 from ..output._lineage import records_provenance
 from ._assemble import assemble
@@ -422,7 +423,7 @@ def bayes_nhlogit(
         )
     cases = np.sort(c.frame[chid].unique())
     E = g.first().reindex(cases).to_numpy(dtype=float)
-    if np.linalg.matrix_rank(np.column_stack([np.ones(len(E)), E])) <= E.shape[1]:
+    if _matrix_rank(np.column_stack([np.ones(len(E)), E])) <= E.shape[1]:
         raise MethodIncompatibility(
             f"sp.{who}: the expenditure variables are constant or collinear; "
             "a constant of ln E is not identified."

@@ -48,6 +48,8 @@ from typing import List, Optional, Tuple
 import numpy as np
 from scipy import optimize, special, stats
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core._mvn import draw_mvn
 
 __all__ = [
@@ -191,7 +193,7 @@ def _polytope_vertices(w_t: np.ndarray) -> Optional[np.ndarray]:
     from math import comb
 
     m = w_t.shape[0]
-    q = int(np.linalg.matrix_rank(w_t))
+    q = int(_matrix_rank(w_t))
     if q == 0 or comb(m, q) > _MAX_BASES:
         return None
     e1 = np.zeros(w_t.shape[1])
@@ -201,9 +203,9 @@ def _polytope_vertices(w_t: np.ndarray) -> Optional[np.ndarray]:
     out = []
     for basis in combinations(range(m), q):
         wb = w_t[list(basis)].T  # (k+1) x q
-        if np.linalg.matrix_rank(wb) < q:
+        if _matrix_rank(wb) < q:
             continue
-        xb, *_ = np.linalg.lstsq(wb, e1, rcond=None)
+        xb, *_ = _lstsq(wb, e1, rcond=None)
         if np.max(np.abs(wb @ xb - e1)) > 1e-10 or np.min(xb) < -1e-12:
             continue
         x = np.zeros(m)
@@ -420,7 +422,7 @@ def conditional_test(
     b_idx = lam > _TOL_LAMBDA
     degenerate = int(b_idx.sum()) != k + 1
     x_b = x[b_idx]
-    full_rank = min(x_b.shape) > 0 and np.linalg.matrix_rank(x_b) == min(x_b.shape)
+    full_rank = min(x_b.shape) > 0 and _matrix_rank(x_b) == min(x_b.shape)
 
     if (not full_rank) or degenerate:
         sd = np.sqrt(np.diag(sigma))
@@ -659,7 +661,7 @@ def accept_polyhedron(
         # HonestDiD's vbar minimises ||flci_l - A' vbar||^2 (a CVXR solve).
         # The test depends on vbar only through A' vbar, the projection of
         # flci_l on the row space of A, which every minimiser shares.
-        vbar = np.linalg.lstsq(a.T, np.asarray(flci[0], dtype=float), rcond=None)[0]
+        vbar = _lstsq(a.T, np.asarray(flci[0], dtype=float), rcond=None)[0]
         half = float(flci[1])
         v_d = float(vbar @ d)
         v_one = float(vbar @ a_one)

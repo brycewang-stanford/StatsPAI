@@ -18,6 +18,7 @@ from .._input_validation import check_columns
 from ..core._call_record import records_call
 from ..core._collinear import independent_columns, warn_omitted
 from ..core._label_guard import refuses_label_columns
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core.results import EconometricResults
 from ..exceptions import (
     ConvergenceFailure,
@@ -267,7 +268,7 @@ def xttobit_fe(
         )
     if rule == "robust":
         score, H = sandwich_parts(p, b)
-        if np.linalg.matrix_rank(H) < len(b):
+        if _matrix_rank(H) < len(b):
             raise IdentificationFailure(
                 f"{_FN}: only {inside} pairs show both latent differences; "
                 f"they do not identify {len(b)} coefficients.",

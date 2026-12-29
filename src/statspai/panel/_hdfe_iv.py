@@ -48,6 +48,8 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import MethodIncompatibility
 from .hdfe import Absorber, _absorbed_total_dof, _cluster_effective_fe_dof
 
@@ -87,7 +89,7 @@ def _meat_codes(
 def _partial(A: np.ndarray, B: np.ndarray) -> np.ndarray:
     if B.shape[1] == 0:
         return A
-    resid: np.ndarray = A - B @ np.linalg.lstsq(B, A, rcond=None)[0]
+    resid: np.ndarray = A - B @ _lstsq(B, A, rcond=None)[0]
     return resid
 
 
@@ -209,12 +211,12 @@ def hdfe_iv(
     X = np.column_stack([D, W])
     Zf = np.column_stack([Z, W])
     K, L = X.shape[1], Zf.shape[1]
-    if np.linalg.matrix_rank(Zf) < L or np.linalg.matrix_rank(X) < K:
+    if _matrix_rank(Zf) < L or _matrix_rank(X) < K:
         raise MethodIncompatibility(
             "hdfe_ols IV: regressors or instruments are collinear with each "
             "other or with the absorbed fixed effects.",
             recovery_hint="Drop the redundant variables.",
-            diagnostics={"rank_x": int(np.linalg.matrix_rank(X)), "k": K},
+            diagnostics={"rank_x": int(_matrix_rank(X)), "k": K},
         )
 
     # absorbed dof, as e(sdofminus)

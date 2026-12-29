@@ -15,6 +15,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 import numpy as np
 from scipy import stats
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import MethodIncompatibility
 
 __all__ = [
@@ -92,7 +93,7 @@ def acceleration_from_counts(draws: np.ndarray, counts: np.ndarray) -> np.ndarra
     n = counts.shape[1]
     share = counts[:, 1:] / n  # the proportions add to one: drop one
     X = np.column_stack([np.ones(len(share)), share])
-    slope = np.linalg.lstsq(X, draws, rcond=None)[0][1:]
+    slope = _lstsq(X, draws, rcond=None)[0][1:]
     influence = np.vstack([np.zeros((1, draws.shape[1])), slope])
     return _acceleration(influence - influence.mean(axis=0))
 

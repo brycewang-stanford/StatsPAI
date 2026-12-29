@@ -16,6 +16,7 @@ from typing import Any, Optional, Tuple
 
 import numpy as np
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import ConvergenceWarning
 
 _PATH_POINTS = 30
@@ -34,7 +35,7 @@ def lasso_fit(B: np.ndarray, y: np.ndarray, alpha: float) -> Tuple[np.ndarray, f
         return np.zeros(B.shape[1]), ybar
     if alpha <= 0:
         # no penalty: least squares, of minimum norm when not unique
-        beta = np.linalg.lstsq(X, z, rcond=None)[0]
+        beta = _lstsq(X, z, rcond=None)[0]
         return beta, ybar - float(mu @ beta)
     # warm start from the empty model down to the penalty asked for
     grid = np.geomspace(top, alpha, _PATH_POINTS)

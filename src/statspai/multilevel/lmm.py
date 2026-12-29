@@ -50,6 +50,7 @@ from scipy.optimize import minimize
 from .._frame_input import accepts_frames
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
 from ..core.results import EconometricResults
 from ..exceptions import MethodIncompatibility
 from ._core import (
@@ -1044,7 +1045,7 @@ def _fit_three_level_intercept(
 
     n_obs = len(df)
     # Starting values from OLS
-    ols_beta, *_ = np.linalg.lstsq(X_all, y_all, rcond=None)
+    ols_beta, *_ = _lstsq(X_all, y_all, rcond=None)
     resid = y_all - X_all @ ols_beta
     s2_ols = float(np.var(resid, ddof=p_fixed))
     theta0 = np.array(
@@ -1777,7 +1778,7 @@ def mixed(
     # Starting values: pooled OLS residuals inform sigma².
     X_all = np.vstack([b.X for b in blocks])
     y_all = np.concatenate([b.y for b in blocks])
-    ols_beta, *_ = np.linalg.lstsq(X_all, y_all, rcond=None)
+    ols_beta, *_ = _lstsq(X_all, y_all, rcond=None)
     s2_ols = float(np.var(y_all - X_all @ ols_beta, ddof=max(1, p_fixed)))
 
     theta_cov0 = _initial_theta(q_random, cov_type, s2_init=0.1 * s2_ols)

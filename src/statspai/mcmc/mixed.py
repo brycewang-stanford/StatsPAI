@@ -23,6 +23,7 @@ import pandas as pd
 from scipy import linalg
 
 from .._input_validation import check_columns
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core.utils import create_design_matrices
 from ..exceptions import (
     ConvergenceWarning,
@@ -584,7 +585,7 @@ def bayes_mixed(
         )
     if n <= k:
         raise DataInsufficient(f"{n} observations for {k} fixed effects.")
-    if np.linalg.matrix_rank(X) < k:
+    if _matrix_rank(X) < k:
         raise MethodIncompatibility("The fixed-effect regressors are collinear.")
     if fam == "logit" and n_trials is not None:
         if np.any(y < 0) or np.any(y > n_trials) or np.any(y != np.round(y)):
@@ -638,7 +639,7 @@ def bayes_mixed(
                 z if w == "Intercept" else f"{w}:{z}" for z in unit for w in wnames
             ]
             k = X.shape[1]
-            if len(set(xnames)) < k or np.linalg.matrix_rank(X) < k:
+            if len(set(xnames)) < k or _matrix_rank(X) < k:
                 raise MethodIncompatibility(
                     f"sp.bayes_mixed: the unit_regressors {unit} and their "
                     "products with the random terms are collinear with the "

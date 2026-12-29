@@ -34,6 +34,7 @@ from scipy import stats
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns, weight_rule
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
 from ..core._vcov_spec import accepts_vce
 from ..exceptions import MethodIncompatibility
 
@@ -176,7 +177,7 @@ def rotemberg_summary(
     sw = np.sqrt(w)
 
     def resid(v: np.ndarray) -> np.ndarray:
-        coef = np.linalg.lstsq(Wc * sw[:, None], v * sw, rcond=None)[0]
+        coef = _lstsq(Wc * sw[:, None], v * sw, rcond=None)[0]
         return np.asarray(v - Wc @ coef)
 
     xt = resid(df[x].to_numpy(float))

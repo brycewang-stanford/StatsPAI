@@ -36,6 +36,7 @@ from typing import Any, Dict, Optional, Tuple
 
 import numpy as np
 
+from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 FP_VARIANTS = ("permutation", "paper", "authors")
@@ -64,7 +65,7 @@ def _residualise(v: np.ndarray, X: Optional[np.ndarray], w: np.ndarray) -> np.nd
     if X is None or X.size == 0:
         return v
     sw = np.sqrt(w)
-    coef, *_ = np.linalg.lstsq(X * sw[:, None], v * sw, rcond=None)
+    coef, *_ = _lstsq(X * sw[:, None], v * sw, rcond=None)
     return np.asarray(v - X @ coef)
 
 
@@ -161,7 +162,7 @@ def fp_bootstrap(
     design = np.column_stack([np.ones(n_units), q])
     fit_w = M.sum(axis=1) if variant == "authors" else np.ones(n_units)
     sw = np.sqrt(fit_w)
-    coef, *_ = np.linalg.lstsq(design * sw[:, None], W**2 * sw, rcond=None)
+    coef, *_ = _lstsq(design * sw[:, None], W**2 * sw, rcond=None)
     fit_kind = "wls" if variant == "authors" else "ols"
     var_j = design @ coef
     if np.any(var_j <= 0):

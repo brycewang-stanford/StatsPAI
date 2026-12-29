@@ -56,6 +56,7 @@ from scipy import stats
 from .._aliases import accepts_aliases
 from .._input_validation import require_choice, weight_rule
 from ..core._call_record import records_call
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import (
     AssumptionWarning,
     DataInsufficient,
@@ -426,7 +427,7 @@ def grf_calibration(
     target = Y_ - Y_hat_
     D = np.column_stack([w_res * tau_bar, w_res * (tau - tau_bar)])
     DtWD = D.T @ (D * w[:, None])
-    if np.linalg.matrix_rank(DtWD) < 2:
+    if _matrix_rank(DtWD) < 2:
         raise DataInsufficient(
             "calibration_test(): the calibration design is rank deficient "
             "(constant CATE predictions or a zero mean prediction), so the "
@@ -2330,7 +2331,7 @@ def grf_overlap_ate(
     y_res = arrs[0] - arrs[2]
     w_res = arrs[1] - arrs[3]
     D = np.column_stack([np.ones(n), w_res])
-    if np.linalg.matrix_rank(D) < 2:
+    if _matrix_rank(D) < 2:
         raise NumericalInstability(
             "grf_overlap_ate(): the treatment residual is constant.",
             recovery_hint="The overlap estimator needs residual treatment variation.",

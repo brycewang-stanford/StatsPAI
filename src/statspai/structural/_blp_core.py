@@ -10,6 +10,8 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..core._linalg import pinv as _pinv
+
 # ---------------------------------------------------------------------------
 # Halton sequence generator for quasi-Monte Carlo integration
 # ---------------------------------------------------------------------------
@@ -549,7 +551,7 @@ def _compute_standard_errors(
     try:
         bread_inv = np.linalg.inv(bread)
     except np.linalg.LinAlgError:
-        bread_inv = np.linalg.pinv(bread)
+        bread_inv = _pinv(bread)
     V = bread_inv @ (G.T @ W @ S @ W @ G) @ bread_inv / N
     se = np.sqrt(np.maximum(np.diag(V), 0.0))
     se_sigma = np.full(K_sigma, np.nan)

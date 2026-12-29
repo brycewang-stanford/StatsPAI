@@ -56,6 +56,7 @@ from scipy.spatial.distance import cdist
 
 from .._input_validation import check_columns, weight_rule
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
+from ..core._linalg import lstsq as _lstsq
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility, StatsPAIError
 from . import _metric_tree
@@ -4887,7 +4888,7 @@ class MatchEstimator:
             )
         sw = np.sqrt(K[used])
         X_pool_aug = np.column_stack([np.ones(int(used.sum())), X[idx_pool[used]]])
-        beta_pool = np.linalg.lstsq(
+        beta_pool = _lstsq(
             X_pool_aug * sw[:, None], Y[idx_pool[used]] * sw, rcond=None
         )[0]
 

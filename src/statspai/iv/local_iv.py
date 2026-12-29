@@ -23,6 +23,8 @@ from scipy import stats
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
 from ..core._covariates import expands_categorical_covariates
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import DataInsufficient, IdentificationFailure, MethodIncompatibility
 from . import _local_iv_core as core
 
@@ -190,7 +192,7 @@ def _parametric(
     p, f = stage.p, stage.f
     family = spec.family
     W = np.column_stack([X1, X1 * p[:, None], family.K(p)])
-    if np.linalg.matrix_rank(W / np.linalg.norm(W, axis=0)) < W.shape[1]:
+    if _matrix_rank(W / np.linalg.norm(W, axis=0)) < W.shape[1]:
         raise IdentificationFailure(
             "local_iv: the outcome regression is collinear.",
             recovery_hint="The propensity score varies too little given the "
@@ -282,7 +284,7 @@ def _parametric(
                 )
                 # partialling out X1 and the first-stage coefficients
                 if_v -= q * (X1 @ np.linalg.solve(X1.T @ X1, X1.T @ v))
-                dt = data.d - X1 @ np.linalg.lstsq(X1, data.d, rcond=None)[0]
+                dt = data.d - X1 @ _lstsq(X1, data.d, rcond=None)[0]
                 B = np.linalg.solve(Zt.T @ Zt / n, (Zt * (dt - q)[:, None]).T).T
                 if_v += B @ (Zt.T @ v / n)
                 names.append("LATE")
@@ -344,7 +346,7 @@ def _semiparametric(
             on_grid = core.local_polynomial(points, p, both, h, 1, spec.kernel)
             fit = np.column_stack([np.interp(p, points, c) for c in on_grid.T])
         res = both - fit
-        delta, _, rank, _ = np.linalg.lstsq(res[:, 1:], res[:, 0], rcond=None)
+        delta, _, rank, _ = _lstsq(res[:, 1:], res[:, 0], rcond=None)
         if rank < 2 * kx or not np.isfinite(delta).all():
             raise IdentificationFailure(
                 "local_iv: the covariates are collinear given the propensity score.",
@@ -647,7 +649,7 @@ def local_iv(
             f"{who}: policy={policy!r} must hold propensity scores in [0, 1]."
         )
     first = np.column_stack([np.ones(n), sample.X, sample.Z])
-    if np.linalg.matrix_rank(first / np.linalg.norm(first, axis=0)) < first.shape[1]:
+    if _matrix_rank(first / np.linalg.norm(first, axis=0)) < first.shape[1]:
         raise IdentificationFailure(
             f"{who}: covariates and instruments are collinear.",
             recovery_hint="Drop the redundant columns; an instrument may not be a "

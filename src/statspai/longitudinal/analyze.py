@@ -26,6 +26,7 @@ from .._aliases import accepts_aliases
 from .._input_validation import check_columns, require_complete
 from .._result_serialize import ResultProtocolMixin
 from ..core._critical import normal_crit
+from ..core._linalg import pinv as _pinv
 from .regime import Regime
 from .regime import regime as _regime
 
@@ -657,7 +658,7 @@ def _logit_fit_predict(X: np.ndarray, y: np.ndarray) -> np.ndarray:
         try:
             step = np.linalg.solve(H, grad)
         except np.linalg.LinAlgError:
-            step = np.linalg.pinv(H) @ grad
+            step = _pinv(H) @ grad
         beta = beta + step
         if np.linalg.norm(step) < 1e-8:
             break

@@ -25,6 +25,7 @@ import pandas as pd
 from scipy import stats
 
 from .._input_validation import check_columns
+from ..core._linalg import lstsq as _lstsq
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
@@ -199,7 +200,7 @@ def _project(
     k = X.shape[-1]
     y_w = two_way_within(Yc).ravel()
     x_w = np.stack([two_way_within(Xc[..., j]).ravel() for j in range(k)], axis=1)
-    beta, *_ = np.linalg.lstsq(x_w, y_w, rcond=None)
+    beta, *_ = _lstsq(x_w, y_w, rcond=None)
     return Y - X @ beta, beta
 
 

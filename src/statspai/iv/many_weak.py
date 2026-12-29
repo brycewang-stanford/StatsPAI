@@ -50,6 +50,8 @@ from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
 from ..core._critical import level_label, normal_crit
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 
 
 @dataclass
@@ -108,7 +110,7 @@ def jive(
     Z_full = np.column_stack([np.ones(n), Z, Xc])
     # Leave-one-out fitted D: (I - H_i) predictions
     # Projection and leverages without the n x n PZ (O(n^2) memory).
-    ZtZ_pinv = np.linalg.pinv(Z_full.T @ Z_full)
+    ZtZ_pinv = _pinv(Z_full.T @ Z_full)
     D_hat = Z_full @ (ZtZ_pinv @ (Z_full.T @ D))
     h_ii = np.einsum("ij,jk,ik->i", Z_full, ZtZ_pinv, Z_full)
     h_ii = np.clip(h_ii, a_max=0.999, a_min=None)
@@ -120,7 +122,7 @@ def jive(
     # is attenuated toward zero under many instruments.
     X2 = np.column_stack([D_jack, np.ones(n), Xc])
     X_obs = np.column_stack([D, np.ones(n), Xc])
-    bread = np.linalg.pinv(X2.T @ X_obs)
+    bread = _pinv(X2.T @ X_obs)
     beta = bread @ X2.T @ Y
     resid = Y - X_obs @ beta
     vcov = bread @ ((X2 * (resid**2)[:, None]).T @ X2) @ bread.T
@@ -225,7 +227,7 @@ def many_weak_ar(
     # Partial the constant and the included exogenous regressors out of
     # everything.
     Xc = np.column_stack([np.ones(n)] + [df[c].to_numpy(dtype=float) for c in exog])
-    coef_y, *_ = np.linalg.lstsq(Xc, np.column_stack([Y, D, Z]), rcond=None)
+    coef_y, *_ = _lstsq(Xc, np.column_stack([Y, D, Z]), rcond=None)
     resid_all = np.column_stack([Y, D, Z]) - Xc @ coef_y
     Y, D, Z = resid_all[:, 0], resid_all[:, 1], resid_all[:, 2:]
     # Orthonormal basis of the instrument space (rank-deficient Z allowed).

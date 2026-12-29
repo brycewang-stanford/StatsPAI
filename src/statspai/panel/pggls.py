@@ -34,6 +34,9 @@ from typing import Any, Dict, List, Literal, Tuple
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
+from ..core._linalg import pinv as _pinv
 from ..core.results import EconometricResults
 from ..exceptions import (
     ConvergenceWarning,
@@ -324,7 +327,7 @@ def pggls(
             recovery_hint="Use more periods or units.",
             diagnostics={"n": n, "k": k},
         )
-    b_ols = np.linalg.lstsq(X, y, rcond=None)[0]
+    b_ols = _lstsq(X, y, rcond=None)[0]
     e = y - X @ b_ols
     unit, period = td["unit"], td["period"]
     periods = np.unique(period)
@@ -380,7 +383,7 @@ def pggls(
                 )
             weight, iterations = _em_omega(e, rows, pos, m, model == "within")
     need = m - 1 if model == "within" else m
-    if np.linalg.matrix_rank(weight) < need:
+    if _matrix_rank(weight) < need:
         raise DataInsufficient(
             f"sp.pggls(model={model!r}): the {m} x {m} error covariance "
             f"estimated from {N} units has rank below {need}, so the GLS "
@@ -399,7 +402,7 @@ def pggls(
             # the unit's own demeaning, not that over all periods
             block = block - block.mean(axis=0) - block.mean(axis=1)[:, None]
             block = block + weight[np.ix_(p, p)].mean()
-        inv = np.linalg.pinv(block)
+        inv = _pinv(block)
         A += X[r].T @ inv @ X[r]
         c += X[r].T @ inv @ y[r]
     cov = np.linalg.inv(A)

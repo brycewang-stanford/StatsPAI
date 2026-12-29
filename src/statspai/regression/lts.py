@@ -16,6 +16,9 @@ from typing import Any, Dict, Iterator, List, Optional, Tuple
 import numpy as np
 import pandas as pd
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
+from ..core._linalg import pinv as _pinv
 from ..core.results import EconometricResults
 from ..core.utils import create_design_matrices
 from ..exceptions import (
@@ -170,7 +173,7 @@ def _simulated_corrections(
     W = np.abs(E - B @ X.T) <= norm.ppf(_CUT) * (c_raw * raw)[:, None]
     A = np.einsum("mn,ni,nj->mij", W.astype(float), X, X)
     c = (W * E) @ X
-    B2 = np.einsum("mij,mj->mi", np.linalg.pinv(A, hermitian=True), c)
+    B2 = np.einsum("mij,mj->mi", _pinv(A, hermitian=True), c)
     r2 = np.where(W, (E - B2 @ X.T) ** 2, 0.0).sum(axis=1)
     kept = W.sum(axis=1)
     factor = np.array([_consistency(k / n) for k in kept])
@@ -304,7 +307,7 @@ def ltsreg(
             recovery_hint="At half coverage LTS needs more than 2 p rows.",
         )
     norms = np.linalg.norm(X, axis=0)
-    if np.any(norms == 0) or np.linalg.matrix_rank(X / norms) < p:
+    if np.any(norms == 0) or _matrix_rank(X / norms) < p:
         raise IdentificationFailure(
             "ltsreg: the regressors are collinear.",
             recovery_hint="Drop the redundant regressor(s).",
@@ -329,7 +332,7 @@ def ltsreg(
     b, _, how = _search(Q, z, keep, int(n_resample), int(n_keep), rng)
     r2 = (z - Q @ b) ** 2
     rows = np.sort(np.argsort(r2, kind="stable")[:keep])
-    raw = np.linalg.lstsq(X[rows], y[rows], rcond=None)[0]
+    raw = _lstsq(X[rows], y[rows], rcond=None)[0]
     r = y - X @ raw
     objective = float(np.sort(r**2)[:keep].sum())
     if not np.sqrt(objective / keep) > 1e-10 * unit:
@@ -348,14 +351,14 @@ def ltsreg(
     on = weight > 0
     n_on = int(on.sum())
     df = n_on - p
-    if df < 1 or np.linalg.matrix_rank(X[on] / norms) < p:
+    if df < 1 or _matrix_rank(X[on] / norms) < p:
         raise IdentificationFailure(
             "ltsreg: the observations that are not outlying do not identify "
             "every coefficient.",
             recovery_hint="A dummy may be 1 only for outliers: drop it, or raise "
             "coverage=.",
         )
-    beta = np.linalg.lstsq(X[on], y[on], rcond=None)[0]
+    beta = _lstsq(X[on], y[on], rcond=None)[0]
     e = y - X @ beta
     rss = float(np.sum(e[on] ** 2))
     scale = float(np.sqrt(rss / max(n_on - 1, 1)) * _consistency(n_on / n) * c_rew)

@@ -37,6 +37,8 @@ from .._frame_input import accepts_frames
 from .._input_validation import MissingPolicy, checks_input, weight_rule
 from ..core._call_record import records_call
 from ..core._formula_state import FIT_STATE_ATTR
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
 from ..core.utils import create_design_matrices
@@ -454,7 +456,7 @@ def _newton_raphson(
     # Starting values via OLS on y (clipped to 0.01–0.99)
     y_star = np.clip(y, 0.01, 0.99)
     try:
-        beta = np.linalg.lstsq(X, y_star, rcond=None)[0]
+        beta = _lstsq(X, y_star, rcond=None)[0]
     except np.linalg.LinAlgError:
         beta = np.zeros(k)
 
@@ -474,7 +476,7 @@ def _newton_raphson(
         try:
             step = np.linalg.solve(H, g)
         except np.linalg.LinAlgError:
-            step = np.linalg.lstsq(H, g, rcond=None)[0]
+            step = _lstsq(H, g, rcond=None)[0]
 
         # Line search with step halving
         step_size = 1.0
@@ -513,7 +515,7 @@ def _mle_vcov(H: np.ndarray) -> np.ndarray:
         return _as_float_array(np.linalg.inv(-H))
     except np.linalg.LinAlgError:
         warnings.warn("Hessian is singular; using pseudo-inverse.", stacklevel=3)
-        return _as_float_array(np.linalg.pinv(-H))
+        return _as_float_array(_pinv(-H))
 
 
 def _score_obs(

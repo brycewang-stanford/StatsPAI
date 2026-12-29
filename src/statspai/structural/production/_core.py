@@ -24,6 +24,8 @@ from typing import Dict, List, Sequence, Tuple
 import numpy as np
 import pandas as pd
 
+from ...core._linalg import lstsq as _lstsq
+
 # ---------------------------------------------------------------------------
 # Polynomial basis
 # ---------------------------------------------------------------------------
@@ -255,7 +257,7 @@ def stage_one_phi(
     to share the same nonparametric h between stages).
     """
     P, _ = polynomial_basis(Z, degree=degree)
-    gamma, *_ = np.linalg.lstsq(P, y, rcond=None)
+    gamma, *_ = _lstsq(P, y, rcond=None)
     phi_hat = P @ gamma
     eta_hat = y - phi_hat
     return phi_hat, eta_hat, gamma
@@ -278,7 +280,7 @@ def productivity_residual(
     """
     Z = omega_lag.reshape(-1, 1)
     P, _ = polynomial_basis(Z, degree=degree)
-    theta, *_ = np.linalg.lstsq(P, omega, rcond=None)
+    theta, *_ = _lstsq(P, omega, rcond=None)
     xi = omega - P @ theta
     return xi, theta
 

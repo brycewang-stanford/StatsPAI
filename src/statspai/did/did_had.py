@@ -72,6 +72,7 @@ import pandas as pd
 from scipy import stats
 
 from .._input_validation import check_columns
+from ..core._linalg import lstsq as _lstsq
 from ..core.results import CausalResult
 from ..exceptions import MethodIncompatibility
 from ..nonparametric.lprobust import (
@@ -634,7 +635,7 @@ def yatchew_linearity_test(
     # null "y is mean-independent of x" rather than "linear in x".
     cols = [np.ones(n)] + [xa**j for j in range(1, order + 1)]
     design = np.column_stack(cols)
-    beta, *_ = np.linalg.lstsq(design, ya, rcond=None)
+    beta, *_ = _lstsq(design, ya, rcond=None)
     resid = ya - design @ beta
     s2_lin = float(np.var(resid, ddof=1))
 

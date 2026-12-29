@@ -30,6 +30,8 @@ import re
 from itertools import combinations
 from typing import TYPE_CHECKING, Any, Dict, Iterable, List, Optional, Set, Tuple, Union
 
+from ..core._linalg import lstsq as _lstsq
+
 if TYPE_CHECKING:
     import pandas as pd
 
@@ -1252,14 +1254,8 @@ class DAG:
                 frame = data[cols].dropna().to_numpy(dtype=float)
                 n = frame.shape[0]
                 cond = np.column_stack([np.ones(n), frame[:, 2:]])
-                ra = (
-                    frame[:, 0]
-                    - cond @ np.linalg.lstsq(cond, frame[:, 0], rcond=None)[0]
-                )
-                rb = (
-                    frame[:, 1]
-                    - cond @ np.linalg.lstsq(cond, frame[:, 1], rcond=None)[0]
-                )
+                ra = frame[:, 0] - cond @ _lstsq(cond, frame[:, 0], rcond=None)[0]
+                rb = frame[:, 1] - cond @ _lstsq(cond, frame[:, 1], rcond=None)[0]
                 r = float(ra @ rb / np.sqrt((ra @ ra) * (rb @ rb)))
                 # Fisher z, as dagitty's localTests(type = "cis") uses
                 zstat = np.arctanh(r) * np.sqrt(max(n - len(z) - 3, 1))

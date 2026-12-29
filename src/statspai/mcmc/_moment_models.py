@@ -12,6 +12,8 @@ import numpy as np
 import pandas as pd
 from scipy import linalg
 
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..core.utils import create_design_matrices
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
@@ -32,8 +34,8 @@ class IVData:
     lhs: str
 
     def two_stage(self) -> np.ndarray:
-        P = self.Z @ np.linalg.lstsq(self.Z, self.W, rcond=None)[0]
-        return np.asarray(np.linalg.lstsq(P, self.y, rcond=None)[0])
+        P = self.Z @ _lstsq(self.Z, self.W, rcond=None)[0]
+        return np.asarray(_lstsq(P, self.y, rcond=None)[0])
 
 
 def iv_data(formula: str, data: pd.DataFrame, who: str, need_iv: bool) -> IVData:
@@ -74,7 +76,7 @@ def iv_data(formula: str, data: pd.DataFrame, who: str, need_iv: bool) -> IVData
     Wm, Zm = W.to_numpy(dtype=float), Z.to_numpy(dtype=float)
     yv = np.asarray(y, dtype=float).reshape(len(idx), -1)[:, 0]
     for nm, m in (("regressors", Wm), ("instruments", Zm)):
-        if np.linalg.matrix_rank(m) < m.shape[1]:
+        if _matrix_rank(m) < m.shape[1]:
             raise MethodIncompatibility(
                 f"{who}: the {nm} are collinear.",
                 recovery_hint="Drop a redundant column.",

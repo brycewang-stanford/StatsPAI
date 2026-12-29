@@ -25,6 +25,7 @@ from typing import Optional, Tuple
 
 import numpy as np
 
+from ..core._linalg import pinv as _pinv
 from ._nb_loglik import nb2_size_derivatives, nb_log_pmf
 
 __all__ = ["NegBinJoint", "negbin_joint", "nb1_obs_loglik", "nb2_obs_loglik"]
@@ -204,7 +205,7 @@ def negbin_joint(
     try:
         bread = np.linalg.inv(-H)
     except np.linalg.LinAlgError:
-        bread = np.linalg.pinv(-H)
+        bread = _pinv(-H)
     beta_hat = theta[:-1]
     return NegBinJoint(
         beta=beta_hat,

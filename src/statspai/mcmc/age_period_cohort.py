@@ -10,6 +10,7 @@ import pandas as pd
 from scipy import sparse
 
 from .._input_validation import check_columns, require_finite
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ..output._lineage import records_provenance
 from ._assemble import assemble
@@ -372,7 +373,7 @@ def bayes_apc(
         y,
     )
     X = work[covs].to_numpy(dtype=float).reshape(n, len(covs))
-    if covs and np.linalg.matrix_rank(np.column_stack([np.ones(n), X])) <= len(covs):
+    if covs and _matrix_rank(np.column_stack([np.ones(n), X])) <= len(covs):
         raise MethodIncompatibility(
             "sp.bayes_apc: the covariates are collinear or constant."
         )

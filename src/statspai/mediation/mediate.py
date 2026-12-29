@@ -31,6 +31,8 @@ from scipy import stats
 
 from .._input_validation import check_columns, weight_rule
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import pinv as _pinv
 from ..core.results import CausalResult
 from ..exceptions import ConvergenceFailure, DataInsufficient, MethodIncompatibility
 from ._interactions import BoolOrList, split_terms
@@ -1008,14 +1010,14 @@ class MediationAnalysis:
 
         # Mediator model: M ~ T + X
         try:
-            a = np.asarray(np.linalg.lstsq(Z_med, M, rcond=None)[0], dtype=float)
+            a = np.asarray(_lstsq(Z_med, M, rcond=None)[0], dtype=float)
         except np.linalg.LinAlgError:
             a = np.zeros(Z_med.shape[1], dtype=float)
         a1 = a[1]  # coefficient on T
 
         # Outcome model: Y ~ T + M + X
         try:
-            b = np.asarray(np.linalg.lstsq(Z_out, Y, rcond=None)[0], dtype=float)
+            b = np.asarray(_lstsq(Z_out, Y, rcond=None)[0], dtype=float)
         except np.linalg.LinAlgError:
             b = np.zeros(Z_out.shape[1], dtype=float)
         b1 = b[1]  # direct effect (T coefficient)
@@ -1071,12 +1073,12 @@ class MediationAnalysis:
         X: np.ndarray,
         y: np.ndarray,
     ) -> Tuple[np.ndarray, np.ndarray]:
-        beta = np.asarray(np.linalg.lstsq(X, y, rcond=None)[0], dtype=float)
+        beta = np.asarray(_lstsq(X, y, rcond=None)[0], dtype=float)
         resid = y - X @ beta
         df_resid = len(y) - X.shape[1]
         if df_resid <= 0:
             raise DataInsufficient("Not enough residual degrees of freedom")
-        xtx_inv = np.linalg.pinv(X.T @ X)
+        xtx_inv = _pinv(X.T @ X)
         sigma2 = float(resid @ resid / df_resid)
         return beta, np.asarray(sigma2 * xtx_inv, dtype=float)
 
@@ -1318,14 +1320,14 @@ def mediate_interventional(
 
         # Outcome model: Y ~ [1, D, M, X_base, X_tv]
         design_y = np.column_stack([np.ones(n_), D_, M_, Xb_, Xtv_])
-        beta_y, *_ = np.linalg.lstsq(design_y, Y_, rcond=None)
+        beta_y, *_ = _lstsq(design_y, Y_, rcond=None)
         b0, bD, bM = float(beta_y[0]), float(beta_y[1]), float(beta_y[2])
         b_base = beta_y[3 : 3 + p_base]
         b_tv = beta_y[3 + p_base : 3 + p_base + p_tv]
 
         # Mediator model: Gaussian M ~ [1, D, X_base]
         design_m = np.column_stack([np.ones(n_), D_, Xb_])
-        beta_m, *_ = np.linalg.lstsq(design_m, M_, rcond=None)
+        beta_m, *_ = _lstsq(design_m, M_, rcond=None)
         resid_m = M_ - design_m @ beta_m
         sigma_m = float(np.std(resid_m, ddof=max(1, design_m.shape[1])))
         sigma_m = max(sigma_m, 1e-6)
@@ -1354,7 +1356,7 @@ def mediate_interventional(
         # total) whenever tv_confounders were supplied.
         design_l = np.column_stack([np.ones(n_), D_, Xb_])
         if p_tv:
-            gam, *_ = np.linalg.lstsq(design_l, Xtv_, rcond=None)  # (2+p_base, p_tv)
+            gam, *_ = _lstsq(design_l, Xtv_, rcond=None)  # (2+p_base, p_tv)
             gam = gam.reshape(design_l.shape[1], p_tv)
 
             def _tv_contrib(d_val: float) -> float:

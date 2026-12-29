@@ -23,6 +23,8 @@ from scipy import stats
 
 from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
+from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import DataInsufficient, MethodIncompatibility, StatsPAIWarning
 from ._block_design import (
     block_rules,
@@ -531,7 +533,7 @@ def randomize(
         if not np.all(np.isfinite(Xb)):
             raise DataInsufficient("rerand_accept: balance_vars has missing values.")
         cov = np.atleast_2d(np.cov(Xb, rowvar=False))
-        if np.linalg.matrix_rank(cov) < cov.shape[0]:
+        if _matrix_rank(cov) < cov.shape[0]:
             raise DataInsufficient(
                 "rerand_accept: the covariance of balance_vars is singular.",
                 recovery_hint="Drop collinear or constant balance variables.",
@@ -764,7 +766,7 @@ def balance_check(
         valid = np.all(np.isfinite(X_bal), axis=1) & np.isfinite(y_treat)
         X_bal, y_treat = X_bal[valid], y_treat[valid]
 
-        beta, _, rank, _ = np.linalg.lstsq(X_bal, y_treat, rcond=None)
+        beta, _, rank, _ = _lstsq(X_bal, y_treat, rcond=None)
         resid = y_treat - X_bal @ beta
         rss = np.sum(resid**2)
         tss = np.sum((y_treat - y_treat.mean()) ** 2)

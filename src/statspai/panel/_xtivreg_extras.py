@@ -15,6 +15,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..core._linalg import pinv as _pinv
 from ..exceptions import MethodIncompatibility
 
 
@@ -120,7 +121,7 @@ def model_test(
     try:
         w = float(b @ np.linalg.solve(Vs, b))
     except np.linalg.LinAlgError:
-        w = float(b @ np.linalg.pinv(Vs) @ b)
+        w = float(b @ _pinv(Vs) @ b)
     if small and df_r is not None:
         F = w / q
         return {"F": F, "F_p": float(stats.f.sf(F, q, df_r)), "df_m": q}

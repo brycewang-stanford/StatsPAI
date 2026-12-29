@@ -24,6 +24,7 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._linalg import lstsq as _lstsq
 from ..core._mvn import draw_mvn
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._mi_result import MIEstimateResult
@@ -288,7 +289,7 @@ def _impute_pmm(y_obs: Any, x_obs: Any, x_miss: Any, rng: Any, k: int = 5) -> An
     # Fit OLS on observed
     X_obs = np.column_stack([np.ones(n_obs), x_obs])
     try:
-        beta = np.linalg.lstsq(X_obs, y_obs, rcond=None)[0]
+        beta = _lstsq(X_obs, y_obs, rcond=None)[0]
     except np.linalg.LinAlgError:
         return rng.choice(y_obs, size=len(x_miss))
 
@@ -322,7 +323,7 @@ def _impute_norm(y_obs: Any, x_obs: Any, x_miss: Any, rng: Any) -> Any:
     n_obs = len(y_obs)
     X_obs = np.column_stack([np.ones(n_obs), x_obs])
     try:
-        beta = np.linalg.lstsq(X_obs, y_obs, rcond=None)[0]
+        beta = _lstsq(X_obs, y_obs, rcond=None)[0]
         resid = y_obs - X_obs @ beta
         sigma2 = np.sum(resid**2) / max(n_obs - X_obs.shape[1], 1)
         XtX_inv = np.linalg.inv(X_obs.T @ X_obs)

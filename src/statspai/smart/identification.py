@@ -62,6 +62,7 @@ import numpy as np
 import pandas as pd
 
 from .._aliases import accepts_aliases
+from ..core._linalg import pinv as _pinv
 from ..exceptions import IdentificationFailure
 from ..workflow._degradation import record_degradation
 
@@ -748,7 +749,7 @@ def _check_iv_strength(
         # This yields the correct first-stage F on z after covariates.
         W = np.column_stack([np.ones(n), sub[cov_cols].to_numpy(dtype=float)])
         try:
-            WtW_inv = np.linalg.pinv(W.T @ W)
+            WtW_inv = _pinv(W.T @ W)
             H_proj = W @ WtW_inv @ W.T  # projection onto span(W)
         except np.linalg.LinAlgError:
             return

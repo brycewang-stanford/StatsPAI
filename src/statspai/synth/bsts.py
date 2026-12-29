@@ -44,6 +44,7 @@ import pandas as pd
 from scipy import optimize
 
 from .._input_validation import check_columns
+from ..core._linalg import pinv as _pinv
 from ..core._mvn import cholesky_psd
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
@@ -357,7 +358,7 @@ def _kalman_smoother(kf: Dict[str, Any], use_trend: bool = False) -> Dict[str, A
             G = np.linalg.solve(P_pred.T, (filt_c[t] @ F.T).T).T
         except np.linalg.LinAlgError:  # pragma: no cover
             # Near-singular during diffuse init — fall back to pseudoinverse
-            G = filt_c[t] @ F.T @ np.linalg.pinv(P_pred)
+            G = filt_c[t] @ F.T @ _pinv(P_pred)
         sm_state[t] = filt_s[t] + G @ (sm_state[t + 1] - pred_s[t + 1])
         sm_cov[t] = filt_c[t] + G @ (sm_cov[t + 1] - pred_c[t + 1]) @ G.T
 

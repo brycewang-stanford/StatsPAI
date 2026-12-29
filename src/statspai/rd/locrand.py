@@ -31,6 +31,7 @@ from scipy import stats as sp_stats
 from .._aliases import accepts_aliases
 from .._input_validation import require_choice
 from ..core._call_record import records_call
+from ..core._linalg import lstsq as _lstsq
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, IdentificationFailure, MethodIncompatibility
 from . import _locrand_core as _lr
@@ -135,7 +136,7 @@ def _polynomial_residuals(
 
     X_design = np.column_stack(parts)
     X_design = np.column_stack([np.ones(n), X_design])
-    beta, _, _, _ = np.linalg.lstsq(X_design, y, rcond=None)
+    beta, _, _, _ = _lstsq(X_design, y, rcond=None)
     return np.asarray(y - X_design @ beta, dtype=float)
 
 
