@@ -266,6 +266,8 @@ def test_level_codes_of_unseen_and_missing_values():
         ("y ~ x | f | d ~ z", "y ~ x | f | d ~ z"),
         ("y ~ I((x > 0) | (g == 1)) | f", "y ~ I(np.bitwise_or(x > 0, g == 1)) | f"),
         ("y ~ I(~(x > 0)) + z", "y ~ I(np.invert(x > 0)) + z"),
+        ("工资 ~ I(~(年龄 > 30)) | 省份", "工资 ~ I(np.invert(年龄 > 30)) | 省份"),
+        ("y ~ 收入.isin([1 | 2]) + x", "y ~ 收入.isin([np.bitwise_or(1, 2)]) + x"),
         ("log(y) ~ i(t, ref=3) + I(x**2)", "log(y) ~ i(t, ref=3) + I(x**2)"),
         ("y ~ I(x | ", "y ~ I(x | "),
     ],

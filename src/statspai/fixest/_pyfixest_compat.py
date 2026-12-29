@@ -115,7 +115,7 @@ def _without_bar_and_tilde(fml: str) -> str:
     ``I((x > 0) | (g == 1))`` and ``I(~(x > 0))``.
     """
     out, at = [], 0
-    for call in re.finditer(r"[A-Za-z_][\w.]*\(", fml):
+    for call in re.finditer(r"[^\W\d][\w.]*\(", fml):
         if call.start() < at:
             continue
         depth = 0
