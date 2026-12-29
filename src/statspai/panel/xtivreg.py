@@ -344,8 +344,9 @@ def xtivreg(
         store it in ``model_info['first_stage']``.
     regress : bool, default False
         Stata's ``regress``: treat the endogenous regressors as exogenous
-        and ignore ``instruments``, i.e. fit the same panel estimator of
-        ``y`` on ``endog`` and ``x`` without instrumenting. ``'fe'`` then
+        and fit the same panel estimator of ``y`` on ``endog`` and ``x``
+        without instrumenting. ``instruments`` then only sets the sample:
+        rows where one is missing are left out, as in Stata. ``'fe'`` then
         equals Stata's ``xtreg, fe``; ``'re'`` keeps the variance
         components of ``xtivreg``, which are not those of ``xtreg, re``.
     inst_method : {None, 'bvk', 'baltagi', 'am', 'bms'}, optional
@@ -469,6 +470,7 @@ def xtivreg(
             recovery_hint="Pass time='<time column>'.",
         )
     xs, en, iv = _as_list(x), _as_list(endog), _as_list(instruments)
+    sample_only: List[str] = []  # columns that only set the sample (regress)
     if regress:
         if first:
             raise MethodIncompatibility(
@@ -477,7 +479,7 @@ def xtivreg(
                 "exogenous, so there is none.",
                 recovery_hint="Drop one of first= and regress=.",
             )
-        iv = list(en)  # every regressor instruments itself
+        sample_only, iv = iv, list(en)  # every regressor instruments itself
     if first and not en:
         raise MethodIncompatibility(
             "xtivreg: first=True needs at least one endogenous regressor.",
@@ -502,7 +504,7 @@ def xtivreg(
             "y": y,
             "x": xs,
             "endog": en,
-            "instruments": iv,
+            "instruments": sample_only or iv,
             "id": id,
             "cluster": cluster,
             "within_instruments": w_only,
@@ -513,7 +515,7 @@ def xtivreg(
     extra = [cluster] if cluster else []
     if needs_time:
         extra.append(time)
-    cols = list(dict.fromkeys([y, id] + xs + en + iv + extra))
+    cols = list(dict.fromkeys([y, id] + xs + en + iv + sample_only + extra))
     complete = data[cols].notna().all(axis=1).to_numpy()
     df = data.loc[complete]
     # the first-difference clock is read before listwise deletion: a period

@@ -54,3 +54,5 @@
 - **新写一条翻译，必须在有缺失值的数据上也对一遍 R**（2026-12-29）。固定的测试数据没有缺失时，下面这些都看不出来：`bs()` 算不出节点、`plm` 随机效应报维数错、复合条件多删行、`i(f, x) | f` 报错。
 - `data = subset(...)` / `df[...]` / `filter(...)` / `na.omit(...)` 会选行，而翻译出的调用读的是整个 `df`，所以一律列入 `dropped`，并在说明里给出要先执行的筛选。测试里**不要自己先筛好数据再比**，以前就是这样漏掉的。
 - `_finish(read=...)` 里只有 `_HARMLESS` 列出的选项（迭代次数、停止容差、是否存 Hessian）可以只声明不处理；其余没读到的选项会被列入 `untranslated_arguments`。
+- **`frontier` / `xtfrontier` / `xtgls` / `xtpcse` / `xtivreg` / `logistic`（2026-12-29 起，`_stata_panel_gls.py`）。** `xtfrontier` 的 u 是均值自由的截断正态，所以写出 `dist='truncated-normal'`。`xtgls` 的默认是 `panels(iid)`，sp 的默认是异方差，所以总写出 `panels=`；`igls iterate(m)` 里 Stata 把第一次 GLS 也算一次，译成 `maxiter=m-1`，不写时是 300 次、容差 1e-7。半正态 `frontier` 带 `uhet()` / `vhet()` 时 Stata 的标准误与准确值差到 0.7%（用解析梯度加复步微分核对，我们等于准确值），不要去凑 Stata。
+- **`vce(bootstrap)` / `vce(jackknife)` 与前缀不同（2026-12-29，⚠️）。** `xt` 命令把它写在 `vce()` 里时，Stata 按面板整组抽样（"Replications based on 40 clusters in id"），抽中两次算两个面板；写成 `bootstrap:` / `jackknife:` 前缀且没有 `cluster()` 时按行抽。`_stata_resample.py` 照此处理。Stata 用单精度存每次重复的估计，所以刀切标准误只能对到约 6e-7。

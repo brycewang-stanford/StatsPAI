@@ -380,6 +380,19 @@ _COMMAND_OPTIONS: Dict[str, _Table] = {
     # intm:ethod(), intp:oints().
     "xtregar": (("rhotype", 4), ("twostep", 3)),
     "xttobit": (("intpoints", 4), ("intmethod", 4)),
+    # [R] frontier: d:istribution(), u:het(), v:het(); [XT] xtgls: p:anels(),
+    # c:orr(), rho:type(); [XT] xtpcse: c:orrelation(), rho:type(), het:only,
+    # i:ndependent, p:airwise.
+    "frontier": (("distribution", 1), ("uhet", 1), ("vhet", 1)),
+    "xtgls": (("panels", 1), ("corr", 1), ("rhotype", 3)),
+    "xtpcse": (
+        ("correlation", 1),
+        ("rhotype", 3),
+        ("hetonly", 3),
+        ("independent", 2),
+        ("casewise", 2),
+        ("pairwise", 1),
+    ),
     "xtintreg": (("intpoints", 4), ("intmethod", 4)),
     # mmqreg (SSC) help: q:uantile(), abs:orb(), den:opt(), now:arning,
     # jk:nife; xtqreg (SSC): q:uantile().

@@ -36,6 +36,8 @@ _VCE = re.compile(
 _CLUSTER = re.compile(
     r"\b(?:cl(?:u(?:s(?:t(?:er?)?)?)?)?\(\s*(\w+)\s*\)" r"|vce\(\s*cl\w*\s+(\w+)\s*\))"
 )
+#: column that numbers the resampled clusters of one replication
+_DRAW = "_statspai_draw"
 _OPTION = re.compile(r"\b(\w+)\s*\(([^()]*)\)")
 
 
@@ -111,6 +113,22 @@ def _parse(line: str) -> Optional[Tuple[str, Optional[str], Dict[str, str], str]
     return kind, None, options, command
 
 
+def _complete(data: pd.DataFrame, command: str, fit: Any) -> pd.DataFrame:
+    """The rows ``fit`` used, for a result that does not record them.
+
+    A row left out for a missing value is not a unit to resample: left in, it
+    counts in the number of jackknife replications. The rows complete in the
+    columns the command names are taken, unless the fit used more rows than
+    that (an interval regression keeps a missing bound).
+    """
+    n = (getattr(fit, "data_info", None) or {}).get("nobs", getattr(fit, "nobs", None))
+    if n is None or int(n) == len(data):
+        return data
+    words = set(re.findall(r"\w+", command))
+    kept = data.dropna(subset=[c for c in data.columns if str(c) in words])
+    return kept if len(kept) >= int(n) else data
+
+
 def resample_line(session: "StataSession", line: str) -> Optional[bool]:
     """Run a ``jackknife`` / ``bootstrap`` line. ``None`` for any other."""
     import statspai as sp
@@ -131,6 +149,12 @@ def resample_line(session: "StataSession", line: str) -> Optional[bool]:
     if cluster is None:
         hit = _CLUSTER.search(command.partition(",")[2])
         cluster = (hit.group(1) or hit.group(2)) if hit else None
+    # vce(bootstrap) / vce(jackknife) of an xt command resamples whole panels.
+    # The prefix does not: `jackknife: xtreg ...` leaves out one row at a time.
+    unit = session.panel[0] if session.panel else None
+    if cluster is None and unit and not _PREFIX.match(line):
+        if re.match(r"\s*xt\w+\s", command):
+            cluster = str(unit)
 
     # once on the data in memory: the estimate and the estimation sample
     session.run(command)
@@ -151,11 +175,19 @@ def resample_line(session: "StataSession", line: str) -> Optional[bool]:
             f"{kind}: level({options.get('level')}) is not a number"
         ) from None
     index = (getattr(fit, "data_info", None) or {}).get("sample_index")
-    sample = used.loc[index] if index is not None else used
+    sample = used.loc[index] if index is not None else _complete(used, command, fit)
     panel, survival = session.panel, session.survival
     scalars = dict(session.stored.get("scalars") or {})
 
     def statistic(frame: pd.DataFrame) -> Any:
+        if _DRAW in frame.columns:
+            # a panel drawn twice is two panels
+            pairs = frame.groupby([_DRAW, unit], sort=False).ngroup()
+            frame = frame.drop(columns=_DRAW).assign(**{str(unit): pairs})
+        elif unit and panel[1] and re.match(r"\s*xtreg\s", command):
+            # single rows drawn with replacement repeat (panel, time) pairs;
+            # xtreg does not use the time variable
+            frame = frame.assign(**{str(panel[1]): np.arange(len(frame))})
         sub = StataSession(frame)
         sub.panel, sub.survival = panel, survival
         sub.stored["scalars"].update(scalars)
@@ -166,6 +198,7 @@ def resample_line(session: "StataSession", line: str) -> Optional[bool]:
             return sub.last.params
         return sub.value(expr)
 
+    result: Any
     if kind == "jackknife":
         result = sp.jackknife(
             sample, statistic, cluster=cluster, mse="mse" in options, alpha=alpha
@@ -181,7 +214,7 @@ def resample_line(session: "StataSession", line: str) -> Optional[bool]:
         seed = int(rng.integers(2**31 - 1)) if rng is not None else None
         result = sp.bootstrap(
             sample, statistic, n_boot=reps, cluster=cluster, ci_method="normal",
-            seed=seed, alpha=alpha,
+            seed=seed, alpha=alpha, idcluster=_DRAW if cluster and unit else None,
         )  # fmt: skip
         warnings.warn(
             "sp.stata: the bootstrap replications come from numpy's random "

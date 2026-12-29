@@ -113,9 +113,30 @@ All notable changes to StatsPAI will be documented in this file.
   strata and is refused, and terms of `matchit` such as `x1 * x2`, `factor(g)` and
   `log(x)` reach `sp.match` in a form it reads. In a `fixest` formula `x^2` is a square (it was read as
   `x`), and `lfe::felm` with two cluster variables uses the factors of `lfe`.
+- **`sp.xtivreg(ec2sls=True)` on an unbalanced panel** differed from Stata
+  (coefficients by 1.5% in one sample) when no regressor or instrument is
+  constant within panels. One instrument too many was used, a separate constant.
+  All coefficients and standard errors now agree to 1e-13. Balanced panels do not
+  change. Earlier tests had such a constant variable in every unbalanced case,
+  which made the two sets equal.
+- **`sp.xtivreg(regress=True)`** kept rows where an instrument is missing. Stata
+  leaves them out, and now so do we.
+- **`vce(bootstrap)` and `vce(jackknife)` of an `xt` command in `sp.stata`**
+  resampled single rows. Stata resamples whole panels, and a panel drawn twice
+  counts as two. The standard error of a constant was 0.6 of Stata's in our
+  example. The prefix forms `bootstrap:` and `jackknife:` do resample rows, in
+  Stata as here. Rows left out for a missing value no longer count as
+  replications.
+- **`sp.panel(method="mle")` with an estimated panel variance of zero**: the
+  covariance matrix now leaves that parameter out, and the standard errors are
+  those of least squares by maximum likelihood. They were 0.1% too small in one
+  sample. `sp.biprobit` warns when it does not converge; it only said so in
+  `model_info["converged"]`.
 
 ### Changed
 
+- **`sp.xtpcse(pairwise=True)`** with two panels that share no period takes their
+  covariance as zero and warns, as Stata does. It used to stop.
 - **`sp.from_r` reads the expressions inside a formula with R's own grammar**:
   `%in%`, `ifelse`, `as.numeric`, `&`, `|`, `!`, `%%`, `pmin`, `pmax`, `cut` with
   break points, `relevel`, `C(g, contr.sum)`, `is.na`, `mean(x)`, `log(x, 2)`,
@@ -228,6 +249,15 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Added
 
+- **Six more Stata commands in `sp.stata` and `sp.from_stata`**: `frontier`
+  (three distributions, `uhet()`, `vhet()`, `cm()`, `cost`), `xtfrontier`
+  (`ti`, `tvd`), `xtgls`, `xtpcse`, `xtivreg` and `logistic`. 59 command lines
+  were run in Stata 18 on a panel with and without missing values: coefficients
+  and standard errors agree to 1e-9, or 1e-6 for the likelihood models
+  (`tests/reference_parity/test_stata_panel_gls_parity.py`). One exception is on
+  Stata's side. Its standard errors for a half-normal `frontier` with `uhet()` or
+  `vhet()` were up to 0.7% from the exact ones, and ours equal the exact ones
+  to 1e-6. `nmk` of `xtgls` and `noconstant` of `frontier` are refused.
 - **`sp.qdid(method="ddid2", id=)`, the distributional DiD of Callaway, Li
   and Oka (2018).** Two periods of panel data identify the QTT under
   distributional parallel trends plus a copula restriction. Each control

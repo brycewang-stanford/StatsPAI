@@ -33,6 +33,10 @@ Internal version-to-version migrations are at the top; the long-form
 | `sp.loess` with several regressors, when the number of rows is not a multiple of ten | the fit, slightly | none |
 | `sp.etregress(method="twostep")` with an estimated rho outside [-1, 1] | standard errors, now those of Stata, and a warning | none; `method="mle"` keeps rho inside |
 | `sp.feols(backend="native")`, or without `pyfixest`, with `np.log(x) * np.log(z)` | refused; it had fitted the product column alone | build the two columns first, or install `pyfixest` |
+| `sp.xtivreg(ec2sls=True)`, unbalanced panel in which every regressor and instrument varies within panels, **ordinary data** | coefficients and standard errors, now those of Stata | none |
+| `sp.xtivreg(regress=True)` with missing instruments | those rows leave the sample | leave `instruments=` out |
+| `sp.stata` of an `xt` command with `vce(bootstrap)` or `vce(jackknife)` | standard errors, now from whole panels | the prefix, `bootstrap, reps(200): xtreg ...` |
+| `sp.panel(method="mle")` when the panel variance is estimated at zero | standard errors, by about 0.1% | none |
 | `sp.from_r` of `matchit(method = "exact")` | refused | `sp.match(method="stratify", strata=<cell>)` |
 
 ## 1.66.0 → 1.67.0: ⚠️ options compared with R and Stata one by one (2026-12-28)

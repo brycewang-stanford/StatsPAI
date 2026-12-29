@@ -26,7 +26,12 @@ from .._input_validation import check_columns
 from ..core._call_record import records_call
 from ..core.results import EconometricResults
 from ..core.utils import refuse_label_columns
-from ..exceptions import DataInsufficient, MethodIncompatibility
+from ..exceptions import (
+    AssumptionWarning,
+    DataInsufficient,
+    MethodIncompatibility,
+    warn,
+)
 
 __all__ = ["xtpcse"]
 
@@ -108,7 +113,8 @@ def xtpcse(
         One disturbance variance for all observations.
     pairwise : bool, default False
         Estimate each covariance from the periods two panels share, instead
-        of only the periods all panels share (``casewise``).
+        of only the periods all panels share (``casewise``). A pair without a
+        common period gets covariance 0, with a warning, as in Stata.
     nmk : bool, default False
         Normalise by ``N - k`` instead of ``N``.
     noconstant : bool, default False
@@ -280,12 +286,17 @@ def xtpcse(
                 Tij = obs @ obs.T
                 with np.errstate(divide="ignore", invalid="ignore"):
                     S = (E0 @ E0.T) / Tij
-                if np.any(Tij == 0):
-                    raise DataInsufficient(
-                        "xtpcse: two panels share no period, so their "
-                        "covariance cannot be estimated (pairwise).",
-                        recovery_hint="Use hetonly=True or drop the panels "
-                        "that do not overlap.",
+                apart = int(np.sum(np.triu(Tij == 0)))
+                if apart:
+                    S[Tij == 0] = 0.0
+                    warn(
+                        AssumptionWarning,
+                        f"xtpcse: {apart} pair(s) of panels share no period; "
+                        "their disturbance covariance is taken as 0, as in Stata.",
+                        recovery_hint="Use hetonly=True to leave out every "
+                        "covariance between panels.",
+                        diagnostics={"pairs_without_common_period": apart},
+                        stacklevel=3,
                     )
                 info["periods_used"] = None
             else:

@@ -226,7 +226,16 @@ def fit_re_mle(
     beta, s2u, s2e = _concentrated_fit(y, X, codes)
     k = len(names)
     ll = re_loglik(y, X, codes, beta, s2u, s2e)
-    cov_full = np.linalg.inv(re_information(y, X, codes, beta, s2u, s2e))
+    information = re_information(y, X, codes, beta, s2u, s2e)
+    if s2u > 0:
+        cov_full = np.linalg.inv(information)
+    else:
+        # On the boundary the score of sigma_u^2 is not zero and its curvature says
+        # nothing about the coefficients: they have the variance of the model
+        # without the random effect, as in ``mixed``.
+        free = np.delete(np.arange(k + 2), k)
+        cov_full = np.full((k + 2, k + 2), np.nan)
+        cov_full[np.ix_(free, free)] = np.linalg.inv(information[np.ix_(free, free)])
     n_clusters = None
     if cluster is not None:
         if s2u <= 0:

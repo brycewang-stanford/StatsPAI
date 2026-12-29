@@ -108,11 +108,14 @@ def ec_instruments(
 ) -> Tuple[np.ndarray, List[str]]:
     """Instruments of the quasi-demeaned equation and their labels.
 
-    ``X`` ends with the constant. Stata's ``xtivreg, ec2sls`` adds the
-    GLS-transformed constant ``1 - theta_i``, a separate column from the
-    constant on an unbalanced panel; with it the estimates match Stata to
-    1e-14 (found by testing instrument sets against its output; without it,
-    R plm's choice, they differ by about 2e-3).
+    ``X`` ends with the constant. For ``'baltagi'`` the columns are those of
+    Stata's ``xtivreg, ec2sls``: the deviations from the panel means *plus the
+    mean over the sample*, the panel means, and the GLS-transformed constant
+    ``1 - theta_i``. On a balanced panel this spans the same space as the
+    textbook set. On an unbalanced one it does not contain a constant column
+    unless an instrument is constant within panels (found by testing
+    instrument sets against Stata's output, which it matches to 1e-14). R's
+    ``plm`` leaves out ``1 - theta_i``.
     """
     double, single = split_exogeneity(names, within_only, "xtivreg")
     t_codes = None
@@ -122,6 +125,11 @@ def ec_instruments(
         X[:, :-1], Xbar[:, :-1], codes, t_codes, double, single, method, "xtivreg"
     )
     dev = (X - Xbar[codes])[:, :-1]
+    if method == "baltagi":
+        dev = dev + X[:, :-1].mean(axis=0)
+        labels = [v + "_d" for v in names] + [names[j] + "_m" for j in double]
+        columns = [dev, B[codes], 1.0 - theta[codes]]
+        return np.column_stack(columns), labels + ["Intercept"]
     labels = [v + "_d" for v in names] + [names[j] + "_m" for j in double]
     extra = B.shape[1] - len(double)
     labels += [f"period_{j + 1}" for j in range(extra)] + ["_cons_m", "Intercept"]

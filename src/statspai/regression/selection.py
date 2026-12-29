@@ -224,6 +224,26 @@ def biprobit(
     grad_norm = float(np.linalg.norm(scores.sum(axis=0)))
     converged = bool(bfgs_converged or grad_norm < 1e-6)
     k_total = len(theta_hat)
+    if not converged:
+        at_the_end = abs(np.tanh(theta_hat[-1])) > 1.0 - 1e-6
+        warn(
+            ConvergenceWarning,
+            "biprobit: "
+            + (
+                f"rho went to {np.sign(theta_hat[-1]):+.0f}, the end of its interval; "
+                "the likelihood has no interior maximum and the standard error of "
+                "rho means nothing."
+                if at_the_end
+                else f"the likelihood did not reach a maximum (gradient "
+                f"{grad_norm:.3g})."
+            )
+            + " model_info['converged'] is False.",
+            recovery_hint="Two outcomes with the same unobserved part cannot be told "
+            "apart: check whether one is nearly a function of the other. Otherwise "
+            "raise maxiter.",
+            diagnostics={"gradient": grad_norm, "rho": float(np.tanh(theta_hat[-1]))},
+            stacklevel=5,
+        )
 
     beta1 = theta_hat[:k1]
     beta2 = theta_hat[k1 : k1 + k2]

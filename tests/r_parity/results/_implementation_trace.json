@@ -4020,7 +4020,7 @@
    "result_sha256": "7b0323eacffa8c1c99eeb5b09bcb1f44be06199eacc05667b13b0cd085574939"
   },
   "91_biprobit": {
-   "seconds": 13.18,
+   "seconds": 23.61,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -4064,7 +4064,7 @@
     "src/statspai/regression/_separation.py": "d240ea3ed3a897052ad607deba46f381b069acc15a77208b2d8d206d1f692925",
     "src/statspai/regression/logit_probit.py": "aa09602f521021d3ab1fafe7ff6bf5adcdfcf4d861a74b3379b8548c5f88d402",
     "src/statspai/regression/ols.py": "f601624525af3ff7db3bc6de86ba425ea52f35b8cce485711818a36dcfa7e1b8",
-    "src/statspai/regression/selection.py": "7faed1aa20b4b866c309584346823e292ad443ceaf070a6bff7ca54842643b45"
+    "src/statspai/regression/selection.py": "b55a59ca2e67d989a3e33417eabeb4363ef0c79bd938bfe104fc24d098228da3"
    },
    "dependency_versions": {
     "numpy": "2.4.6",

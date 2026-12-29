@@ -5907,6 +5907,7 @@ from . import _stata_mht as _mht  # noqa: E402
 from . import _stata_models as _models  # noqa: E402
 from . import _stata_more_models as _more_models  # noqa: E402
 from . import _stata_panel as _panel  # noqa: E402
+from . import _stata_panel_gls as _panel_gls  # noqa: E402
 from . import _stata_postest as _postest  # noqa: E402
 from . import _stata_rd as _rd  # noqa: E402
 from . import _stata_sensitivity as _sensitivity  # noqa: E402
@@ -5933,6 +5934,7 @@ STATA_COMMAND_MAP.update(_akm.HANDLERS)
 STATA_COMMAND_MAP.update(_systems.HANDLERS)  # type: ignore[has-type]
 STATA_COMMAND_MAP.update(_more_models.HANDLERS)  # type: ignore[has-type]
 STATA_COMMAND_MAP.update(_limited.HANDLERS)  # type: ignore[has-type]
+STATA_COMMAND_MAP.update(_panel_gls.HANDLERS)  # type: ignore[has-type]
 STATA_COMMAND_MAP["treatreg"] = STATA_COMMAND_MAP["etregress"]
 
 _POSTEST_HANDLERS = frozenset(
