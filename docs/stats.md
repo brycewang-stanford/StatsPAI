@@ -12,8 +12,8 @@
 
 | Ecosystem / Project                  | Method     |  Files | Lines of code | Primary focus                      |
 | ------------------------------------ | ---------- | -----: | ------------: | ---------------------------------- |
-| **StatsPAI** `src/statspai/`         | measured   |  2,156 | **1,152,817** | validation-tiered causal inference |
-| StatsPAI tests (`tests/`)            | measured   |  3,907 |       823,854 | —                                  |
+| **StatsPAI** `src/statspai/`         | measured   |  2,157 | **1,153,239** | validation-tiered causal inference |
+| StatsPAI tests (`tests/`)            | measured   |  3,909 |       824,097 | —                                  |
 | statsmodels 0.14.x                   | measured   |    948 |   **381,981** | GLM / time series / general        |
 | linearmodels                         | measured   |    131 |        36,607 | panel / IV                         |
 | **Python causal-inference subtotal** |            |  1,079 |   **418,588** |                                    |
@@ -40,12 +40,12 @@ Sorted by LOC. This table is generated from the live source tree by `python scri
 | Module              | LOC    | Files | Registered functions (`sp.*`) |
 | ------------------- | -----: | ----: | ----------------------------: |
 | `timeseries` | 89,152 | 192 | 222 |
-| `regression` | 78,872 | 156 | 119 |
+| `regression` | 78,892 | 156 | 119 |
 | `did` | 76,854 | 125 | 107 |
-| `agent` | 65,041 | 104 | 4 |
+| `agent` | 65,408 | 105 | 4 |
 | `mcmc` | 48,796 | 97 | 113 |
 | `synth` | 36,637 | 55 | 56 |
-| `panel` | 29,487 | 57 | 48 |
+| `panel` | 29,517 | 57 | 48 |
 | `rd` | 28,637 | 48 | 57 |
 | `matching` | 28,082 | 51 | 54 |
 | `inference` | 26,172 | 54 | 76 |
@@ -138,7 +138,7 @@ Sorted by LOC. This table is generated from the live source tree by `python scri
 | `checks` | 154 | 2 | 0 |
 | `causal` | 124 | 1 | 0 |
 | `schemas` | 0 | 0 | 0 |
-| **Total** | **1,152,817** | **2156** | **2278** |
+| **Total** | **1,153,239** | **2157** | **2278** |
 
 ## 3 · Causal-inference coverage matrix (full)
 

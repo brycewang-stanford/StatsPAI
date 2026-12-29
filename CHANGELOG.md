@@ -225,11 +225,6 @@ All notable changes to StatsPAI will be documented in this file.
   those of least squares by maximum likelihood. They were 0.1% too small in one
   sample. `sp.biprobit` warns when it does not converge; it only said so in
   `model_info["converged"]`.
-
-### Changed
-
-- **`sp.xtpcse(pairwise=True)`** with two panels that share no period takes their
-  covariance as zero and warns, as Stata does. It used to stop.
 - **Observation weights follow one rule in every function with `weights=`.** A
   row with a missing weight is dropped with a warning, as in R and Stata. A row
   of zero weight is treated as if it had been deleted: the result, `N` and the
@@ -271,6 +266,8 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Changed
 
+- **`sp.xtpcse(pairwise=True)`** with two panels that share no period takes their
+  covariance as zero and warns, as Stata does. It used to stop.
 - **`sp.single_index(method="klein-spady", search="global")`** looks for the
   highest maximum of the likelihood over all directions. The default,
   `search="local"`, keeps the search of 1.67. The global one agrees with
