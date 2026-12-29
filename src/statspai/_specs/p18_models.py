@@ -255,6 +255,19 @@ SPECS = [
                 ),
             ),
             _opt("alpha", "float", 0.05, "Significance level of the intervals"),
+            _opt(
+                "search",
+                "str",
+                "local",
+                (
+                    "Search for the maximum of the Klein-Spady likelihood: "
+                    "'local' from n_starts candidates, 'global' from a screen of "
+                    "the whole sphere of directions. The highest maximum is often "
+                    "at a very small bandwidth in small samples, with standard "
+                    "errors that are far too short"
+                ),
+                ["local", "global"],
+            ),
         ],
         returns="SingleIndexResult",
         example='sp.single_index(df, "y", ["x1", "x2", "x3"])',

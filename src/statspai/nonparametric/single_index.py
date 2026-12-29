@@ -4,7 +4,7 @@ Klein-Spady likelihood for a binary outcome."""
 from __future__ import annotations
 
 import warnings
-from typing import Any, List, Optional, Sequence, Tuple, Union
+from typing import Any, List, Literal, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -234,6 +234,7 @@ def single_index(
     start: Optional[Sequence[float]] = None,
     n_starts: int = 4,
     alpha: float = 0.05,
+    search: Literal["local", "global"] = "local",
 ) -> SingleIndexResult:
     """Semiparametric single-index model ``E[y | x] = G(x'b)``.
 
@@ -280,16 +281,22 @@ def single_index(
     start : sequence of float, optional
         Starting values of the free coefficients, in the order of ``x``
         without ``base``. With ``method="klein-spady"`` one of the
-        ``n_starts`` searches starts there, and ``n_starts=1`` makes no other.
+        searches always starts there, and ``n_starts=1`` makes no other.
     n_starts : int, default 4
-        Local searches. The criterion often has several minima. For
-        ``"ichimura"`` the candidates are the least-squares ratios, the signs
-        and a fixed set of directions. For ``"klein-spady"`` they start from the best
-        of these and from the best of 256 (two regressors), 1,024 (three) or
-        2,048 directions, each on 14 bandwidths; above 4 the screen is repeated
-        with twice the directions, above 8 with four times as many, and so on.
+        Local searches. The candidates are the least-squares ratios, the
+        signs and a fixed set of directions; the criterion often has
+        several minima.
     alpha : float, default 0.05
         Significance level of the intervals.
+    search : {"local", "global"}, default "local"
+        Where the search for the maximum of the Klein-Spady likelihood looks.
+        ``"local"`` makes the ``n_starts`` searches above. ``"global"`` adds
+        searches from the best of 256 (two regressors), 1,024 (three) or
+        2,048 directions, each on 14 bandwidths; with ``n_starts`` above 4 the
+        screen is repeated with twice the directions, above 8 with four times
+        as many, and so on. It ends at the higher maximum, which in small
+        samples is often the worse estimate: see the notes. For
+        ``method="klein-spady"`` with the gaussian kernel only.
 
     Returns
     -------
@@ -309,18 +316,19 @@ def single_index(
     ``1.06 s n^(-1/5)`` given as ``bandwidth`` they covered 95%. With
     ``"klein-spady"`` the problem is larger, see below.
 
-    The likelihood of ``"klein-spady"`` has many local maxima. With two or
-    three regressors the search ended at the highest one known in all of 77
-    simulated samples, 47 of them compared with 250 random starts. With four
-    or five regressors it can still miss it: in 1 of 14 samples 300 to 600
-    random starts ended higher, and in 8 of 20 small samples a much larger
-    search did. A larger ``n_starts`` never ends at a lower likelihood and
-    often helps.
+    The likelihood of ``"klein-spady"`` has many local maxima, and the default
+    search can end at one that is not the highest (in 12 of 30 simulated
+    samples). ``search="global"`` looks for the highest one. With two or three
+    regressors it found the highest maximum known in all of 77 simulated
+    samples, 47 of them compared with 250 random starts. With four or five
+    regressors it can still miss it: in 1 of 14 samples 300 to 600 random
+    starts ended higher, and in 8 of 20 small samples a much larger search
+    did. A larger ``n_starts`` never ends at a lower likelihood.
 
     The highest maximum is what defines the estimator, but in small samples
     it is often at a small bandwidth that follows the noise, and its standard
     errors are then far too short. In a simulation with normal regressors and
-    logistic errors the 95% intervals covered
+    logistic errors the 95% intervals after ``search="global"`` covered
 
     ==========  =====  ================  =====================================
     regressors  ``n``  coverage of 95%   angle to the true coefficients (RMS)
@@ -333,13 +341,18 @@ def single_index(
     5           300    15%               21
     ==========  =====  ================  =====================================
 
-    The bandwidth tells the bad fits from the good ones: below half the rule of thumb
-    ``1.06 s n^(-1/5)`` the intervals covered 24%, above it 89%. The function
-    warns in the first case. Refitting those samples with the rule of thumb as
-    ``bandwidth`` raised the coverage with three to five regressors to between
-    86% and 95%, and brought the coefficients nearer to the truth. In
-    7 samples of 1,000 or more rows without heavy tails the highest maximum
-    was the one that a few local searches find.
+    In a second simulation with three regressors the default search covered 70%
+    at ``n = 150`` and 81% at ``n = 400``, the global one 47% and 72% in the
+    same samples, and the default was nearer to the true coefficients (16 against
+    19 degrees, 8 against 9). This is why it is the default. In 7 samples of
+    1,000 or more rows without heavy tails both ended at the same maximum.
+
+    The bandwidth tells the bad fits from the good ones: below half the rule of
+    thumb ``1.06 s n^(-1/5)`` the intervals covered 25% (global) and 37%
+    (local), above it 90% and 91%. The function warns in the first case. Refitting
+    those samples with the rule of thumb as ``bandwidth`` raised the coverage
+    with three to five regressors to between 86% and 95%, and brought the
+    coefficients nearer to the truth.
 
     With strong signals or many regressors for the sample, each outcome can
     even agree with that of the nearest row for a whole set of directions. The
@@ -361,12 +374,12 @@ def single_index(
         minimum. ``kernel="uniform"`` is refused.
 
     .. versionchanged:: 1.68.0
-        ``method="klein-spady"`` with the gaussian kernel searches the whole
-        sphere of directions. It stopped at a lower maximum of the likelihood
-        in 12 of 30 simulated samples. Rows more than 37 bandwidths from every
-        other row, common with heavy-tailed regressors, no longer rule a
-        bandwidth out. A bandwidth below half the rule of thumb gives a
-        warning.
+        ``search="global"``. Rows more than 37 bandwidths from every other
+        row, common with heavy-tailed regressors, no longer rule a bandwidth
+        out in ``method="klein-spady"``. A bandwidth below half the rule of
+        thumb gives a warning. With ``method="klein-spady"`` a search always
+        starts from ``start``; it was used only when it was among the best
+        candidates.
 
     References
     ----------
@@ -387,6 +400,7 @@ def single_index(
     """
     fn = "single_index"
     check_choice(method, ("ichimura", "klein-spady"), "method", fn)
+    check_choice(search, ("local", "global"), "search", fn)
     n_starts = check_count(n_starts, "n_starts", fn, 1)
     binary = method == "klein-spady"
     vce = (
@@ -404,6 +418,12 @@ def single_index(
             f"{fn}: the search and the standard errors need the slope of the link, "
             "and the estimate with the uniform kernel is a step function.",
             recovery_hint="Use kernel='gaussian' or another continuous kernel.",
+        )
+    if search == "global" and not (binary and kernel == "gaussian"):
+        raise MethodIncompatibility(
+            f"{fn}: search='global' is for method='klein-spady' with the gaussian "
+            f"kernel, got method={method!r}, kernel={kernel!r}.",
+            recovery_hint="Use search='local' with a larger n_starts.",
         )
     xs = name_list(x, "x", fn)
     if len(xs) < 2 or y in xs:
@@ -455,7 +475,7 @@ def single_index(
                 recovery_hint="Leave out the base variable.",
             )
     theta, h, value, ok, passed = _search(
-        engine, None if fixed is None else fixed / sd[0], first, n_starts
+        engine, None if fixed is None else fixed / sd[0], first, n_starts, search
     )
     if passed is not None:
         _warn_flat(passed, value)
@@ -573,8 +593,8 @@ def _warn_narrow(h: float, rule: float) -> None:
             f"single_index: the likelihood is highest at the bandwidth {h:.4g}, "
             f"{h / rule:.2g} times the rule of thumb 1.06 s n^(-1/5) = {rule:.4g}. "
             "A maximum this narrow often follows the noise: in simulations the "
-            "95% intervals of such fits covered the truth 24% of the time, "
-            "against 89% for the other fits. Do not rely on the standard errors "
+            "95% intervals of such fits covered the truth 25% to 37% of the time, "
+            "against 90% for the other fits. Do not rely on the standard errors "
             f"before comparing with a wider bandwidth: bandwidth={rule:.4g}.",
             recovery_hint=f"Refit with bandwidth={rule:.4g} and compare.",
             diagnostics={"bandwidth": h, "rule_of_thumb": rule},
@@ -623,7 +643,11 @@ def _starts(e: _Index, first: Optional[np.ndarray]) -> List[np.ndarray]:
 
 
 def _search(
-    e: _Index, h: Optional[float], first: Optional[np.ndarray], n_starts: int
+    e: _Index,
+    h: Optional[float],
+    first: Optional[np.ndarray],
+    n_starts: int,
+    search: str = "local",
 ) -> Tuple[np.ndarray, float, float, bool, Optional[float]]:
     """``(theta, h, criterion, converged, passed)``: ``passed`` is a lower
     criterion that was left out because the link is flat there."""
@@ -657,14 +681,14 @@ def _search(
             break
     compact = e.kern.support is not None
     if e.binary and not compact:
-        given = [v for v in trials if v[1] is first][:1]  # trials are sorted
-        if n_starts == 1 and given and np.isfinite(given[0][0]):
+        given = [v for v in trials if v[1] is first and np.isfinite(v[0])][:1]
+        chosen = given + [c for c in chosen if c[1] is not first]
+        if given and n_starts == 1:
             chosen = given
-        else:
-            # The local searches of 1.67 stay in the pool: with many
-            # regressors they can end below the best point of the screen.
-            screened = screen_klein_spady(e, h, _starts(e, first), n_starts)
-            chosen = given + [c for c in chosen if c[1] is not first] + screened
+        elif search == "global":
+            # The local searches stay in the pool: with many regressors they
+            # can end below the best point of the screen.
+            chosen += screen_klein_spady(e, h, _starts(e, first), n_starts)
     wall = 10.0 * (max(abs(c[0]) for c in chosen) + 1.0)
 
     def f(p: np.ndarray) -> Tuple[float, np.ndarray]:

@@ -594,8 +594,8 @@
     },
     "method=klein-spady": {
       "status": "compared",
-      "reference": "R np 0.70-5 npindexbw(method = \"kleinspady\") from near the optimum (ten samples), and optim() of R on the likelihood written in R (twelve)",
-      "worst": 8.9e-07,
+      "reference": "R np 0.70-5 npindexbw(method = \"kleinspady\") from near the optimum (nine samples; in a tenth np stops 1e-6 short), and optim() of R on the likelihood written in R (twelve)",
+      "worst": 3.1e-07,
       "evidence": "tests/reference_parity/test_klein_spady_search_parity.py::test_np_reports_the_same_optimum_from_there"
     },
     "n_starts": {
@@ -606,6 +606,18 @@
     "start": {
       "status": "compared",
       "reference": "R np 0.70-5 npindexbw, the local optimum where its own search ends, at its bandwidth",
+      "worst": 1.2e-07,
+      "evidence": "tests/reference_parity/test_klein_spady_search_parity.py::test_one_search_from_given_values_stays_at_the_lower_maximum"
+    },
+    "search=global": {
+      "status": "compared",
+      "reference": "R np 0.70-5 npindexbw(method = \"kleinspady\") from near the optimum (nine samples; in a tenth np stops 1e-6 short), and optim() of R on the likelihood written in R (twelve)",
+      "worst": 3.1e-07,
+      "evidence": "tests/reference_parity/test_klein_spady_search_parity.py::test_np_reports_the_same_optimum_from_there"
+    },
+    "search=local": {
+      "status": "compared",
+      "reference": "R np 0.70-5 npindexbw(method = \"kleinspady\"), the same local optimum",
       "worst": 1.2e-07,
       "evidence": "tests/reference_parity/test_klein_spady_search_parity.py::test_one_search_from_given_values_stays_at_the_lower_maximum"
     }

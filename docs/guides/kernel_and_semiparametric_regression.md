@@ -81,11 +81,14 @@ sp.npspec_test(
 `sp.semipar(..., bandwidth="stata")` reproduces the SSC command `semipar`.
 `sp.single_index` at the bandwidth of the SSC command `sls` gives its estimates.
 
-`sp.single_index(..., method="klein-spady")` returns the highest maximum of the
-likelihood. In samples of a few hundred rows that is often a very small
-bandwidth, whose standard errors are far too short. The function warns when the
-bandwidth is below half the rule of thumb and names the wider bandwidth to
-compare with.
+`sp.single_index(..., method="klein-spady")` maximises a likelihood with many
+local maxima. The default takes the best of a few local searches;
+`search="global"` looks for the highest maximum. In samples of a few hundred
+rows the highest one is often at a very small bandwidth, where the estimates
+follow the noise and the standard errors are far too short: with three
+regressors and 150 rows the 95% intervals covered 47% after the global search
+and 70% after the default one. The function warns when the bandwidth is below
+half the rule of thumb and names the wider bandwidth to compare with.
 
 Intervals of kernel estimates are centred on the smoothed curve and ignore its
 bias. With a cross-validated bandwidth their coverage is a little below nominal.

@@ -1,0 +1,403 @@
+{
+  "programs": {
+    "R": {
+      "status": "compared",
+      "reference": "np::npindexbw(method = \"kleinspady\"), and optim() on the leave-one-out likelihood written in R",
+      "version": "np 0.70-5",
+      "evidence": [
+        "tests/reference_parity/test_klein_spady_search_parity.py::test_the_optimum_is_that_of_the_likelihood_written_in_r",
+        "tests/reference_parity/test_klein_spady_search_parity.py::test_np_reports_the_same_optimum_from_there",
+        "tests/reference_parity/test_klein_spady_search_parity.py::test_one_search_from_given_values_stays_at_the_lower_maximum",
+        "tests/reference_parity/test_opt27_np_R_parity.py::test_single_index_base_and_variances"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/klein_spady_search.csv",
+        "tests/reference_parity/_fixtures/klein_spady_search_R.csv",
+        "tests/reference_parity/_fixtures/opt27_np.csv",
+        "tests/reference_parity/_fixtures/opt27_np_R.json"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_klein_spady_search.R"
+    },
+    "Stata": {
+      "status": "compared",
+      "reference": "sml (st0144) with bwidth(0.5)",
+      "version": "Stata 18 MP, st0144",
+      "evidence": [
+        "tests/reference_parity/test_klein_spady_search_parity.py::test_stata_sml_at_the_same_bandwidth"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/klein_spady_search.csv",
+        "tests/reference_parity/_fixtures/klein_spady_sml_Stata.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_klein_spady_sml.do"
+    }
+  },
+  "quantities": {
+    "estimate": "tests/reference_parity/test_klein_spady_search_parity.py::test_np_reports_the_same_optimum_from_there",
+    "std_error": "tests/reference_parity/test_opt27_np_R_parity.py::test_single_index_base_and_variances",
+    "interval": "none: estimate and standard error with the normal quantile; both are compared",
+    "p_value": "none: as the interval"
+  },
+  "options_not_compared": {},
+  "measured": {
+    "tests": {
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_np_reports_the_same_optimum_from_there[sample0]": {
+        "n": 4,
+        "worst": 2.1129870969025964e-07,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_np_reports_the_same_optimum_from_there[sample1]": {
+        "n": 4,
+        "worst": 6.36723933299337e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_np_reports_the_same_optimum_from_there[sample2]": {
+        "n": 4,
+        "worst": 3.350825579676236e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_np_reports_the_same_optimum_from_there[sample3]": {
+        "n": 4,
+        "worst": 1.66581245013494e-07,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_np_reports_the_same_optimum_from_there[sample4]": {
+        "n": 4,
+        "worst": 7.721015705632108e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_np_reports_the_same_optimum_from_there[sample5]": {
+        "n": 4,
+        "worst": 1.41923491165965e-07,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_np_reports_the_same_optimum_from_there[sample6]": {
+        "n": 4,
+        "worst": 2.819424005528527e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_np_reports_the_same_optimum_from_there[sample7]": {
+        "n": 4,
+        "worst": 1.2771044922925972e-07,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_np_reports_the_same_optimum_from_there[sample8]": {
+        "n": 4,
+        "worst": 4.003316129670244e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_one_search_from_given_values_stays_at_the_lower_maximum": {
+        "n": 3,
+        "worst": 1.1184594377813456e-07,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_stata_sml_at_the_same_bandwidth[sample0-global]": {
+        "n": 2,
+        "worst": 2.4037090485324696e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_stata_sml_at_the_same_bandwidth[sample0-local]": {
+        "n": 2,
+        "worst": 2.4037090485324696e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_stata_sml_at_the_same_bandwidth[sample1-global]": {
+        "n": 2,
+        "worst": 6.0034795897848e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_stata_sml_at_the_same_bandwidth[sample1-local]": {
+        "n": 2,
+        "worst": 6.0034795897848e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_stata_sml_at_the_same_bandwidth[sample10-global]": {
+        "n": 2,
+        "worst": 9.898693242144487e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_stata_sml_at_the_same_bandwidth[sample10-local]": {
+        "n": 2,
+        "worst": 9.898693242144487e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_stata_sml_at_the_same_bandwidth[sample11-global]": {
+        "n": 2,
+        "worst": 8.749451859656032e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_stata_sml_at_the_same_bandwidth[sample11-local]": {
+        "n": 2,
+        "worst": 8.749451859656032e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_stata_sml_at_the_same_bandwidth[sample2-global]": {
+        "n": 2,
+        "worst": 1.3760436473765335e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_stata_sml_at_the_same_bandwidth[sample2-local]": {
+        "n": 2,
+        "worst": 1.3760436473765335e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_stata_sml_at_the_same_bandwidth[sample3-global]": {
+        "n": 2,
+        "worst": 1.9494712776748127e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_stata_sml_at_the_same_bandwidth[sample3-local]": {
+        "n": 2,
+        "worst": 1.9494712776748127e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_stata_sml_at_the_same_bandwidth[sample4-global]": {
+        "n": 2,
+        "worst": 5.023047874487637e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_stata_sml_at_the_same_bandwidth[sample4-local]": {
+        "n": 2,
+        "worst": 5.023047874487637e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_stata_sml_at_the_same_bandwidth[sample5-global]": {
+        "n": 2,
+        "worst": 2.3381131207582113e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_stata_sml_at_the_same_bandwidth[sample5-local]": {
+        "n": 2,
+        "worst": 2.3381131207582113e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_stata_sml_at_the_same_bandwidth[sample6-global]": {
+        "n": 2,
+        "worst": 3.6989934600646055e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_stata_sml_at_the_same_bandwidth[sample6-local]": {
+        "n": 2,
+        "worst": 3.6989934600646055e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_stata_sml_at_the_same_bandwidth[sample7-global]": {
+        "n": 2,
+        "worst": 2.983157972292642e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_stata_sml_at_the_same_bandwidth[sample7-local]": {
+        "n": 2,
+        "worst": 2.983157972292642e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_stata_sml_at_the_same_bandwidth[sample8-global]": {
+        "n": 2,
+        "worst": 3.4862374491553685e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_stata_sml_at_the_same_bandwidth[sample8-local]": {
+        "n": 2,
+        "worst": 3.4862374491553685e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_stata_sml_at_the_same_bandwidth[sample9-global]": {
+        "n": 2,
+        "worst": 4.771159601156788e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_stata_sml_at_the_same_bandwidth[sample9-local]": {
+        "n": 2,
+        "worst": 4.771159601156788e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_the_optimum_is_that_of_the_likelihood_written_in_r[sample0]": {
+        "n": 4,
+        "worst": 1.3257347460163748e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_the_optimum_is_that_of_the_likelihood_written_in_r[sample10]": {
+        "n": 4,
+        "worst": 1.2696007095500393e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_the_optimum_is_that_of_the_likelihood_written_in_r[sample11]": {
+        "n": 4,
+        "worst": 1.9455847611150292e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_the_optimum_is_that_of_the_likelihood_written_in_r[sample1]": {
+        "n": 4,
+        "worst": 1.7251309906670435e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_the_optimum_is_that_of_the_likelihood_written_in_r[sample2]": {
+        "n": 3,
+        "worst": 5.93136722358148e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_the_optimum_is_that_of_the_likelihood_written_in_r[sample3]": {
+        "n": 4,
+        "worst": 1.724204163999253e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_the_optimum_is_that_of_the_likelihood_written_in_r[sample4]": {
+        "n": 4,
+        "worst": 3.0567656677270534e-07,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_the_optimum_is_that_of_the_likelihood_written_in_r[sample5]": {
+        "n": 4,
+        "worst": 1.0608317870981244e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_the_optimum_is_that_of_the_likelihood_written_in_r[sample6]": {
+        "n": 4,
+        "worst": 6.064532802540803e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_the_optimum_is_that_of_the_likelihood_written_in_r[sample7]": {
+        "n": 4,
+        "worst": 1.411906924888353e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_the_optimum_is_that_of_the_likelihood_written_in_r[sample8]": {
+        "n": 4,
+        "worst": 2.3925463925291654e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_klein_spady_search_parity.py::test_the_optimum_is_that_of_the_likelihood_written_in_r[sample9]": {
+        "n": 4,
+        "worst": 1.4432973458686358e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_opt27_np_R_parity.py::test_single_index_base_and_variances[a-cluster]": {
+        "n": 7,
+        "worst": 2.2762005978757957e-07,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_opt27_np_R_parity.py::test_single_index_base_and_variances[a-nonrobust]": {
+        "n": 7,
+        "worst": 4.2235069931420206e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_opt27_np_R_parity.py::test_single_index_base_and_variances[a-robust]": {
+        "n": 11,
+        "worst": 4.5114198010881686e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_opt27_np_R_parity.py::test_single_index_base_and_variances[w-cluster]": {
+        "n": 7,
+        "worst": 9.100883470952849e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_opt27_np_R_parity.py::test_single_index_base_and_variances[w-nonrobust]": {
+        "n": 7,
+        "worst": 3.2700131614861905e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_opt27_np_R_parity.py::test_single_index_base_and_variances[w-robust]": {
+        "n": 11,
+        "worst": 2.224692975311258e-08,
+        "outcome": "passed"
+      }
+    },
+    "calls": [
+      {
+        "data": "<DataFrame>",
+        "y": "'p'",
+        "x": "<list>",
+        "method": "'klein-spady'",
+        "bandwidth": "0.5",
+        "search": "'global'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'p'",
+        "x": "<list>",
+        "method": "'klein-spady'",
+        "bandwidth": "0.5",
+        "search": "'local'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'p'",
+        "x": "<list>",
+        "method": "'klein-spady'",
+        "bandwidth": "0.743899347730721",
+        "start": "<tuple>",
+        "n_starts": "1",
+        "search": "'global'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'p'",
+        "x": "<list>",
+        "method": "'klein-spady'",
+        "search": "'global'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'s'",
+        "x": "<list>",
+        "base": "'a'",
+        "vce": "'cluster'",
+        "cluster": "'g'",
+        "n_starts": "8"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'s'",
+        "x": "<list>",
+        "base": "'a'",
+        "vce": "'nonrobust'",
+        "n_starts": "8"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'s'",
+        "x": "<list>",
+        "base": "'a'",
+        "vce": "'robust'",
+        "n_starts": "8"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'s'",
+        "x": "<list>",
+        "base": "'w'",
+        "vce": "'cluster'",
+        "cluster": "'g'",
+        "n_starts": "8"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'s'",
+        "x": "<list>",
+        "base": "'w'",
+        "vce": "'nonrobust'",
+        "n_starts": "8"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'s'",
+        "x": "<list>",
+        "base": "'w'",
+        "vce": "'robust'",
+        "n_starts": "8"
+      }
+    ],
+    "unread": [],
+    "inputs": {
+      "tests/reference_parity/_fixtures/_generate_klein_spady_search.R": "5e915beab632ff93f262ac583089a28d34857c126346b8570bfc3eb1603feb98",
+      "tests/reference_parity/_fixtures/_generate_klein_spady_sml.do": "e94a714de43b45aff3fc8b52c3f7c5d657753cd620af1071e3df4d826298223c",
+      "tests/reference_parity/_fixtures/klein_spady_search.csv": "4f472b2fffddb9912bc066b9fe8072cceb1faad447dba27733555dedb197d942",
+      "tests/reference_parity/_fixtures/klein_spady_search_R.csv": "c57d02da2aca17dc096234dd67bce92f57a04cfb99db677ffdb5e7b6b139218d",
+      "tests/reference_parity/_fixtures/klein_spady_sml_Stata.csv": "f03004ef53a72f25a1512dc9df54461bfdb8eb0df88ed6d92b240a9cc07212af",
+      "tests/reference_parity/_fixtures/opt27_np.csv": "50888173d67b34a15c6f4252b9f2469953ad8a84dd8ee74b22e00aafcd411dc5",
+      "tests/reference_parity/_fixtures/opt27_np_R.json": "d87a30a6baa17091fc7a3f278cf8038c7051b452ad9738995c0e630eb737f6b4",
+      "tests/reference_parity/test_klein_spady_search_parity.py": "315f1775f6886d80dd7610209539253213281a790e7aff55c7d4088f220d79a9",
+      "tests/reference_parity/test_opt27_np_R_parity.py": "b781b83e1326aa10d016f9723244ae55235b06d838e57bec4856dfcf3a8ae105"
+    }
+  }
+}
