@@ -617,9 +617,20 @@ def _h_did_multiplegt_dyn(cmd: StataCommand) -> Dict[str, Any]:
     return out
 
 
+#: What ``did_had, bw_method()`` hands to ``lprobust, bwselect()``.
+_DID_HAD_BANDWIDTHS = (
+    "mse-dpi",
+    "mse-rot",
+    "imse-dpi",
+    "imse-rot",
+    "ce-dpi",
+    "ce-rot",
+)
+
+
 def _h_did_had(cmd: StataCommand) -> Dict[str, Any]:
-    """``did_had Y G T D, effects() placebo() [kernel() dynamic trends_lin
-    yatchew level()]`` -> ``sp.did_had``."""
+    """``did_had Y G T D, effects() placebo() [kernel() bw_method() dynamic
+    trends_lin yatchew level()]`` -> ``sp.did_had``."""
     name = "did_had"
     bad = _positional(cmd, name, "Y G T D", 4, 4)
     if bad:
@@ -641,13 +652,28 @@ def _h_did_had(cmd: StataCommand) -> Dict[str, Any]:
             )
     kernel = opts.get("kernel")
     if kernel is not None:
-        short = {"epa": "epanechnikov", "tri": "triangular", "uni": "uniform"}
+        short = {
+            "epa": "epanechnikov",
+            "tri": "triangular",
+            "uni": "uniform",
+            "gau": "gaussian",
+        }
         key = kernel.strip().lower()
-        if key in short or key in short.values() or key == "gau":
+        if key in short or key in short.values():
             args["kernel"] = short.get(key, key)
         else:
             lost.append("kernel")
             notes.append(f"kernel({kernel}) is not one of epa, tri, uni, gau.")
+    method = opts.get("bw_method")
+    if method is not None:
+        choice = method.strip().strip('"').lower()
+        if choice in _DID_HAD_BANDWIDTHS:
+            args["bandwidth"] = choice
+        else:
+            lost.append("bw_method")
+            notes.append(
+                f"bw_method({method}) is not one of {', '.join(_DID_HAD_BANDWIDTHS)}."
+            )
     for flag in ("dynamic", "trends_lin", "yatchew"):
         if flag in opts:
             args[flag] = True

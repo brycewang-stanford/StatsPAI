@@ -15,6 +15,7 @@ import pandas as pd
 import pytest
 
 import statspai as sp
+from statspai.did.did_had import _BW_SELECTORS
 
 FIX = Path(__file__).parent / "reference_parity" / "_fixtures"
 
@@ -135,6 +136,37 @@ def test_did_had():
         "effects": 4,
         "placebo": 3,
     }
+
+
+@pytest.mark.parametrize(
+    "option, expected",
+    [("bw_method(%s)" % m, {"bandwidth": m}) for m in _BW_SELECTORS]
+    + [
+        ("bw_method(MSE-ROT)", {"bandwidth": "mse-rot"}),
+        ("kernel(gau)", {"kernel": "gaussian"}),
+        (
+            "kernel(tri) bw_method(ce-dpi)",
+            {"kernel": "triangular", "bandwidth": "ce-dpi"},
+        ),
+    ],
+)
+def test_did_had_bandwidth_and_kernel_run_as_translated(option, expected):
+    """Every selector and kernel of the command reaches sp.did_had under a
+    name it accepts, and the generated code is the direct call."""
+    out = _ok(f"did_had y g t d, effects(1) {option}")
+    assert {k: out["arguments"][k] for k in expected} == expected
+    panel = pd.read_csv(
+        Path(__file__).parent / "stata_parity/option_parity/data_87_did_had.csv"
+    )
+    ran = eval(out["python_code"], {"sp": sp, "df": panel}).detail
+    direct = sp.did_had(panel, "y", "g", "t", "d", effects=1, **expected).detail
+    pd.testing.assert_frame_equal(ran, direct)
+
+
+def test_did_had_reports_an_unknown_bandwidth_method():
+    out = sp.from_stata("did_had y g t d, effects(1) bw_method(cv)")
+    assert out["untranslated_options"] == ["bw_method"]
+    assert "bandwidth" not in out["arguments"]
 
 
 def test_did_multiplegt_old_is_the_pairwise_estimator():
