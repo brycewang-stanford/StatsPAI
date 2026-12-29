@@ -7,6 +7,9 @@ size. Compared: the number of basis functions, the penalty path, the held-out
 deviance at each penalty, the penalty chosen, the fitted probabilities, and
 the treatment-specific means of R ``tmle`` given the two hal9001 fits.
 
+``_fixtures/_generate_hal_fold_paths_R.R``: two samples where the default call
+of ``hal9001`` chooses the penalty next to ours, and why.
+
 ``_fixtures/_generate_hal_propensity_Stata.do``: the same search on the step
 columns with ``cvlassologit`` / ``lassologit`` (lassopack), at the capped knots.
 """
@@ -27,6 +30,8 @@ FX = Path(__file__).parent / "_fixtures"
 R = json.loads((FX / "hal_propensity_R.json").read_text(encoding="utf-8"))
 STATA = pd.read_csv(FX / "hal_propensity_Stata.csv")
 STATA = STATA.set_index(["folds", "name"])["value"].sort_index(kind="stable")
+PATHS = json.loads((FX / "hal_fold_paths_R.json").read_text(encoding="utf-8"))
+PATH_ROWS = pd.read_csv(FX / "hal_fold_paths_data.csv")
 ROWS = pd.read_csv(FX / "hal_propensity_data.csv")
 DATA = ROWS.dropna().reset_index(drop=True)
 COV = ["x1", "x2", "x3", "x4"]
@@ -82,6 +87,61 @@ def test_the_search_is_that_of_cvlassologit(folds):
     # 1e-10: lassopack passes its penalties through a printed list
     assert 1 / (fit.C_ * len(A)) == pytest.approx(star, rel=1e-10)
     np.testing.assert_allclose(fit.predict_proba(W)[:, 1], ref.loc["g"], rtol=1e-6)
+
+
+def _path_sample(seed):
+    d = PATH_ROWS[PATH_ROWS["set"] == seed]
+    return d[COV].to_numpy(float), d["d"].to_numpy(), d["fold"].to_numpy()
+
+
+@pytest.mark.parametrize("seed", [513, 550])
+def test_every_fold_is_solved_at_the_penalties_of_the_full_path(seed):
+    """Given that path (``fit_hal(lambda = path)``), hal9001 chooses ours."""
+    x, a, fold = _path_sample(seed)
+    ref = PATHS[str(seed)]
+    fit = sp.HALClassifier(C=None, max_anchors_per_col=12, cv=fold).fit(x, a)
+    np.testing.assert_allclose(fit.lambda_path_, ref["lambda"], rtol=1e-12)
+    np.testing.assert_allclose(
+        fit.cv_deviance_[:45], ref["given"]["deviance"], rtol=1e-6
+    )
+    lam = 1 / (fit.C_ * len(a))
+    assert lam == pytest.approx(ref["given"]["star"], rel=1e-12)
+    np.testing.assert_allclose(fit.predict_proba(x)[:, 1], ref["given"]["g"], rtol=1e-6)
+
+
+@pytest.mark.parametrize("seed", [513, 550])
+def test_the_default_of_hal9001_interpolates_between_fold_paths(seed):
+    """Left to itself ``cv.glmnet`` gives every fold a path of its own and
+    interpolates the coefficients at the penalties of the full path, "a good
+    approximation" that is "sometimes a bit coarse" (``help(predict.glmnet)``).
+    Our fold solutions, interpolated the same way, give its curve and its
+    choice, one penalty away from the exact one. Its penalty can be handed
+    over through ``C``."""
+    from scipy.special import expit
+
+    from statspai.tmle._l1_fits import L1LogitPath, l1_logit_cv
+    from statspai.tmle.hal_tmle import _hal_basis
+
+    x, a, fold = _path_sample(seed)
+    ref = PATHS[str(seed)]
+    lam, own = np.array(ref["lambda"]), ref["own"]
+    B, _ = _hal_basis(x, max_anchors_per_col=12)
+    loss = np.zeros(len(lam))
+    for k in range(5):
+        out = fold == k
+        _, path, _ = l1_logit_cv(B[~out], a[~out], np.zeros(0))
+        part = L1LogitPath(B[~out], a[~out])
+        theta = np.array([part.solve(float(v)) for v in path])
+        theta = np.array([np.interp(lam, path[::-1], c[::-1]) for c in theta.T])
+        p = expit(np.column_stack([B[out], np.ones(out.sum())]) @ theta)
+        p = np.clip(p, 1e-5, 1 - 1e-5)
+        loss -= 2 * np.log(np.where(a[out][:, None] == 1, p, 1 - p)).sum(axis=0)
+    np.testing.assert_allclose(loss / len(a), own["deviance"], rtol=1e-6)
+    assert lam[np.argmin(loss)] == own["star"] == ref["star_default"]
+    chosen = list(lam).index(own["star"]) - list(lam).index(ref["given"]["star"])
+    assert abs(chosen) == 1
+    at = sp.HALClassifier(C=1 / (own["star"] * len(a)), max_anchors_per_col=12)
+    np.testing.assert_allclose(at.fit(x, a).predict_proba(x)[:, 1], own["g"], rtol=1e-6)
 
 
 def test_a_searched_penalty_is_a_fit_at_that_penalty():

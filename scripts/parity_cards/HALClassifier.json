@@ -6,13 +6,16 @@
       "version": "hal9001 0.4.6, glmnet 4.1.10",
       "evidence": [
         "tests/reference_parity/test_hal_propensity_R_parity.py::test_the_search_is_that_of_hal9001",
+        "tests/reference_parity/test_hal_propensity_R_parity.py::test_every_fold_is_solved_at_the_penalties_of_the_full_path",
         "tests/reference_parity/test_hal_tmle_R_parity.py::test_initial_fits_match_hal9001"
       ],
       "fixtures": [
         "tests/reference_parity/_fixtures/hal_propensity_R.json",
         "tests/reference_parity/_fixtures/hal_propensity_data.csv",
         "tests/reference_parity/_fixtures/hal_tmle_R.json",
-        "tests/reference_parity/_fixtures/hal_tmle_data.csv"
+        "tests/reference_parity/_fixtures/hal_tmle_data.csv",
+        "tests/reference_parity/_fixtures/hal_fold_paths_R.json",
+        "tests/reference_parity/_fixtures/hal_fold_paths_data.csv"
       ],
       "generator": "tests/reference_parity/_fixtures/_generate_hal_propensity_R.R",
       "exceptions": [
@@ -22,6 +25,14 @@
           "reason": "Neighbouring steps are the same column in a training fold, so the fold's coefficients are not unique and glmnet divides them as its search goes: with the same columns in the opposite order its own curve moves by more than 1e-3. The penalty chosen and the fit on all rows agree to 1e-6, and so does the curve where the knots do not repeat inside a fold.",
           "evidence": [
             "tests/reference_parity/test_hal_propensity_R_parity.py::test_a_knot_at_every_value_leaves_the_held_out_curve_open"
+          ]
+        },
+        {
+          "kind": "reference_numerics",
+          "quantity": "penalty chosen (C=None) by a call of fit_hal that is not given lambda",
+          "reason": "cv.glmnet then fits every fold on a penalty path of its own and interpolates the coefficients linearly at the penalties of the full path, which help(predict.glmnet) calls an approximation that can be a bit coarse. Its curve can have the minimum one penalty away: 8 of 60 simulated samples. Given the path, fit_hal chooses ours, and so does Stata's cvlassologit. Our fold solutions interpolated the same way reproduce its default curve and choice. C = 1 / (lambda n) takes its penalty.",
+          "evidence": [
+            "tests/reference_parity/test_hal_propensity_R_parity.py::test_the_default_of_hal9001_interpolates_between_fold_paths"
           ]
         }
       ]
@@ -59,6 +70,26 @@
       "tests/reference_parity/test_hal_propensity_R_parity.py::test_a_knot_at_every_value_leaves_the_held_out_curve_open[given]": {
         "n": 6,
         "worst": 1.3511731030832775e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_hal_propensity_R_parity.py::test_every_fold_is_solved_at_the_penalties_of_the_full_path[513]": {
+        "n": 378,
+        "worst": 2.305498621211251e-07,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_hal_propensity_R_parity.py::test_every_fold_is_solved_at_the_penalties_of_the_full_path[550]": {
+        "n": 374,
+        "worst": 2.2435337999822478e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_hal_propensity_R_parity.py::test_the_default_of_hal9001_interpolates_between_fold_paths[513]": {
+        "n": 332,
+        "worst": 1.9116702513037814e-07,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_hal_propensity_R_parity.py::test_the_default_of_hal9001_interpolates_between_fold_paths[550]": {
+        "n": 328,
+        "worst": 2.9431529965111313e-08,
         "outcome": "passed"
       },
       "tests/reference_parity/test_hal_propensity_R_parity.py::test_the_search_is_that_of_cvlassologit[drawn]": {
@@ -99,6 +130,14 @@
     },
     "calls": [
       {
+        "C": "0.31797745822921836",
+        "max_anchors_per_col": "12"
+      },
+      {
+        "C": "0.39743644219446334",
+        "max_anchors_per_col": "12"
+      },
+      {
         "C": "1.0",
         "max_anchors_per_col": "200"
       },
@@ -115,14 +154,16 @@
     ],
     "unread": [],
     "inputs": {
-      "tests/reference_parity/_fixtures/_generate_hal_propensity_R.R": "6f7ada79e87f0dfbc1a514665d2d2fc71295b8e2d60fb9d09f77fe0d2383bfac",
+      "tests/reference_parity/_fixtures/_generate_hal_propensity_R.R": "c52253e5eb89440406b895675f6c90b0b547e564ea6a3987e13183cfd459e4ab",
       "tests/reference_parity/_fixtures/_generate_hal_propensity_Stata.do": "3c7ba97e7fc9d1063e7aaf0a5b9d1c502fb17062624aa5f90caa5ed7c6794a60",
+      "tests/reference_parity/_fixtures/hal_fold_paths_R.json": "60268d828b5080f6a9e3bbf552b7f91e17d39c11130b16be7c167db6a805fc37",
+      "tests/reference_parity/_fixtures/hal_fold_paths_data.csv": "512cc6442c330a0e09ca21b4583da75e5ec40b2a0c2cf1090dda4ad4db905b54",
       "tests/reference_parity/_fixtures/hal_propensity_R.json": "a817b17c5a5060e0e2e82d1a7e8cfcf223c06e261d3d7ad5c40ed8553326d60d",
       "tests/reference_parity/_fixtures/hal_propensity_Stata.csv": "5bad9856ca460ee5647e5409241a5b9d64d086da355024e1c1215baf651fba42",
       "tests/reference_parity/_fixtures/hal_propensity_data.csv": "4466ed6b5ae0ed0197032019df806723061c5629dd01d499d0a59ad858540efc",
       "tests/reference_parity/_fixtures/hal_tmle_R.json": "b1280529da3b5a59be4c7cb0707959d4b586fe3385c1fa673ce353963bd7b69c",
       "tests/reference_parity/_fixtures/hal_tmle_data.csv": "b04f72ce4dfa1b30b99ddf7c707924f0f4dcb1b591215dc44cb767ea09199fef",
-      "tests/reference_parity/test_hal_propensity_R_parity.py": "c1db63d5c080ccce8155db0027e674dd922776e1cf4141f08b1e4eb7fd64bd1c",
+      "tests/reference_parity/test_hal_propensity_R_parity.py": "44c221ee4504500bd9eb23984e125b6d2200e26ec3e05bb80ccdb67ebd46234e",
       "tests/reference_parity/test_hal_tmle_R_parity.py": "411e590a798f19fff47fcd80ab9d97c1e7a247df7992136662f290d015b4e48f"
     }
   }

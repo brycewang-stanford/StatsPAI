@@ -404,18 +404,19 @@ class HALClassifier(_BaseHAL):
     """L1-penalised HAL logistic classifier (sklearn-compatible duck-typed API).
 
     Fits an L1-penalised logistic regression on a main-effects HAL basis of
-    per-feature step functions; the intercept is not penalised. Exposes ``.fit`` / ``.predict`` /
-    ``.predict_proba`` so it can serve as the propensity learner in
-    :func:`sp.tmle` and :func:`sp.hal_tmle`.
+    per-feature step functions; the intercept is not penalised. Exposes
+    ``.fit`` / ``.predict`` / ``.predict_proba`` so it can serve as the
+    propensity learner in :func:`sp.tmle` and :func:`sp.hal_tmle`.
 
     Parameters
     ----------
     C : float or None, default 1.0
         Inverse L1 penalty (larger = less shrinkage), as in scikit-learn. The
         penalty per row, ``lambda`` of R ``glmnet`` and ``hal9001``, is
-        ``1 / (C * n)``. ``None`` selects it by cross-validated deviance, the
-        default of ``hal9001``: the ``lambda.min`` of ``cv.glmnet`` on 100
-        penalties down to 1e-4 of the one that keeps no step.
+        ``1 / (C * n)``. ``None`` selects it by cross-validated deviance, as
+        ``hal9001`` does: the ``lambda.min`` of ``cv.glmnet`` on 100 penalties
+        down to 1e-4 of the one that keeps no step. Every fold is solved at
+        these penalties, see Notes.
     max_anchors_per_col : int, default 40
         Cap on step-function anchor points per feature.
     random_state : int, default 0
@@ -431,6 +432,16 @@ class HALClassifier(_BaseHAL):
     lambda_path_, cv_deviance_ : ndarray
         After a search: the penalties per row and the mean held-out deviance
         at each.
+
+    Notes
+    -----
+    The search equals ``hal9001::fit_hal(lambda = path)`` and Stata's
+    ``cvlassologit`` on the same folds. Left to choose the path itself,
+    ``cv.glmnet`` (and so ``hal9001``) gives every fold a path of its own and
+    interpolates that fold's coefficients at the penalties of the full path.
+    The curve then differs a little and its minimum can be the penalty next to
+    ours: 8 of 60 simulated samples of 250 rows, fitted probabilities up to
+    15% apart. To use a penalty found in R, pass ``C = 1 / (lambda * n)``.
 
     Examples
     --------
@@ -647,8 +658,10 @@ def hal_tmle(
         Inverse L1 penalty for the propensity classifier (larger = less
         shrinkage). The penalty per row, ``lambda`` of R ``hal9001``, is
         ``1 / (C_propensity * n)``; the intercept is not penalised. ``None``
-        selects it by 5-fold cross-validated deviance, the rule of ``hal9001``;
-        see :class:`sp.HALClassifier`, whose ``cv`` takes given folds.
+        selects it by 5-fold cross-validated deviance, the rule of ``hal9001``
+        with every fold solved at the same penalties (``hal9001`` interpolates
+        and can end one penalty away, see :class:`sp.HALClassifier`, whose
+        ``cv`` takes given folds).
     max_anchors_per_col : int, default 40
         Cap on the number of HAL anchor points per covariate.  The full
         cumulative-distribution anchors are used up to this cap; above it

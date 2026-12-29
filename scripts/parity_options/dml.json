@@ -640,6 +640,7 @@
       "status": "compared",
       "reference": "R hal9001 0.4.6 (fit_hal, both penalties cross-validated on the same folds) fits passed to R tmle 2.1.1",
       "worst": 1.5e-08,
+      "reason": "Holds where fit_hal chooses the same penalty. Without lambda = its search interpolates inside each fold and can end one penalty away, see scripts/parity_cards/HALClassifier.json.",
       "evidence": "tests/reference_parity/test_hal_propensity_R_parity.py::test_hal_tmle_with_both_penalties_searched"
     },
     "lambda_outcome=None": {

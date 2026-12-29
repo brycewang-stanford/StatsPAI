@@ -286,12 +286,14 @@ def l1_logit_cv(
     """L1 logit at the penalty with the smallest held-out deviance.
 
     The rule of R's ``cv.glmnet(family = "binomial", type.measure =
-    "deviance")`` at ``lambda.min``, with the ``lambda.min.ratio = 1e-4`` of
-    ``hal9001``: 100 penalties from the smallest that keeps every column out
-    down to 1e-4 of it, equally spaced in logs; the path ends early once the
-    model explains 99.9% of the deviance or a step adds less than 1e-5 of it;
-    the same penalty per row in every fold; held-out probabilities kept within
-    1e-5 of 0 and 1; of equal penalties the strongest.
+    "deviance", lambda = path)`` at ``lambda.min``, with the
+    ``lambda.min.ratio = 1e-4`` of ``hal9001``: 100 penalties from the smallest
+    that keeps every column out down to 1e-4 of it, equally spaced in logs; the
+    path ends early once the model explains 99.9% of the deviance or a step
+    adds less than 1e-5 of it; the same penalty per row in every fold, solved
+    there and not interpolated (``cv.glmnet`` interpolates when ``lambda`` is
+    not given); held-out probabilities kept within 1e-5 of 0 and 1; of equal
+    penalties the strongest.
 
     Returns the coefficients (the constant last), the penalties and the mean
     held-out deviance at each.

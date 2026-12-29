@@ -11,7 +11,9 @@
 # The path and the penalty chosen are those of a call that sets nothing but the
 # folds. cv.glmnet then interpolates the coefficients of a fold between that
 # fold's own penalties, so the held-out deviances come from a second call that
-# is given the first 45 penalties of the path; both choose the same one.
+# is given the first 45 penalties of the path. On these data both choose the same
+# one, which the script checks; _generate_hal_fold_paths_R.R has data where they
+# do not.
 # With a knot at every value, steps next to each other are the same column in a
 # training fold and glmnet divides the coefficient among them as its search goes.
 # "reversed" is the second call on the same columns in the opposite order.
