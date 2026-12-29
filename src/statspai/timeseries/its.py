@@ -202,7 +202,7 @@ def _plain(value: Any) -> Any:
 
 
 def _newey_west_vcov(X: np.ndarray, resid: np.ndarray, L: int) -> np.ndarray:
-    XtX_inv = _pinv(X.T @ X)
+    XtX_inv: np.ndarray = _pinv(X.T @ X)
     S = np.zeros((X.shape[1], X.shape[1]))
     for lag in range(L + 1):
         w = 1 - lag / (L + 1.0)

@@ -293,7 +293,7 @@ def acd(
         if x.shape[1] != 1:
             raise MethodIncompatibility("acd: pass one series of durations.")
         x = x.iloc[:, 0]
-    dur = np.asarray(x, float).ravel()
+    dur: np.ndarray = np.asarray(x, float).ravel()
     if not np.all(np.isfinite(dur)):
         raise MethodIncompatibility(
             "acd: the durations contain missing or infinite values.",

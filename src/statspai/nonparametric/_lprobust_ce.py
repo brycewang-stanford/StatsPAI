@@ -327,7 +327,7 @@ def _clean_with_cluster(
     if cluster is None:
         xs, ys = _bw.clean_xy(x, y)
         return xs, ys, None
-    xa = np.asarray(x, dtype=float).ravel()
+    xa: np.ndarray = np.asarray(x, dtype=float).ravel()
     codes = pd.factorize(np.asarray(cluster).ravel())[0]
     if codes.size != xa.size:
         raise MethodIncompatibility(
