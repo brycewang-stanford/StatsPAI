@@ -61803,6 +61803,15 @@
           "description": "Local searches. The candidates are the least-squares ratios, the signs and a fixed set of directions; the criterion often has several minima",
           "type": "integer"
         },
+        "search": {
+          "default": "local",
+          "description": "Search for the maximum of the Klein-Spady likelihood: 'local' from n_starts candidates, 'global' from a screen of the whole sphere of directions. The highest maximum is often at a very small bandwidth in small samples, with standard errors that are far too short",
+          "enum": [
+            "local",
+            "global"
+          ],
+          "type": "string"
+        },
         "start": {
           "description": "Starting values of the free coefficients, in the order of 'x' without 'base'",
           "items": {

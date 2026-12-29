@@ -12,8 +12,8 @@
 
 | Ecosystem / Project                  | Method     |  Files | Lines of code | Primary focus                      |
 | ------------------------------------ | ---------- | -----: | ------------: | ---------------------------------- |
-| **StatsPAI** `src/statspai/`         | measured   |  2,156 | **1,152,780** | validation-tiered causal inference |
-| StatsPAI tests (`tests/`)            | measured   |  3,907 |       823,762 | —                                  |
+| **StatsPAI** `src/statspai/`         | measured   |  2,156 | **1,152,817** | validation-tiered causal inference |
+| StatsPAI tests (`tests/`)            | measured   |  3,907 |       823,854 | —                                  |
 | statsmodels 0.14.x                   | measured   |    948 |   **381,981** | GLM / time series / general        |
 | linearmodels                         | measured   |    131 |        36,607 | panel / IV                         |
 | **Python causal-inference subtotal** |            |  1,079 |   **418,588** |                                    |
@@ -50,12 +50,12 @@ Sorted by LOC. This table is generated from the live source tree by `python scri
 | `matching` | 28,082 | 51 | 54 |
 | `inference` | 26,172 | 54 | 76 |
 | `core` | 24,333 | 60 | 8 |
-| `_specs` | 23,046 | 38 | 0 |
+| `_specs` | 23,059 | 38 | 0 |
 | `postestimation` | 21,145 | 53 | 34 |
 | `diagnostics` | 20,318 | 38 | 59 |
 | `smart` | 19,025 | 24 | 32 |
 | `forest` | 18,162 | 20 | 35 |
-| `nonparametric` | 17,608 | 38 | 53 |
+| `nonparametric` | 17,632 | 38 | 53 |
 | `spatial` | 16,764 | 51 | 63 |
 | `iv` | 16,760 | 28 | 31 |
 | `output` | 16,237 | 23 | 42 |
@@ -138,7 +138,7 @@ Sorted by LOC. This table is generated from the live source tree by `python scri
 | `checks` | 154 | 2 | 0 |
 | `causal` | 124 | 1 | 0 |
 | `schemas` | 0 | 0 | 0 |
-| **Total** | **1,152,780** | **2156** | **2278** |
+| **Total** | **1,152,817** | **2156** | **2278** |
 
 ## 3 · Causal-inference coverage matrix (full)
 
