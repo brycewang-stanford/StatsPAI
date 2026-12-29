@@ -196,3 +196,40 @@ def test_hal_propensity_solves_its_problem_with_dependent_columns(C):
     order = rng.permutation(300)
     np.testing.assert_allclose(_all_steps(X[order], d[order], C), p[order], rtol=1e-8)
     np.testing.assert_allclose(_all_steps(x, d, C).mean(), d.mean(), rtol=1e-12)
+
+
+def test_searched_penalty_with_text_covariates_and_missing_rows():
+    """The search runs once, on the rows and columns that sp.tmle uses."""
+    df = _tmle_data(n=160, seed=5)
+    df["g"] = np.where(df["x0"] > 0.5, "high", "low")
+    df.loc[df.index[:6], "x1"] = np.nan
+    df["dummy"] = (df["g"] == "low").astype(float)
+    kw = dict(C_propensity=None, max_anchors_per_col=8, lambda_outcome=0.02)
+    a = sp.hal_tmle(df, "y", "a", ["g", "x1"], **kw)
+    b = sp.hal_tmle(df, "y", "a", ["dummy", "x1"], **kw)
+    assert a.estimate == pytest.approx(b.estimate, rel=1e-9)
+    used = df.dropna()
+    model = sp.HALClassifier(C=None, max_anchors_per_col=8, random_state=42)
+    model.fit(used[["dummy", "x1"]].to_numpy(), used["a"])
+    assert b.model_info["C_propensity"] == pytest.approx(model.C_, rel=1e-12)
+    fixed = sp.hal_tmle(
+        df, "y", "a", ["dummy", "x1"], **{**kw, "C_propensity": model.C_}
+    )
+    assert fixed.estimate == b.estimate
+    assert "propensity_cv" not in fixed.model_info
+
+
+def test_fold_labels_survive_a_clone():
+    from sklearn.base import clone
+
+    rng = np.random.default_rng(6)
+    X, fold = rng.normal(size=(60, 2)), np.arange(60) % 3
+    d = (X[:, 0] + rng.normal(size=60) > 0).astype(int)
+    model = sp.HALClassifier(C=None, max_anchors_per_col=6, cv=fold)
+    again = clone(model).fit(X, d)
+    np.testing.assert_array_equal(
+        again.predict_proba(X), model.fit(X, d).predict_proba(X)
+    )
+    # no covariate varies: nothing to search, the treated share for everyone
+    flat = clone(model).fit(np.ones((60, 1)), d)
+    np.testing.assert_allclose(flat.predict_proba(X[:, :1])[:, 1], d.mean())

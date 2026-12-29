@@ -108,10 +108,16 @@ class L1LogitPath:
     the optimality conditions, stop when none does. Every accepted step lowers
     the objective, so no support comes back and the search ends. Successive
     calls to :meth:`solve` start from the last solution.
+
+    ``B`` holds zeros and ones. Of columns that are equal (or opposite) on
+    these rows only the first enters, as in a cyclic search. On other rows
+    they differ: a step at a held-out value repeats the step next to it.
     """
 
     def __init__(self, B: np.ndarray, t: np.ndarray):
-        self.Z = np.column_stack([B, np.ones(len(t))])
+        self.width = B.shape[1]
+        self.kept = _distinct(B)
+        self.Z = np.column_stack([B[:, self.kept], np.ones(len(t))])
         self.t = np.asarray(t, dtype=float)
         share = float(self.t.mean())
         self.theta = np.zeros(self.Z.shape[1])
@@ -142,7 +148,7 @@ class L1LogitPath:
             worst = np.argsort(-excess, kind="stable")[:batch]
             worst = worst[excess[worst] > 1e-9 * pen]
             if not worst.size:
-                return np.array(self.theta)
+                return self.coefficients()
             if np.array_equal(before, self.theta):
                 batch = 1  # a single column always moves the way it should
                 worst = worst[:1]
@@ -153,7 +159,13 @@ class L1LogitPath:
             ConvergenceWarning,
             stacklevel=4,
         )
-        return np.array(self.theta)
+        return self.coefficients()
+
+    def coefficients(self) -> np.ndarray:
+        """One coefficient for every column of ``B``, the constant last."""
+        out = np.zeros(self.width + 1)
+        out[self.kept], out[-1] = self.theta[:-1], self.theta[-1]
+        return out
 
     def _objective(self, Za: np.ndarray, b: np.ndarray) -> float:
         eta = Za @ b
@@ -162,6 +174,7 @@ class L1LogitPath:
 
     def _on_support(self) -> None:
         """Solve for the columns in the model; drop those that reach zero."""
+        near = 0
         for _ in range(_MAX_ROUNDS):
             idx = np.flatnonzero(self.active)
             Za, b, s = self.Z[:, idx], self.theta[idx], self.sign[idx]
@@ -194,10 +207,27 @@ class L1LogitPath:
                 self.active[idx[j]] = False
                 self.sign[idx[j]] = 0.0
             self.theta[idx] = b
-            # the gradient itself carries rounding of about 1e-15 a row
-            solved = max(1e-11 * self._pen, 1e-15 * len(self.t))
-            if bounded and not hit and np.max(np.abs(grad)) <= solved:
+            if hit or not bounded:
+                continue
+            # Newton gains nothing once rounding (about 1e-15 a row in the
+            # gradient, more along nearly dependent columns) is all that is
+            # left: a few more steps from a tiny gradient are the last ones.
+            slope = float(np.max(np.abs(grad)))
+            length = float(np.max(np.abs(step)))
+            near += slope <= 1e-9 * self._pen
+            exact = slope <= max(1e-11 * self._pen, 1e-15 * len(self.t))
+            if exact or length <= 1e-12 * max(1.0, np.max(np.abs(b))) or near > 4:
                 return
+
+
+def _distinct(B: np.ndarray) -> np.ndarray:
+    """The first of every group of equal or opposite 0/1 columns, constants
+    left out."""
+    on = np.asarray(B) > 0.5
+    bits = np.packbits(on ^ on[0], axis=0).T
+    _, first = np.unique(bits, axis=0, return_index=True)
+    first = np.sort(first)
+    return np.asarray(first[bits[first].any(axis=1)])
 
 
 def _descent(hess: np.ndarray, grad: np.ndarray, tol: float) -> Tuple[np.ndarray, bool]:
@@ -233,3 +263,43 @@ def l1_logit(B: np.ndarray, t: np.ndarray, lam: float) -> np.ndarray:
         for step in np.geomspace(top, lam, _PATH_POINTS)[1:-1]:
             path.solve(float(step))
     return path.solve(lam)
+
+
+def l1_logit_cv(
+    B: np.ndarray, t: np.ndarray, fold: np.ndarray
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """L1 logit at the penalty with the smallest held-out deviance.
+
+    The rule of R's ``cv.glmnet(family = "binomial", type.measure =
+    "deviance")`` at ``lambda.min``, with the ``lambda.min.ratio = 1e-4`` of
+    ``hal9001``: 100 penalties from the smallest that keeps every column out
+    down to 1e-4 of it, equally spaced in logs; the path ends early once the
+    model explains 99.9% of the deviance or a step adds less than 1e-5 of it;
+    the same penalty per row in every fold; held-out probabilities kept within
+    1e-5 of 0 and 1; of equal penalties the strongest.
+
+    Returns the coefficients (the constant last), the penalties and the mean
+    held-out deviance at each.
+    """
+    path = L1LogitPath(B, t)
+    top = path.strongest()
+    if not top > 0:  # nothing to select from
+        return path.coefficients(), np.array([1.0]), np.array([path.loss()])
+    null = path.loss()
+    lams, thetas, explained = np.geomspace(top, 1e-4 * top, 100), [], [0.0]
+    for k, lam in enumerate(lams):
+        thetas.append(path.solve(float(lam)))
+        explained.append(1.0 - path.loss() / null)
+        gain = explained[-1] - explained[-2]
+        if explained[-1] > 0.999 or (k >= 4 and gain < 1e-5):
+            break
+    lams = lams[: len(thetas)]
+    loss = np.zeros(len(lams))
+    for f in np.unique(fold):
+        out = fold == f
+        part = L1LogitPath(B[~out], t[~out])
+        Z = np.column_stack([B[out], np.ones(int(out.sum()))])
+        for k, lam in enumerate(lams):
+            p = np.clip(expit(Z @ part.solve(float(lam))), 1e-5, 1.0 - 1e-5)
+            loss[k] -= 2.0 * float(np.sum(np.log(np.where(t[out] == 1, p, 1.0 - p))))
+    return thetas[int(np.argmin(loss))], lams, loss / len(t)

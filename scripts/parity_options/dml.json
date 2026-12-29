@@ -636,6 +636,18 @@
     }
   },
   "hal_tmle": {
+    "C_propensity=None": {
+      "status": "compared",
+      "reference": "R hal9001 0.4.6 (fit_hal, both penalties cross-validated on the same folds) fits passed to R tmle 2.1.1",
+      "worst": 1.5e-08,
+      "evidence": "tests/reference_parity/test_hal_propensity_R_parity.py::test_hal_tmle_with_both_penalties_searched"
+    },
+    "lambda_outcome=None": {
+      "status": "compared",
+      "reference": "R hal9001 0.4.6 (fit_hal, 20 penalties down to 1e-3 of the largest, five blocks of rows as folds)",
+      "worst": 3.7e-07,
+      "evidence": "tests/reference_parity/test_hal_propensity_R_parity.py::test_the_outcome_penalty_is_that_of_hal9001"
+    },
     "variant=projection": {
       "status": "refused",
       "evidence": "tests/reference_parity/test_opt27_tmle_R_parity.py::test_hal_projection_is_refused"

@@ -1,0 +1,129 @@
+{
+  "programs": {
+    "R": {
+      "status": "compared",
+      "reference": "hal9001::fit_hal(family = 'binomial', max_degree = 1, smoothness_orders = 0), penalty given or cross-validated on given folds",
+      "version": "hal9001 0.4.6, glmnet 4.1.10",
+      "evidence": [
+        "tests/reference_parity/test_hal_propensity_R_parity.py::test_the_search_is_that_of_hal9001",
+        "tests/reference_parity/test_hal_tmle_R_parity.py::test_initial_fits_match_hal9001"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/hal_propensity_R.json",
+        "tests/reference_parity/_fixtures/hal_propensity_data.csv",
+        "tests/reference_parity/_fixtures/hal_tmle_R.json",
+        "tests/reference_parity/_fixtures/hal_tmle_data.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_hal_propensity_R.R",
+      "exceptions": [
+        {
+          "kind": "reference_numerics",
+          "quantity": "held-out deviance at each penalty when every observed value is a knot",
+          "reason": "Neighbouring steps are the same column in a training fold, so the fold's coefficients are not unique and glmnet divides them as its search goes: with the same columns in the opposite order its own curve moves by more than 1e-3. The penalty chosen and the fit on all rows agree to 1e-6, and so does the curve where the knots do not repeat inside a fold.",
+          "evidence": [
+            "tests/reference_parity/test_hal_propensity_R_parity.py::test_a_knot_at_every_value_leaves_the_held_out_curve_open"
+          ]
+        }
+      ]
+    },
+    "Stata": {
+      "status": "compared",
+      "reference": "cvlassologit / lassologit, nostd lambdan foldvar() (lassopack) on the step columns",
+      "version": "18 MP",
+      "evidence": [
+        "tests/reference_parity/test_hal_propensity_R_parity.py::test_the_search_is_that_of_cvlassologit"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/hal_propensity_Stata.csv",
+        "tests/reference_parity/_fixtures/hal_propensity_data.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_hal_propensity_Stata.do"
+    }
+  },
+  "quantities": {
+    "estimate": "tests/reference_parity/test_hal_propensity_R_parity.py::test_the_search_is_that_of_hal9001",
+    "std_error": "none: a prediction rule; hal9001 and lassologit report no standard error either",
+    "interval": "none: a prediction rule",
+    "p_value": "none: a prediction rule"
+  },
+  "options_not_compared": {
+    "random_state": "draws the folds of the search; R and Stata get the folds themselves, among them those of random_state=42 (column drawn)"
+  },
+  "measured": {
+    "tests": {
+      "tests/reference_parity/test_hal_propensity_R_parity.py::test_a_knot_at_every_value_leaves_the_held_out_curve_open[drawn]": {
+        "n": 6,
+        "worst": 2.4058599789060008e-05,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_hal_propensity_R_parity.py::test_a_knot_at_every_value_leaves_the_held_out_curve_open[given]": {
+        "n": 6,
+        "worst": 1.3511731030832775e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_hal_propensity_R_parity.py::test_the_search_is_that_of_cvlassologit[drawn]": {
+        "n": 341,
+        "worst": 4.131273469052576e-12,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_hal_propensity_R_parity.py::test_the_search_is_that_of_cvlassologit[given]": {
+        "n": 341,
+        "worst": 3.234916581956123e-12,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_hal_propensity_R_parity.py::test_the_search_is_that_of_hal9001[capped-drawn]": {
+        "n": 377,
+        "worst": 6.840355633560393e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_hal_propensity_R_parity.py::test_the_search_is_that_of_hal9001[capped-given]": {
+        "n": 377,
+        "worst": 5.588997306935993e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_hal_propensity_R_parity.py::test_the_search_is_that_of_hal9001[every-drawn]": {
+        "n": 351,
+        "worst": 6.89787520647885e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_hal_propensity_R_parity.py::test_the_search_is_that_of_hal9001[every-given]": {
+        "n": 351,
+        "worst": 2.799230242666275e-07,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_hal_tmle_R_parity.py::test_initial_fits_match_hal9001": {
+        "n": 600,
+        "worst": 1.6017832491175006e-06,
+        "outcome": "passed"
+      }
+    },
+    "calls": [
+      {
+        "C": "1.0",
+        "max_anchors_per_col": "200"
+      },
+      {
+        "C": "None",
+        "max_anchors_per_col": "12",
+        "cv": "<ndarray>"
+      },
+      {
+        "C": "None",
+        "max_anchors_per_col": "250",
+        "cv": "<ndarray>"
+      }
+    ],
+    "unread": [],
+    "inputs": {
+      "tests/reference_parity/_fixtures/_generate_hal_propensity_R.R": "6f7ada79e87f0dfbc1a514665d2d2fc71295b8e2d60fb9d09f77fe0d2383bfac",
+      "tests/reference_parity/_fixtures/_generate_hal_propensity_Stata.do": "3c7ba97e7fc9d1063e7aaf0a5b9d1c502fb17062624aa5f90caa5ed7c6794a60",
+      "tests/reference_parity/_fixtures/hal_propensity_R.json": "a817b17c5a5060e0e2e82d1a7e8cfcf223c06e261d3d7ad5c40ed8553326d60d",
+      "tests/reference_parity/_fixtures/hal_propensity_Stata.csv": "5bad9856ca460ee5647e5409241a5b9d64d086da355024e1c1215baf651fba42",
+      "tests/reference_parity/_fixtures/hal_propensity_data.csv": "4466ed6b5ae0ed0197032019df806723061c5629dd01d499d0a59ad858540efc",
+      "tests/reference_parity/_fixtures/hal_tmle_R.json": "b1280529da3b5a59be4c7cb0707959d4b586fe3385c1fa673ce353963bd7b69c",
+      "tests/reference_parity/_fixtures/hal_tmle_data.csv": "b04f72ce4dfa1b30b99ddf7c707924f0f4dcb1b591215dc44cb767ea09199fef",
+      "tests/reference_parity/test_hal_propensity_R_parity.py": "c1db63d5c080ccce8155db0027e674dd922776e1cf4141f08b1e4eb7fd64bd1c",
+      "tests/reference_parity/test_hal_tmle_R_parity.py": "411e590a798f19fff47fcd80ab9d97c1e7a247df7992136662f290d015b4e48f"
+    }
+  }
+}

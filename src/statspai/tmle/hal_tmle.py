@@ -42,16 +42,17 @@ van der Laan, M. J., Benkeser, D. & Cai, W. (2023). Efficient estimation
 from __future__ import annotations
 
 import inspect
-from typing import Any, Optional, Sequence, Tuple
+from typing import Any, Dict, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
 from scipy.special import expit
 
 from .._aliases import accepts_aliases
+from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
-from ._l1_fits import l1_logit, lasso_fit
+from ._l1_fits import l1_logit, l1_logit_cv, lasso_fit
 
 __all__ = ["hal_tmle", "HALRegressor", "HALClassifier"]
 
@@ -409,14 +410,27 @@ class HALClassifier(_BaseHAL):
 
     Parameters
     ----------
-    C : float, default 1.0
+    C : float or None, default 1.0
         Inverse L1 penalty (larger = less shrinkage), as in scikit-learn. The
         penalty per row, ``lambda`` of R ``glmnet`` and ``hal9001``, is
-        ``1 / (C * n)``.
+        ``1 / (C * n)``. ``None`` selects it by cross-validated deviance, the
+        default of ``hal9001``: the ``lambda.min`` of ``cv.glmnet`` on 100
+        penalties down to 1e-4 of the one that keeps no step.
     max_anchors_per_col : int, default 40
         Cap on step-function anchor points per feature.
     random_state : int, default 0
-        Has no effect: the solution is unique and nothing is drawn.
+        Draws the folds of the search. Without a search it has no effect.
+    cv : int or array-like of int, default 5
+        Folds of the search, used only when ``C`` is None: a number, stratified
+        by class, or the fold (``0..K-1``) of every row.
+
+    Attributes
+    ----------
+    C_ : float
+        The inverse penalty used.
+    lambda_path_, cv_deviance_ : ndarray
+        After a search: the penalties per row and the mean held-out deviance
+        at each.
 
     Examples
     --------
@@ -436,13 +450,15 @@ class HALClassifier(_BaseHAL):
 
     def __init__(
         self,
-        C: float = 1.0,
+        C: Optional[float] = 1.0,
         max_anchors_per_col: int = 40,
         random_state: int = 0,
+        cv: Union[int, Sequence[int]] = 5,
     ):
         self.C = C
         self.max_anchors_per_col = max_anchors_per_col
         self.random_state = random_state
+        self.cv = cv
         self.n_features_in_: Optional[int] = None
 
     def fit(self, X: Any, y: Any) -> "HALClassifier":
@@ -451,7 +467,7 @@ class HALClassifier(_BaseHAL):
             name="max_anchors_per_col",
         )
         try:
-            C = float(self.C)
+            C = 1.0 if self.C is None else float(self.C)
         except (TypeError, ValueError) as exc:
             raise MethodIncompatibility(
                 "C must be a finite positive scalar.",
@@ -464,7 +480,8 @@ class HALClassifier(_BaseHAL):
                 recovery_hint="Use C > 0 for HALClassifier.",
                 diagnostics={"C": self.C},
             )
-        self.C = C
+        if self.C is not None:
+            self.C = C
         X = _coerce_hal_matrix(X, context="HALClassifier.fit()")
         y_float = _coerce_hal_target(y, context="HALClassifier.fit()")
         if X.shape[0] != y_float.shape[0]:
@@ -494,11 +511,49 @@ class HALClassifier(_BaseHAL):
             max_anchors_per_col=max_anchors,
         )
         # glmnet's penalty per row; its intercept carries none
-        self._theta = l1_logit(B, y_float, 1.0 / (C * len(y_float)))
+        if self.C is None:
+            self._theta, path, deviance = l1_logit_cv(B, y_float, self._folds(y_float))
+            self.lambda_path_, self.cv_deviance_ = path, deviance
+            C = 1.0 / (float(path[int(np.argmin(deviance))]) * len(y_float))
+        else:
+            self._theta = l1_logit(B, y_float, 1.0 / (C * len(y_float)))
+        self.C_ = C
         self._anchors = anchors
         self.classes_ = classes.astype(int)
         self.n_features_in_ = X.shape[1]
         return self
+
+    def _folds(self, y: np.ndarray) -> np.ndarray:
+        """The fold of every row in the penalty search."""
+        if np.ndim(self.cv) > 0:
+            from ..core._validate import validate_fold_indices
+
+            return validate_fold_indices(
+                self.cv, len(y), context="HALClassifier(cv=)", binary_target=y
+            )
+        cv = _validate_hal_positive_int(self.cv, name="cv")
+        if cv < 2:
+            raise MethodIncompatibility(
+                "cv must be an integer >= 2.",
+                recovery_hint="Use at least two HAL penalty-search folds.",
+                diagnostics={"cv": self.cv},
+            )
+        smaller = int(min(y.sum(), len(y) - y.sum()))
+        if smaller < 2:
+            raise DataInsufficient(
+                "HALClassifier: a penalty search needs two rows of each class.",
+                recovery_hint="Give the inverse penalty C instead of None.",
+                diagnostics={"rows_in_smaller_class": smaller},
+            )
+        from sklearn.model_selection import StratifiedKFold
+
+        splits = StratifiedKFold(
+            min(cv, smaller), shuffle=True, random_state=self.random_state
+        ).split(y, y)
+        fold = np.empty(len(y), dtype=int)
+        for k, (_, held_out) in enumerate(splits):
+            fold[held_out] = k
+        return fold
 
     def predict(self, X: Any) -> np.ndarray:
         """Most probable class."""
@@ -520,7 +575,38 @@ class HALClassifier(_BaseHAL):
         return np.column_stack([1.0 - p, p])
 
 
+def _choose_propensity_penalty(
+    data: pd.DataFrame,
+    y: str,
+    treat: str,
+    covariates: list,
+    max_anchors_per_col: int,
+    random_state: int,
+) -> Tuple[float, Dict[str, Any]]:
+    """Search the penalty once, on the rows ``sp.tmle`` keeps, so that its
+    Super Learner does not repeat the search in every fold."""
+    from .._input_validation import check_columns
+    from ..core._validate import require_binary_treatment
+    from .tmle import _treatment_as_float
+
+    check_columns(
+        data, {"y": y, "treat": treat, "covariates": covariates}, function="sp.hal_tmle"
+    )
+    clean = data[list(dict.fromkeys([y, treat, *covariates]))].dropna()
+    a = _treatment_as_float(clean[treat], function="hal_tmle")
+    require_binary_treatment(a, function="hal_tmle", argument=treat)
+    model = HALClassifier(
+        C=None, max_anchors_per_col=max_anchors_per_col, random_state=random_state
+    ).fit(clean[covariates].to_numpy(dtype=float), a)
+    record = {
+        "lambda": model.lambda_path_.tolist(),
+        "deviance": model.cv_deviance_.tolist(),
+    }
+    return model.C_, record
+
+
 @accepts_aliases(seed="random_state")
+@_expands_categorical("covariates")
 def hal_tmle(
     data: pd.DataFrame,
     y: str,
@@ -528,7 +614,7 @@ def hal_tmle(
     covariates: Sequence[str],
     variant: str = "delta",
     lambda_outcome: Optional[float] = None,
-    C_propensity: float = 1.0,
+    C_propensity: Optional[float] = 1.0,
     max_anchors_per_col: int = 40,
     n_folds: int = 5,
     estimand: str = "ATE",
@@ -557,10 +643,12 @@ def hal_tmle(
         this blocks you.
     lambda_outcome : float, optional
         Outcome-model L1 penalty; None selects it via 5-fold CV.
-    C_propensity : float, default 1.0
+    C_propensity : float or None, default 1.0
         Inverse L1 penalty for the propensity classifier (larger = less
         shrinkage). The penalty per row, ``lambda`` of R ``hal9001``, is
-        ``1 / (C_propensity * n)``; the intercept is not penalised.
+        ``1 / (C_propensity * n)``; the intercept is not penalised. ``None``
+        selects it by 5-fold cross-validated deviance, the rule of ``hal9001``;
+        see :class:`sp.HALClassifier`, whose ``cv`` takes given folds.
     max_anchors_per_col : int, default 40
         Cap on the number of HAL anchor points per covariate.  The full
         cumulative-distribution anchors are used up to this cap; above it
@@ -578,7 +666,10 @@ def hal_tmle(
     Returns
     -------
     CausalResult
-        Standard TMLE result object with ``.model_info['variant']`` set.
+        Standard TMLE result object with ``.model_info['variant']`` set, and
+        the penalty of the propensity model in ``model_info['C_propensity']``
+        and ``['lambda_propensity']`` (with ``['propensity_cv']`` after a
+        search).
 
     Examples
     --------
@@ -641,8 +732,15 @@ def hal_tmle(
         max_anchors_per_col=max_anchors_per_col,
         random_state=random_state,
     )
+    search: Dict[str, Any] = {}
+    if C_propensity is not None:
+        chosen = C_propensity
+    else:
+        chosen, search = _choose_propensity_penalty(
+            data, y, treat, list(covariates), max_anchors_per_col, random_state
+        )
     hal_g = HALClassifier(
-        C=C_propensity,
+        C=chosen,
         max_anchors_per_col=max_anchors_per_col,
         random_state=random_state,
     )
@@ -668,6 +766,9 @@ def hal_tmle(
             "nuisance": "Highly Adaptive Lasso (main-effects basis only)",
             "variant": variant,
             "max_anchors_per_col": max_anchors_per_col,
+            "C_propensity": chosen,
+            "lambda_propensity": 1.0 / (float(chosen) * result.n_obs),
+            **({"propensity_cv": search} if search else {}),
             "citation": (
                 "Li, Y., Qiu, S., Wang, Z. and van der Laan, M. J. (2025). "
                 "Regularized Targeted Maximum Likelihood Estimation in "
