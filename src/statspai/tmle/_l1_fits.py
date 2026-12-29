@@ -23,7 +23,7 @@ from ..exceptions import ConvergenceWarning
 _PATH_POINTS = 30
 _TOL = 1e-10
 _MAX_SWEEPS = 200_000
-_MAX_ROUNDS = 20_000
+_MAX_ROUNDS = 5_000
 
 
 def lasso_fit(B: np.ndarray, y: np.ndarray, alpha: float) -> Tuple[np.ndarray, float]:
@@ -140,14 +140,22 @@ class L1LogitPath:
         """Coefficients at the penalty ``lam``."""
         pen, batch = lam * len(self.t), 8
         self._pen = pen
+        best, idle = np.inf, 0
         for _ in range(_MAX_ROUNDS):
             before = self.theta.copy()
             self._on_support()
             score = self.Z.T @ (expit(self.Z @ self.theta) - self.t)
             excess = np.where(self.active, 0.0, np.abs(score) - pen)
             worst = np.argsort(-excess, kind="stable")[:batch]
-            worst = worst[excess[worst] > 1e-9 * pen]
-            if not worst.size:
+            # ten times the precision to which _descent solves flat directions
+            worst = worst[excess[worst] > 1e-8 * pen]
+            value = self._objective(self.Z, self.theta)
+            idle = 0 if value < best - 1e-14 * abs(value) else idle + 1
+            best = min(best, value)
+            # Dependent columns can take turns over a violation that is only
+            # rounding: nothing is gained, and this is the solution.
+            settled = idle > 3 and excess[worst].max(initial=0.0) <= 1e-6 * pen
+            if settled or not worst.size:
                 return self.coefficients()
             if np.array_equal(before, self.theta):
                 batch = 1  # a single column always moves the way it should
@@ -174,14 +182,14 @@ class L1LogitPath:
 
     def _on_support(self) -> None:
         """Solve for the columns in the model; drop those that reach zero."""
-        near = 0
+        near, tol = 0, 1e-9 * self._pen
         for _ in range(_MAX_ROUNDS):
             idx = np.flatnonzero(self.active)
             Za, b, s = self.Z[:, idx], self.theta[idx], self.sign[idx]
             p = expit(Za @ b)
             grad = Za.T @ (p - self.t) + self._pen * s
             hess = (Za * np.maximum(p * (1.0 - p), 1e-15)[:, None]).T @ Za
-            step, bounded = _descent(hess, grad, 1e-9 * self._pen)
+            step, bounded = _descent(hess, grad, tol)
             stuck = (b == 0) & (s != 0) & (step * s <= 0)
             if stuck.any():
                 self.active[idx[stuck]] = False
@@ -207,14 +215,16 @@ class L1LogitPath:
                 self.active[idx[j]] = False
                 self.sign[idx[j]] = 0.0
             self.theta[idx] = b
+            if not bounded and not hit:
+                tol = np.inf  # no real descent there: leave flat directions alone
             if hit or not bounded:
                 continue
-            # Newton gains nothing once rounding (about 1e-15 a row in the
-            # gradient, more along nearly dependent columns) is all that is
-            # left: a few more steps from a tiny gradient are the last ones.
+            # Rounding is about 1e-15 a row in the gradient, more along nearly
+            # dependent columns. Once a step no longer lowers the objective a
+            # few more are the last ones: Newton converges quadratically.
             slope = float(np.max(np.abs(grad)))
             length = float(np.max(np.abs(step)))
-            near += slope <= 1e-9 * self._pen
+            near += value - self._objective(Za, b) <= 1e-14 * abs(value)
             exact = slope <= max(1e-11 * self._pen, 1e-15 * len(self.t))
             if exact or length <= 1e-12 * max(1.0, np.max(np.abs(b))) or near > 4:
                 return
@@ -249,7 +259,8 @@ def _descent(hess: np.ndarray, grad: np.ndarray, tol: float) -> Tuple[np.ndarray
     values, vectors = np.linalg.eigh(scaled)
     along = vectors.T @ (grad / d)
     flat = values < 1e-10
-    if np.max(np.abs(along[flat]), initial=0.0) > tol:
+    # what the other directions leave in the flat ones by rounding does not count
+    if np.max(np.abs(along[flat]), initial=0.0) > max(tol, 1e-6 * np.abs(along).max()):
         return -(vectors[:, flat] @ along[flat]) / d, False
     keep = ~flat
     return -(vectors[:, keep] @ (along[keep] / values[keep])) / d, True

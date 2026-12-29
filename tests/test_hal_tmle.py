@@ -233,3 +233,35 @@ def test_fold_labels_survive_a_clone():
     # no covariate varies: nothing to search, the treated share for everyone
     flat = clone(model).fit(np.ones((60, 1)), d)
     np.testing.assert_allclose(flat.predict_proba(X[:, :1])[:, 1], d.mean())
+
+
+@pytest.mark.parametrize("seed, held_out", [(1000, 0), (1001, None), (1002, 3)])
+def test_the_search_ends_when_columns_depend_on_each_other(monkeypatch, seed, held_out):
+    """Steps on part of the rows are nearly or exactly dependent. Two of them
+    could take turns in the model, or a gradient could stay at its rounding
+    error, until the round limit: 135 seconds for 300 rows."""
+    from scipy.special import expit
+
+    from statspai.tmle import _l1_fits
+    from statspai.tmle.hal_tmle import _hal_basis
+
+    rng = np.random.default_rng(seed)
+    x = rng.normal(size=(300, 3))
+    d = rng.random(300) < expit(-1.5 + 0.8 * x[:, 0] + 0.5 * (x[:, 1] > 0))
+    d = d.astype(float)
+    fold = sp.HALClassifier(C=None, random_state=42)._folds(d)
+    rows = np.ones(300, bool) if held_out is None else fold != held_out
+    B, d = _hal_basis(x)[0][rows], d[rows]
+    steps, descent = [0], _l1_fits._descent
+    monkeypatch.setattr(
+        _l1_fits,
+        "_descent",
+        lambda *a: (steps.__setitem__(0, steps[0] + 1), descent(*a))[1],
+    )
+    path = _l1_fits.L1LogitPath(B, d)
+    top = path.strongest()
+    for lam in np.geomspace(top, 1e-4 * top, 100):
+        theta = path.solve(lam)
+        score = np.abs(B.T @ (d - expit(B @ theta[:-1] + theta[-1]))) / len(d)
+        assert score.max() <= lam * (1 + 1e-6)
+    assert steps[0] < 100 * 20
