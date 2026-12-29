@@ -28,6 +28,7 @@ from scipy import stats
 from .._aliases import accepts_aliases
 from .._input_validation import MissingPolicy, check_columns, checks_input, weight_rule
 from ..core._call_record import records_call
+from ..core._joint_wald import wald_or_nan
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import pinv as _pinv
 from ..core._term_names import INTERCEPT, RENAMED_IN_SYSTEMS, attach_term_aliases
@@ -434,7 +435,7 @@ def heckman(
     if x:
         slopes = slice(1, 1 + len(x))
         b_x, V_x = beta[slopes], vcov[slopes, slopes]
-        wald = float(b_x @ _pinv(V_x) @ b_x)
+        wald = wald_or_nan(b_x, V_x)
         model_info["wald_chi2"] = wald
         model_info["wald_df"] = len(x)
         model_info["wald_pvalue"] = float(stats.chi2.sf(wald, len(x)))

@@ -32,6 +32,7 @@ from scipy import stats
 from .._aliases import accepts_aliases
 from .._input_validation import missing_named_columns
 from ..core._call_record import records_call
+from ..core._joint_wald import efficient_weight, is_singular
 from ..core._linalg import matrix_rank as _matrix_rank
 from ..core._validate import require_numeric_columns
 from ..core.results import CausalResult, EconometricResults
@@ -137,6 +138,10 @@ def ivpoisson(
     EconometricResults
         ``model_info`` carries Hansen's J (``j_stat``, ``j_df``,
         ``j_pvalue``), reported when the model is over-identified.
+        With fewer clusters than moments the covariance of the moments is
+        singular: ``'twostep'`` then weights as many moments as its rank
+        allows and counts ``j_df`` among those, as Stata does, with a
+        warning; ``'igmm'`` refuses.
 
     Notes
     -----
@@ -303,6 +308,16 @@ def ivpoisson(
         mu = np.exp(xb)
         return Y - mu, -mu
 
+    def no_solution(why: str) -> ConvergenceFailure:
+        return ConvergenceFailure(
+            f"ivpoisson: the GMM criterion has no regular minimum: {why}. The "
+            "estimate would be the point where the search happens to stop, and "
+            "it has no standard error.",
+            recovery_hint="Use method='onestep', fewer instruments, or a "
+            "cluster variable with more groups.",
+            diagnostics={"n_moments": q, "n_moments_weighted": q_used, "n_params": k},
+        )
+
     def solve(b: np.ndarray, Wm: np.ndarray) -> np.ndarray:
         """Gauss-Newton on g(b)' W g(b) with step halving."""
 
@@ -317,7 +332,12 @@ def ivpoisson(
             u, du = resid(b)
             g = Z.T @ u / n
             G = Z.T @ (X * du[:, None]) / n
-            step = np.linalg.solve(G.T @ Wm @ G, G.T @ Wm @ g)
+            try:
+                step = np.linalg.solve(G.T @ Wm @ G, G.T @ Wm @ g)
+            except np.linalg.LinAlgError as exc:
+                raise no_solution(
+                    "the derivative of the weighted moments is singular"
+                ) from exc
             scale = 1.0
             for _half in range(50):
                 cand = b - scale * step
@@ -352,13 +372,25 @@ def ivpoisson(
         if np.max(np.abs(step)) < 1e-8:
             break
 
+    q_used = q
     W = np.linalg.inv(Z.T @ Z / n)
     b = solve(b, W)
     n_weight_updates = 0
     if meth != "onestep":
         for _ in range(1 if meth == "twostep" else maxiter):
             u, _ = resid(b)
-            W = np.linalg.inv(_moment_cov(Z * u[:, None], w_kind, clusters, Z, u))
+            S_b = _moment_cov(Z * u[:, None], w_kind, clusters, Z, u)
+            size = np.sqrt(np.mean((Z * u[:, None]) ** 2, axis=0))
+            if meth == "igmm" and q > k and is_singular(S_b, size):
+                raise DataInsufficient(
+                    f"ivpoisson: the covariance of the {q} moments is singular, "
+                    "typically because there are fewer clusters than moments. "
+                    "Which of them it can weight changes from step to step, so "
+                    "the iteration has no fixed point.",
+                    recovery_hint="Use method='onestep', fewer instruments, or "
+                    "more clusters.",
+                )
+            W, q_used = efficient_weight(S_b, k, "ivpoisson", size=size)
             b_new = solve(b, W)
             n_weight_updates += 1
             done = np.max(np.abs(b_new - b)) < 1e-9 * (1.0 + np.max(np.abs(b)))
@@ -369,6 +401,12 @@ def ivpoisson(
     u, du = resid(b)
     g = Z.T @ u / n
     G = Z.T @ (X * du[:, None]) / n
+    if k == q_used < q and n * g @ W @ g > 1e-6:
+        # as many moments as parameters: a solution makes them all zero
+        raise no_solution(
+            f"the {k} moments that the clusters can weight have no common "
+            f"solution for the {k} parameters"
+        )
     S = _moment_cov(Z * u[:, None], kind, clusters, Z, u)
     bread = np.linalg.inv(G.T @ W @ G)
     V = bread @ (G.T @ W @ S @ W @ G) @ bread / n
@@ -377,7 +415,7 @@ def ivpoisson(
         # (Z'Z/n)^{-1} is the efficient weight only up to the error variance
         # and only under homoskedasticity; scale as Stata does.
         j_stat /= float(u @ u / n)
-    j_df = q - k
+    j_df = q_used - k
     se = np.sqrt(np.diag(V))
     info: Dict[str, Any] = {
         "alpha": alpha,

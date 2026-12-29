@@ -49,6 +49,7 @@ from scipy import stats
 from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
+from ..core._joint_wald import ROUNDING, wald_or_nan
 from ..core._linalg import pinv as _pinv
 from ..core._projection import group_sums, residualize
 from ..exceptions import MethodIncompatibility
@@ -283,7 +284,11 @@ def _effective_f(
 
     # Olea-Pflueger F_eff = pi' (Z'Z) pi / tr(Omega * (Z'Z)^{-1})
     trace_term = float(np.trace(omega_hat @ ZtZt_inv))
-    f_eff = num / trace_term if trace_term > 0 else np.nan
+    # Instruments constant within clusters leave a clustered variance of
+    # rounding error, which is no variance; an exact first stage (all of the
+    # residuals are rounding error) is for the caller to report.
+    rounding = 0.0 if rss_u <= ROUNDING * num else ROUNDING * num
+    f_eff = num / trace_term if trace_term > rounding else np.nan
     return {
         "F_eff": f_eff,
         "first_stage_F": f_first,
@@ -945,7 +950,7 @@ def _ar_statistic(
     hc_scale: np.ndarray,
     cluster_frame: Optional[pd.DataFrame],
     dof: int,
-) -> Callable[[float], float]:
+) -> Callable[..., float]:
     """The Anderson-Rubin statistic, in F form, as a function of ``beta``.
 
     The arrays are net of the included regressors; ``dof`` is ``n`` less the
@@ -958,8 +963,12 @@ def _ar_statistic(
             for j in range(cluster_frame.shape[1])
         )
 
-    def _ar_f(b0: float) -> float:
-        """AR statistic at candidate beta = b0, as an F-form."""
+    def _ar_f(b0: float, what: Optional[str] = None) -> float:
+        """AR statistic at candidate beta = b0, as an F-form.
+
+        NaN, as ivreg2 leaves it, when the instruments outnumber the clusters
+        (their covariance is singular); ``what`` asks for a warning.
+        """
         Y_adj = Y_t - b0 * D_t
         if ar_key != "classic":
             # Heteroskedasticity-robust Wald form on the reduced-form
@@ -968,11 +977,7 @@ def _ar_statistic(
             moment = Z_t.T @ Y_adj
             e_rf = Y_adj - Z_t @ (ZtZt_inv @ moment)
             omega = (Z_t * (hc_scale * e_rf**2)[:, None]).T @ Z_t
-            try:
-                stat = float(moment @ np.linalg.solve(omega, moment))
-            except np.linalg.LinAlgError:  # pragma: no cover - defensive
-                return np.nan
-            return float(stat / df1)
+            return float(wald_or_nan(moment, omega, what) / df1)
         if cluster_frame is not None:
             # Wald form, as ivreg2 / ivreghdfe: the cluster meat is built
             # from the unrestricted reduced-form residual. Using Y_adj itself
@@ -983,11 +988,7 @@ def _ar_statistic(
             e_rf = Y_adj - Z_t @ (ZtZt_inv @ moment)
             omega = _cluster_meat_multiway(Z_t, e_rf, cluster_frame)
             omega = omega * ((g_min / max(g_min - 1, 1)) * ((n - 1) / max(dof, 1)))
-            try:
-                stat = float(moment @ np.linalg.solve(omega, moment))
-            except np.linalg.LinAlgError:  # pragma: no cover - defensive
-                return np.nan
-            return float(stat / df1)
+            return float(wald_or_nan(moment, omega, what) / df1)
         # Regress Y_adj on Z_t; F test coefficients = 0
         # Numerator SS: Y_adj' P_Z_t Y_adj
         proj = Z_t @ (ZtZt_inv @ (Z_t.T @ Y_adj))
@@ -1241,7 +1242,10 @@ def anderson_rubin_test(
         dof=n - k_w - k_z - fe_dof,
     )
 
-    ar_f = _ar_f(float(np.asarray(h0, dtype=float).reshape(-1)[0]))
+    ar_f = _ar_f(
+        float(np.asarray(h0, dtype=float).reshape(-1)[0]),
+        "sp.anderson_rubin_test: the AR F (and its confidence set)",
+    )
     ar_p = float(stats.f.sf(ar_f, df1, df2)) if not np.isnan(ar_f) else np.nan
 
     # ── AR confidence set via grid inversion ────────────────────────

@@ -26,6 +26,7 @@ from scipy import special, stats
 from .._aliases import accepts_aliases
 from .._input_validation import weight_rule
 from ..core._call_record import records_call
+from ..core._joint_wald import wald_or_drop
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import matrix_rank as _matrix_rank
 from ..core._term_names import INTERCEPT, attach_term_aliases
@@ -363,10 +364,8 @@ def intreg(
         }
     )
     slopes = slice(len(lead), k)
-    wald = (
-        float(beta[slopes] @ np.linalg.solve(V[slopes, slopes], beta[slopes]))
-        if x
-        else np.nan
+    wald, wald_df, _ = wald_or_drop(
+        beta[slopes], V[slopes, slopes], "sp.intreg: the model Wald test", names=x
     )
     model_info: Dict[str, Any] = {
         "omitted": omitted,
@@ -380,8 +379,8 @@ def intreg(
         "n_interval": int(inter.sum()),
         "log_likelihood": ll_scale * loglik,
         "wald_chi2": wald,
-        "wald_df": len(x),
-        "wald_pvalue": float(stats.chi2.sf(wald, len(x))) if x else np.nan,
+        "wald_df": wald_df,
+        "wald_pvalue": float(stats.chi2.sf(wald, wald_df)) if x else np.nan,
         "converged": converged,
         "gradient_norm": grad_norm,
         "vce": se_kind,
@@ -484,10 +483,8 @@ def _intreg_het_result(
         {"variable": names, "coefficient": theta, "se": se, "z": z, "pvalue": pv}
     )
     slopes = slice(len(lead), k)
-    wald = (
-        float(theta[slopes] @ np.linalg.solve(V[slopes, slopes], theta[slopes]))
-        if x
-        else np.nan
+    wald, wald_df, _ = wald_or_drop(
+        theta[slopes], V[slopes, slopes], "sp.intreg: the model Wald test", names=x
     )
     point = lo == hi
     left = np.isnan(lo) & ~np.isnan(hi)
@@ -503,8 +500,8 @@ def _intreg_het_result(
         "n_interval": int((~point & ~left & ~right).sum()),
         "log_likelihood": ll_scale * fit["loglik"],
         "wald_chi2": wald,
-        "wald_df": len(x),
-        "wald_pvalue": float(stats.chi2.sf(wald, len(x))) if x else np.nan,
+        "wald_df": wald_df,
+        "wald_pvalue": float(stats.chi2.sf(wald, wald_df)) if x else np.nan,
         "converged": fit["converged"],
         "gradient_norm": fit["grad_norm"],
         "vce": se_kind,

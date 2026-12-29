@@ -72,10 +72,11 @@ Edge behaviour (kept from the previous implementation's observable
 behaviour or its tests): `R` must have `k` columns, at least one row and full
 row rank; `G > q`; a singleton cluster warns (`RuntimeWarning`);
 `eta <= q - 1` raises `NumericalInstability` (the F reference does not
-exist; the previous code raised there too). New: a (near-)singular `V_R`
-(condition number above 1e12, e.g. a restriction on a cluster fixed
-effect) warns and uses the pseudo-inverse; clubSandwich returns rounding
-noise there (one such case was generated and dropped from the fixture).
+exist; the previous code raised there too). A singular `V_R` (e.g. a restriction on
+a cluster fixed effect) raises `NumericalInstability` since 2026-12-29
+(before: a warning and the pseudo-inverse with all `q` degrees of freedom);
+clubSandwich stops with "not positive definite" or returns rounding noise
+there (one such case was generated and dropped from the fixture).
 
 ## Evidence
 

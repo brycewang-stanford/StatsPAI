@@ -40,6 +40,7 @@ from scipy import stats
 from .._frame_input import accepts_frames
 from .._input_validation import MissingPolicy, checks_input
 from ..core._call_record import records_call
+from ..core._joint_wald import wald_or_drop
 from ..core._linalg import lstsq as _lstsq
 from ..core._projection import _LARGE, TallGram
 from ..core._projection import gram_inverse as _gram_inverse
@@ -1108,9 +1109,15 @@ def _first_stage_diagnostics(
                 )
             g_z = gamma_j[-m:]
             V_zz = to_data[-m:] @ V @ to_data[-m:].T
-            try:
-                wald = float(g_z @ np.linalg.solve(V_zz, g_z))
-            except np.linalg.LinAlgError:
+            # `estat firststage` tests as many instruments as the clusters
+            # allow, like Stata's `test`.
+            wald, df_num, _ = wald_or_drop(
+                g_z,
+                V_zz,
+                "sp.iv: the first-stage F of the excluded instruments"
+                + (f" (endogenous regressor #{j + 1})" if k2 > 1 else ""),
+            )
+            if not np.isfinite(wald):
                 f_stat = f_pvalue = np.nan
             else:
                 f_stat = wald / df_num
@@ -1690,11 +1697,18 @@ def _robust_endogeneity_tests(
             return out
         V = T_aug @ meat @ T_aug.T
         idx = np.arange(ka - k2, ka)
-        f_stat = float(beta[idx] @ np.linalg.solve(V[np.ix_(idx, idx)], beta[idx]) / k2)
+        wald, tested, _ = wald_or_drop(
+            beta[idx],
+            V[np.ix_(idx, idx)],
+            "sp.iv: the regression-based endogeneity test",
+        )
+        if not tested:
+            return out
+        f_stat = wald / tested
         out.update(
             regression_F=f_stat,
-            regression_F_pvalue=float(stats.f.sf(f_stat, k2, df_denom)),
-            df_num=float(k2),
+            regression_F_pvalue=float(stats.f.sf(f_stat, tested, df_denom)),
+            df_num=float(tested),
             df_denom=float(df_denom),
         )
         if cluster is None:

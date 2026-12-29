@@ -37,6 +37,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 import numpy as np
 from scipy import stats
 
+from ..core._joint_wald import wald_or_nan
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 
@@ -208,10 +209,7 @@ def pretrend_tests(
     f_stat = f_p = f_equiv = np.nan
     if k > 0 and R.shape[1] >= 2:
         S = _replicate_cov(R, vce)
-        try:
-            psi = float(D @ np.linalg.solve(S, D))
-        except np.linalg.LinAlgError:
-            psi = np.nan
+        psi = wald_or_nan(D, S, "sp.fect: the pre-trend F test")
         # fect: (N_bar - k) / ((N_bar - 1) k), no F test unless positive
         scale = (N_bar - k) / ((N_bar - 1) * k) if N_bar > k else -1.0
         if np.isfinite(psi) and scale > 0:

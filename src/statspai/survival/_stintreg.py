@@ -24,6 +24,7 @@ from scipy import stats
 from .._aliases import accepts_aliases
 from .._frame_input import accepts_frames
 from ..core._call_record import records_call
+from ..core._joint_wald import wald_or_nan
 from ..core._linalg import lstsq as _lstsq
 from ..core.results import EconometricResults
 from ..exceptions import (
@@ -585,11 +586,7 @@ def stintreg(
         )
     se = se_from_vcov(V)
     k = sizes[0]
-    wald = (
-        float(theta[1:k] @ np.linalg.solve(V[1:k, 1:k], theta[1:k]))
-        if k > 1
-        else float("nan")
-    )
+    wald = wald_or_nan(theta[1:k], V[1:k, 1:k])  # blank in Stata's header too
     info: Dict[str, Any] = {
         "model_type": f"Interval-censored {family} regression",
         "method": (

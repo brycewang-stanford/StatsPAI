@@ -27,6 +27,7 @@ import pandas as pd
 from scipy import stats
 
 from ..core._call_record import records_call
+from ..core._joint_wald import wald_or_drop
 from ..core._linalg import lstsq as _lstsq
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 
@@ -206,7 +207,9 @@ def cfregress(
     ctrl = [len(exog) + J + j for j in range(J)]
     rho = beta[ctrl]
     Vr = V[np.ix_(ctrl, ctrl)]
-    chi2 = float(rho @ np.linalg.solve(Vr, rho))
+    chi2, chi2_df, _ = wald_or_drop(
+        rho, Vr, "sp.cfregress: the endogeneity test", names=endo
+    )
     first_stage = {
         d: {
             "params": pd.Series(pis[j], index=names_fs[j]),
@@ -227,8 +230,8 @@ def cfregress(
         "first_stage": first_stage,
         "endogeneity_test": {
             "chi2": chi2,
-            "df": J,
-            "pvalue": float(stats.chi2.sf(chi2, J)),
+            "df": chi2_df,
+            "pvalue": float(stats.chi2.sf(chi2, chi2_df)),
         },
         "robust": "robust",
         "cluster": cluster,

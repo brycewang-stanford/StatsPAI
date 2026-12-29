@@ -67,6 +67,7 @@ from scipy.optimize import minimize
 
 from .._aliases import accepts_aliases
 from ..core._call_record import records_call
+from ..core._joint_wald import efficient_weight
 from ..core._linalg import matrix_rank as _matrix_rank
 from ..core.results import EconometricResults
 from ..exceptions import (
@@ -569,12 +570,13 @@ def smm(
             "gn_converged": gn_ok,
         }
 
+    q_used = q
     if W_user is not None:
         W_est = W_user
     elif weight_label == "identity":
         W_est = np.eye(q)
     elif Sigma is not None:
-        W_est = _safe_inv(c * Sigma)
+        W_est, q_used = efficient_weight(c * Sigma, k, "smm")
     else:
         W_est = np.eye(q)  # step one of the simulated-covariance route
 
@@ -585,7 +587,7 @@ def smm(
         step1_theta = fit["theta"].copy()
         Sigma = _simulated_sigma(step1_theta)
         if weight_label == "optimal":
-            W_est = _safe_inv(c * Sigma)
+            W_est, q_used = efficient_weight(c * Sigma, k, "smm")
             fit2 = solve(W_est, step1_theta)
             fit2["n_iter"] += fit["n_iter"]
             fit = fit2
@@ -626,12 +628,12 @@ def smm(
     se = np.sqrt(np.clip(np.diag(V), 0.0, None))
 
     # ---- J test -------------------------------------------------------------
-    J_df = q - k
+    J_df = q_used - k
     J_stat: Optional[float]
     J_p: Optional[float]
     J_note: Optional[str] = None
     if weight_label == "optimal":
-        J_stat = float(g_hat @ _safe_inv(cSigma) @ g_hat)
+        J_stat = float(g_hat @ W_est @ g_hat)
         J_p = float(stats.chi2.sf(J_stat, J_df)) if J_df > 0 else None
         if J_df == 0:
             J_note = "Exactly identified: J is zero by construction, no test."

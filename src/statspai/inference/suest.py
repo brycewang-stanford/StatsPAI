@@ -29,7 +29,7 @@ from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
-from ..core._linalg import matrix_rank as _matrix_rank
+from ..core._joint_wald import wald_or_drop
 from ..core._projection import recentre
 from ..core._term_names import (
     INTERCEPT,
@@ -127,8 +127,7 @@ class SuestResult(ResultProtocolMixin):
         qv = np.zeros(M.shape[0]) if q is None else np.asarray(q, dtype=float)
         diff = M @ self.params.to_numpy() - qv
         V = M @ self.vcov.to_numpy() @ M.T
-        chi2 = float(diff @ np.linalg.solve(V, diff))
-        df = int(_matrix_rank(V))
+        chi2, df, _ = wald_or_drop(diff, V, "suest: the Wald test")
         return {"chi2": chi2, "df": df, "p_value": float(stats.chi2.sf(chi2, df))}
 
     def test_equal(

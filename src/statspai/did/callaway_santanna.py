@@ -3583,8 +3583,10 @@ def _pretrend_test(
     # Ridge-regularising and inverting such a matrix returned a Wald
     # statistic of order 1e9 -- a number, not a test.  Use the spectral
     # pseudo-inverse instead: the statistic is the quadratic form on the
-    # non-null eigenspace and the degrees of freedom are the rank, which is
-    # what Stata's ``test`` does when it drops redundant constraints.
+    # non-null eigenspace and the degrees of freedom are the rank. (Stata's
+    # ``test`` counts the same rank but keeps a subset of the restrictions,
+    # ``core/_joint_wald.py``; the two agree when theta lies in the range of V,
+    # as it does for cells that are exact combinations of each other.)
     V = 0.5 * (V + V.T)
     eigval, eigvec = np.linalg.eigh(V)
     tol = (

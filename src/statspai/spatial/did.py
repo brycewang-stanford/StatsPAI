@@ -51,6 +51,7 @@ from .._export_path import checks_export_path
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
+from ..core._joint_wald import wald_or_drop
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import pinv as _pinv
 from ..core.results import SummaryText, _to_jsonable
@@ -1030,12 +1031,12 @@ def _lookup(
     return pd.Series(keys.map(table), index=df.index, name=col).astype(float)
 
 
-def _wald_zero(beta: np.ndarray, V: np.ndarray) -> Dict[str, Any]:
+def _wald_zero(beta: np.ndarray, V: np.ndarray, what: str) -> Dict[str, Any]:
     if beta.size == 0:
         return {}
-    Vinv = _pinv(V)
-    stat = float(beta.T @ Vinv @ beta)
-    df = int(beta.size)
+    stat, df, _ = wald_or_drop(
+        beta, V, f"sp.spatial_did: the {what} pre-trend test", same_unit=True
+    )
     return {"statistic": stat, "df": df, "pvalue": float(stats.chi2.sf(stat, df))}
 
 
@@ -1148,10 +1149,12 @@ def _spatial_event_study(
         pretrend["direct"] = _wald_zero(
             beta[direct_lead_idx],
             V[np.ix_(direct_lead_idx, direct_lead_idx)],
+            "direct",
         )
         pretrend["spillover"] = _wald_zero(
             beta[spill_lead_idx],
             V[np.ix_(spill_lead_idx, spill_lead_idx)],
+            "spillover",
         )
     return pd.DataFrame(rows), pretrend
 

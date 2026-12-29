@@ -21,6 +21,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 from scipy import stats
 
+from ..core._joint_wald import wald_or_drop
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 #: Singular values of ``V_r - V_f`` below ``p * HAUSMAN_TOL`` times the
@@ -41,19 +42,6 @@ def hausman_quadratic(diff: np.ndarray, V: np.ndarray) -> Tuple[float, int, bool
     keep = np.abs(w) > len(diff) * HAUSMAN_TOL * float(np.max(np.abs(w)))
     z = U[:, keep].T @ diff
     return float(np.sum(z**2 / w[keep])), int(keep.sum()), bool(np.all(w[keep] > 0))
-
-
-def wald_quadratic(diff: np.ndarray, V: np.ndarray) -> Tuple[float, int]:
-    """``diff' V^- diff`` for a proper covariance matrix, and its rank.
-
-    The rank is that of the correlation matrix, so it does not depend on the
-    units of the regressors.
-    """
-    d = np.sqrt(np.maximum(np.diag(V), 1e-300))
-    w, U = np.linalg.eigh(V / np.outer(d, d))
-    keep = w > 1e-12 * len(d)
-    z = U[:, keep].T @ (diff / d)
-    return float(np.sum(z**2 / w[keep])), int(keep.sum())
 
 
 def _fit(state: Dict[str, Any], mask: Any, cats: List[int], base: int) -> Any:
@@ -180,7 +168,9 @@ def suest_tests(state: Dict[str, Any]) -> Dict[Any, Dict[str, Any]]:
             infl = summed
         V = G / (G - 1.0) * infl.T @ infl
         diff = fit[0] - M @ state["theta"]
-        chi2, df = wald_quadratic(diff, V)
+        chi2, df, _ = wald_or_drop(
+            diff, V, f"sp.mlogtest: the suest IIA test without outcome {label}"
+        )
         out[label] = {"chi2": chi2, "df": df, "pvalue": float(stats.chi2.sf(chi2, df))}
     return out
 

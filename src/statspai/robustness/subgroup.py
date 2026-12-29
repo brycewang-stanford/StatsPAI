@@ -49,6 +49,7 @@ from .._aliases import accepts_aliases, accepts_formula_first
 from .._input_validation import missing_named_columns
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
+from ..core._joint_wald import wald_or_drop
 from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import ColumnNotFound
 
@@ -525,13 +526,11 @@ def _interaction_het_test(
     beta_int = params[int_idx]
     V_int = vcov[np.ix_(int_idx, int_idx)]
 
-    try:
-        V_int_inv = np.linalg.inv(V_int)
-    except np.linalg.LinAlgError:
+    chi2, df_test, _ = wald_or_drop(
+        beta_int, V_int, "sp.subgroup_analysis: the heterogeneity test"
+    )
+    if not df_test:
         return None
-
-    chi2 = float(beta_int @ V_int_inv @ beta_int)
-    df_test = n_int
     p_val = stats.chi2.sf(chi2, df_test)
     # Small-sample version, as Stata `testparm` after `regress` and R
     # car::linearHypothesis(test = "F") report it: F = W / q on (q, n - k).

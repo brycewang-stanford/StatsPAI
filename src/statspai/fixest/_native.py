@@ -32,7 +32,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple, TypeVar, Union, c
 import numpy as np
 import pandas as pd
 
-from ..core._linalg import pinv as _pinv
+from ..core._joint_wald import wald_or_drop
 from ..core._projection import recentre
 from ..core.results import EconometricResults
 from ._panel_hac import PanelHAC, covariance, is_panel_hac, read_request
@@ -1152,7 +1152,7 @@ def fit_feols_iv(p: Plan, fml: str, *, lean: bool = False) -> EconometricResults
 
     from ..fast.feols import _feols_fit
 
-    k_ex, k_en, k_in = len(p.rhs), len(p.endog), len(p.instr)
+    k_ex, k_en = len(p.rhs), len(p.endog)
     cols = list(p.rhs) + p.endog + p.instr
     res, a = _feols_fit(
         f"{p.lhs} ~ {' + '.join(cols)} | {' + '.join(p.fe)}",
@@ -1255,17 +1255,19 @@ def fit_feols_iv(p: Plan, fml: str, *, lean: bool = False) -> EconometricResults
                     )
         b_z = Pi[k_ex:, 0]
         V_zz = V1[k_ex:, k_ex:]
-        if np.isfinite(V_zz).all():
-            wald = float(b_z @ _pinv(V_zz) @ b_z)
-        else:  # a negative two-way variance: no statistic
-            wald = float("nan")
+        # With fewer clusters than instruments fixest prints a number that
+        # changes with the order of the instruments; the rank rule of
+        # Stata's `test` does not.
+        wald, k_f, _ = wald_or_drop(
+            b_z, V_zz, "sp.feols: the first-stage F", names=p.instr
+        )
         # An F statistic is referred to F(k_in, df), the residual degrees
         # of freedom of the first stage under the model's variance, as
         # fixest prints for ivwald1.
         df1 = n - (kz + (extra1 if p.vcov == "cr1" else fe_dof))
         first = (
-            wald / k_in,
-            float(stats.f.sf(wald / k_in, k_in, df1)) if df1 > 0 else None,
+            wald / k_f if k_f else float("nan"),
+            float(stats.f.sf(wald / k_f, k_f, df1)) if df1 > 0 and k_f else None,
         )
 
     # Fit statistics on the structural residuals y - X b (fixest's r2,

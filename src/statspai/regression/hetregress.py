@@ -22,6 +22,7 @@ from scipy import special, stats
 
 from .._aliases import accepts_formula_first
 from ..core._call_record import records_call
+from ..core._joint_wald import wald_or_drop, wald_or_nan
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import matrix_rank as _matrix_rank
 from ..core._term_names import INTERCEPT
@@ -142,16 +143,22 @@ def _vcov(
     )
 
 
-def _wald(theta: np.ndarray, V: np.ndarray, idx: Sequence[int]) -> Tuple[float, int]:
+def _wald(
+    theta: np.ndarray, V: np.ndarray, idx: Sequence[int], what: Optional[str] = None
+) -> Tuple[float, int]:
+    """Wald test of ``theta[idx] = 0`` when the covariance may be singular.
+
+    Stata leaves the model test of the header blank and tests the variance
+    equation (``what``) with ``test``, which drops restrictions.
+    """
     idx = list(idx)
     if not idx:
         return float("nan"), 0
-    b = theta[idx]
-    try:
-        stat = float(b @ np.linalg.solve(V[np.ix_(idx, idx)], b))
-    except np.linalg.LinAlgError:
-        stat = float("nan")
-    return stat, len(idx)
+    block = V[np.ix_(idx, idx)]
+    if what is None:
+        return wald_or_nan(theta[idx], block), len(idx)
+    stat, df, _ = wald_or_drop(theta[idx], block, what)
+    return stat, df
 
 
 def _result(
@@ -395,7 +402,12 @@ def hetregress(
     rss = float(e @ e)
     ll0 = -0.5 * n * (np.log(2.0 * np.pi) + np.log(rss / n) + 1.0)
     wald, wald_df = _wald(theta, V, range(n_slopes))
-    hw, hdf = _wald(theta, V, range(kx, kx + kz - 1))
+    hw, hdf = _wald(
+        theta,
+        V,
+        range(kx, kx + kz - 1),
+        "sp.hetregress: the test of the variance equation",
+    )
     het_wald = {
         "type": "Wald",
         "chi2": hw,
@@ -587,7 +599,9 @@ def hetprobit(
     cl = df[cluster].to_numpy() if cluster else None
     V = _vcov(H, scores, kind, cl)
     wald, wald_df = _wald(t_hat, V, range(n_slopes))
-    hw, hdf = _wald(t_hat, V, range(kx, kx + kz))
+    hw, hdf = _wald(
+        t_hat, V, range(kx, kx + kz), "sp.hetprobit: the test of the variance equation"
+    )
     het_wald = {
         "type": "Wald",
         "chi2": hw,

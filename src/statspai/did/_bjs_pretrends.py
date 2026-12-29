@@ -66,6 +66,7 @@ import pandas as pd
 from scipy import sparse, stats
 from scipy.sparse.linalg import lsqr
 
+from ..core._joint_wald import wald_or_drop
 from ..exceptions import MethodIncompatibility
 
 __all__ = [
@@ -446,22 +447,24 @@ def bjs_pretrend_path(
     )
 
     joint: Dict[str, float] = {}
-    try:
-        stat = float(beta @ np.linalg.solve(vcov, beta))
-    except np.linalg.LinAlgError:  # pragma: no cover
-        stat = float("nan")
+    stat, k_leads, _ = wald_or_drop(
+        beta,
+        vcov,
+        "sp.did_imputation: the pre-trend test",
+        names=leads,
+        same_unit=True,
+    )
     if np.isfinite(stat):
         joint = {
             "statistic": stat,
-            "df": float(len(leads)),
-            "pvalue": float(stats.chi2.sf(stat, len(leads))),
+            "df": float(k_leads),
+            "pvalue": float(stats.chi2.sf(stat, k_leads)),
             "method": "wald-cluster (BJS pretrends auxiliary regression)",
         }
         # Stata did_imputation's e(pre_F) / e(pre_p): ``test`` after the
         # clustered auxiliary regression, F = W / k on (k, G - 1) degrees
         # of freedom, G counted after reghdfe's singleton drop.
         if g_eff > 1:
-            k_leads = len(leads)
             f_stat = stat / k_leads
             joint["f_statistic"] = float(f_stat)
             joint["df_num"] = float(k_leads)

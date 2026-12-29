@@ -30,14 +30,17 @@ Kleibergen, F. and Paap, R. (2006). [@kleibergen2006generalized]
 
 from __future__ import annotations
 
+import warnings
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
 from scipy import stats
 
+from .._default_change import external_stacklevel
 from .._dict_result import DictResult
 from ..core._call_record import records_call
+from ..core._joint_wald import is_singular, wald_or_drop
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import pinv as _pinv
 from ..exceptions import DataInsufficient, IdentificationFailure, MethodIncompatibility
@@ -469,8 +472,20 @@ def c_statistic(
     _, u, _ = _tsls(y, X, W)
     kind, codes = _resolve_vce(result, vce, cluster, data, len(y), what)
     S = _moment_cov(W, u, kind, codes)
-    j_full = _gmm_j(y, X, W, S)
-    j_red = _gmm_j(y, X, W[:, keep], S[np.ix_(keep, keep)])
+    size = np.sqrt(((W * u[:, None]) ** 2).sum(axis=0))
+    if is_singular(S, size):
+        # no efficient weight; ivreg2 leaves J and C missing as well
+        warnings.warn(
+            f"{what} is not reported: the covariance of the {S.shape[0]} moments "
+            "is singular, typically because there are fewer clusters than "
+            "instruments.",
+            RuntimeWarning,
+            stacklevel=external_stacklevel(),
+        )
+        j_full = j_red = float("nan")
+    else:
+        j_full = _gmm_j(y, X, W, S)
+        j_red = _gmm_j(y, X, W[:, keep], S[np.ix_(keep, keep)])
     df_full = W.shape[1] - X.shape[1]
     df_red = len(keep) - X.shape[1]
     stat = j_full - j_red
@@ -634,7 +649,9 @@ def iv_redundancy(
         cluster_ssc=False,
     )
     vec = Pi.flatten(order="F")
-    stat = float(vec @ np.linalg.solve(cov, vec))
+    # vec lies in the range of cov: a singular one (fewer clusters than p k)
+    # gives the same value on any maximal set, and ivreg2 keeps df = p k.
+    stat = wald_or_drop(vec, cov, "", warn=False).statistic
     df = p * k
     pval = float(stats.chi2.sf(stat, df))
     return IVRedundancyResult(

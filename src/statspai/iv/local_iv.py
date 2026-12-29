@@ -23,6 +23,7 @@ from scipy import stats
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
 from ..core._covariates import expands_categorical_covariates
+from ..core._joint_wald import wald_or_drop
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import DataInsufficient, IdentificationFailure, MethodIncompatibility
@@ -762,12 +763,18 @@ def local_iv(
             ]
             if at:
                 g = fit["beta"][at]
-                wald = float(g @ np.linalg.solve(V_beta[np.ix_(at, at)], g))
-                tests[key] = float(
-                    stats.f.sf(wald / len(at), len(at), df)
-                    if np.isfinite(df)
-                    else stats.chi2.sf(wald, len(at))
+                wald, q, _ = wald_or_drop(
+                    g,
+                    V_beta[np.ix_(at, at)],
+                    f"sp.local_iv: the test of {key} heterogeneity",
+                    names=[labels[i] for i in at],
                 )
+                if q:
+                    tests[key] = float(
+                        stats.f.sf(wald / q, q, df)
+                        if np.isfinite(df)
+                        else stats.chi2.sf(wald, q)
+                    )
     info: Dict[str, Any] = {
         "method": method,
         "propensity": propensity,

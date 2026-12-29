@@ -22,6 +22,7 @@ from scipy import stats
 
 from .._input_validation import check_columns
 from ..core._call_record import records_call
+from ..core._joint_wald import wald_or_drop
 from ..core._linalg import lstsq as _lstsq
 from ..core.results import EconometricResults
 from ..exceptions import DataInsufficient, MethodIncompatibility
@@ -445,7 +446,12 @@ def xthtaylor(
     out_names = [labels[j] for j in order] + ["_cons"]
     slopes = list(range(k - 1))
     b_s = beta[slopes]
-    wald = float(b_s @ np.linalg.solve(cov[np.ix_(slopes, slopes)], b_s))
+    wald, wald_df, _ = wald_or_drop(
+        b_s,
+        cov[np.ix_(slopes, slopes)],
+        "sp.xthtaylor: the model Wald test",
+        names=[labels[j] for j in order],
+    )
     title = "Amemiya-MaCurdy" if method == "amacurdy" else "Hausman-Taylor"
     model_info: Dict[str, Any] = {
         "model_type": title,
@@ -470,7 +476,7 @@ def xthtaylor(
         model_info=model_info,
         data_info={
             "nobs": n_obs,
-            "df_model": k - 1,
+            "df_model": wald_df,
             "df_resid": n_obs - k,
             "dependent_var": info.get("dependent_var"),
             "var_names": out_names,
@@ -480,7 +486,7 @@ def xthtaylor(
         },
         diagnostics={
             "Wald chi2": wald,
-            "Prob > chi2": float(stats.chi2.sf(wald, k - 1)),
+            "Prob > chi2": float(stats.chi2.sf(wald, wald_df)),
             "sigma_u": float(np.sqrt(sigma2_u)),
             "sigma_e": float(np.sqrt(sigma2_e)),
             "rho": sigma2_u / (sigma2_u + sigma2_e),

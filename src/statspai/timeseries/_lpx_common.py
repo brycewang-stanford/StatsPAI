@@ -32,6 +32,7 @@ from scipy import stats
 from scipy.linalg import solve_triangular
 
 from ..core._collinear import independent_columns
+from ..core._joint_wald import wald_or_drop
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 FN = "sp.local_projections"
@@ -242,7 +243,7 @@ def first_stage_f(
     its lag, clusters and ``dfk``), so under ``vce='ols'`` this is the
     classical F and under ``'robust'`` / ``'hac'`` / ``'cluster'`` /
     ``'driscoll_kraay'`` the robust Wald statistic divided by the number of
-    excluded instruments.
+    excluded instruments, those the rank of the covariance allows.
     """
     fit = fit_ols(W, endog)
     divisor, factor = variance_settings(dfk, fit.n, fit.k)
@@ -251,11 +252,8 @@ def first_stage_f(
     )
     ex = list(excluded)
     b = fit.coef[ex]
-    try:
-        stat = float(b @ np.linalg.solve(V[np.ix_(ex, ex)], b))
-    except np.linalg.LinAlgError:
-        return float("nan")
-    return stat / len(ex)
+    stat, q, _ = wald_or_drop(b, V[np.ix_(ex, ex)], "the first-stage F")
+    return stat / q if q else float("nan")
 
 
 def check_exact_fit(fit: HorizonFit, lhs: np.ndarray, horizon: int) -> None:

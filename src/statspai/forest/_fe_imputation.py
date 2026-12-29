@@ -59,6 +59,7 @@ from scipy import sparse, stats
 from scipy.sparse.csgraph import connected_components
 from scipy.sparse.linalg import splu
 
+from ..core._joint_wald import wald_or_drop
 from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import (
     AssumptionWarning,
@@ -963,15 +964,10 @@ def _group_tests(
         R[np.arange(G - 1), np.arange(1, G)] = 1.0
         d = R @ est
         RVR = R @ V @ R.T
-        try:
-            stat = float(d @ np.linalg.solve(RVR, d))
-            out["equality_wald"] = stat
-            out["equality_df"] = G - 1
-            out["equality_p"] = float(stats.chi2.sf(stat, G - 1))
-        except np.linalg.LinAlgError:
-            out["equality_wald"] = np.nan
-            out["equality_df"] = G - 1
-            out["equality_p"] = np.nan
+        stat, df, _ = wald_or_drop(d, RVR, "the test that the group effects are equal")
+        out["equality_wald"] = stat
+        out["equality_df"] = df
+        out["equality_p"] = float(stats.chi2.sf(stat, df))
         diff = float(est[-1] - est[0])
         var_d = float(V[-1, -1] + V[0, 0] - 2 * V[0, -1])
         se = float(np.sqrt(var_d)) if var_d > 0 else float("nan")

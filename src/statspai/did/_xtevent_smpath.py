@@ -23,12 +23,15 @@ stochastic-screen comparison, not parity.
 
 from __future__ import annotations
 
+import warnings
 from typing import Optional
 
 import numpy as np
 import pandas as pd
 from scipy import stats
 
+from .._default_change import external_stacklevel
+from ..core._joint_wald import is_singular
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import pinv as _pinv
 from ..core.results import CausalResult
@@ -197,6 +200,17 @@ def xtevent_smpath(
         est_times = [t for t in est_times if t < 0 or t < postwindow]
     b = es.set_index("relative_time").loc[est_times, "att"].to_numpy(dtype=float)
     V = v_ev.loc[est_times, est_times].to_numpy(dtype=float)
+    if is_singular(V, np.abs(b), same_unit=True):
+        warnings.warn(
+            f"sp.xtevent_smpath: the covariance of the {len(est_times)} "
+            "event-time coefficients is singular; typically there are fewer "
+            "clusters than coefficients. The Wald region uses its "
+            "pseudo-inverse with the full degrees of freedom, as Stata's "
+            "xteventplot does, so it does not limit a path in the directions "
+            "without variance: read a smooth path here as weak evidence.",
+            RuntimeWarning,
+            stacklevel=external_stacklevel(),
+        )
     W = _pinv(V)
     df = len(est_times)
     crit = float(stats.chi2.ppf(level, df))

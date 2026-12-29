@@ -39,6 +39,7 @@ from .._default_change import external_stacklevel
 from .._frame_input import accepts_frames
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
+from ..core._joint_wald import wald_or_drop
 from ..core._linalg import matrix_rank as _matrix_rank
 from ..core.results import EconometricResults
 from ..exceptions import (
@@ -3559,16 +3560,15 @@ def _cre_wald(result: PanelResults, prefix: str, label: str) -> None:
     coefs = result.params[names].to_numpy(dtype=float)
     try:
         v_sub = result.data_info["vcov"].loc[names, names].to_numpy(dtype=float)
-        scale = np.sqrt(np.diag(v_sub))
-        # with fewer clusters than terms the variance is singular and the
-        # joint test does not exist
-        rank = int(np.linalg.matrix_rank(v_sub / np.outer(scale, scale), tol=1e-10))
-        if rank < len(names):
+        # with fewer clusters than terms, those Stata's `test` keeps
+        wald, wald_df, _ = wald_or_drop(
+            coefs, v_sub, "sp.panel: the CRE / Mundlak test", names=names
+        )
+        if not wald_df:
             raise np.linalg.LinAlgError(
-                f"the variance of the {len(names)} terms has rank {rank}"
+                f"the variance of the {len(names)} terms has rank 0"
             )
-        wald = float(coefs @ np.linalg.solve(v_sub, coefs))
-        wald_p = float(stats.chi2.sf(wald, len(names)))
+        wald_p = float(stats.chi2.sf(wald, wald_df))
     except Exception as exc:
         # This Wald test IS the FE-vs-RE decision the user runs CRE for;
         # don't drop it silently (CLAUDE.md §7).
@@ -3583,7 +3583,7 @@ def _cre_wald(result: PanelResults, prefix: str, label: str) -> None:
         )
         return
     diagnostics["CRE Wald chi2"] = wald
-    diagnostics["CRE Wald df"] = len(names)
+    diagnostics["CRE Wald df"] = wald_df
     diagnostics["CRE Wald p-value"] = wald_p
     diagnostics["CRE interpretation"] = (
         "Reject H0: use FE" if wald_p < 0.05 else "Cannot reject H0: RE is efficient"

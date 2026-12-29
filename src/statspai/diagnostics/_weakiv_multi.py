@@ -20,6 +20,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..core._joint_wald import wald_or_nan
 from ..core._linalg import lstsq as _lstsq
 from ..exceptions import IdentificationFailure, MethodIncompatibility
 from ._weakiv_lm import SubsetAR, WeakIVLM, invert_pvalue, invert_pvalues
@@ -118,7 +119,7 @@ def ar_joint(
         omega = omega * (
             (g_min / max(g_min - 1, 1)) * ((n - 1) / max(n - k_w - k_z - fe_dof, 1))
         )
-        stat = float(moment @ np.linalg.solve(omega, moment)) / df1
+        stat = wald_or_nan(moment, omega, "sp.anderson_rubin_test: the AR F") / df1
         label = "cluster"
     elif ar_key != "classic":
         if ar_key in ("HC2", "HC3"):
@@ -130,7 +131,7 @@ def ar_joint(
         else:
             w = np.ones(n)
         omega = (Z_t * (w * e_rf**2)[:, None]).T @ Z_t
-        stat = float(moment @ np.linalg.solve(omega, moment)) / df1
+        stat = wald_or_nan(moment, omega, "sp.anderson_rubin_test: the AR F") / df1
         label = ar_key
     else:
         rss = float(e_rf @ e_rf)

@@ -17,6 +17,7 @@ import pandas as pd
 from scipy import stats
 
 from .._input_validation import check_columns
+from ..core._joint_wald import wald_or_drop
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from . import _fluctuation as fl
@@ -234,7 +235,12 @@ def fit_tsm(
     for i, k in enumerate(others):
         C[i, k], C[i, ref] = 1.0, -1.0
     diff = C @ means
-    wald = float(diff @ np.linalg.solve(C @ V @ C.T, diff))
+    wald, wald_df, _ = wald_or_drop(
+        diff,
+        C @ V @ C.T,
+        "sp.tmle: the joint test of the contrasts",
+        names=[levels[k] for k in others],
+    )
     if clipped > 0.05 * n:
         import warnings
 
@@ -266,8 +272,8 @@ def fit_tsm(
             "joint_test": {
                 "null": "all treatment-specific means are equal",
                 "chi2": wald,
-                "df": K - 1,
-                "pvalue": float(stats.chi2.sf(wald, K - 1)),
+                "df": wald_df,
+                "pvalue": float(stats.chi2.sf(wald, wald_df)),
             },
             "epsilon": dict(zip(levels, eps.tolist())),
             "fluctuation": "per_arm",

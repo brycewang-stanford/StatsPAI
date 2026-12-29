@@ -50,6 +50,7 @@ from scipy.optimize import minimize
 from .._frame_input import accepts_frames
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
+from ..core._joint_wald import wald_or_drop
 from ..core._linalg import lstsq as _lstsq
 from ..core.results import EconometricResults
 from ..exceptions import MethodIncompatibility
@@ -494,11 +495,7 @@ class MixedResult(ResultProtocolMixin):
             R = R[None, :]
         Rbeta = R @ beta
         middle = R @ cov @ R.T
-        try:
-            chi2 = float(Rbeta @ np.linalg.solve(middle, Rbeta))
-        except np.linalg.LinAlgError:
-            chi2 = np.nan
-        df = R.shape[0]
+        chi2, df, _ = wald_or_drop(Rbeta, middle, "wald_test")
         p = float(stats.chi2.sf(chi2, df)) if chi2 == chi2 else np.nan
         out: Dict[str, Any] = {"chi2": chi2, "df": df, "p_value": p}
         kr = (self._spec or {}).get("kr")

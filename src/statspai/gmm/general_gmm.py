@@ -59,9 +59,10 @@ from scipy.optimize import minimize
 
 from .._aliases import accepts_aliases
 from ..core._call_record import records_call
+from ..core._joint_wald import efficient_weight, is_singular
 from ..core._linalg import pinv as _pinv
 from ..core.results import EconometricResults
-from ..exceptions import ConvergenceWarning, MethodIncompatibility
+from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 
 _VALID_METHODS = ("onestep", "twostep", "iterative", "cue")
 _VALID_SE = ("robust", "unadjusted")
@@ -346,6 +347,11 @@ def gmm(
         re-evaluate ``S`` at the final estimate (the QuantEcon lectures'
         version; R ``gmm``'s ``specTest`` uses the estimation weight, like
         Stata). The two differ at order 1/n after ``'twostep'``.
+        With fewer clusters than moments ``S`` is singular: ``'twostep'``
+        then weights as many moments as its rank allows and counts
+        ``J_df`` among those, as Stata's ``gmm`` does, with a warning
+        (``J_stat_reestimated`` is NaN); ``'iterative'`` and ``'cue'``
+        refuse.
         ``converged`` is False, with a ``ConvergenceWarning``, when the
         optimiser stopped before the objective stopped improving.
 
@@ -471,6 +477,10 @@ def gmm(
             hac_bandwidth=hac_bandwidth,
         )
 
+    def moment_size(theta: np.ndarray) -> np.ndarray:
+        """Root mean square of each moment, to tell rounding error in S."""
+        return np.asarray(np.sqrt(np.mean(G_mat(theta) ** 2, axis=0)))
+
     def D_at(theta: np.ndarray) -> np.ndarray:
         if jacobian is not None:
             return np.asarray(jacobian(np.asarray(theta, float), data), dtype=float)
@@ -543,9 +553,22 @@ def gmm(
                 return theta, it, True
         return theta, 100, flat
 
+    q_used = q
     n_iter_total = 0
     converged = True
     declared_efficient = bool(weight_is_efficient)
+
+    def refuse_a_moving_subset(theta: np.ndarray) -> None:
+        if q > k and is_singular(S_at(theta), moment_size(theta)):
+            raise DataInsufficient(
+                f"gmm(method={method!r}): the covariance of the {q} moments is "
+                "singular, typically because there are fewer clusters than "
+                "moments. Which moments it can weight changes from step to "
+                "step, so the iteration has no fixed point.",
+                recovery_hint="Use method='onestep', fewer moments, or more "
+                "clusters.",
+                diagnostics={"n_moments": q},
+            )
 
     if method == "cue":
 
@@ -560,6 +583,7 @@ def gmm(
             options={"maxiter": maxiter, "gtol": tol},
         )
         theta_hat = res.x
+        refuse_a_moving_subset(theta_hat)
         n_iter_total, converged = int(res.nit), bool(res.success)
         W_opt = _safe_inv(S_at(theta_hat))
         weight_is_efficient = True
@@ -573,7 +597,11 @@ def gmm(
         weight_is_efficient = declared_efficient
 
         if method in ("twostep", "iterative"):
-            W_opt = _safe_inv(S_at(theta_hat))
+            if method == "iterative":
+                refuse_a_moving_subset(theta_hat)
+            W_opt, q_used = efficient_weight(
+                S_at(theta_hat), k, "gmm", size=moment_size(theta_hat)
+            )
             theta_hat, it, ok = solve(W_opt, theta_hat)
             n_iter_total += it
             converged = converged and ok
@@ -614,6 +642,9 @@ def gmm(
         weight_is_efficient
         and not declared_efficient
         and sandwich_weight == "reestimated"
+        # a weight over a subset of the moments: S at the estimate may pick
+        # another subset, which is another estimator
+        and q_used == q
     )
 
     # Three numerically distinct routes to the same variance, tried in
@@ -679,7 +710,7 @@ def gmm(
     se_hat = np.sqrt(np.abs(np.diag(V)))
 
     # ---- Over-identification test -----------------------------------------
-    J_df = q - k
+    J_df = q_used - k
     J_stat: Optional[float]
     J_p: Optional[float]
     J_note: Optional[str] = None
@@ -705,7 +736,10 @@ def gmm(
     if method == "cue":
         J_stat_re, J_p_re = J_stat, J_p
     elif method in ("twostep", "iterative"):
-        J_stat_re = float(n * objective(theta_hat, _safe_inv(S_hat)))
+        if q_used == q:
+            J_stat_re = float(n * objective(theta_hat, _safe_inv(S_hat)))
+        else:  # with G usable moments and G clusters this is G at any theta
+            J_stat_re = float("nan")
         J_p_re = float(stats.chi2.sf(J_stat_re, J_df)) if J_df > 0 else float("nan")
 
     if param_names is None:

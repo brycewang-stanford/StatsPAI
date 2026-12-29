@@ -37,6 +37,7 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._joint_wald import is_singular, wald_or_drop
 from ..core._linalg import matrix_rank as _matrix_rank
 from ..core._linalg import pinv as _pinv
 from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
@@ -779,13 +780,14 @@ def boottest_wald(
     )
     diff = R @ beta_full - r
     RVRT = R @ V_full @ R.T
-    try:
-        wald_obs = float(diff @ np.linalg.solve(RVRT, diff))
-    except np.linalg.LinAlgError as exc:
+    # Fewer clusters than restrictions: the observed statistic and every
+    # draw keep the restrictions Stata's `test` keeps, as boottest does.
+    wald_obs, tested, _ = wald_or_drop(diff, RVRT, "boottest_wald")
+    if not tested:
         raise NumericalInstability(
-            f"R V R' is singular (rank {_matrix_rank(RVRT)} of {q}); "
-            "the restriction matrix may be redundant given the data."
-        ) from exc
+            "R V R' has no variance; the restriction matrix may be redundant "
+            "given the data."
+        )
 
     # --- Restricted fit: β_R = β_full - V R' (R V R')^{-1} (R β_full - r) ---
     # NB: V here is the *unweighted* (X'WX)^{-1}; this gives the constrained
@@ -815,10 +817,7 @@ def boottest_wald(
         V_b = (bread @ meat @ bread) * cr1_factor
         diff_b = R @ beta_b - r
         RVR_b = R @ V_b @ R.T
-        try:
-            boot_wald[b] = float(diff_b @ np.linalg.solve(RVR_b, diff_b))
-        except np.linalg.LinAlgError:
-            boot_wald[b] = np.nan
+        boot_wald[b] = wald_or_drop(diff_b, RVR_b, "", warn=False).statistic
 
     finite_mask = np.isfinite(boot_wald)
     if not finite_mask.any():
@@ -1263,7 +1262,12 @@ def _htz_validate(
             f"q={q}."
         )
     if bread is None:
-        M = _pinv(X.T @ X)
+        # columns to unit length first: the pseudo-inverse drops directions
+        # below 1e-15 of the largest, which the unit of a regressor decides
+        size = np.linalg.norm(X, axis=0)
+        size[size == 0] = 1.0
+        Xs = X / size
+        M = _pinv(Xs.T @ Xs) / np.outer(size, size)
     else:
         M = np.asarray(bread, dtype=np.float64)
         if M.shape != (k, k):
@@ -1355,7 +1359,11 @@ def _htz_eta_from_quantities(qty: dict) -> float:
     """
     q = qty["q"]
     M = qty["M"]
-    vals, vecs = np.linalg.eigh(qty["Omega"])
+    # Restrictions to unit variance: eta does not depend on their scale, but
+    # the eigenvectors lose the small ones when the units differ.
+    size = np.sqrt(np.clip(np.diag(qty["Omega"]), 0.0, None))
+    size[size == 0] = 1.0
+    vals, vecs = np.linalg.eigh(qty["Omega"] / np.outer(size, size))
     if vals.min() <= 0:
         raise NumericalInstability(
             "HTZ: the working-model variance of R beta is singular; the "
@@ -1363,7 +1371,7 @@ def _htz_eta_from_quantities(qty: dict) -> float:
             recovery_hint="Drop restrictions on coefficients that the "
             "clusters cannot separate.",
         )
-    Om_isqrt = (vecs / np.sqrt(vals)) @ vecs.T  # columns g_s
+    Om_isqrt = (vecs / np.sqrt(vals)) @ vecs.T / size[:, None]  # columns g_s
     n_clusters = qty["G"]
     # Within-cluster Gram blocks E_i[s, t] = u_si'u_ti and stacked X_i'u_si.
     E = np.empty((n_clusters, q, q))
@@ -1511,22 +1519,18 @@ def cluster_wald_htz(
     if not np.any(diff):
         Q = 0.0
     else:
-        sv = np.linalg.svd(V_R, compute_uv=False)
-        if sv[-1] <= 1e-12 * sv[0]:
+        if is_singular(V_R, np.abs(R) @ np.abs(beta) + np.abs(r_vec)):
             # e.g. a restriction on a coefficient that is constant within
             # clusters (a cluster fixed effect): CR2 cannot estimate its
-            # variance and the inverse is rounding noise.
-            warnings.warn(
-                "HTZ: the CR2 estimate of Var(R beta) is (near-)singular "
-                f"(condition number {sv[0] / max(sv[-1], 1e-300):.3g}); the Wald "
-                "statistic uses its pseudo-inverse and tests only the "
-                "estimable directions.",
-                RuntimeWarning,
-                stacklevel=2,
+            # variance. clubSandwich stops here too.
+            raise NumericalInstability(
+                "HTZ: the CR2 estimate of Var(R beta) is singular, so the "
+                "restrictions cannot be tested jointly.",
+                recovery_hint="Drop restrictions on coefficients that do not "
+                "vary within clusters (cluster fixed effects), or test fewer.",
+                diagnostics={"n_restrictions": int(q)},
             )
-            Q = float(diff @ np.linalg.pinv(V_R, rcond=1e-12) @ diff)
-        else:
-            Q = float(diff @ np.linalg.solve(V_R, diff))
+        Q = float(diff @ np.linalg.solve(V_R, diff))
 
     eta = _htz_eta_from_quantities(qty)
     df2 = eta - q + 1

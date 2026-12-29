@@ -39,7 +39,7 @@ from .._aliases import accepts_aliases
 from .._input_validation import MissingPolicy, check_columns, checks_input, weight_rule
 from ..core._call_record import records_call
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
-from ..core._linalg import pinv as _pinv
+from ..core._joint_wald import wald_or_drop
 from ..core._vcov_spec import accepts_vce
 from ..core.results import CausalResult
 from ..exceptions import MethodIncompatibility
@@ -1297,7 +1297,8 @@ def _joint_wald_test(
     """Cluster-robust joint Wald test for a subset of coefficients being zero.
 
     Uses the same cluster-robust covariance as the per-coefficient SEs
-    (Stata convention: F(q, G-1) with the CRV1 vcov).  The pre-2026-07
+    (Stata convention: F(q, G-1) with the CRV1 vcov). With fewer clusters
+    than pre-periods ``q`` is what Stata's ``test`` keeps. The pre-2026-07
     version of this test plugged the classical homoskedastic
     ``sigma2 * (X'X)^{-1}`` into the quadratic form, which is invalid
     under within-cluster serial correlation.
@@ -1305,18 +1306,14 @@ def _joint_wald_test(
     if not indices:
         return {"statistic": 0.0, "pvalue": 1.0, "df": 0}
 
-    q = len(indices)
     idx = np.array(indices)
     beta_sub = beta[idx]
     V_sub = vcov[np.ix_(idx, idx)]
 
-    try:
-        wald = float(beta_sub @ np.linalg.solve(V_sub, beta_sub))
-    except np.linalg.LinAlgError:
-        # Singular pre-period covariance block: fall back to a
-        # pseudo-inverse rather than reporting a fabricated zero statistic.
-        wald = float(beta_sub @ _pinv(V_sub) @ beta_sub)
-    f_stat = wald / q
+    wald, q, _ = wald_or_drop(
+        beta_sub, V_sub, "sp.event_study: the pre-trend test", same_unit=True
+    )
+    f_stat = wald / q if q else float("nan")
     df_denom = max(n_clusters - 1, 1)
     pvalue = float(sp_stats.f.sf(f_stat, q, df_denom))
 

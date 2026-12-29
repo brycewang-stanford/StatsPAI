@@ -80,6 +80,7 @@ def sw_first_stage(
         ``name -> {'sw_F', 'sw_F_df', 'sw_F_p', 'sw_chi2', 'sw_chi2_df',
         'sw_chi2_p', 'sw_partial_r2'}``.
     """
+    from ..core._joint_wald import wald_or_nan
     from ._hdfe_iv import _meat
 
     N, p = Dt.shape
@@ -115,7 +116,7 @@ def sw_first_stage(
             chi2 = ess / (uu / n_obs)
         else:
             Vn = ZZ_inv @ _meat(Zt, u, groups) @ ZZ_inv
-            chi2 = float(pi @ np.linalg.solve(Vn, pi))
+            chi2 = wald_or_nan(pi, Vn)
         F = chi2 / df1 / q
         vv = float(v @ v)
         out[nm] = {

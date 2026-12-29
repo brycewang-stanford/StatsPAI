@@ -318,7 +318,12 @@ def test_the_default_test_keeps_its_size():
 
 def test_joint_test_needs_enough_clusters(d):
     """Two clusters, eight terms (method='mundlak': test_panel_cre_theta)."""
-    with pytest.warns(RuntimeWarning, match="could not be computed"):
+    with pytest.warns(RuntimeWarning, match="CRE / Mundlak test"):
         fit = sp.panel(d.assign(st=d["id"] % 2), "y ~ x1 + x2", cluster="st", **HOW)
-    assert "rank 1" in fit.diagnostics["CRE Wald error"]
-    assert "CRE Wald chi2" not in fit.diagnostics
+    terms = [v for v in fit.params.index if v.startswith("_")]
+    assert fit.diagnostics["Chamberlain terms"] == len(terms) == 8
+    kept = max(terms, key=lambda v: fit.std_errors[v])
+    assert fit.diagnostics["CRE Wald df"] == 1
+    assert fit.diagnostics["CRE Wald chi2"] == pytest.approx(
+        (fit.params[kept] / fit.std_errors[kept]) ** 2, rel=1e-10
+    )

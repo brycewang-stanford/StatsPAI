@@ -17,6 +17,7 @@ from scipy import stats
 
 from .._input_validation import check_columns, require_complete
 from ..core._call_record import records_call
+from ..core._joint_wald import wald_or_drop
 from ..core.results import CausalResult
 from ..exceptions import ColumnNotFound, MethodIncompatibility
 
@@ -777,7 +778,7 @@ def gate_test(
     se_diff = float(np.sqrt(Vg[-1, -1] + Vg[0, 0] - 2 * Vg[-1, 0]))
     C = np.column_stack([np.ones(K - 1), -np.eye(K - 1)])  # gamma_1 - gamma_k
     cg = C @ g
-    wald = float(cg @ np.linalg.solve(C @ Vg @ C.T, cg))
+    wald, wald_df, _ = wald_or_drop(cg, C @ Vg @ C.T, "sp.gate_test: the omnibus test")
     extra: Dict[str, Any] = {}
     if clan is not None:
         check_columns(data, {"clan": list(clan)}, function="sp.gate_test")
@@ -788,8 +789,8 @@ def gate_test(
         **extra,
         "gate_table": table,
         "omnibus_stat": wald,
-        "omnibus_df": K - 1,
-        "omnibus_pvalue": float(_st.chi2.sf(wald, K - 1)),
+        "omnibus_df": wald_df,
+        "omnibus_pvalue": float(_st.chi2.sf(wald, wald_df)),
         "top_vs_bottom_diff": diff,
         "top_vs_bottom_se": se_diff,
         "top_vs_bottom_pvalue": float(2 * _st.norm.sf(abs(diff / se_diff))),

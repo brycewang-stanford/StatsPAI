@@ -42,12 +42,15 @@ Verified against ``ivreghdfe`` 1.1.4 / ``ivreg2`` 4.1.11 in
 
 from __future__ import annotations
 
+import warnings
 from typing import Any, Dict, List, Optional, Union
 
 import numpy as np
 import pandas as pd
 from scipy import stats
 
+from .._default_change import external_stacklevel
+from ..core._joint_wald import is_singular, wald_or_nan
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import MethodIncompatibility
@@ -91,10 +94,6 @@ def _partial(A: np.ndarray, B: np.ndarray) -> np.ndarray:
         return A
     resid: np.ndarray = A - B @ _lstsq(B, A, rcond=None)[0]
     return resid
-
-
-def _wald(b: np.ndarray, V: np.ndarray) -> float:
-    return float(b @ np.linalg.solve(V, b))
 
 
 def _rank_statistics(
@@ -287,7 +286,9 @@ def hdfe_iv(
             F = float(pi @ (Zt.T @ Zt) @ pi) / L1 / (float(u @ u) / dfr_fs)
             return pi, u, chi2, F
         Vn = ZtZt_inv @ _meat_codes(Zt, u, gcodes) @ ZtZt_inv
-        chi2 = _wald(pi, Vn)
+        # ivreg2 / ivreghdfe leave these missing with fewer clusters than
+        # instruments
+        chi2 = wald_or_nan(pi, Vn)
         return pi, u, chi2, chi2 / L1 / q_fs
 
     first_stage: Dict[str, Any] = {}
@@ -325,13 +326,33 @@ def hdfe_iv(
         if groups is None and vce is None:
             kp_lm = N * first_stage[endog_names[0]]["partial_r2"]  # Anderson LM
         else:
-            kp_f = F
-            s = Zt.T @ d1
-            kp_lm = _wald(s, _meat_codes(Zt, d1, gcodes))
+            from ..iv.weak_identification import moment_wald, rk_wald_note
+
+            kp = moment_wald(Zt, Dt, lambda Zs: _meat_codes(Zs, u, gcodes))
+            kp_f = kp.statistic / L1 / q_fs
+            if kp.dropped:
+                warnings.warn(
+                    rk_wald_note(L1, kp.df),
+                    RuntimeWarning,
+                    stacklevel=external_stacklevel(),
+                )
+            kp_lm = moment_wald(
+                Zt, Dt, lambda Zs: _meat_codes(Zs, d1, gcodes)
+            ).statistic
     lm_df = L1 - K1 + 1
 
     # Anderson-Rubin: excluded instruments in the reduced form of y
     _, _, ar_chi2, ar_f = robust_wald(ytw)
+
+    if groups is not None and not np.isfinite(ar_f):
+        warnings.warn(
+            f"{G} clusters for {L1} excluded instruments: the joint tests of "
+            "the instruments (first-stage F, Sanderson-Windmeijer F, "
+            "Anderson-Rubin) have a singular covariance and are not reported, "
+            "as in ivreg2.",
+            RuntimeWarning,
+            stacklevel=external_stacklevel(),
+        )
 
     # Hansen J / Sargan
     j_stat = j_p = nan
@@ -340,11 +361,14 @@ def hdfe_iv(
             Pe = Zf @ np.linalg.solve(ZtZ, Zf.T @ e)
             j_stat = N * float(e @ Pe) / rss
         else:
-            Winv = np.linalg.inv(_meat_codes(Zf, e, gcodes))
-            A = X.T @ Zf @ Winv
-            b2 = np.linalg.solve(A @ Zf.T @ X, A @ Zf.T @ yt)
-            g2 = Zf.T @ (yt - X @ b2)
-            j_stat = float(g2 @ Winv @ g2)
+            S_mom = _meat_codes(Zf, e, gcodes)
+            size = np.sqrt(((Zf * e[:, None]) ** 2).sum(axis=0))
+            if not is_singular(S_mom, size):
+                Winv = np.linalg.inv(S_mom)
+                A = X.T @ Zf @ Winv
+                b2 = np.linalg.solve(A @ Zf.T @ X, A @ Zf.T @ yt)
+                g2 = Zf.T @ (yt - X @ b2)
+                j_stat = float(g2 @ Winv @ g2)
         j_p = float(stats.chi2.sf(j_stat, L1 - K1))
 
     iv_diag: Dict[str, Any] = {

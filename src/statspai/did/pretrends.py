@@ -33,6 +33,7 @@ import pandas as pd
 from scipy import stats as sp_stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._joint_wald import is_singular, wald_or_drop
 from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
 
 # ────────────────────────────────────────────────────────────────────
@@ -499,17 +500,19 @@ def _joint_pre_block(
     return block
 
 
-def _invert_vcv(vcv: np.ndarray, context: str, target: str) -> np.ndarray:
-    try:
-        return np.linalg.inv(vcv)
-    except np.linalg.LinAlgError as exc:
+def _invert_vcv(
+    vcv: np.ndarray, beta: np.ndarray, context: str, target: str
+) -> np.ndarray:
+    if is_singular(vcv, np.abs(beta), same_unit=True):
         raise NumericalInstability(
             "Pre-period variance-covariance matrix is singular even after "
             "dropping the reference period: the pre-treatment coefficients are "
-            f"collinear, so the {target} is undefined. Supply a full-rank "
+            "collinear or outnumber the clusters, so the "
+            f"{target} is undefined. Supply a full-rank "
             "'vcv_pre' via model_info or narrow the event window.",
             diagnostics={"context": context, "shape": vcv.shape},
-        ) from exc
+        )
+    return np.linalg.inv(vcv)
 
 
 # ────────────────────────────────────────────────────────────────────
@@ -688,8 +691,20 @@ def pretrends_test(
         vcv = vcv[np.ix_(in_win, in_win)]
         pre_times = pre_times[in_win]
         K = int(in_win.sum())
-    vcv_inv = _invert_vcv(vcv, context, "pre-trend test")
-    wald_stat = float(beta_pre @ vcv_inv @ beta_pre)
+    # Fewer clusters than pre-periods: the ones Stata's `test` keeps.
+    wald_stat, K, _ = wald_or_drop(
+        beta_pre,
+        vcv,
+        "sp.pretrends_test",
+        names=[f"{t:g}" for t in pre_times],
+        same_unit=True,
+    )
+    if not K:
+        raise NumericalInstability(
+            "The pre-treatment coefficients have no variance, so the pre-trend "
+            "test is undefined. Supply 'vcv_pre' via model_info.",
+            diagnostics={"context": context, "shape": vcv.shape},
+        )
 
     if test_type == "wald":
         pvalue = float(sp_stats.chi2.sf(wald_stat, df=K))
@@ -925,7 +940,7 @@ def pretrends_power(
         context,
         pre[time_col].to_numpy(dtype=float),
     )
-    vcv_inv = _invert_vcv(vcv, context, "pre-trend power")
+    vcv_inv = _invert_vcv(vcv, beta_pre, context, "pre-trend power")
 
     # Default delta: linear trend scaled by minimum SE
     if delta is None:

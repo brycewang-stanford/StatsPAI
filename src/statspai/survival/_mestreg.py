@@ -14,6 +14,7 @@ from scipy import stats
 
 from .._aliases import accepts_aliases
 from ..core._call_record import records_call
+from ..core._joint_wald import wald_or_nan
 from ..exceptions import (
     AssumptionWarning,
     ColumnNotFound,
@@ -574,7 +575,7 @@ def mestreg(
     wald = float("nan")
     if p > 1:
         b1 = theta[1:p]
-        wald = float(b1 @ np.linalg.solve(V[1:p, 1:p], b1))
+        wald = wald_or_nan(b1, V[1:p, 1:p])  # blank in Stata's header too
     info: Dict[str, Any] = {
         "model_type": f"Mixed-effects {family} survival regression",
         "method": (

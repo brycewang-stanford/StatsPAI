@@ -29,6 +29,7 @@ import pandas as pd
 from scipy import stats as sp_stats
 
 from .._default_change import external_stacklevel
+from ..core._joint_wald import ROUNDING, testable_restrictions
 from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import MethodIncompatibility
 from ._covariance import (
@@ -182,8 +183,10 @@ def test(
     meat = R @ V @ R.T
     extra: Dict[str, Any] = {"omitted_dropped": list(skipped)} if skipped else {}
     kept = list(range(q))
+    # the numbers each restriction is a difference of
+    size = np.abs(R) @ np.abs(beta) + np.abs(r)
     if np.isfinite(meat).all():
-        kept = _restrictions_with_own_variance(meat)
+        kept = testable_restrictions(meat, size)
     if not kept:
         raise MethodIncompatibility(
             f"test({hypothesis!r}): the restricted covariance R V R' is "
@@ -207,7 +210,13 @@ def test(
     if mtest is not None:
         # one restriction at a time, so Hotelling's F is the F(1, B) itself
         extra["mtest"] = separate_tests(
-            R, r, diff, np.diag(meat), float(df_resid), list(params.index), mtest
+            R,
+            r,
+            diff,
+            np.where(np.diag(meat) > ROUNDING * size**2, np.diag(meat), 0.0),
+            float(df_resid),
+            list(params.index),
+            mtest,
         )
     q = len(kept)
     if hotelling:
@@ -941,30 +950,6 @@ def _parse_hypothesis(
             )
         raise MethodIncompatibility(f"Cannot parse hypothesis {hypothesis!r}.")
     return np.vstack(rows), np.asarray(values, dtype=float)
-
-
-def _restrictions_with_own_variance(meat: np.ndarray) -> List[int]:
-    """Indices of the restrictions whose joint covariance has full rank.
-
-    Restrictions enter by the largest variance left after those already in,
-    which is the order in which Stata's ``test`` keeps them. The rest are
-    exact combinations of these. The cut of 5e-12 of a restriction's own
-    variance lies between rounding error in cluster variances (at most 1e-12)
-    and the powers of a calendar year up to the cube (2e-11).
-    """
-    left = np.array(meat, dtype=float)
-    own = np.diag(left).copy()
-    open_rows = [i for i in range(len(own)) if own[i] > 0]
-    kept: List[int] = []
-    while open_rows:
-        open_rows = [i for i in open_rows if left[i, i] > 5e-12 * own[i]]
-        if not open_rows:
-            break
-        j = max(open_rows, key=lambda i: left[i, i])
-        kept.append(j)
-        open_rows.remove(j)
-        left = left - np.outer(left[:, j], left[j]) / left[j, j]
-    return sorted(kept)
 
 
 def _independent_restrictions(

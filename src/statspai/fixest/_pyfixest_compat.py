@@ -34,6 +34,7 @@ _PATHS: Dict[str, Tuple[str, ...]] = {
     "_vcov": ("variance_covariance", "vcov"),
     "_is_iv": ("model", "is_iv"),
     "_f_stat_1st_stage": ("first_stage", "diagnostics", "f_stat"),
+    "_model_1st_stage": ("first_stage", "model"),
     "_p_value_1st_stage": ("first_stage", "diagnostics", "p_value"),
     "_vcov_type_detail": ("variance_covariance", "spec", "vcov_type_detail"),
     "_weights_name": ("options", "weights"),

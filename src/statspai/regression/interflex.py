@@ -48,6 +48,7 @@ from scipy import stats
 from .._input_validation import check_columns, require_choice, weight_rule
 from ..core._binned_kde import binned_gaussian_kde
 from ..core._call_record import records_call
+from ..core._joint_wald import wald_or_drop
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import pinv as _pinv
 from ..core.results import CausalResult
@@ -627,17 +628,16 @@ def interflex(
         k0 = Xrestricted.shape[1]
         b_x = b_full[k0:]
         V_x = V_full[k0:, k0:]
-        try:
-            wald_stat = float(b_x @ np.linalg.solve(V_x, b_x))
-        except np.linalg.LinAlgError:
-            wald_stat = float(b_x @ _pinv(V_x) @ b_x)
+        wald_stat, wald_q, _ = wald_or_drop(
+            b_x, V_x, "sp.interflex: the Wald test of a linear interaction"
+        )
         df_w = len(b_x)
         if str(wald_test).lower() == "f":
             n_rows = n if W is None else int(np.count_nonzero(W))
             df_r = n_rows - Xfull.shape[1]
-            p_wald = float(stats.f.sf(wald_stat / df_w, df_w, df_r))
+            p_wald = float(stats.f.sf(wald_stat / max(wald_q, 1), wald_q, df_r))
         elif str(wald_test).lower() == "chisq":
-            p_wald = float(stats.chi2.sf(wald_stat, df_w))
+            p_wald = float(stats.chi2.sf(wald_stat, wald_q))
         else:
             raise ValueError("wald_test must be 'chisq' or 'F'")
         ll0 = _gaussian_loglik(e_restricted, W)

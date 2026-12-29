@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from ..core._linalg import pinv as _pinv
+from ..core._joint_wald import wald_or_drop
 from ..exceptions import MethodIncompatibility
 
 
@@ -112,17 +112,15 @@ def model_test(
     d: np.ndarray, V: np.ndarray, small: bool, df_r: Optional[float]
 ) -> Dict[str, float]:
     """Wald test that every coefficient but the constant (last) is zero:
-    chi2 by default, ``chi2 / q`` against F(q, df_r) with ``small``."""
+    chi2 by default, ``chi2 / q`` against F(q, df_r) with ``small``. ``q``
+    counts the coefficients the rank of ``V`` lets Stata's ``test`` keep."""
     q = len(d) - 1
     if q < 1:
         return {}
     b = d[:-1]
     Vs = V[:-1, :-1]
-    try:
-        w = float(b @ np.linalg.solve(Vs, b))
-    except np.linalg.LinAlgError:
-        w = float(b @ _pinv(Vs) @ b)
+    w, q, _ = wald_or_drop(b, Vs, "sp.xtivreg: the model test")
     if small and df_r is not None:
-        F = w / q
+        F = w / q if q else float("nan")
         return {"F": F, "F_p": float(stats.f.sf(F, q, df_r)), "df_m": q}
     return {"chi2": w, "chi2_p": float(stats.chi2.sf(w, q)), "df_m": q}

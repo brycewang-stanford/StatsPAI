@@ -11,6 +11,7 @@ from scipy import stats
 
 from .._aliases import accepts_aliases
 from ..core._call_record import records_call
+from ..core._joint_wald import wald_or_nan
 from ..core.results import EconometricResults
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._ml_engine import (
@@ -294,7 +295,7 @@ def slogit(
     P = _probabilities(X, betas)
     counts = np.bincount(y_idx, minlength=J).astype(float)
     q = dim * k
-    wald = float(b.ravel() @ np.linalg.solve(V[:q, :q], b.ravel()))
+    wald = wald_or_nan(b.ravel(), V[:q, :q])  # blank in Stata's header too
     info: Dict[str, Any] = {
         "model_type": "Stereotype Logistic",
         "method": f"MLE ({dim} dimension{'s' if dim > 1 else ''})",

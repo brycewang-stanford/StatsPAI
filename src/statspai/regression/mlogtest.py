@@ -9,6 +9,7 @@ import pandas as pd
 from scipy import stats
 
 from .._dict_result import DictResult
+from ..core._joint_wald import wald_or_drop
 from ..exceptions import MethodIncompatibility
 
 __all__ = ["MlogTestResult", "mlogtest"]
@@ -99,11 +100,13 @@ def _term_sets(
     return {label: [names.index(v) for v in vs] for label, vs in out.items()}
 
 
-def _wald_rows(state: Dict[str, Any], R: np.ndarray) -> Tuple[float, int, float]:
+def _wald_rows(
+    state: Dict[str, Any], R: np.ndarray, what: str
+) -> Tuple[float, int, float]:
     d = R @ state["theta"]
     V = R @ state["vcov"] @ R.T
-    chi2 = float(d @ np.linalg.solve(V, d))
-    return chi2, len(d), float(stats.chi2.sf(chi2, len(d)))
+    chi2, df, _ = wald_or_drop(d, V, f"sp.mlogtest: the Wald test of {what}")
+    return chi2, df, float(stats.chi2.sf(chi2, df))
 
 
 def _variable_tests(
@@ -116,7 +119,7 @@ def _variable_tests(
     for label, cols in sets.items():
         if kind == "wald":
             pos = [m * k + c for m in range(J - 1) for c in cols]
-            chi2, df, p = _wald_rows(state, np.eye((J - 1) * k)[pos])
+            chi2, df, p = _wald_rows(state, np.eye((J - 1) * k)[pos], label)
         else:
             keep = [c for c in range(k) if c not in cols]
             fit = mlogit_newton(
@@ -146,7 +149,7 @@ def _combine_tests(state: Dict[str, Any], kind: str) -> pd.DataFrame:
                     at = non_base.index(j) * k
                     R += sign * eye[[at + c for c in slopes]]
             if kind == "combine":
-                chi2, df, p = _wald_rows(state, R)
+                chi2, df, p = _wald_rows(state, R, "combining two outcomes")
             else:
                 _, _, vt = np.linalg.svd(R)
                 N = vt[len(slopes) :].T

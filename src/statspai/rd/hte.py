@@ -27,6 +27,7 @@ from scipy import stats
 
 from .._input_validation import check_columns
 from ..core._call_record import records_call
+from ..core._joint_wald import wald_or_drop
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._cct_bandwidth import BW_SELECTORS, cct_bandwidth
@@ -253,8 +254,7 @@ def _per_obs(
 
 def _wald(est: np.ndarray, V: np.ndarray) -> Dict[str, float]:
     est = np.atleast_1d(est)
-    stat = float(est @ np.linalg.solve(V, est))
-    df = int(est.size)
+    stat, df, _ = wald_or_drop(est, V, "sp.rdhte: the joint test")
     return {"statistic": stat, "pvalue": float(stats.chi2.sf(stat, df)), "df": df}
 
 

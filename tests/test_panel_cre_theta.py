@@ -96,14 +96,19 @@ def _linearmodels_version():
 def test_mundlak_joint_test_needs_enough_clusters(panel):
     """Two clusters, two means: the variance has rank one. It was inverted
     all the same, and the chi-square came out as -3.8e16 with p = 1 and
-    "RE is efficient" on one data set."""
+    "RE is efficient" on one data set. One mean is tested, as Stata's
+    ``test`` does."""
     data = panel.reset_index()
     data["half"] = data["id"] % 2
     how = dict(entity="id", time="t", method="mundlak", cluster="half")
-    with pytest.warns(RuntimeWarning, match="could not be computed"):
+    with pytest.warns(RuntimeWarning, match="CRE / Mundlak test"):
         fit = sp.panel(data, "y ~ x1 + x2", **how)
-    assert "rank 1" in fit.diagnostics["CRE Wald error"]
-    assert "CRE Wald chi2" not in fit.diagnostics
+    means = ["_mean_x1", "_mean_x2"]
+    kept = max(means, key=lambda v: fit.std_errors[v])
+    assert fit.diagnostics["CRE Wald df"] == 1
+    assert fit.diagnostics["CRE Wald chi2"] == pytest.approx(
+        (fit.params[kept] / fit.std_errors[kept]) ** 2, rel=1e-10
+    )
     # with enough clusters it is the Wald test of the two means
     fit = sp.panel(data, "y ~ x1 + x2", **dict(how, cluster="st"))
     ref = sp.test(fit, "_mean_x1 _mean_x2")

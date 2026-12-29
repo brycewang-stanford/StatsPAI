@@ -38,6 +38,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..core._joint_wald import is_singular, wald_or_drop
 from ..core._linalg import pinv as _pinv
 from ..core._validate import (  # noqa: F401  (re-exported for the DiD family)
     require_bool_flag as require_bool,
@@ -459,9 +460,10 @@ def joint_wald(
 ) -> Dict[str, float]:
     """Joint Wald statistic for H0: all entries of ``estimates`` == 0.
 
-    Returns ``{'statistic', 'df', 'pvalue'}``. Regularises a singular
-    covariance before inverting, falling back to pseudo-inverse if the
-    regularised matrix is still not solvable. ``ridge`` is relative to the
+    Returns ``{'statistic', 'df', 'pvalue'}``. With a singular covariance
+    (fewer clusters than estimates) it tests the estimates Stata's ``test``
+    would keep, ``df`` counts those, and a warning says so. ``ridge``, which
+    only a near-singular covariance notices, is relative to the
     mean variance, so the statistic does not depend on the unit of the
     outcome (an absolute ridge swamps the covariance of an outcome measured
     in units of 1e-5).
@@ -481,11 +483,14 @@ def joint_wald(
         # no variance at all: the hypothesis is decided without error
         w = 0.0 if not est.any() else np.inf
         return {"statistic": w, "df": int(k), "pvalue": float(w == 0.0)}
-    cov_reg = cov + np.eye(k) * ridge * scale
-    try:
-        w = float(est @ np.linalg.solve(cov_reg, est))
-    except np.linalg.LinAlgError:
-        w = float(est @ _pinv(cov_reg) @ est)
+    if k and (
+        is_singular(cov, np.abs(est), same_unit=True) or not np.isfinite(cov).all()
+    ):
+        w, k, _ = wald_or_drop(
+            est, cov, "the joint test of the event-study effects", same_unit=True
+        )
+    else:
+        w = float(est @ np.linalg.solve(cov + np.eye(k) * ridge * scale, est))
     pval = float(stats.chi2.sf(w, k)) if k > 0 else np.nan
     return {"statistic": w, "df": int(k), "pvalue": pval}
 

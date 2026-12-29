@@ -30,8 +30,8 @@ import pandas as pd
 from scipy import stats
 
 from .._aliases import accepts_aliases
+from ..core._joint_wald import wald_or_drop
 from ..core._linalg import matrix_rank as _matrix_rank
-from ..core._linalg import pinv as _pinv
 from ..exceptions import (
     AssumptionWarning,
     DataInsufficient,
@@ -688,14 +688,13 @@ def cate_pretrend_test(
     )
     coef["p"] = 2 * stats.norm.sf(np.abs(coef["z"]))
 
-    def _wald(R: np.ndarray) -> Dict[str, float]:
+    def _wald(R: np.ndarray, what: str) -> Dict[str, float]:
         d = R @ beta
         M = R @ vcov @ R.T
-        stat = float(d @ _pinv(M) @ d)
-        dof = int(_matrix_rank(M))
+        stat, dof, _ = wald_or_drop(d, M, f"sp.cate_pretrend_test: {what}")
         return {"stat": stat, "df": dof, "p": float(stats.chi2.sf(stat, dof))}
 
-    joint = _wald(np.eye(beta.size))
+    joint = _wald(np.eye(beta.size), "the joint test of the leads")
     rows_R = []
     pos = {key: i for i, key in enumerate(index)}
     for kk in range(1, int(leads) + 1):
@@ -710,7 +709,9 @@ def cate_pretrend_test(
                 r[pos[base]] = -1.0
                 rows_R.append(r)
     equal = (
-        _wald(np.vstack(rows_R)) if rows_R else {"stat": np.nan, "df": 0, "p": np.nan}
+        _wald(np.vstack(rows_R), "the test of equal leads")
+        if rows_R
+        else {"stat": np.nan, "df": 0, "p": np.nan}
     )
     group_of_unit = pd.Series(
         [

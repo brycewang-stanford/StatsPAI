@@ -41,7 +41,6 @@ abadie2025harvesting
 
 from __future__ import annotations
 
-import warnings
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence
 
@@ -51,8 +50,7 @@ import pandas as pd
 from .._aliases import accepts_aliases
 from .._input_validation import missing_named_columns
 from .._result_serialize import ResultProtocolMixin
-from ..core._linalg import matrix_rank as _matrix_rank
-from ..core._linalg import pinv as _pinv
+from ..core._joint_wald import wald_or_drop
 from ..core.results import CausalResult
 from ..exceptions import ColumnNotFound
 from ._validate import known_treatment_status
@@ -491,16 +489,13 @@ def harvest_did(
         b_pre = event_study["att"].to_numpy()[pre_idx]
         if_pre = horizon_if[:, pre_idx]
         V_pre = (if_pre.T @ if_pre) / n_units**2
-        rank = int(_matrix_rank(V_pre))
-        if rank < len(pre_idx):
-            warnings.warn(
-                "harvest_did: the pre-period covariance matrix is singular "
-                f"(rank {rank} of {len(pre_idx)}); the pre-trend Wald test "
-                "uses its pseudo-inverse with df = rank.",
-                UserWarning,
-                stacklevel=2,
-            )
-        chi2 = float(b_pre @ _pinv(V_pre) @ b_pre)
+        chi2, rank, _ = wald_or_drop(
+            b_pre,
+            V_pre,
+            "sp.harvest_did: the pre-trend test",
+            names=event_study["relative_time"].iloc[pre_idx].tolist(),
+            same_unit=True,
+        )
         pv = float(_chi2.sf(chi2, df=rank))
         # ``statistic`` is the DiD family's canonical key for this payload
         # (_core / callaway_santanna / bjs_inference / did_multiplegt /

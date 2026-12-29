@@ -20,6 +20,7 @@ from scipy import stats
 
 from .._input_validation import check_columns
 from ..core._call_record import records_call
+from ..core._joint_wald import wald_or_nan
 from ..core._linalg import lstsq as _lstsq
 from ..core.results import EconometricResults
 from ..exceptions import DataInsufficient, MethodIncompatibility
@@ -244,9 +245,7 @@ def prais(
     else:
         tested = [j for j in range(k) if j != const]
         b_t = beta[tested]
-        f_stat = float(b_t @ np.linalg.solve(cov[np.ix_(tested, tested)], b_t)) / len(
-            tested
-        )
+        f_stat = wald_or_nan(b_t, cov[np.ix_(tested, tested)]) / max(len(tested), 1)
     f_p = float(stats.f.sf(f_stat, df_model, df_resid)) if df_model else np.nan
     e_final = y - X @ beta
     u = e_final[1:] - rho * e_final[:-1]

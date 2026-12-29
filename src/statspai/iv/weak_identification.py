@@ -38,13 +38,15 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Union
+from typing import Callable, Dict, List, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
 from scipy import stats
 
+from .._default_change import external_stacklevel
 from .._result_serialize import ResultProtocolMixin
+from ..core._joint_wald import JointWald, wald_or_drop, wald_or_nan
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import pinv as _pinv
 from ..core._projection import group_sums, residualize
@@ -225,7 +227,26 @@ def _reduced_form_cov(
     if cov_type == "nonrobust":
         Sigma = (V.T @ V) / denom
         return np.asarray(np.kron(Sigma, ZZ_inv), dtype=float)
+    meat = _score_cov(
+        Z_tilde, V, cov_type, cluster, ssc=ssc, cluster_ssc=cluster_ssc, hac=hac
+    )
+    bread = np.kron(np.eye(p), ZZ_inv)
+    return np.asarray(bread @ meat @ bread, dtype=float)
 
+
+def _score_cov(
+    Z_tilde: np.ndarray,
+    V: np.ndarray,
+    cov_type: str,
+    cluster: Optional[Union[np.ndarray, pd.Series]],
+    *,
+    ssc: float,
+    cluster_ssc: bool,
+    hac: Optional[tuple] = None,
+) -> np.ndarray:
+    """Covariance of ``vec(Z'V)``, the meat of :func:`_reduced_form_cov`."""
+    n, k = Z_tilde.shape
+    p = V.shape[1]
     # One ordering throughout: vec() stacks the columns of the (k, p)
     # matrix Pi, so entry (instrument i, endogenous j) sits at j*k + i in
     # vec(Pi), in the scores and in the bread kron(I_p, (Z'Z)^-1). Before the
@@ -282,9 +303,7 @@ def _reduced_form_cov(
         if cluster_ssc and g_min is not None:
             meat *= g_min / max(g_min - 1, 1)
         meat *= ssc
-
-    bread = np.kron(np.eye(p), ZZ_inv)
-    return np.asarray(bread @ meat @ bread, dtype=float)
+    return np.asarray(meat, dtype=float)
 
 
 def _psd_sqrt(M: np.ndarray) -> np.ndarray:
@@ -293,30 +312,11 @@ def _psd_sqrt(M: np.ndarray) -> np.ndarray:
     return np.asarray((Q * np.sqrt(np.clip(w, 0.0, None))) @ Q.T, dtype=float)
 
 
-def _defined_rk(stat: float, form: str) -> float:
-    """``stat``, or NaN when the variance in it was negative.
-
-    A quadratic form in the inverse of a multiway cluster covariance is
-    negative only when that covariance is not positive semi-definite. It then
-    measures nothing (``ivreg2`` prints 0).
-    """
-    if stat >= -1e-8 or np.isnan(stat):  # rounding of a zero is left alone
-        return stat
-    warnings.warn(
-        f"Kleibergen-Paap rk {form} statistic: the multiway clustered "
-        f"covariance of the first stage is not positive semi-definite and the "
-        f"statistic came out negative ({stat:.4g}); it is NaN. Cluster on one "
-        "dimension to judge the strength of the instruments.",
-        RuntimeWarning,
-        stacklevel=3,
-    )
-    return float("nan")
-
-
 def _rk_statistic(
     Pi: np.ndarray, cov_vec: np.ndarray, ZtZ: np.ndarray, DtD: np.ndarray, n: int
-) -> float:
-    """Kleibergen-Paap rk statistic of H0: rank(Pi) = p - 1, for p >= 2.
+) -> Tuple[np.ndarray, np.ndarray]:
+    """``lambda`` and its covariance for the Kleibergen-Paap rk statistic of
+    H0: rank(Pi) = p - 1, for p >= 2.
 
     The construction of Kleibergen and Paap (2006, [@kleibergen2006generalized])
     as ``ranktest`` / ``ivreg2`` apply it to the first stage:
@@ -353,7 +353,7 @@ def _rk_statistic(
     B_perp = _psd_sqrt(V22 @ V22.T) @ np.linalg.solve(V22.T, Vm[:, q:].T)
     lam = (A_perp.T @ Theta @ B_perp.T).flatten(order="F")
     K = np.kron(B_perp, A_perp.T)
-    return float(lam @ np.linalg.solve(K @ W_theta @ K.T, lam))
+    return lam, np.asarray(K @ W_theta @ K.T, dtype=float)
 
 
 def _validated_cluster(cluster: object, n: int) -> pd.DataFrame:
@@ -483,6 +483,15 @@ def kleibergen_paap_rk(
     types. (Before the 2026-10 fix the p >= 2 ``rk_wald`` was the Wald statistic of
     ``Pi = 0`` and ``rk_lm`` ignored ``cov_type``.)
 
+    With fewer clusters than instruments the covariance is singular.
+    ``ivreg2`` then prints statistics on as many instruments as it supports.
+    With one endogenous regressor ``rk_wald``, ``rk_f`` and ``rk_lm`` are the
+    same numbers, ``rk_wald_pvalue`` counts the instruments used (as
+    ``ranktest`` does) and a warning says how many. They are no guide to
+    instrument strength. With two or more endogenous regressors ``ivreg2``'s
+    Wald form changes with the order in which the instruments are written, and
+    ``rk_wald`` is NaN.
+
     Collinear excluded instruments (after partialling out ``exog``) are
     refused.
     """
@@ -553,20 +562,6 @@ def kleibergen_paap_rk(
     else:
         ssc = 1.0
 
-    cov_vec = _reduced_form_cov(
-        Z_tilde,
-        V,
-        ZZ_inv,
-        cov_type,
-        cluster,
-        n=n,
-        k=k,
-        p=p,
-        denom=denom_rf,
-        ssc=ssc,
-        cluster_ssc=True,
-        hac=hac_spec,
-    )
     if cov_type == "cluster":
         _cf = pd.DataFrame(np.asarray(cluster))
         _counts = [int(_cf.iloc[:, j].nunique()) for j in range(_cf.shape[1])]
@@ -579,50 +574,96 @@ def kleibergen_paap_rk(
     else:
         cov_label = "nonrobust"
 
-    vec_Pi = Pi.flatten(order="F")
     DtD = D_tilde.T @ D_tilde
-    if p == 1:
-        # KP rk Wald: vec(Pi)' cov_vec^{-1} vec(Pi) -- with one endogenous
-        # regressor rank p - 1 = 0 is Pi = 0
-        cov_pinv = _pinv(cov_vec)
-        rk_wald = float(vec_Pi @ cov_pinv @ vec_Pi)
+    # With one endogenous regressor rank p - 1 = 0 is Pi = 0, and the test is
+    # that of the moments Z'D = 0. In that form ivreg2's choice among them
+    # with fewer clusters than instruments is reproduced.
+    by_moments = p == 1 and cov_type != "nonrobust"
+    if by_moments:
+        wald_test = moment_wald(
+            Z_tilde,
+            D_tilde,
+            lambda Zs: _score_cov(
+                Zs, V, cov_type, cluster, ssc=ssc, cluster_ssc=True, hac=hac_spec
+            ),
+        )
+        rk_wald = wald_test.statistic
+        rk_wald_df = wald_test.df
+        if wald_test.dropped:
+            warnings.warn(
+                rk_wald_note(k, wald_test.df),
+                RuntimeWarning,
+                stacklevel=external_stacklevel(),
+            )
     else:
-        rk_wald = _rk_statistic(Pi, cov_vec, ZtZ, DtD, n)
-    rk_wald = _defined_rk(rk_wald, "Wald")
+        cov_vec = _reduced_form_cov(
+            Z_tilde,
+            V,
+            ZZ_inv,
+            cov_type,
+            cluster,
+            n=n,
+            k=k,
+            p=p,
+            denom=denom_rf,
+            ssc=ssc,
+            cluster_ssc=True,
+            hac=hac_spec,
+        )
+        if p == 1:
+            lam, cov_lam = Pi.ravel(), cov_vec
+        else:
+            lam, cov_lam = _rk_statistic(Pi, cov_vec, ZtZ, DtD, n)
+        # ivreg2 prints a number here too with fewer clusters than k - p + 1,
+        # but with two or more endogenous regressors it changes with the order
+        # in which the instruments are written.
+        rk_wald = wald_or_nan(lam, cov_lam, "The Kleibergen-Paap rk Wald statistic")
+        rk_wald_df = k - p + 1
 
     # F version: divide by the number of excluded instruments, as ivreg2's
     # "rk Wald F" does (the finite-sample factor is already in cov_vec)
     df_num = k
     df_denom = max(n - K_rf, 1)
     rk_f = rk_wald / df_num
-    rk_wald_pvalue = float(stats.chi2.sf(rk_wald, df=k - p + 1))
+    rk_wald_pvalue = float(stats.chi2.sf(rk_wald, df=rk_wald_df))
 
     # KP rk LM statistic. The LM principle evaluates the score variance at
     # the restricted estimate; ranktest takes the (partialled-out)
     # endogenous regressors themselves as the "residual" there rather than
     # V, and applies no finite-sample factor -- neither G/(G-1) nor
     # (n-1)/(n-K).
-    cov_null = _reduced_form_cov(
-        Z_tilde,
-        D_tilde,
-        ZZ_inv,
-        cov_type,
-        cluster,
-        n=n,
-        k=k,
-        p=p,
-        denom=n,
-        ssc=1.0,
-        cluster_ssc=False,
-        hac=hac_spec,
-    )
-    if p == 1:
-        # H0 is Pi = 0, so the rank test is the score test of that
-        # restriction.
-        rk_lm = float(vec_Pi @ _pinv(cov_null) @ vec_Pi)
+    if by_moments:
+        rk_lm = moment_wald(
+            Z_tilde,
+            D_tilde,
+            lambda Zs: _score_cov(
+                Zs, D_tilde, cov_type, cluster, ssc=1.0, cluster_ssc=False, hac=hac_spec
+            ),
+        ).statistic
     else:
-        rk_lm = _rk_statistic(Pi, cov_null, ZtZ, DtD, n)
-    rk_lm = _defined_rk(rk_lm, "LM")
+        cov_null = _reduced_form_cov(
+            Z_tilde,
+            D_tilde,
+            ZZ_inv,
+            cov_type,
+            cluster,
+            n=n,
+            k=k,
+            p=p,
+            denom=n,
+            ssc=1.0,
+            cluster_ssc=False,
+            hac=hac_spec,
+        )
+        if p == 1:
+            lam, cov_lam = Pi.ravel(), cov_null
+        else:
+            lam, cov_lam = _rk_statistic(Pi, cov_null, ZtZ, DtD, n)
+        rk_lm = wald_or_drop(lam, cov_lam, "", warn=False).statistic
+    # With one-way clusters the moments are sums of the scores behind their
+    # covariance and lie in its range: a singular one gives the number of
+    # clusters whichever moments are kept, as ivreg2 prints. Two-way clusters
+    # can give an indefinite covariance, where the choice does matter.
     rk_lm_pvalue = float(stats.chi2.sf(rk_lm, df=(k - p + 1)))
 
     return KleibergenPaapResult(
@@ -636,6 +677,42 @@ def kleibergen_paap_rk(
         n_endog=p,
         n_instruments=k,
         cov_type=cov_label,
+    )
+
+
+def moment_wald(
+    Z_tilde: np.ndarray,
+    D_tilde: np.ndarray,
+    cov: Callable[[np.ndarray], np.ndarray],
+) -> JointWald:
+    """Wald test that the moments ``Z'D`` of one endogenous regressor are zero.
+
+    ``cov`` gives the covariance of ``Z'D`` for a matrix of instruments. When
+    it is singular or indefinite, moments enter by the largest variance left,
+    as in :func:`statspai.core._joint_wald.testable_restrictions`, with the
+    instruments (net of the exogenous regressors) scaled to the same length.
+    ``ivreg2``'s ``e(widstat)`` and ``e(idstat)`` keep exactly these, which
+    makes them free of the units and the order of the instruments. Of full
+    rank it is the test that the first-stage coefficients are zero.
+    """
+    Zs = Z_tilde / np.linalg.norm(Z_tilde, axis=0)
+    return wald_or_drop((Zs.T @ D_tilde).ravel(), cov(Zs), "", warn=False)
+
+
+def rk_wald_note(k: int, rank: int) -> str:
+    """The warning for a rk Wald F on fewer moments than instruments."""
+    if not rank:
+        return (
+            "The Kleibergen-Paap rk Wald statistic is not reported: none of the "
+            f"{k} instruments' moments has a variance; are they constant within "
+            "clusters?"
+        )
+    return (
+        f"The Kleibergen-Paap rk Wald statistic uses {rank} of the {k} "
+        "instruments: their moments have a singular covariance, typically "
+        "because there are fewer clusters than instruments. The value is "
+        f"ivreg2's, whose F divides by all {k}. Do not compare it with critical "
+        "values for weak instruments."
     )
 
 

@@ -21,6 +21,7 @@ from .._input_validation import weight_rule
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
 from ..core._critical import level_label
+from ..core._joint_wald import wald_or_drop
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import pinv as _pinv
 from ..core._units import column_scales
@@ -2350,10 +2351,9 @@ def cox(
     # statistic uses the reported covariance (robust when one was asked
     # for); the score statistic is evaluated at zero and, without
     # covariates beyond a group indicator, is the log-rank test.
-    try:
-        wald = float(beta @ np.linalg.solve(var_beta, beta))
-    except np.linalg.LinAlgError:
-        wald = float("nan")
+    # With fewer clusters than covariates coxph keeps the full df for a
+    # reduced statistic; stcox counts the coefficients it can test.
+    wald, wald_df, _ = wald_or_drop(beta, var_beta, "sp.cox: the Wald test")
     score0, hess0 = _score_zero, _hess_zero
     try:
         score_stat = float(score0 @ np.linalg.solve(-hess0, score0))
@@ -2366,7 +2366,7 @@ def cox(
         "LR chi2": 2 * (loglik - loglik0),
         "LR chi2 p-value": stats.chi2.sf(2 * (loglik - loglik0), df=p),
         "Wald chi2": wald,
-        "Wald chi2 p-value": float(stats.chi2.sf(wald, df=p)),
+        "Wald chi2 p-value": float(stats.chi2.sf(wald, df=wald_df)),
         "Score chi2": score_stat,
         "Score chi2 p-value": float(stats.chi2.sf(score_stat, df=p)),
         "Concordance (C)": c_index,

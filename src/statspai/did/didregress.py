@@ -35,6 +35,7 @@ from scipy import stats
 from .._input_validation import check_columns, require_choice
 from ..core._call_record import records_call
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
+from ..core._joint_wald import wald_or_drop
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import matrix_rank as _matrix_rank
 from ..core._vcov_spec import accepts_vce
@@ -108,17 +109,20 @@ def _cluster_fit(
     return {"beta": beta, "vcov": vcov, "n_clusters": n_clusters}
 
 
-def _wald_f(fit: Dict[str, Any], positions: Sequence[int]) -> Dict[str, float]:
+def _wald_f(
+    fit: Dict[str, Any], positions: Sequence[int], what: str
+) -> Dict[str, float]:
     idx = list(positions)
     b = fit["beta"][idx]
     V = fit["vcov"][np.ix_(idx, idx)]
-    f_stat = float(b @ np.linalg.solve(V, b) / len(idx))
+    wald, q, _ = wald_or_drop(b, V, f"sp.didregress: the {what} test", same_unit=True)
+    f_stat = wald / q if q else float("nan")
     df_denom = fit["n_clusters"] - 1
     return {
         "F": f_stat,
-        "df": float(len(idx)),
+        "df": float(q),
         "df_denom": float(df_denom),
-        "pvalue": float(stats.f.sf(f_stat, len(idx), df_denom)),
+        "pvalue": float(stats.f.sf(f_stat, q, df_denom)),
     }
 
 
@@ -370,12 +374,18 @@ def didregress(
         post = (tv >= start).astype(float)
         trend = np.column_stack([ever * (1 - post) * clock, ever * post * clock])
         try:
-            tests["ptrends"] = _wald_f(fit(trend), [1])
+            tests["ptrends"] = _wald_f(fit(trend), [1], "parallel-trends")
         except DataInsufficient:
             # one post-treatment period: its trend is the ATET itself
-            tests["ptrends"] = _wald_f(fit(trend[:, :1]), [1])
-        leads = np.column_stack([ever * (tv == p) for p in pre_periods[:-1]])
-        tests["granger"] = _wald_f(fit(leads), range(1, 1 + leads.shape[1]))
+            tests["ptrends"] = _wald_f(fit(trend[:, :1]), [1], "parallel-trends")
+        if np.array_equal(np.asarray(d, dtype=float), ever * post):
+            # Stata's leads of the treatment. They span the same space as
+            # one dummy per period; which of them a singular covariance
+            # keeps depends on the columns.
+            leads = np.column_stack([ever * (tv >= p) for p in pre_periods[1:]])
+        else:  # treatment ends: period dummies
+            leads = np.column_stack([ever * (tv == p) for p in pre_periods[:-1]])
+        tests["granger"] = _wald_f(fit(leads), range(1, 1 + leads.shape[1]), "Granger")
         tests["ptrends"]["H0"] = "Linear trends are parallel"
         tests["granger"]["H0"] = "No effect in anticipation of treatment"
 

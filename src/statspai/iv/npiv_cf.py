@@ -19,6 +19,7 @@ from scipy.stats import chi2, norm
 
 from .._frame_input import accepts_frames
 from .._result_serialize import ResultProtocolMixin
+from ..core._joint_wald import wald_or_drop
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import pinv as _pinv
 from ..exceptions import DataInsufficient, IdentificationFailure, MethodIncompatibility
@@ -316,14 +317,16 @@ def _fit_series(
     if d.code is not None:
         g = int(d.code.max()) + 1
         score = np.array([np.bincount(d.code, weights=r, minlength=g) for r in score])
-    wald = float(gamma @ _lstsq(score @ score.T, gamma, rcond=None)[0])
+    wald, df, _ = wald_or_drop(
+        gamma, score @ score.T, f"sp.{_FN}: the test that lambda(V) is zero"
+    )
     return {
         **out,
         "V": V,
         "F": F,
         "beta": beta,
         "wald": wald,
-        "df": len(gamma),
+        "df": df,
         "details": {"Degrees": f"first stage {k_first}, g {dims[0]}, lambda {dims[1]}"},
     }
 

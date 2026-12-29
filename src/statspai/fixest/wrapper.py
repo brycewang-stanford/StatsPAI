@@ -3050,6 +3050,8 @@ def _note_iv_diagnostics(fit: Any, out: Any) -> None:
                     np.array([[np.nan]]),
                     also="The first-stage F is NaN for the same reason.",
                 )
+            else:
+                first = _first_stage_by_rank(fit, first)
         _iv_diagnostics_core(
             out,
             Y=np.asarray(pf_get(fit, "_Y"), dtype=float).ravel(),
@@ -3073,6 +3075,38 @@ def _note_iv_diagnostics(fit: Any, out: Any) -> None:
         record_degradation(
             out, section="feols_iv_diagnostics", exc=exc, detail="IV diagnostics"
         )
+
+
+def _first_stage_by_rank(
+    fit: Any, first: Tuple[float, Optional[float]]
+) -> Tuple[float, Optional[float]]:
+    """pyfixest's first-stage F, retested when its covariance is singular.
+
+    With fewer clusters than instruments pyfixest divides a pseudo-inverse
+    form by the full count, which is the test of no hypothesis.
+    """
+    from scipy import stats
+
+    from ..core._joint_wald import is_singular, wald_or_drop
+    from ._pyfixest_compat import pf_get
+
+    stage = pf_get(fit, "_model_1st_stage")
+    if stage is None:
+        return first
+    exog = {str(c) for c in fit._coefnames}
+    names = [str(c) for c in stage._coefnames]
+    at = [i for i, c in enumerate(names) if c not in exog]
+    V = np.asarray(pf_get(stage, "_vcov"), dtype=float)[np.ix_(at, at)]
+    beta = np.asarray(stage._beta_hat, dtype=float).ravel()[at]
+    if not is_singular(V, np.abs(beta)):
+        return first
+    wald, k, _ = wald_or_drop(
+        beta, V, "sp.feols: the first-stage F", names=[names[i] for i in at]
+    )
+    if not k:
+        return float("nan"), None
+    df2 = len(np.asarray(stage._u_hat)) - len(names)
+    return wald / k, float(stats.f.sf(wald / k, k, df2)) if df2 > 0 else None
 
 
 def _iv_diagnostics_core(

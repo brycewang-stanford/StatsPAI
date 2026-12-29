@@ -96,8 +96,11 @@ def test_pretrends_test_singular_vcv():
         [0.1, 0.1, 0.2],
         model_info={"vcv_pre": np.array([[1.0, 1.0], [1.0, 1.0]])},
     )
-    with pytest.raises(ValueError, match="singular"):
-        pretrends_test(es)
+    with pytest.warns(RuntimeWarning, match="supports 1 of them"):
+        out = pretrends_test(es)
+    # equal variances: the first lead stays, 0.05**2 / 1
+    assert out["df"] == 1
+    assert out["statistic"] == pytest.approx(0.0025)
 
 
 def test_pretrends_power_singular_vcv():

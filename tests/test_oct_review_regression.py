@@ -314,10 +314,14 @@ def test_xtoverid_names_a_dependent_regressor(panel):
         sp.xtoverid(panel.assign(k=3.0), "y", ["x", "k"], id="id")
 
 
-def test_xtoverid_needs_more_clusters_than_restrictions(panel):
+def test_xtoverid_tests_what_the_clusters_support(panel):
+    """Two clusters, two restrictions: one is tested, as Stata's xtoverid does."""
     d = panel.assign(cl=panel.id % 2)
-    with pytest.raises(DataInsufficient, match="rank at most 1"):
-        sp.xtoverid(d, "y", ["x", "w"], id="id", cluster="cl")
+    with pytest.warns(RuntimeWarning, match="supports 1 of them"):
+        two = sp.xtoverid(d, "y", ["x", "w"], id="id", cluster="cl")
+    assert two["df"] == 1
+    with pytest.raises(DataInsufficient, match="1 cluster"):
+        sp.xtoverid(d.assign(cl=0), "y", ["x", "w"], id="id", cluster="cl")
     # one restriction can be tested with two clusters
     assert sp.xtoverid(d, "y", ["x"], id="id", cluster="cl")["df"] == 1
 

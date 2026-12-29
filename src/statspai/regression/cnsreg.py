@@ -26,6 +26,7 @@ from scipy import stats
 
 from .._input_validation import check_columns
 from ..core._call_record import records_call
+from ..core._joint_wald import is_singular, wald_or_drop
 from ..core._linalg import lstsq as _lstsq
 from ..core._vcov import sandwich_vcov
 from ..core._vcov_spec import cluster_from_vce
@@ -228,7 +229,18 @@ def cnsreg(
 
     V_ols = _robust_cov(X, y - X @ b_ols, vce, clusters, k)
     gap = R @ b_ols - c
-    wald = float(gap @ np.linalg.solve(R @ V_ols @ R.T, gap))
+    V_gap = R @ V_ols @ R.T
+    gap_size = np.abs(R) @ np.abs(b_ols) + np.abs(c)
+    if method != "cls" and is_singular(V_gap, gap_size):
+        raise DataInsufficient(
+            f"sp.cnsreg: the covariance of the {q} constraints is singular, so "
+            "minimum distance has no efficient weight matrix.",
+            recovery_hint="Use method='cls', impose fewer constraints, or "
+            "cluster on a variable with more groups.",
+        )
+    wald, wald_df, _ = wald_or_drop(
+        gap, V_gap, "sp.cnsreg: the test of the constraints", size=gap_size
+    )
 
     if method == "cls":
         T = _null_space(R)
@@ -239,7 +251,7 @@ def cnsreg(
         resid = y - X @ beta
         cov = T @ _robust_cov(XT, resid, vce, clusters, free) @ T.T
     else:
-        beta = b_ols - V_ols @ R.T @ np.linalg.solve(R @ V_ols @ R.T, gap)
+        beta = b_ols - V_ols @ R.T @ np.linalg.solve(V_gap, gap)
         resid = y - X @ beta
         V = _robust_cov(X, resid, vce, clusters, free)
         cov = V - V @ R.T @ np.linalg.solve(R @ V @ R.T, R @ V)
@@ -249,28 +261,18 @@ def cnsreg(
     rss = float(resid @ resid)
     const = next((j for j in range(k) if np.ptp(X[:, j]) == 0 and X[0, j] != 0), None)
     tss = float(((y - y.mean()) ** 2).sum()) if const is not None else float(y @ y)
-    # The model F: the slopes are tested one after another and a slope
-    # whose test is implied by the earlier ones under the constraints (its
-    # variance adds no rank) is left out, which is how Stata's `test`
-    # handles a singular covariance. With a constraint that fixes a
+    # The model F: the constraints make the covariance singular, and the
+    # slopes kept are those Stata's `test` keeps. With a constraint that fixes a
     # coefficient away from zero the statistic is a convention, not a test
     # of a hypothesis the model allows.
-    tested: List[int] = []
-    for col in (c_ for c_ in range(k) if c_ != const):
-        block = cov[np.ix_(tested + [col], tested + [col])]
-        scale = np.sqrt(np.clip(np.diag(block), 0.0, None))
-        if scale.min() <= 0:
-            continue
-        unit = block / np.outer(scale, scale)
-        if np.linalg.matrix_rank(unit, tol=1e-9) > len(tested):
-            tested.append(col)
-    if tested:
-        b_t = beta[tested]
-        f_stat = float(b_t @ np.linalg.solve(cov[np.ix_(tested, tested)], b_t)) / len(
-            tested
-        )
+    slopes = [col for col in range(k) if col != const]
+    w_model, q_model, _ = wald_or_drop(
+        beta[slopes], cov[np.ix_(slopes, slopes)], "", warn=False
+    )
+    if q_model:
+        f_stat = w_model / q_model
         df_f = df_resid if clusters is None else int(clusters.max())
-        f_p = float(stats.f.sf(f_stat, len(tested), df_f))
+        f_p = float(stats.f.sf(f_stat, q_model, df_f))
     else:
         f_stat, f_p = float("nan"), float("nan")
 
@@ -289,8 +291,8 @@ def cnsreg(
         "unconstrained_params": pd.Series(b_ols, index=names),
         "constraint_test": {
             "chi2": wald,
-            "df": q,
-            "pvalue": float(stats.chi2.sf(wald, q)),
+            "df": wald_df,
+            "pvalue": float(stats.chi2.sf(wald, wald_df)),
         },
         "robust": label,
         "cluster": cluster,

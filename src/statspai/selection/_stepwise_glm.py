@@ -18,6 +18,7 @@ import pandas as pd
 from scipy import stats
 
 from .._input_validation import check_columns
+from ..core._joint_wald import wald_or_drop
 from ..exceptions import MethodIncompatibility, StatsPAIWarning, warn
 
 __all__ = ["stepwise_glm"]
@@ -58,7 +59,10 @@ class _Fit:
         at = [self.names.index(v) for v in term]
         b = self.beta.to_numpy(dtype=float)[at]
         V = self.V[np.ix_(at, at)]
-        return float(stats.chi2.sf(b @ np.linalg.solve(V, b), len(at)))
+        stat, df, _ = wald_or_drop(
+            b, V, "sp.stepwise: the Wald test of a term", names=term
+        )
+        return float(stats.chi2.sf(stat, df))
 
 
 class _Search:

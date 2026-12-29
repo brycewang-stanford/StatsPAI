@@ -27,6 +27,7 @@ from .._frame_input import accepts_frames
 from .._input_validation import ZERO_DF_COEF_ONLY_HINT, MissingPolicy, checks_input
 from ..core._call_record import records_call
 from ..core._collinear import stata_omissions
+from ..core._joint_wald import is_singular, wald_or_nan
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import pinv as _pinv
 from ..core._projection import TallGram, recentre
@@ -1067,10 +1068,12 @@ class OLSEstimator(BaseEstimator):
             raise MethodIncompatibility(f"Unknown robust option: {robust}")
         cov_root: Optional[np.ndarray] = None
         if robust_vce and basis is not None:
-            try:
-                cov_root = basis[1] @ np.linalg.cholesky(var_cov)
-            except np.linalg.LinAlgError:
-                cov_root = None  # singular, e.g. fewer clusters than columns
+            # none when singular, e.g. fewer clusters than columns
+            if not is_singular(var_cov):
+                try:
+                    cov_root = basis[1] @ np.linalg.cholesky(var_cov)
+                except np.linalg.LinAlgError:
+                    cov_root = None
             var_cov = basis[1] @ var_cov @ basis[1].T
 
         std_errors = np.sqrt(np.diag(var_cov))
@@ -1150,7 +1153,9 @@ class OLSEstimator(BaseEstimator):
                         z_t = np.linalg.solve(r_t.T, b_t)
                         wald = float(z_t @ z_t)
                     else:
-                        wald = float(b_t @ np.linalg.solve(v_t, b_t))
+                        # regress leaves the header F blank when the slopes
+                        # have a singular covariance; sp.test drops instead
+                        wald = wald_or_nan(b_t, v_t)
                 except np.linalg.LinAlgError:
                     wald = np.nan
                 q = len(tested)

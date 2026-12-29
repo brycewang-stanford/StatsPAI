@@ -34,6 +34,7 @@ import pandas as pd
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
 from ..core._collinear import drop_collinear
+from ..core._joint_wald import wald_or_nan
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import pinv as _pinv
 from ..exceptions import DataInsufficient, MethodIncompatibility
@@ -687,7 +688,7 @@ def _sup_wald_break(
         e = y - W @ beta
         V = wald_covariance(W, e, WtW_inv, vce, hac_lags)
         b = beta[k:]
-        wald = float(b @ np.linalg.solve(V[k:, k:], b))
+        wald = wald_or_nan(b, V[k:, k:])
         f_stat = wald / q
         f_stats.append((t, f_stat))
         if f_stat > best_f:

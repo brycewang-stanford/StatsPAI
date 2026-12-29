@@ -84,4 +84,15 @@ scikit-learn 1.10 删掉了 `LogisticRegression(penalty=)`（1.8 起弃用），
 
 ## 约束的协方差奇异时，联合检验只检验秩那么多条（2026-12-29，⚠️）
 
-聚类数少于约束数时 `R V R'` 奇异。`sp.test` 以前照样求逆，三个聚类检验四个系数会给出 -2e16 或 9e18，p 值 1 或 3e-10，没有提示。现在按 Stata `test` 的规则：每次留下剩余方差最大的约束，其余剔除并警告，位置记在 `constraints_dropped`，自由度按留下的条数。`sp.panel` 的整体检验在这种情况下不报，同 `xtreg` 的缺失值。阈值是约束自身方差的 5e-12：真实聚类方差里的舍入噪声最大 1e-12，日历年份三次项最小 2e-11，两边都量过。对照在 `tests/reference_parity/test_few_cluster_joint_test_Stata_parity.py`。新写联合检验时调用 `sp.test`，不要自己 `solve`，也不要用 `pinv`。
+聚类数少于约束数时 `R V R'` 奇异。照样求逆会给出 -2e16 或 9e18 这样的统计量，用广义逆再配满自由度也不是检验。**手写联合检验不要自己 `solve` 或 `pinv`，用 `core/_joint_wald.py`**。参考软件有三种做法，按各自的参考挑一个：
+
+- **剔除（`wald_or_drop`）**。Stata 的 `test`，以及 `ivregress`、`xtivreg`、`xthtaylor`、`stcox`、`ivprobit`、`cnsreg`、`estat granger`、`did_imputation`、`xtoverid` 用的都是它：每次留下剩余方差最大的约束，其余剔除并警告，自由度按留下的条数。没有参考实现的检验（收割 DiD、多臂 TMLE、GATE）也用这条。
+- **不报（`wald_or_nan`）**。`regress`、`xtreg`、`slogit`、`hetregress`、`mestreg` 的表头是空的；`ivreg2` 的第一阶段 F、AR、SW、J 和 C 统计量也是空的。`ivreg2` 的 LM 形式（rk LM、冗余检验）照报，单向聚类下数值恰好等于聚类数，自由度不减。
+- **`ivreg2` 的 rk Wald F 不是空的**。一个内生变量时，它把工具变量（剔除外生变量之后）缩放到同样长度，在矩条件 `Z'D` 上按剩余方差从大到小留下秩那么多条，再除以全部工具变量的个数。结果与工具变量的顺序和单位无关，`sp.iv.kleibergen_paap_rk` 用 `moment_wald` 逐位复现并警告（不能拿去和弱工具变量的临界值比）。双向聚类的协方差不定时，rk Wald 和 rk LM 都要走这条路，换成系数形式会差到 6%。两个及以上内生变量时 `ivreg2` 的值随工具变量顺序变（同一数据 14.8、14.1、29.1），我们报缺失。
+- **有效 GMM 权重（`efficient_weight`）**。Stata 的 `gmm` 和 `ivpoisson gmm` 只给秩那么多条矩条件加权，过度识别的自由度按留下的矩条件算，点估计也随之变化。`ivregress gmm` 直接拒绝，`sp.ivreg(method='gmm')` 照它。逐步更新权重的方法（`iterative`、`cue`、`igmm`）拒绝，因为每一步留下的矩条件可能不同，Stata 自己也不收敛。
+
+需要逆矩阵本身的方法（最小距离 `emd`、HTZ、预趋势功效与等价检验）在奇异时拒绝。`sp.xtevent_smpath` 照 Stata 的 `xteventplot` 用广义逆配满自由度，并警告。方差相等时留下排在前面的一条（`x1 + x2 = 1` 会让两个方差相等，不能由舍入决定）。阈值是约束自身方差的 5e-12：真实聚类方差里的舍入噪声最大 1e-12，日历年份三次项最小 2e-11，两边都量过。满秩时就是一次 `np.linalg.solve`，数字不变。Stata 自己的阈值是 1e-9，它拟合时已先删掉年份的高次项；两者之间的情形我们保留、Stata 剔除（例如 `ivprobit` 以聚类的虚拟变量作外生变量）。对照在 `tests/reference_parity/test_singular_joint_tests_Stata_parity.py` 和 `test_few_cluster_joint_test_Stata_parity.py`，规则本身在 `tests/test_singular_joint_tests.py`。
+
+**方差等于零时，浮点数给的是 1e-30，不是 0**。聚类自己的虚拟变量（法官工具变量、只有一个聚类的队列的事件时间）就是这样，照用会得到 1e30 的 F 和满自由度。`core/_joint_wald.py` 拿方差和约束自身的大小比（`size=`，默认是系数的绝对值；约束是几个大数之差时传 `|R||b| + |r|`），低于其平方的 1e-19 就当作零。Stata 用同一个数，但用的是绝对值，会随单位变。矩条件没有估计值可比，`efficient_weight` 和 `is_singular` 传每条矩的均方根。各期事件效应单位相同，DiD 的检验再传 `same_unit=True`，把舍入和最大的方差比，因为协方差里的误差跟着最大的元素走。估计值和标准误同时是舍入误差的情形（效应恰好为零）从这两个数看不出来，没有处理。对照在 `tests/reference_parity/test_zero_variance_tests_Stata_parity.py`。
+
+`sp.callaway_santanna` 的预检验是例外：同一基期的各个 ATT(g,t) 本来就线性相关，那里用谱广义逆，自由度等于秩。

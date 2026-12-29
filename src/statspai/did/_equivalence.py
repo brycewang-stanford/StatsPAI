@@ -58,6 +58,7 @@ import numpy as np
 from scipy import stats
 
 from .._result_serialize import attach_result_protocol
+from ..core._joint_wald import is_singular
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 __all__ = [
@@ -173,15 +174,14 @@ def pretrend_equivalence(
             diagnostics={"n_bar": int(n_bar), "n_pre": int(k)},
         )
 
-    try:
-        psi = float(d @ np.linalg.solve(cov, d))
-    except np.linalg.LinAlgError as exc:
+    if is_singular(cov, np.abs(d), same_unit=True):
         raise DataInsufficient(
             "the pre-period covariance matrix is singular, so the joint F "
             "test is not identified.",
             recovery_hint="Drop a collinear pre-period or shorten the " "window.",
             diagnostics={"n_pre": int(k)},
-        ) from exc
+        )
+    psi = float(d @ np.linalg.solve(cov, d))
 
     scale = (n_bar - k) / ((n_bar - 1) * k)
     f_stat = psi * scale

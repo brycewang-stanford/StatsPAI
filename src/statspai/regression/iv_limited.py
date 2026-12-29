@@ -31,6 +31,7 @@ from scipy import optimize, special, stats
 from .._aliases import accepts_aliases
 from .._input_validation import missing_named_columns
 from ..core._call_record import records_call
+from ..core._joint_wald import wald_or_drop
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import matrix_rank as _matrix_rank
 from ..core._term_names import INTERCEPT, RENAMED_IN_SYSTEMS, attach_term_aliases
@@ -548,7 +549,7 @@ def _assemble(
         fit = _fit_twostep(d, tobit, ll, ul)
         names = list(d.z_names)
         b, V = fit["b"], fit["V"]
-        chi2_exog = fit["chi2_exog"]
+        chi2_exog, exog_df = fit["chi2_exog"], d.p
         info["normalisation"] = (
             "Var(u | v) = 1 (Newey); the maximum likelihood fit sets "
             "Var(u) = 1, so the two coefficient vectors differ by the "
@@ -565,7 +566,12 @@ def _assemble(
         anc0 = d.kz + d.p * d.kx
         idx = [anc0 + fit["anc_names"].index(f"/athrho{j + 2}_1") for j in range(d.p)]
         bb = b[idx]
-        chi2_exog = float(bb @ np.linalg.solve(V[np.ix_(idx, idx)], bb))
+        chi2_exog, exog_df, _ = wald_or_drop(
+            bb,
+            V[np.ix_(idx, idx)],
+            f"sp.{function}: the Wald test of exogeneity",
+            names=list(d.endog),
+        )
         info.update(
             log_likelihood=fit["ll"],
             ll=fit["ll"],
@@ -583,18 +589,23 @@ def _assemble(
             info["sigma"] = float(np.exp(b[anc0 + fit["anc_names"].index("/lnsigma1")]))
         if se_kind == "cluster" and d.clusters is not None:
             info["n_clusters"] = int(pd.unique(d.clusters).size)
-    p_exog = float(stats.chi2.sf(chi2_exog, d.p))
+    p_exog = float(stats.chi2.sf(chi2_exog, exog_df))
     # Wald test that every slope of the outcome equation is zero.
     k_slope = d.kz - 1
     bs = b[:k_slope]
-    wald = float(bs @ np.linalg.solve(V[:k_slope, :k_slope], bs))
+    wald, wald_df, _ = wald_or_drop(
+        bs,
+        V[:k_slope, :k_slope],
+        f"sp.{function}: the model Wald test",
+        names=d.z_names[:k_slope],
+    )
     info.update(
         exogeneity_chi2=chi2_exog,
-        exogeneity_df=d.p,
+        exogeneity_df=exog_df,
         exogeneity_pvalue=p_exog,
         wald_chi2=wald,
-        wald_df=k_slope,
-        wald_pvalue=float(stats.chi2.sf(wald, k_slope)),
+        wald_df=wald_df,
+        wald_pvalue=float(stats.chi2.sf(wald, wald_df)),
     )
     se = se_from_vcov(V)
     params = pd.Series(b, index=names)

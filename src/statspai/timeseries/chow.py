@@ -16,6 +16,7 @@ from scipy import stats
 
 from .._input_validation import check_columns
 from ..core._call_record import records_call
+from ..core._joint_wald import wald_or_nan
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import DataInsufficient, MethodIncompatibility
@@ -269,7 +270,7 @@ def chow_test(
         if vce == "hc1":
             V = V * (n / df2)
     delta = beta[k:]
-    wald = float(delta @ np.linalg.solve(V[k:, k:], delta))
+    wald = wald_or_nan(delta, V[k:, k:], "sp.chow_test: the Wald form")
     f_stat = wald / df1
     pvalue = float(stats.f.sf(f_stat, df1, df2))
 

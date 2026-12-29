@@ -31,6 +31,7 @@ from typing import Any, Dict, List, Sequence
 import numpy as np
 import pandas as pd
 
+from ..core._joint_wald import is_singular, wald_or_drop
 from ..core._linalg import lstsq as _lstsq
 from ..core._projection import recentre_unless
 from ..exceptions import MethodIncompatibility
@@ -162,7 +163,7 @@ def wild_wald(
         obs_scores.append(S)
     V_obs = var_of(obs_scores)
     diff = beta[idx] - r
-    stat_obs = _wald(diff, V_obs) / q
+    stat_obs = _wald(diff, V_obs, warn=True) / q
 
     # restricted fit: beta[idx] = r, the rest by least squares
     other = [j for j in range(k) if j not in idx]
@@ -285,5 +286,13 @@ def wild_wald(
     return out
 
 
-def _wald(diff: np.ndarray, V: np.ndarray) -> float:
-    return float(diff @ np.linalg.solve(V, diff))
+def _wald(diff: np.ndarray, V: np.ndarray, warn: bool = False) -> float:
+    """boottest's quadratic form: an indefinite ``V`` is inverted all the
+    same, a singular one (fewer clusters than restrictions) loses the
+    restrictions Stata's ``test`` drops."""
+    if not is_singular(V, np.abs(diff)) or np.linalg.eigvalsh(V)[0] < -1e-9 * np.trace(
+        V
+    ):
+        return float(diff @ np.linalg.solve(V, diff))
+    what = "sp.wild_cluster_boot: the joint test"
+    return wald_or_drop(diff, V, what, warn=warn).statistic

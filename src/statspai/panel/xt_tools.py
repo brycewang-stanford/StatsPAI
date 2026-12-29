@@ -21,6 +21,7 @@ from scipy import stats
 from .._input_validation import check_columns
 from ..core._call_record import records_call
 from ..core._collinear import independent_columns
+from ..core._joint_wald import wald_or_drop
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import matrix_rank as _matrix_rank
 from ..core._validate import require_numeric_columns
@@ -655,11 +656,10 @@ def xtoverid(
     if cluster and cluster != id:
         g_codes, _ = pd.factorize(frame[cluster], sort=True)
     G = int(g_codes.max()) + 1
-    if G - 1 < len(varying):
+    if G < 2:
         raise DataInsufficient(
-            f"sp.xtoverid: {G} cluster(s) cannot test {len(varying)} "
-            "restriction(s): the cluster-robust covariance has rank at most "
-            f"{G - 1}, so the statistic would divide by zero.",
+            f"sp.xtoverid: {G} cluster cannot test {len(varying)} "
+            "restriction(s): the cluster-robust covariance is zero.",
             recovery_hint="Cluster on a finer level (the default is the "
             "panel identifier), or test fewer regressors.",
             diagnostics={"n_clusters": G, "df": len(varying)},
@@ -672,8 +672,12 @@ def xtoverid(
         cov *= (G / (G - 1.0)) * ((n_obs - 1.0) / (n_obs - n_coef))
     idx = list(range(Xs.shape[1], Z.shape[1]))
     tested = coef[idx]
-    stat = float(tested @ np.linalg.solve(cov[np.ix_(idx, idx)], tested))
-    df = len(idx)
+    stat, df, _ = wald_or_drop(
+        tested,
+        cov[np.ix_(idx, idx)],
+        "sp.xtoverid",
+        names=[xs[j] for j in varying],
+    )
     pvalue = float(stats.chi2.sf(stat, df))
     return {
         "test": "Test of overidentifying restrictions: fixed vs random effects",

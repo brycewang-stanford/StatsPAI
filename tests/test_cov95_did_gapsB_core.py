@@ -65,13 +65,16 @@ def test_joint_wald_shape_mismatch():
         joint_wald(np.array([1.0, 2.0, 3.0]), np.eye(2))
 
 
-def test_joint_wald_singular_covariance_uses_pseudo_inverse():
+def test_joint_wald_singular_covariance_counts_its_rank():
     est = np.array([1.0, 1.0])
     cov = np.ones((2, 2))  # exactly singular, no ridge
-    out = joint_wald(est, cov, ridge=0.0)
+    with pytest.warns(RuntimeWarning, match="supports 1 of them"):
+        out = joint_wald(est, cov, ridge=0.0)
+    # twice the same estimate: one restriction, z = 1
     assert out["statistic"] == pytest.approx(float(est @ np.linalg.pinv(cov) @ est))
     assert out["statistic"] == pytest.approx(1.0)
-    assert out["df"] == 2
+    assert out["df"] == 1
+    assert out["pvalue"] == pytest.approx(stats.chi2.sf(1.0, 1))
 
 
 # ----------------------------------------------------------------------
