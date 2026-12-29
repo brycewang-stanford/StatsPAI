@@ -219,8 +219,9 @@ def tmle_shift(
     estimator extrapolates, and
     ``model_info['diagnostics']['share_outside_support']`` has, per shift, the
     share of treatments moved outside the observed range. That share is zero
-    under the default ``bounds``; above 5% it raises an ``AssumptionWarning``. The estimator is consistent if either the outcome
-    regression or the density is.
+    under the default ``bounds``; above 5% it raises an ``AssumptionWarning``.
+    The estimator is consistent if either the outcome regression or the
+    density is.
 
     Examples
     --------
