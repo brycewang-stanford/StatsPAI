@@ -20,7 +20,7 @@ import pandas as pd
 from scipy import optimize, special, stats
 
 from .._aliases import accepts_aliases
-from .._input_validation import MissingPolicy, checks_input, weight_rule
+from .._input_validation import MissingPolicy, checks_input, offset_rule, weight_rule
 from ..core._call_record import records_call
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import pinv as _pinv
@@ -181,15 +181,16 @@ def _validate_count_inputs(
 ) -> None:
     """Refuse an outcome, weights or offset a count likelihood cannot use.
 
-    Negative counts, negative / missing weights, a missing offset and an
+    Negative counts, negative weights, an infinite offset and an
     outcome that is zero everywhere used to end in NaN coefficients, a
-    ``ZeroDivisionError`` or ``LinAlgError: SVD did not converge``. Missing
-    weights and offsets are refused, as ``sp.glm`` and ``sp.regress`` do.
+    ``ZeroDivisionError`` or ``LinAlgError: SVD did not converge``. Rows with
+    a missing weight or offset have left before (``weight_rule``,
+    ``offset_rule``, ``checks_input``).
     Non-integer outcomes are allowed (Poisson pseudo-likelihood).
     """
     if not np.isfinite(offset).all():
         raise DataInsufficient(
-            f"{function}: offset column {offset_name!r} has missing or "
+            f"{function}: offset column {offset_name!r} has "
             "infinite values in the estimation sample.",
             recovery_hint="Drop or impute those rows before fitting.",
             diagnostics={"n_bad": int((~np.isfinite(offset)).sum())},
@@ -1898,6 +1899,7 @@ def poisson(
 
 @records_call("nbreg")
 @accepts_aliases(vce="robust")
+@offset_rule("nbreg")
 @weight_rule("nbreg", recorded=True)
 @records_provenance("sp.nbreg")
 @markout_clusters
@@ -2506,6 +2508,7 @@ def nbreg(
 
 @records_call("xtnbreg")
 @accepts_aliases(id="entity", vce="robust")
+@offset_rule("xtnbreg", drop=False)
 def xtnbreg(
     formula: Optional[str] = None,
     data: pd.DataFrame = None,
@@ -3533,6 +3536,7 @@ def _ppmlhdfe_conley(
 
 
 @records_call("ppmlhdfe")
+@offset_rule("ppmlhdfe", drop=False)
 @weight_rule("ppmlhdfe", recorded=True)
 @markout_clusters
 def ppmlhdfe(

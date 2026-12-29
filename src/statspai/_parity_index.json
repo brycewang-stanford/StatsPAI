@@ -16598,6 +16598,7 @@
         "tests/reference_parity/test_gaps_epi_parity.py",
         "tests/reference_parity/test_gee_time_parity.py",
         "tests/reference_parity/test_glm_gee_b7_parity.py",
+        "tests/reference_parity/test_missing_offset_stata_parity.py",
         "tests/reference_parity/test_opt27_level_R_parity.py",
         "tests/reference_parity/test_opt27_linear_R_parity.py",
         "tests/reference_parity/test_option_values_models_parity.py",
@@ -17165,6 +17166,7 @@
         "tests/reference_parity/test_linear_model_extensions_parity.py",
         "tests/reference_parity/test_marginaleffects_r_parity.py",
         "tests/reference_parity/test_margins_ext_parity.py",
+        "tests/reference_parity/test_missing_offset_stata_parity.py",
         "tests/reference_parity/test_ml_sandwich_r_parity.py",
         "tests/reference_parity/test_model_tools_r_parity.py",
         "tests/reference_parity/test_opt27_glm_edge_Stata_parity.py",
@@ -17306,6 +17308,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_missing_offset_stata_parity.py",
         "tests/reference_parity/test_opt27_limdep_R_parity.py",
         "tests/reference_parity/test_opt27_limdep_Stata_parity.py",
         "tests/reference_parity/test_option_gaps_ldv_Stata_parity.py",
@@ -27658,6 +27661,7 @@
         "tests/reference_parity/test_count_quantile_parity.py",
         "tests/reference_parity/test_count_weights_stata_parity.py",
         "tests/reference_parity/test_intervals_ldv_parity.py",
+        "tests/reference_parity/test_missing_offset_stata_parity.py",
         "tests/reference_parity/test_opt27_limdep_R_parity.py",
         "tests/reference_parity/test_opt27_limdep_Stata_parity.py",
         "tests/reference_parity/test_option_gaps_st_Stata_parity.py",
@@ -30883,6 +30887,7 @@
         "tests/reference_parity/test_marginaleffects_r_parity.py",
         "tests/reference_parity/test_margins_ext_parity.py",
         "tests/reference_parity/test_me_toolkit_parity.py",
+        "tests/reference_parity/test_missing_offset_stata_parity.py",
         "tests/reference_parity/test_ml_sandwich_r_parity.py",
         "tests/reference_parity/test_opt27_limdep_R_parity.py",
         "tests/reference_parity/test_opt27_limdep_Stata_parity.py",
@@ -45510,6 +45515,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_missing_offset_stata_parity.py",
         "tests/reference_parity/test_opt27_panel_tools_R_parity.py",
         "tests/reference_parity/test_xtpoisson_re_stata_parity.py"
       ],

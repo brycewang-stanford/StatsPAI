@@ -66,6 +66,14 @@ scikit-learn 1.10 删掉了 `LogisticRegression(penalty=)`（1.8 起弃用），
 - **参考软件另有数法的照参考软件。** R `rdrobust`、`density`、`loess`、`grf` 和 `survey` 都把零权重行算进带宽、跨度、抽样或自由度；`interflex` 用全部行定切点，`didFF` 用全部单位定分箱，`tmle` / `ltmle` 把这些行算进 `sd(IC) / sqrt(n)` 的 `n`，`DasGuptR` 保留零人口单元格的比率。**给函数加规则之前，先把带零权重行的同一份数据喂给参考软件**，看它的数是「删掉这些行」还是「没删」，两边都跑一遍再决定。这些函数写在契约测试的 `EXCEPTIONS` 里，每条有理由；例外不再成立时测试也会失败。
 - **新函数必须登记。** 任何名字里带 weight / wts 的参数，要么在 `tests/_weights_calls.py` 的 `CALLS` 里有一次调用，要么在 `NOT_ROW_WEIGHTS` 里写明它是什么。
 
+## offset / exposure 缺失：删行并警告（2026-12-29，未发布）
+
+`offset=` 或 `exposure=` 缺失的行退出样本并给一条 `AssumptionWarning`，与 Stata 的 `marksample` 和 R 的 model frame 相同。exposure 为零或负、offset 无穷时拒绝，Stata 也报错（r(459)）。
+
+- **写法。** 不挂 `checks_input` 的函数加 `@offset_rule("函数名")`，放在 `records_provenance` 外层，否则通用的删行提示会再说一遍。函数自己已经删行的写 `drop=False`，只补警告。一个 offset 一个值的数组参数也认，其他逐行参数写进 `rows=`。
+- **时间序列不删。** `sp.glarma`、`sp.bayes_changepoint` 遇到缺失照旧拒绝，删行会把间隔接上。
+- 测试在 `tests/test_missing_offset.py` 和 `tests/reference_parity/test_missing_offset_stata_parity.py`。
+
 ## 结果不能随数据的单位变（2026-12-21，随 1.62.0）
 
 结果变量或协变量乘以一个常数，估计值只能按同一常数缩放。`tests/test_units_contract.py` 每晚把每个函数卡片上的例子乘以 2^10 和 2^-10 重跑一遍。单个函数用 `python -m tests._units_scan <名字>` 查。写估计器时：

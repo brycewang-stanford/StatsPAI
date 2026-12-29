@@ -14,7 +14,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 import numpy as np
 import pandas as pd
 
-from .._input_validation import require_choice, weight_rule
+from .._input_validation import offset_rule, require_choice, weight_rule
 from ..core._call_record import records_call
 from ._count_fit import build_sample, count_vcov, fit_count
 from ._count_observe import INFLATE_LINKS, Observation
@@ -314,6 +314,7 @@ def _censored_counts(y: np.ndarray, limits: Any) -> Tuple[int, int]:
 
 
 @records_call("count_reg")
+@offset_rule("count_reg", drop=False)
 @weight_rule("count_reg", recorded=True)
 def count_reg(
     formula: Optional[str] = None,
@@ -493,6 +494,7 @@ default 'rescaled'
 
 
 @records_call("gnbreg")
+@offset_rule("gnbreg", drop=False)
 @weight_rule("gnbreg", recorded=True)
 def gnbreg(
     formula: Optional[str] = None,
@@ -575,6 +577,7 @@ def gnbreg(
 
 
 @records_call("gpoisson")
+@offset_rule("gpoisson", drop=False)
 @weight_rule("gpoisson", recorded=True)
 def gpoisson(
     formula: Optional[str] = None,
@@ -666,6 +669,7 @@ def gpoisson(
 
 
 @records_call("cpoisson")
+@offset_rule("cpoisson", drop=False)
 @weight_rule("cpoisson", recorded=True)
 def cpoisson(
     formula: Optional[str] = None,

@@ -19,7 +19,7 @@ import pandas as pd
 from scipy import sparse
 
 from .._frame_input import accepts_frames
-from .._input_validation import check_columns
+from .._input_validation import check_columns, offset_rule
 from .._result_serialize import ResultProtocolMixin
 from ..core._label_guard import refuses_label_columns
 from ..exceptions import (
@@ -228,6 +228,7 @@ def _column_mask(names: List[str], free: Any, argument: str) -> np.ndarray:
 
 
 @refuses_label_columns("x")
+@offset_rule("gamma_lasso", offsets=("offset",), rows=("y", "foldid"))
 def gamma_lasso(
     data: Any,
     y: Any,

@@ -27,7 +27,7 @@ import numpy as np
 import pandas as pd
 
 from .._default_change import external_stacklevel as _stacklevel
-from .._input_validation import missing_named_columns
+from .._input_validation import missing_named_columns, offset_rule
 from ..core._call_record import records_call
 from ..core._collinear import drop_collinear
 from ..core.results import EconometricResults
@@ -408,6 +408,7 @@ def _positions(
 
 
 @records_call("gee")
+@offset_rule("gee", drop=False)
 def gee(
     formula: str,
     data: pd.DataFrame,

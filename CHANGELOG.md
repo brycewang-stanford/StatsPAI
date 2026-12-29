@@ -346,9 +346,28 @@ All notable changes to StatsPAI will be documented in this file.
   `lambda = 1 / (C n)`: propensities agree to 5e-7, and `EY1`, `EY0`, `RR`,
   `OR` and their standard errors to 1.4e-7. `sp.conditional_density` and
   `sp.tmle_shift` change too when given `sp.HALClassifier()` as a learner.
+- **`sp.dmr(offset=)` with a missing offset** returned zero for every
+  coefficient, with only a convergence warning. The rows now leave the sample.
+- **`sp.biprobit` and `sp.heckprobit` with a correlation above 0.999 in
+  absolute value.** The bivariate normal probability had errors up to 1e-4
+  there, so that a fit whose rho runs to 1 could stop at 0.999996 and report
+  convergence. The probability is now exact to 1e-15 for every correlation. The
+  log likelihood and the slopes equal Stata 18, and a rho that reaches the end
+  of its interval is always reported, with `model_info["converged"]` False.
+  Estimates with a smaller correlation do not change beyond rounding.
 
 ### Changed
 
+- **Rows with a missing `offset=` or `exposure=` leave the sample, with a
+  warning, in every regression that takes one**, as in Stata and R. `sp.nbreg`
+  and `sp.bayes_regress` refused such data. `sp.ppmlhdfe`, `sp.gee`,
+  `sp.xtpoisson`, `sp.xtnbreg`, `sp.count_reg`, `sp.gnbreg`, `sp.gpoisson`,
+  `sp.cpoisson`, `sp.qcount`, `sp.bipoisson`, `sp.bivariate_count`, the
+  `sp.meglm` family, `sp.gamma_lasso` and `sp.inla` dropped the rows without a
+  word; their numbers do not change. Samples and estimates equal Stata 18 in
+  six commands. A zero or negative exposure and an infinite offset are still
+  refused, and so is a time series with a hole (`sp.glarma`,
+  `sp.bayes_changepoint`).
 - **`sp.xtpcse(pairwise=True)`** with two panels that share no period takes their
   covariance as zero and warns, as Stata does. It used to stop.
 - **`sp.single_index(method="klein-spady", search="global")`** looks for the
@@ -494,6 +513,10 @@ All notable changes to StatsPAI will be documented in this file.
   units out of the data gave 5.50 (standard error 0.05) for a true 6. The
   shares are in `model_info["diagnostics"]["share_outside_support"]`. No
   estimate changes.
+- **`sp.inla` without `effects=`** and with a family that has no parameter of
+  its own (`"poisson"`, `"binomial"`) stopped with a `ValueError`. It fits the
+  regression with fixed effects alone; posterior means and standard deviations
+  agree with numerical integration.
 - `sp.result_card` names the reference distribution of `sp.did_few_treated`
   (placebo estimates or residual bootstrap) instead of "normal".
 - `sp.iv_diag(...).plot("diagnostic")` draws the Anderson-Rubin test that the

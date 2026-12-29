@@ -35717,6 +35717,7 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs Stata xtpoisson, re (gamma random effects; plain, exposure(), offset(), irr table); R pglm::pglm(family = poisson, model = 'random') [R version 4.5.2 (2025-10-31), maxLik 1.5-2.2, pglm 0.2-4, stata 18 MP (born 07 Jun 2023)]; tolerance estimates 1e-8 relative (observed 8e-11 Stata, 2e-10 pglm), standard errors 1e-7 (observed 6e-10), log-likelihood 1e-12, LR test of alpha = 0 at 1e-10, irr p-values 1e-6 -- tests/reference_parity/test_xtpoisson_re_fixture_parity.py",
+      "tests/reference_parity/test_missing_offset_stata_parity.py",
       "tests/reference_parity/test_opt27_panel_tools_R_parity.py",
       "tests/reference_parity/test_xtpoisson_re_stata_parity.py"
     ],
@@ -116428,10 +116429,10 @@
     "validation_notes": [
       "Against Stata 18 gnbreg with oim, robust, cluster, frequency and sampling weights and exposure: tests/reference_parity/test_count_models_b7_parity.py.",
       "Cross-language parity (aligned) vs Stata gnbreg [Stata 18.0 MP]; tolerance coefficients 3e-6 of a standard error, standard errors 1e-6 rel (observed 9.0e-07 rel at worst), log-likelihood 1e-7 abs, against fits run with tight criteria -- tests/reference_parity/test_count_models_b7_parity.py",
+      "tests/reference_parity/test_missing_offset_stata_parity.py",
       "tests/reference_parity/test_opt27_limdep_R_parity.py",
       "tests/reference_parity/test_opt27_limdep_Stata_parity.py",
       "tests/reference_parity/test_option_gaps_ldv_Stata_parity.py",
-      "tests/reference_parity/test_option_values_counts_Stata_parity.py",
       "API/unit contract evidence: tests/test_count_reg.py",
       "API/unit contract evidence: tests/reference_parity/test_count_models_b7_parity.py"
     ],

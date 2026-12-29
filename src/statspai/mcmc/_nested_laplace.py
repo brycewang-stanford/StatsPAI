@@ -158,7 +158,7 @@ class Explorer:
         return None
 
     def value(self, theta: np.ndarray) -> float:
-        if np.max(np.abs(theta)) > 40.0:
+        if theta.size and np.max(np.abs(theta)) > 40.0:
             return -1e10
         ap = self.approx(theta)
         if ap is None:

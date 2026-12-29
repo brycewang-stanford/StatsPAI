@@ -20,7 +20,7 @@ from scipy import stats
 from scipy.special import expit, gammaln, logsumexp
 
 import statspai as sp
-from statspai.exceptions import MethodIncompatibility, StatsPAIError
+from statspai.exceptions import AssumptionWarning, MethodIncompatibility, StatsPAIError
 
 # Estimates come from iterative solvers stopped at a 1e-8 criterion;
 # coefficients and standard errors are good to about 1e-6 relative.
@@ -239,8 +239,14 @@ class TestCountOptionsShared:
             with pytest.raises(StatsPAIError, match="missing"):
                 fn(F, bad, exposure="e", missing="raise", **kw)
         else:
-            with pytest.raises(StatsPAIError, match="NaN or infinite"):
-                fn(F, bad, exposure="e", **kw)
+            with pytest.warns(AssumptionWarning, match="missing value in exposure"):
+                got = fn(F, bad, exposure="e", **kw)
+            want = _quiet(fn, F, bad.iloc[1:], exposure="e", **kw)
+            np.testing.assert_allclose(
+                np.asarray(got.params, float),
+                np.asarray(want.params, float),
+                rtol=1e-12,
+            )
         with pytest.raises(MethodIncompatibility, match="not available"):
             fn(F, df, robust="hc3", **kw)
 

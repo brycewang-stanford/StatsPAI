@@ -25,6 +25,7 @@ import numpy as np
 import pandas as pd
 from scipy import optimize, special, stats
 
+from .._input_validation import offset_rule
 from ..core._collinear import drop_collinear, scaled_qr
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ..regression._nb_loglik import lgamma_ratio_excess, nb2_size_derivatives
@@ -77,6 +78,7 @@ def _score(
     return np.append(gb, -r * float(np.sum(dr)))
 
 
+@offset_rule("xtpoisson", drop=False)
 def xtpoisson(
     data: pd.DataFrame,
     y: str,

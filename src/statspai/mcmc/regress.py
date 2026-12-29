@@ -23,7 +23,7 @@ import pandas as pd
 from scipy import linalg, special, stats
 
 from .._frame_input import accepts_frames
-from .._input_validation import check_columns, weight_rule
+from .._input_validation import check_columns, offset_rule, weight_rule
 from .._result_serialize import ResultProtocolMixin
 from ..core._levels import level_codes
 from ..core._linalg import matrix_rank as _matrix_rank
@@ -267,7 +267,7 @@ class _OffsetSpec:
             raw = np.log(raw)
         if not np.all(np.isfinite(raw)):
             raise MethodIncompatibility(
-                "The offset has missing or infinite values on the estimation " "sample."
+                "The offset has infinite values on the estimation sample."
             )
         return cls(values=raw, column=column, log=take_log, label=label)
 
@@ -1213,6 +1213,7 @@ _WITH_SIGMA2 = ("normal", "conjugate", "t", "tobit", "skewnormal")
 _WITHOUT_PROPOSAL = _WITH_SIGMA2 + ("probit", "quantile")
 
 
+@offset_rule("bayes_regress", rows=("weights",))
 @records_provenance("sp.bayes_regress", record_defaults=("seed",))
 @weight_rule("bayes_regress", rows=("offset",))
 def bayes_regress(

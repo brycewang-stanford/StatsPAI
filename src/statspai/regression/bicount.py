@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from .._input_validation import weight_rule
+from .._input_validation import offset_rule, weight_rule
 from ..core._call_record import records_call
 from ..core._term_names import INTERCEPT
 from ..core.results import EconometricResults
@@ -27,6 +27,8 @@ from ._index_ml import IndexFit, fit_index_ml, likelihood_tests
 from ._optim_helpers import se_from_vcov
 
 __all__ = ["BivariateCountResults", "bivariate_count", "bipoisson"]
+
+_OFFSETS = ("offset1", "offset2", "exposure1", "exposure2")
 
 _LABELS = {
     "common_shock": "Bivariate Poisson (common shock)",
@@ -595,6 +597,7 @@ def _drop_last(
 
 
 @records_call("bivariate_count")
+@offset_rule("bivariate_count", offsets=_OFFSETS, drop=False)
 @weight_rule("bivariate_count", recorded=True)
 def bivariate_count(
     formula1: str,
@@ -712,6 +715,7 @@ default 'common_shock'
 
 
 @records_call("bipoisson")
+@offset_rule("bipoisson", offsets=_OFFSETS, drop=False)
 @weight_rule("bipoisson", recorded=True)
 def bipoisson(
     formula1: str,

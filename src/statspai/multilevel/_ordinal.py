@@ -59,6 +59,7 @@ import pandas as pd
 from scipy import special
 from scipy.optimize import minimize
 
+from .._input_validation import offset_rule
 from ..core._call_record import records_call
 from ..core._reframe import NARROW, reframe
 from ..core._units import unscale_matrix
@@ -980,6 +981,7 @@ def _meologit_impl(
 
 @records_call("meologit")
 @formula_interface
+@offset_rule("meologit", offsets=("offset",), drop=False)
 def meologit(
     data: pd.DataFrame,
     y: str,

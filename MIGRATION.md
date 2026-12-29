@@ -60,6 +60,9 @@ Internal version-to-version migrations are at the top; the long-form
 | `sp.from_r` of `matchit(method = "exact")` | refused | `sp.match(method="stratify", strata=<cell>)` |
 | any function with `weights=`, on data with zero-weight rows | `N`, degrees of freedom, folds and draws leave those rows out; standard errors, and with folds or draws the estimates | none; to count the rows, give them a very small positive weight |
 | functions that follow a program that counts zero-weight rows (`sp.tmle`, `sp.interflex`, `sp.callaway_santanna`, `sp.rdrobust` and others, see `tests/test_weights_contract.py`) | those rows count in `n` | `df[df[w] != 0]` gives the numbers without them |
+| a missing `offset=` or `exposure=` in `sp.nbreg` or `sp.bayes_regress` | the rows are dropped with an `AssumptionWarning`, not refused | `assert df[o].notna().all()` before the call |
+| `sp.biprobit`, `sp.heckprobit` with an estimated rho beyond 0.999 in absolute value | the slopes, by about 1e-3 or less; `converged` is False when rho reaches the end | none |
+| `sp.dmr(offset=)` with a missing offset | coefficients, which were all zero | none |
 | missing weights where they used to be refused | the rows are dropped with an `AssumptionWarning` | `assert df[w].notna().all()` before the call |
 | negative or infinite weights where they used to be computed with or dropped | refused | set them to missing first |
 | `cluster=[a, b]` for the only coefficient of a model, when the variance is negative | standard error, t, p and interval are NaN, not 0 | none; use one-way clustering or `sp.wild_cluster_boot` |

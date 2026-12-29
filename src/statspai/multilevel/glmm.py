@@ -69,6 +69,7 @@ from scipy import special, stats
 from scipy.optimize import minimize
 
 from .._frame_input import accepts_frames
+from .._input_validation import offset_rule
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
 from ..core._units import unscale_matrix
@@ -1801,6 +1802,7 @@ def _irls_init(
 
 @records_call("meglm")
 @formula_interface
+@offset_rule("meglm", offsets=("offset",), drop=False)
 @records_options(
     "trials", "offset", "nAGQ", "curvature", "link", "crossed", "noconstant"
 )

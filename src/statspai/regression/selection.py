@@ -223,10 +223,20 @@ def biprobit(
     # per-observation scores for the oim / robust / cluster variances.
     theta_hat, scores, H, newton_steps = ml_newton_polish(obs_loglik, theta_start)
     grad_norm = float(np.linalg.norm(scores.sum(axis=0)))
-    converged = bool(bfgs_converged or grad_norm < 1e-6)
+    # Near |rho| = 1 the likelihood is flat in athrho: a small gradient is not
+    # a maximum there, and rounding decides whether it passes the tolerance. A
+    # likelihood that does not fall towards the end has its supremum at the end.
+    rho_hat = float(np.tanh(theta_hat[-1]))
+    at_the_end = abs(rho_hat) > 1.0 - 1e-6
+    if not at_the_end and abs(rho_hat) > 0.999:
+        end = np.array([np.sign(rho_hat) * 10.0])
+        slopes = ml_newton_polish(
+            lambda b: obs_loglik(np.concatenate([b, end])), theta_hat[:-1]
+        )[0]
+        at_the_end = neg_ll(np.concatenate([slopes, end])) <= neg_ll(theta_hat)
+    converged = bool((bfgs_converged or grad_norm < 1e-6) and not at_the_end)
     k_total = len(theta_hat)
     if not converged:
-        at_the_end = abs(np.tanh(theta_hat[-1])) > 1.0 - 1e-6
         warn(
             ConvergenceWarning,
             "biprobit: "

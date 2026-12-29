@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Literal, Mapping, Optional, Sequence, Tuple
 import numpy as np
 import pandas as pd
 
-from .._input_validation import check_columns, require_finite, weight_rule
+from .._input_validation import check_columns, offset_rule, require_finite, weight_rule
 from .._result_serialize import ResultProtocolMixin
 from .._result_tidy import check_stored_level
 from ..core._collinear import drop_collinear
@@ -252,6 +252,7 @@ def hyper_table(
     )
 
 
+@offset_rule("inla", drop=False)
 @records_provenance("sp.inla")
 @weight_rule("inla")
 def inla(

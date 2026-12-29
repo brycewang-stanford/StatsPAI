@@ -1439,6 +1439,93 @@ def weight_rule(
     return deco
 
 
+def _rows_without_offset(
+    function: str, given: Mapping[str, Any], offsets: Sequence[str], data_arg: str
+) -> Optional[np.ndarray]:
+    """Mask of the rows whose offset is missing, after saying so; else None."""
+    from ._default_change import external_stacklevel
+    from .exceptions import AssumptionWarning
+
+    shape = getattr(given.get(data_arg), "shape", None)
+    n = int(shape[0]) if shape else 0
+    gone = np.zeros(n, dtype=bool)
+    said = []
+    for name in offsets:
+        value = given.get(name)
+        values = _weight_values(value, given.get(data_arg))
+        if values is None or len(values) != n:
+            continue
+        absent = np.isnan(values)
+        if absent.any():
+            gone |= absent
+            said.append(f"{name}={value!r}" if isinstance(value, str) else name)
+    if not said:
+        return None
+    if gone.all():
+        raise DataInsufficient(
+            f"{function}: every row has a missing value in {', '.join(said)}.",
+            recovery_hint="Check the merge that built the column.",
+        )
+    warnings.warn(
+        f"{function}: {int(gone.sum())} row(s) with a missing value in "
+        f"{', '.join(said)} dropped, as Stata and R do.",
+        AssumptionWarning,
+        stacklevel=external_stacklevel(),
+    )
+    return gone
+
+
+def offset_rule(
+    function: str,
+    *,
+    offsets: Sequence[str] = ("offset", "exposure"),
+    data_arg: str = "data",
+    rows: Sequence[str] = (),
+    drop: bool = True,
+) -> Callable[[_Fn], _Fn]:
+    """Decorator: a row with a missing offset or exposure leaves the sample.
+
+    It goes with a warning, as a row with a missing regressor does in Stata
+    (``marksample``) and in an R model frame. A zero, negative or infinite
+    exposure and an infinite offset stay the function's to refuse, as in
+    Stata.
+
+    ``offsets`` names the arguments, each a column of ``data_arg`` or one
+    number per row; ``rows`` the other arguments with one entry per row, which
+    lose the same rows. ``drop=False``: the function deletes the incomplete
+    rows itself, and only the warning is given here.
+    """
+    import functools
+    import inspect
+
+    def deco(fn: _Fn) -> _Fn:
+        sig = inspect.signature(fn)
+
+        @functools.wraps(fn)
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
+            try:
+                bound = sig.bind_partial(*args, **kwargs)
+            except TypeError:
+                return fn(*args, **kwargs)
+            given = bound.arguments
+            gone = _rows_without_offset(function, given, offsets, data_arg)
+            if gone is None or not drop:
+                return fn(*args, **kwargs)
+            for name in (data_arg, *offsets, *rows):
+                if name in given:
+                    given[name] = _take_rows(given[name], ~gone)
+            return fn(*bound.args, **bound.kwargs)
+
+        # ``warnings`` does not count a frame with this name, so the fixed
+        # stacklevels inside ``fn`` keep pointing at the user's call
+        wrapper.__code__ = wrapper.__code__.replace(
+            co_filename="<statspai offset rule; importlib._bootstrap convention>"
+        )
+        return cast(_Fn, wrapper)
+
+    return deco
+
+
 def without_zero_weights(
     values: Any, *, function: str, label: str = "weights", say_missing: bool = False
 ) -> Any:

@@ -18,7 +18,7 @@ import pandas as pd
 from scipy import sparse
 
 from .._frame_input import accepts_frames
-from .._input_validation import check_columns
+from .._input_validation import check_columns, offset_rule
 from .._result_serialize import ResultProtocolMixin
 from ..core._label_guard import refuses_label_columns
 from ..exceptions import (
@@ -227,6 +227,7 @@ def _collapse(d: Design, C: Any, bins: int) -> Tuple[Design, Any]:
 
 
 @refuses_label_columns("x")
+@offset_rule("dmr", offsets=("offset",), rows=("counts",))
 def dmr(
     data: Any,
     counts: Any,
