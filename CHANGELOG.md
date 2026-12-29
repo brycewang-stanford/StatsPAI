@@ -506,6 +506,9 @@ All notable changes to StatsPAI will be documented in this file.
   category column was named `pop`. `sp.rotemberg_summary` stopped with a
   linear-algebra error when an industry's shock was exactly zero; that
   industry now has weight zero and a missing `F`. Other results do not change.
+- **`sp.feols`, `sp.fepois` and `sp.feglm` on Python 3.10** read `|` and `~`
+  inside a term, `I((x > 0) | (g == 1))` or `I(~(x > 0))`. The last pyfixest
+  for that Python cuts the formula there and raised a syntax error.
 - `sp.tmle_shift` and `sp.lmtp` warn when a policy moves more than 5% of the
   treatments outside the observed range. For `sp.tmle_shift` that takes
   `bounds=(None, None)`. The density ratios say nothing there and the estimate

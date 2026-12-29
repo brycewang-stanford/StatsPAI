@@ -17,8 +17,10 @@ Names pyfixest 0.70 kept as silent aliases are left as they are.
 
 from __future__ import annotations
 
+import ast
 import dataclasses
 import functools
+import re
 from typing import Any, Dict, Tuple
 
 from ._formula_calls import _split_top
@@ -85,6 +87,53 @@ def _bracket_syntax() -> bool:
         return False
 
 
+class _SpelledOut(ast.NodeTransformer):
+    """``a | b`` and ``~a`` as the numpy calls they stand for."""
+
+    def visit_BinOp(self, node: ast.BinOp) -> ast.AST:
+        self.generic_visit(node)
+        if not isinstance(node.op, ast.BitOr):
+            return node
+        return _np_call("bitwise_or", node.left, node.right)
+
+    def visit_UnaryOp(self, node: ast.UnaryOp) -> ast.AST:
+        self.generic_visit(node)
+        if not isinstance(node.op, ast.Invert):
+            return node
+        return _np_call("invert", node.operand)
+
+
+def _np_call(name: str, *args: ast.expr) -> ast.Call:
+    func = ast.Attribute(ast.Name("np", ast.Load()), name, ast.Load())
+    return ast.Call(func, list(args), [])
+
+
+def _without_bar_and_tilde(fml: str) -> str:
+    """The formula with no ``|`` or ``~`` inside a function call.
+
+    pyfixest 0.60 cuts a formula at every ``|`` and ``~``, also at those of
+    ``I((x > 0) | (g == 1))`` and ``I(~(x > 0))``.
+    """
+    out, at = [], 0
+    for call in re.finditer(r"[A-Za-z_][\w.]*\(", fml):
+        if call.start() < at:
+            continue
+        depth = 0
+        for end in range(call.end() - 1, len(fml)):
+            depth += {"(": 1, ")": -1}.get(fml[end], 0)
+            if depth == 0:
+                break
+        term = fml[call.start() : end + 1]
+        if depth == 0 and re.search(r"[|~]", term):
+            try:
+                term = ast.unparse(_SpelledOut().visit(ast.parse(term, mode="eval")))
+            except SyntaxError:  # left for pyfixest to explain
+                pass
+        out += [fml[at : call.start()], term]
+        at = end + 1
+    return "".join(out) + fml[at:]
+
+
 def pf_formula(fml: str) -> str:
     """A fixest-style formula in the spelling the installed pyfixest wants.
 
@@ -96,8 +145,10 @@ def pf_formula(fml: str) -> str:
     Anything but the well-formed cases is returned unchanged, for pyfixest to
     accept or to explain.
     """
-    if not isinstance(fml, str) or not _bracket_syntax():
+    if not isinstance(fml, str):
         return fml
+    if not _bracket_syntax():
+        return _without_bar_and_tilde(fml)
     parts = [part.strip() for part in _split_top(fml, "|")]
     if len(parts) < 2 or "" in parts:
         return fml

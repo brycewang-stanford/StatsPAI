@@ -258,3 +258,33 @@ def test_level_codes_of_unseen_and_missing_values():
     cat = level_categorical(values, ["a", "b"])
     assert list(cat.categories) == ["a", "b"]
     assert pd.isna(np.asarray(cat, dtype=object)[1])
+
+
+@pytest.mark.parametrize(
+    "written, spelled",
+    [
+        ("y ~ x | f | d ~ z", "y ~ x | f | d ~ z"),
+        ("y ~ I((x > 0) | (g == 1)) | f", "y ~ I(np.bitwise_or(x > 0, g == 1)) | f"),
+        ("y ~ I(~(x > 0)) + z", "y ~ I(np.invert(x > 0)) + z"),
+        ("log(y) ~ i(t, ref=3) + I(x**2)", "log(y) ~ i(t, ref=3) + I(x**2)"),
+        ("y ~ I(x | ", "y ~ I(x | "),
+    ],
+)
+def test_bar_and_tilde_inside_a_term_are_spelled_out(written, spelled):
+    # pyfixest 0.60, the last one for Python 3.10, cuts the formula at them
+    from statspai.fixest._pyfixest_compat import _without_bar_and_tilde
+
+    assert _without_bar_and_tilde(written) == spelled
+
+
+def test_feols_reads_or_and_not_inside_a_term():
+    rng = np.random.default_rng(0)
+    d = pd.DataFrame({"x": rng.normal(size=80), "g": rng.integers(0, 3, 80)})
+    d["y"] = d.x + rng.normal(size=80)
+    for term, column in (
+        ("I((x > 0) | (g == 1))", (d.x > 0) | (d.g == 1)),
+        ("I(~(x > 0))", ~(d.x > 0)),
+    ):
+        got = sp.feols(f"y ~ {term}", d)
+        want = sp.regress("y ~ v", d.assign(v=column.astype(float)))
+        np.testing.assert_allclose(got.params, want.params, rtol=1e-10)
