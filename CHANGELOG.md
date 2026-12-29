@@ -311,8 +311,8 @@ All notable changes to StatsPAI will be documented in this file.
   - The statistic is missing, as in Stata's headers and in `ivreg2`: the model
     test of `sp.regress`, two-step `sp.heckman`, `sp.slogit`, `sp.hetregress`,
     `sp.hetprobit`, `sp.prais`, `sp.mestreg` and `sp.stintreg`, the Wald form
-    of `sp.chow_test`, the Anderson-Rubin and Sanderson-Windmeijer F and
-    `sp.iv.c_statistic`.
+    of `sp.chow_test`, the Anderson-Rubin and Sanderson-Windmeijer F,
+    `sp.iv.c_statistic`, and the first-stage F and Hansen J of `sp.hdfe_ols`.
   - Methods that need the inverse refuse: `sp.cnsreg(method="emd")`,
     `sp.pretrends_power` and the pre-trend equivalence tests.
   - A variance that is rounding error (1e-31), as with group dummies as

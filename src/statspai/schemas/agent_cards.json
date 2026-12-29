@@ -2737,7 +2737,8 @@
       "Cross-language parity (bit-exact) vs Stata 18 MP official `ivpoisson gmm` [Stata 18 MP]; tolerance Every block at 1e-6 on coefficients, standard errors and Hansen's J. Observed 5e-15 to 2e-7 across additive and multiplicative errors, one-step, two-step and iterated GMM, exact and over-identification, and robust, cluster and unadjusted weight matrices, including wmatrix() set apart from vce(). The residual is Stata's stopping rule for the GMM criterion. -- tests/reference_parity/test_ivpoisson_stata_parity.py",
       "tests/reference_parity/test_opt27_iv_options.py",
       "tests/reference_parity/test_option_gaps_iv_Stata_parity.py",
-      "tests/reference_parity/test_side_s3_moments_parity.py"
+      "tests/reference_parity/test_side_s3_moments_parity.py",
+      "tests/reference_parity/test_singular_joint_tests_Stata_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -15829,7 +15830,9 @@
     "validation_notes": [
       "Cross-language parity (bit-exact) vs Stata cnsreg with two linear constraints (default, vce(robust), vce(cluster)) [Stata 18]; tolerance coefficients, standard errors, root MSE and F 1e-9 relative -- tests/reference_parity/test_hansen_methods_stata_parity.py",
       "tests/reference_parity/test_option_values_models_parity.py",
-      "tests/reference_parity/test_side_s3_classic_parity.py"
+      "tests/reference_parity/test_side_s3_classic_parity.py",
+      "tests/reference_parity/test_singular_joint_tests_Stata_parity.py",
+      "tests/reference_parity/test_zero_variance_tests_Stata_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -18391,7 +18394,8 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs Stata 18 MP xthtaylor: Hausman-Taylor conventional / vce(robust) / vce(cluster) with one and two endogenous time-varying regressors, Amemiya-MaCurdy (amacurdy) conventional / robust / cluster on balanced panels [Stata 18 MP (born 07 Jun 2023)]; tolerance 1e-9 relative on coefficients, standard errors, sigma_u, sigma_e, rho and the Wald statistic (observed <= 9.6e-15 on 7 fits of a panel with gaps, plus 4 fits of the Hansen textbook panel) -- tests/reference_parity/test_panel_xt_tools_stata_parity.py",
-      "tests/reference_parity/test_side_s4_panel_R_parity.py"
+      "tests/reference_parity/test_side_s4_panel_R_parity.py",
+      "tests/reference_parity/test_singular_joint_tests_Stata_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -22071,7 +22075,7 @@
         "alternative": "",
         "exception": "statspai.DataInsufficient",
         "remedy": "Cluster on a finer level (the default is the panel identifier), or test fewer regressors.",
-        "symptom": "sp.xtoverid: <G> cluster(s) cannot test <len(varying)> restriction(s): the cluster-robust covariance has rank at most <G - 1>, so the statistic would divide by zero."
+        "symptom": "sp.xtoverid: <G> cluster cannot test <len(varying)> restriction(s): the cluster-robust covariance is zero."
       }
     ],
     "inherits_from": null,
@@ -22156,7 +22160,8 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs SSC xtoverid 2.1.8 (run as a black box) after xtreg, re vce(robust) and vce(cluster), with and without a time-invariant regressor, full and balanced panel [Stata 18 MP (born 07 Jun 2023), ivreg2 4.1.12, xtoverid 2.1.8]; tolerance 1e-9 relative on the statistic and p-value (observed <= 2.5e-13); degrees of freedom exact -- tests/reference_parity/test_panel_xt_tools_stata_parity.py",
-      "tests/reference_parity/test_side_s4_panel_R_parity.py"
+      "tests/reference_parity/test_side_s4_panel_R_parity.py",
+      "tests/reference_parity/test_singular_joint_tests_Stata_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -33506,18 +33511,19 @@
           },
           "bwcheck": {
             "default": 21,
-            "description": "Each selected bandwidth is widened to reach at least this many observations.",
+            "description": "Minimum number of observations in the pilot windows of ``'mse-dpi'``, ``'imse-dpi'``, ``'ce-rot'`` and ``'ce-dpi'``. The bandwidth of ``'mse-dpi'`` itself reaches this many as well; those of the other selectors can hold fewer unless ``widen=True``.",
             "type": "integer",
             "x-statspai-source": "signature"
           },
           "bwselect": {
-            "description": "Bandwidth selector when ``h`` is omitted. Default ``'mse-dpi'`` (a bandwidth per point) for one evaluation point and ``'imse-dpi'`` (one bandwidth for the grid) for several, as in Stata and R. ``'ce-dpi'`` is not available.",
+            "description": "One of ``'mse-dpi'``, ``'mse-rot'``, ``'imse-dpi'``, ``'imse-rot'``, ``'ce-rot'`` and ``'ce-dpi'``: the bandwidth selector when ``h`` is omitted. Default ``'mse-dpi'`` (a bandwidth per point) for one evaluation point and ``'imse-dpi'`` (one bandwidth for the grid) for several, as in Stata and R. ``'ce-rot'`` and ``'ce-dpi'`` aim at the coverage of the interval instead of the error of the estimate, the first by rescaling ``'mse-dpi'``, the second by minimizing the estimated coverage error (:func:`sp.lpbwselect_ce_dpi`).",
             "enum": [
               "mse-dpi",
               "mse-rot",
               "imse-dpi",
               "imse-rot",
-              "ce-rot"
+              "ce-rot",
+              "ce-dpi"
             ],
             "type": "string",
             "x-statspai-source": "signature"
@@ -33618,6 +33624,12 @@
             "type": "number",
             "x-statspai-source": "signature"
           },
+          "widen": {
+            "default": false,
+            "description": "``True`` widens ``h`` and ``b`` at every point to its ``bwcheck``-th nearest observation, whether they were selected or supplied. R ``lprobust`` always does this and Stata ``lprobust`` never does, so the two differ where a bandwidth holds fewer than ``bwcheck`` observations. The default is Stata's, which leaves the selected bandwidth as it is.",
+            "type": "boolean",
+            "x-statspai-source": "signature"
+          },
           "x": {
             "description": "Outcome and regressor columns.",
             "type": "string",
@@ -33643,6 +33655,7 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R nprobust::lprobust and Stata nprobust lprobust on a grid of evaluation points, covgrid [R version 4.5.2 (2025-10-31), Stata 18 MP, nprobust 1.0.0, nprobust (Stata) lprobust.ado 1.0.0 2026-05-17]; tolerance eval, h, b, N, tau_us, tau_bc, se_us, se_rb (and Stata's CI limits), cov_us and cov_rb at 1e-8 relative with 1e-10 absolute (observed <= 1e-14 at given bandwidths, <= 3e-11 with selected ones) -- tests/reference_parity/test_nonpar1_smooth_parity.py",
+      "tests/reference_parity/test_ce_dpi_parity.py",
       "tests/reference_parity/test_lprobust_grid_parity.py",
       "tests/reference_parity/test_option_gaps_rd2_R_parity.py"
     ],
@@ -36275,7 +36288,8 @@
     "validation_notes": [
       "tests/test_book_dec05r2_ivdiag.py: C statistic equals Stata ivreg2 orthog() (1e-6)",
       "Cross-language parity (bit-exact) vs Stata ivreg2, orthog() (e(cstat), e(cstatp), e(j)) [Stata 18.0 MP (born 07 Jun 2023), ivreg2 4.1.12, ranktest 2.0.04]; tolerance statistic, p-value and full-model J 1e-9 relative (closed forms of the same projections; all pass at 1e-10) -- tests/reference_parity/test_ivdiag_stata_parity.py",
-      "tests/reference_parity/test_side_s3_moments_parity.py"
+      "tests/reference_parity/test_side_s3_moments_parity.py",
+      "tests/reference_parity/test_singular_joint_tests_Stata_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -36409,7 +36423,8 @@
       "tests/test_book_dec05r2_ivdiag.py: LM redundancy statistic equals Stata ivreg2 redundant() (1e-6)",
       "Cross-language parity (bit-exact) vs Stata ivreg2, redundant() (e(redstat), e(redp)) [Stata 18.0 MP (born 07 Jun 2023), ivreg2 4.1.12, ranktest 2.0.04]; tolerance LM statistic and p-value 1e-9 relative (all pass at 1e-10) -- tests/reference_parity/test_ivdiag_stata_parity.py",
       "tests/reference_parity/test_opt27_iv_Stata_parity.py",
-      "tests/reference_parity/test_opt27_iv_options.py"
+      "tests/reference_parity/test_opt27_iv_options.py",
+      "tests/reference_parity/test_singular_joint_tests_Stata_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -96572,6 +96587,7 @@
     "typical_n_min": 50,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs Stata didregress / xtdidregress (ATET, standard error, estat ptrends, estat granger, aggregate(dlang | dlang, varying | standard)) [Stata 18 MP]; tolerance ATET, standard error, p-value, bounds and the Granger F at 1e-9 relative (observed 2e-13); aggregate() rows at 1e-10; the linear-trend F at 1e-9 against Stata's centred areg / xtreg and 1e-5 against estat ptrends -- tests/reference_parity/test_didregress_mpdta_Stata_parity.py",
+      "tests/reference_parity/test_singular_joint_tests_Stata_parity.py",
       "tests/reference_parity/test_side_s2_did_parity.py"
     ],
     "validation_status": "certified"
@@ -204827,7 +204843,8 @@
     "stability": "stable",
     "typical_n_min": 500,
     "validation_notes": [
-      "Cross-language parity (bit-exact) vs R nprobust::lprobust and Stata nprobust lprobust at supplied bandwidths (vce nn) [R version 4.5.2 (2025-10-31), Stata 18 MP, nprobust 1.0.0]; tolerance 1e-9 relative on tau_us, tau_bc, se_us, se_rb against R (192 cases); 1e-9 absolute against Stata (10 boundary cases); effective sample size exact -- tests/reference_parity/test_lprobust_cleanroom.py"
+      "Cross-language parity (bit-exact) vs R nprobust::lprobust and Stata nprobust lprobust at supplied bandwidths (vce nn) [R version 4.5.2 (2025-10-31), Stata 18 MP, nprobust 1.0.0]; tolerance 1e-9 relative on tau_us, tau_bc, se_us, se_rb against R (192 cases); 1e-9 absolute against Stata (10 boundary cases); effective sample size exact -- tests/reference_parity/test_lprobust_cleanroom.py",
+      "tests/reference_parity/test_ce_dpi_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -205683,6 +205700,223 @@
     "typical_n_min": 500,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R nprobust::lpbwselect(bwselect = 'ce-rot') (black box); Stata nprobust lpbwselect as a cross-check [R version 4.5.2 (2025-10-31), Stata 18 MP, nprobust 1.0.0]; tolerance 1e-9 relative on h and b -- tests/reference_parity/test_lprobust_cleanroom.py"
+    ],
+    "validation_status": "certified"
+  },
+  {
+    "alias_of": null,
+    "alternatives": [
+      "sp.rdrobust",
+      "sp.rdrandinf",
+      "sp.rddensity",
+      "rd_honest",
+      "rdrbounds",
+      "bounds"
+    ],
+    "api_contract": "deprecation-cycle",
+    "assumptions": [
+      "Bandwidth selectors minimise an asymptotic MSE / coverage-error criterion under smoothness of the conditional expectation on each side of the cutoff; the selected h is data-driven, so report results at h/2 and 2h as well",
+      "Continuity of potential outcomes in x at c (Hahn, Todd, van der Klaauw 2001)",
+      "No manipulation of x at c (density test, `sp.rddensity`)",
+      "Local randomization only in a neighborhood of c -- extrapolation away from c is not identified",
+      "Covariate balance at c (optional but recommended)"
+    ],
+    "category": "nonparametric",
+    "cost_profile": "bwselect runs the pilot bandwidth estimators once; vce='nn' nearest-neighbour residuals are O(n log n). Cheap at any n.",
+    "description": "Coverage-error-optimal direct plug-in, as ``bwselect('ce-dpi')``. Validation: certified parity evidence.",
+    "evidence": {
+      "grade": "T2",
+      "grade_basis": "derived from status and sides",
+      "module_id": null,
+      "reference": "R nprobust::lpbwselect(bwselect = 'ce-dpi'); Stata lpbwselect, bwselect(ce-dpi)",
+      "reference_versions": {
+        "R": "nprobust 1.0.0",
+        "Stata": "nprobust 1.0.0 (17may2026), Stata 18 MP"
+      },
+      "sides": [
+        "py",
+        "R",
+        "Stata"
+      ],
+      "source": "reference_parity_frozen",
+      "status": "aligned",
+      "tests": [
+        "tests/reference_parity/test_ce_dpi_parity.py",
+        "tests/reference_parity/_fixtures/_generate_ce_dpi_R.R",
+        "tests/reference_parity/_fixtures/_generate_ce_dpi_Stata.do",
+        "tests/reference_parity/_fixtures/ce_dpi_R.csv",
+        "tests/reference_parity/_fixtures/ce_dpi_Stata.csv",
+        "tests/reference_parity/_fixtures/ce_dpi_data.csv"
+      ],
+      "tolerance": "1e-6 relative (observed 1.6e-08)"
+    },
+    "example": "bw = sp.lpbwselect_ce_dpi(x, y, eval_point=0.0)",
+    "failure_modes": [
+      {
+        "alternative": "sp.rdrandinf",
+        "exception": "statspai.exceptions.DataInsufficient",
+        "remedy": "Report the effective N; consider local randomization (sp.rdrandinf) or a wider bandwidth with bias correction",
+        "symptom": "Selected bandwidth leaves fewer than ~20 effective observations on a side"
+      },
+      {
+        "alternative": "sp.rdrobust",
+        "exception": "AssumptionViolation",
+        "remedy": "Use donut-hole RD (donut=<delta>) or partial-identification bounds.",
+        "symptom": "Density test (`sp.rddensity`) p < 0.05"
+      },
+      {
+        "alternative": "",
+        "exception": "AssumptionViolation",
+        "remedy": "Include covariates as controls, narrow bandwidth, or report as caveat.",
+        "symptom": "Covariate imbalance at cutoff (sp.rdbalance rejects)"
+      },
+      {
+        "alternative": "sp.rd_honest",
+        "exception": "AssumptionWarning",
+        "remedy": "Report sp.rdbwsensitivity and sp.rd_honest (Armstrong-Kolesar honest CI).",
+        "symptom": "Effect unstable across bandwidth halvings"
+      },
+      {
+        "alternative": "sp.manski_bounds",
+        "exception": "AssumptionViolation",
+        "remedy": "The RD signal is noise; seek an alternative identification strategy.",
+        "symptom": "Placebo cutoffs show significant 'effects'"
+      }
+    ],
+    "inherits_from": "rdrobust",
+    "limitations": [],
+    "name": "lpbwselect_ce_dpi",
+    "not_recommended_when": [
+      "the running variable has few distinct values (dates, integer scores) -- local polynomial asymptotics fail; use sp.rd_discrete or sp.rdit",
+      "treatment probability does not change at the cutoff -- there is no RD; consider sp.bunching or a DiD"
+    ],
+    "pre_conditions": [
+      "A continuous running variable with support on both sides of the cutoff; density plots and bandwidth selection need enough mass near c",
+      "running variable x is continuous with support on both sides of c",
+      "treatment assignment is determined by the cutoff c (sharp) or probabilistically at c (fuzzy)",
+      "sufficient mass of observations within the optimal bandwidth"
+    ],
+    "provenance": {
+      "alternatives": "family",
+      "assumptions": "family",
+      "cost_profile": "family",
+      "example": "docstring",
+      "failure_modes": "family",
+      "not_recommended_when": "family",
+      "pre_conditions": "family",
+      "reference": "docstring",
+      "returns": "docstring",
+      "typical_n_min": "family"
+    },
+    "reference": "@calonico2018effect; @calonico2019nprobust",
+    "returns": {
+      "class": "dict",
+      "description": "dict: h; b, the bias bandwidth of :func:`sp.lpbwselect_ce_rot`, which R and Stata report beside it; h_mse, the mse-dpi bandwidth it starts from; and the constants q1, q2, q3, B1 and B2 of the objective.",
+      "fields": {}
+    },
+    "signature": {
+      "description": "Coverage-error-optimal direct plug-in, as ``bwselect('ce-dpi')``. Validation: certified parity evidence.",
+      "name": "lpbwselect_ce_dpi",
+      "parameters": {
+        "properties": {
+          "bias_weights": {
+            "default": "intercept",
+            "description": "Weights in ``B1`` and ``B2``; it matters with ``deriv > 0`` only. ``'intercept'`` (default) uses those of the fitted value, as R and Stata do. ``'derivative'`` uses those of the derivative that is estimated, which is what the published formula says.",
+            "enum": [
+              "intercept",
+              "derivative"
+            ],
+            "type": "string"
+          },
+          "bwcheck": {
+            "default": 21,
+            "description": "Minimum number of observations in the windows of the ``mse-dpi`` stages. The result itself is not widened. Default 21.",
+            "type": "integer"
+          },
+          "bwregul": {
+            "default": 1.0,
+            "description": "Scale of the regularization term of the ``mse-dpi`` stages. Default 1.",
+            "type": "number"
+          },
+          "cluster": {
+            "description": "Cluster identifiers. The scores are summed by cluster in the ``mse-dpi`` stages; the coverage-error step has no clustered form and uses the residuals alone. Rows with a missing cluster are dropped.",
+            "type": "string"
+          },
+          "deriv": {
+            "default": 0,
+            "description": "Derivative order; ``p - deriv`` must be odd. Default 0.",
+            "type": "integer"
+          },
+          "eval_point": {
+            "description": "Evaluation point.",
+            "type": "number"
+          },
+          "interior": {
+            "default": false,
+            "description": "``True`` treats the point as an interior one, where the first bias constant vanishes with ``h``: the two constants are combined at the ``mse-dpi`` bandwidth and the expansion with the faster rate is minimized. Default ``False``, as in R and Stata.",
+            "type": "boolean"
+          },
+          "kernel": {
+            "default": "epanechnikov",
+            "description": "Kernel function. Default epanechnikov.",
+            "enum": [
+              "epanechnikov",
+              "triangular",
+              "uniform",
+              "gaussian"
+            ],
+            "type": "string"
+          },
+          "n_neighbors": {
+            "default": 3,
+            "description": "Nearest neighbours in the variance estimates of ``vce='nn'``. Default 3.",
+            "type": "integer"
+          },
+          "p": {
+            "default": 1,
+            "description": "Order of the local polynomial for the point estimate. Default 1.",
+            "type": "integer"
+          },
+          "search_tol": {
+            "description": "Tolerance of the line search, in the units of ``x`` (of ``h n^(1/(p+4))`` when ``interior=True``). Default ``1.2e-4``, that of R's ``optimize``; Stata lands on the same values. It is coarse when ``x`` has a small range: with ``x`` between 0 and 0.01 it moves ``h`` by a few percent, and a warning says so from one percent on. Pass a smaller number, such as ``1e-6`` times the range of ``x``, for the exact minimum.",
+            "type": "number"
+          },
+          "vce": {
+            "default": "nn",
+            "description": "Residuals behind the variance estimates: nearest neighbour (the default), or those of the local fit with the usual corrections. With ``cluster=``, ``'nn'``, ``'hc0'`` and ``'hc1'`` become ``'cr1'``, ``'hc2'`` becomes ``'cr2'`` and ``'hc3'`` becomes ``'cr3'``.",
+            "enum": [
+              "nn",
+              "hc0",
+              "hc1",
+              "hc2",
+              "hc3",
+              "cr1",
+              "cr2",
+              "cr3"
+            ],
+            "type": "string"
+          },
+          "x": {
+            "description": "Running variable and outcome; rows with a non-finite value are dropped.",
+            "type": "string"
+          },
+          "y": {
+            "description": "Running variable and outcome; rows with a non-finite value are dropped.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "eval_point"
+        ],
+        "type": "object"
+      }
+    },
+    "stability": "stable",
+    "typical_n_min": 500,
+    "validation_notes": [
+      "Cross-language parity (aligned) vs R nprobust::lpbwselect(bwselect = 'ce-dpi'); Stata lpbwselect, bwselect(ce-dpi) [R nprobust 1.0.0, Stata nprobust 1.0.0 (17may2026), Stata 18 MP]; tolerance 1e-6 relative (observed 1.6e-08) -- tests/reference_parity/test_ce_dpi_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -210146,7 +210380,7 @@
               }
             ],
             "default": "mse-dpi",
-            "description": "Bandwidth for the local polynomial fit at dose zero. Either a selector name, matching Stata's ``bw_method()``: - ``'mse-dpi'`` (default) -- MSE-optimal direct plug-in at dose 0 - ``'mse-rot'`` -- the cheaper rule of thumb - ``'imse-dpi'`` / ``'imse-rot'`` -- *integrated* MSE, i.e. one global bandwidth rather than one optimal at dose 0 - ``'ce-rot'`` -- coverage-error-optimal; undersmooths ``mse-dpi``, giving a narrower window and better interval coverage ...or an explicit value: one, or one per reported horizon (placebos first, then effects). ``'ce-dpi'`` is accepted by Stata but not ported, and raises :class:`NotImplementedError` rather than silently substituting another selector."
+            "description": "Bandwidth for the local polynomial fit at dose zero. Either a selector name, matching Stata's ``bw_method()``: - ``'mse-dpi'`` (default) -- MSE-optimal direct plug-in at dose 0 - ``'mse-rot'`` -- the cheaper rule of thumb - ``'imse-dpi'`` / ``'imse-rot'`` -- *integrated* MSE, i.e. one global bandwidth rather than one optimal at dose 0 - ``'ce-rot'`` -- coverage-error-optimal rule of thumb; undersmooths ``mse-dpi``, giving a narrower window and better interval coverage - ``'ce-dpi'`` -- minimizes the estimated coverage error of the interval itself (:func:`sp.lpbwselect_ce_dpi`) ...or an explicit value: one, or one per reported horizon (placebos first, then effects)."
           },
           "data": {
             "description": "Long panel, one row per group-period.",
@@ -210224,7 +210458,8 @@
     "typical_n_min": 50,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs Stata did_had and R DIDHAD::did_had (de Chaisemartin, Ciccia, D'Haultfoeuille and Knau), with nprobust / lprobust bandwidths [DIDHAD 2.0.0, R version 4.5.2 (2025-10-31), Stata 18 MP, YatchewTest 1.1.1, did_had SSC, distribution date 2024-08-24, lprobust 1.0.0 (2026-05-17), nprobust 1.0.0]; tolerance Stata: estimates, standard errors, bias-corrected interval ends and selected bandwidths 1e-9 absolute; R: 1e-9 relative (observed 3e-13) -- tests/reference_parity/test_did_had_parity.py",
-      "tests/external_parity/test_dcdh_did_textbook.py"
+      "tests/external_parity/test_dcdh_did_textbook.py",
+      "tests/reference_parity/test_ce_dpi_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -215819,9 +216054,9 @@
       "Stata parity module 28_frontier",
       "Cross-language parity (bit-exact) vs sfaR::sfacross [R version 4.5.2 (2025-10-31), sfaR 1.0.1]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 28_frontier -- tests/r_parity/28_frontier.py",
       "tests/reference_parity/test_closed_form_identities.py",
+      "tests/reference_parity/test_frontier_origin_stata_parity.py",
       "tests/reference_parity/test_frontier_struct_R_parity.py",
-      "tests/reference_parity/test_opt27_panel_tools_R_parity.py",
-      "tests/reference_parity/test_option_values_frontier_parity.py"
+      "tests/reference_parity/test_opt27_panel_tools_R_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -217076,6 +217311,7 @@
     "validation_notes": [
       "Cross-language parity (bit-exact) vs Stata 18 gmm (linear and exponential-mean IV; twostep, igmm, onestep); R gmm::gmm [R version 4.5.2 (2025-10-31), Stata 18 MP, gmm 1.9.1]; tolerance vs Stata estimates rtol 1e-10 (observed 1.2e-12), SEs 1e-9 linear / 1e-6 nonlinear (Stata's numerical Jacobian; observed 2.5e-7), J rtol 1e-10; vs R rtol 1e-6 (observed 1.8e-7) -- tests/reference_parity/test_panel_gmm_stata_parity.py",
       "tests/reference_parity/test_gmm_dynamic_panel_parity.py",
+      "tests/reference_parity/test_singular_joint_tests_Stata_parity.py",
       "tests/reference_parity/test_smm_known_truth.py"
     ],
     "validation_status": "certified"

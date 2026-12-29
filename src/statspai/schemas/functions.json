@@ -15243,18 +15243,19 @@
         },
         "bwcheck": {
           "default": 21,
-          "description": "Each selected bandwidth is widened to reach at least this many observations.",
+          "description": "Minimum number of observations in the pilot windows of ``'mse-dpi'``, ``'imse-dpi'``, ``'ce-rot'`` and ``'ce-dpi'``. The bandwidth of ``'mse-dpi'`` itself reaches this many as well; those of the other selectors can hold fewer unless ``widen=True``.",
           "type": "integer",
           "x-statspai-source": "signature"
         },
         "bwselect": {
-          "description": "Bandwidth selector when ``h`` is omitted. Default ``'mse-dpi'`` (a bandwidth per point) for one evaluation point and ``'imse-dpi'`` (one bandwidth for the grid) for several, as in Stata and R. ``'ce-dpi'`` is not available.",
+          "description": "One of ``'mse-dpi'``, ``'mse-rot'``, ``'imse-dpi'``, ``'imse-rot'``, ``'ce-rot'`` and ``'ce-dpi'``: the bandwidth selector when ``h`` is omitted. Default ``'mse-dpi'`` (a bandwidth per point) for one evaluation point and ``'imse-dpi'`` (one bandwidth for the grid) for several, as in Stata and R. ``'ce-rot'`` and ``'ce-dpi'`` aim at the coverage of the interval instead of the error of the estimate, the first by rescaling ``'mse-dpi'``, the second by minimizing the estimated coverage error (:func:`sp.lpbwselect_ce_dpi`).",
           "enum": [
             "mse-dpi",
             "mse-rot",
             "imse-dpi",
             "imse-rot",
-            "ce-rot"
+            "ce-rot",
+            "ce-dpi"
           ],
           "type": "string",
           "x-statspai-source": "signature"
@@ -15353,6 +15354,12 @@
           "default": 1.0,
           "description": "Ratio ``h / b`` used when ``b`` is not given.",
           "type": "number",
+          "x-statspai-source": "signature"
+        },
+        "widen": {
+          "default": false,
+          "description": "``True`` widens ``h`` and ``b`` at every point to its ``bwcheck``-th nearest observation, whether they were selected or supplied. R ``lprobust`` always does this and Stata ``lprobust`` never does, so the two differ where a bandwidth holds fewer than ``bwcheck`` observations. The default is Stata's, which leaves the selected bandwidth as it is.",
+          "type": "boolean",
           "x-statspai-source": "signature"
         },
         "x": {
@@ -96089,6 +96096,105 @@
     }
   },
   {
+    "description": "Coverage-error-optimal direct plug-in, as ``bwselect('ce-dpi')``. Validation: certified parity evidence.",
+    "name": "lpbwselect_ce_dpi",
+    "parameters": {
+      "properties": {
+        "bias_weights": {
+          "default": "intercept",
+          "description": "Weights in ``B1`` and ``B2``; it matters with ``deriv > 0`` only. ``'intercept'`` (default) uses those of the fitted value, as R and Stata do. ``'derivative'`` uses those of the derivative that is estimated, which is what the published formula says.",
+          "enum": [
+            "intercept",
+            "derivative"
+          ],
+          "type": "string"
+        },
+        "bwcheck": {
+          "default": 21,
+          "description": "Minimum number of observations in the windows of the ``mse-dpi`` stages. The result itself is not widened. Default 21.",
+          "type": "integer"
+        },
+        "bwregul": {
+          "default": 1.0,
+          "description": "Scale of the regularization term of the ``mse-dpi`` stages. Default 1.",
+          "type": "number"
+        },
+        "cluster": {
+          "description": "Cluster identifiers. The scores are summed by cluster in the ``mse-dpi`` stages; the coverage-error step has no clustered form and uses the residuals alone. Rows with a missing cluster are dropped.",
+          "type": "string"
+        },
+        "deriv": {
+          "default": 0,
+          "description": "Derivative order; ``p - deriv`` must be odd. Default 0.",
+          "type": "integer"
+        },
+        "eval_point": {
+          "description": "Evaluation point.",
+          "type": "number"
+        },
+        "interior": {
+          "default": false,
+          "description": "``True`` treats the point as an interior one, where the first bias constant vanishes with ``h``: the two constants are combined at the ``mse-dpi`` bandwidth and the expansion with the faster rate is minimized. Default ``False``, as in R and Stata.",
+          "type": "boolean"
+        },
+        "kernel": {
+          "default": "epanechnikov",
+          "description": "Kernel function. Default epanechnikov.",
+          "enum": [
+            "epanechnikov",
+            "triangular",
+            "uniform",
+            "gaussian"
+          ],
+          "type": "string"
+        },
+        "n_neighbors": {
+          "default": 3,
+          "description": "Nearest neighbours in the variance estimates of ``vce='nn'``. Default 3.",
+          "type": "integer"
+        },
+        "p": {
+          "default": 1,
+          "description": "Order of the local polynomial for the point estimate. Default 1.",
+          "type": "integer"
+        },
+        "search_tol": {
+          "description": "Tolerance of the line search, in the units of ``x`` (of ``h n^(1/(p+4))`` when ``interior=True``). Default ``1.2e-4``, that of R's ``optimize``; Stata lands on the same values. It is coarse when ``x`` has a small range: with ``x`` between 0 and 0.01 it moves ``h`` by a few percent, and a warning says so from one percent on. Pass a smaller number, such as ``1e-6`` times the range of ``x``, for the exact minimum.",
+          "type": "number"
+        },
+        "vce": {
+          "default": "nn",
+          "description": "Residuals behind the variance estimates: nearest neighbour (the default), or those of the local fit with the usual corrections. With ``cluster=``, ``'nn'``, ``'hc0'`` and ``'hc1'`` become ``'cr1'``, ``'hc2'`` becomes ``'cr2'`` and ``'hc3'`` becomes ``'cr3'``.",
+          "enum": [
+            "nn",
+            "hc0",
+            "hc1",
+            "hc2",
+            "hc3",
+            "cr1",
+            "cr2",
+            "cr3"
+          ],
+          "type": "string"
+        },
+        "x": {
+          "description": "Running variable and outcome; rows with a non-finite value are dropped.",
+          "type": "string"
+        },
+        "y": {
+          "description": "Running variable and outcome; rows with a non-finite value are dropped.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "eval_point"
+      ],
+      "type": "object"
+    }
+  },
+  {
     "description": "Estimate a Vector Autoregression (VAR) model. Validation: certified parity evidence.",
     "name": "var",
     "parameters": {
@@ -98069,7 +98175,7 @@
             }
           ],
           "default": "mse-dpi",
-          "description": "Bandwidth for the local polynomial fit at dose zero. Either a selector name, matching Stata's ``bw_method()``: - ``'mse-dpi'`` (default) -- MSE-optimal direct plug-in at dose 0 - ``'mse-rot'`` -- the cheaper rule of thumb - ``'imse-dpi'`` / ``'imse-rot'`` -- *integrated* MSE, i.e. one global bandwidth rather than one optimal at dose 0 - ``'ce-rot'`` -- coverage-error-optimal; undersmooths ``mse-dpi``, giving a narrower window and better interval coverage ...or an explicit value: one, or one per reported horizon (placebos first, then effects). ``'ce-dpi'`` is accepted by Stata but not ported, and raises :class:`NotImplementedError` rather than silently substituting another selector."
+          "description": "Bandwidth for the local polynomial fit at dose zero. Either a selector name, matching Stata's ``bw_method()``: - ``'mse-dpi'`` (default) -- MSE-optimal direct plug-in at dose 0 - ``'mse-rot'`` -- the cheaper rule of thumb - ``'imse-dpi'`` / ``'imse-rot'`` -- *integrated* MSE, i.e. one global bandwidth rather than one optimal at dose 0 - ``'ce-rot'`` -- coverage-error-optimal rule of thumb; undersmooths ``mse-dpi``, giving a narrower window and better interval coverage - ``'ce-dpi'`` -- minimizes the estimated coverage error of the interval itself (:func:`sp.lpbwselect_ce_dpi`) ...or an explicit value: one, or one per reported horizon (placebos first, then effects)."
         },
         "data": {
           "description": "Long panel, one row per group-period.",

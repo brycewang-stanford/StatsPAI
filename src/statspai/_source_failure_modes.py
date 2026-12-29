@@ -4591,10 +4591,9 @@ SOURCE_FAILURE_MODES: Dict[str, List[Dict[str, str]]] = {
             "exception": "statspai.DataInsufficient",
             "remedy": "Cluster on a finer level (the default is the panel "
             "identifier), or test fewer regressors.",
-            "symptom": "sp.xtoverid: <G> cluster(s) cannot test "
-            "<len(varying)> restriction(s): the cluster-robust "
-            "covariance has rank at most <G - 1>, so the "
-            "statistic would divide by zero.",
+            "symptom": "sp.xtoverid: <G> cluster cannot test <len(varying)> "
+            "restriction(s): the cluster-robust covariance is "
+            "zero.",
         },
     ],
     "xtpoisson": [

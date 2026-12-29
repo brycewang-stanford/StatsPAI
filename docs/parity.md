@@ -28,9 +28,9 @@ Read the two evidence kinds separately. Only the first answers "does StatsPAI ag
 | evidence kind | grade | functions |
 | --- | --- | ---: |
 | **Compared against an external implementation** | bit-exact | 844 |
-| | aligned | 393 |
-| | **subtotal** | **1237** |
-| | of which the same numbers (T2) | 1177 |
+| | aligned | 394 |
+| | **subtotal** | **1238** |
+| | of which the same numbers (T2) | 1178 |
 | | of which seed-replicated equivalence (T3, see below) | 59 |
 | | of which a documented disagreement with the reference (T4) | 1 |
 | | of which the reference is composed (see below) | 62 |
@@ -49,10 +49,10 @@ The all-registered denominator understates coverage: it counts result and except
 
 | denominator | cross-language | any evidence | total | cross-lang share |
 | --- | ---: | ---: | ---: | ---: |
-| estimator callables | 1226 | 1353 | 1355 | 90.5% |
+| estimator callables | 1227 | 1354 | 1356 | 90.5% |
 | infrastructure (parity N/A) | 11 | 28 | 267 | 4.1% |
 | result / exception classes | 0 | 10 | 656 | 0.0% |
-| **all registered** | 1237 | 1391 | 2278 | 54.3% |
+| **all registered** | 1238 | 1392 | 2279 | 54.3% |
 
 ### Which software the estimators are compared with
 
@@ -60,10 +60,10 @@ An estimator with both an R and a Stata reference is in both of the first two ro
 
 | reference | estimators | share |
 | --- | ---: | ---: |
-| R | 1184 | 87.4% |
-| Stata | 832 | 61.4% |
-| both R and Stata | 804 | 59.3% |
-| **R or Stata** | 1212 | 89.4% |
+| R | 1185 | 87.4% |
+| Stata | 833 | 61.4% |
+| both R and Stata | 805 | 59.4% |
+| **R or Stata** | 1213 | 89.5% |
 | only another reference (Python, Octave) | 14 | 1.0% |
 
 ### Coverage by estimator family
@@ -80,7 +80,7 @@ Families with zero cross-language rows are the highest-leverage targets when a r
 | panel | 58 | 60 | 60 |
 | diagnostics | 55 | 57 | 57 |
 | spatial | 45 | 49 | 49 |
-| nonparametric | 38 | 40 | 40 |
+| nonparametric | 39 | 41 | 41 |
 | experimental | 26 | 34 | 34 |
 | postestimation | 25 | 25 | 25 |
 | decomposition | 25 | 25 | 25 |
@@ -969,7 +969,7 @@ Machine-tolerance agreement with a named R/Stata reference.
 | `zivot_andrews` | urca::ur.za | R 4.5.2; urca 1.3.4 | minimum t statistic, the path over break dates and the regression at the break 1e-7 rel; break date equal | — / — | [`test_zivot_andrews_parity.py`](../tests/reference_parity/test_zivot_andrews_parity.py) (+1) |
 | `ztest` | Stata ztest; R BSDA::z.test | R 4.5.2; BSDA 1.2.2; stata 18 | z, standard error and interval 1e-10 relative; Stata's two-sided p-value of 9e-7 at 1e-7 (it is formed by subtraction) | — / — | [`test_inference_dec20_parity.py`](../tests/reference_parity/test_inference_dec20_parity.py) (+4) |
 
-## aligned — 393 functions
+## aligned — 394 functions
 
 Agreement within a documented, pre-registered looser tolerance.
 
@@ -1184,6 +1184,7 @@ Agreement within a documented, pre-registered looser tolerance.
 | `loess` | R stats::loess(statistics = 'exact') | R 4.5.2 | 1e-7 rel on fits, predictions, standard errors, sigma, enp, degrees of freedom (observed 5e-9) | — / — | [`test_smoothers_parity.py`](../tests/reference_parity/test_smoothers_parity.py) (+3) |
 | `long_term_from_short` | base R: chained lm + predict (no R or Stata package implements the estimator) | R 4.5.2 | estimate 1e-10 relative (observed 1e-15) | — / — | [`test_dec20_graph2_parity.py`](../tests/reference_parity/test_dec20_graph2_parity.py) (+2) |
 | `loo_r2` | R loo::psis + loo::E_loo (leave-one-out predictions and the plug-in estimate), rstanarm::loo_R2 (interval, screen) | R 4.5.2; rstanarm 2.32.2; loo 2.9.0 | point estimate 1e-9 relative (observed 2e-16 and 6e-15); the interval is a Bayesian bootstrap and is compared with rstanarm only as a screen (four Monte Carlo standard errors after the located convention shift) | — / — | [`test_bayes1_R_parity.py`](../tests/reference_parity/test_bayes1_R_parity.py) (+1) |
+| `lpbwselect_ce_dpi` | R nprobust::lpbwselect(bwselect = 'ce-dpi'); Stata lpbwselect, bwselect(ce-dpi) | R 1.0.0; Stata nprobust 1.0.0 (17may2026), Stata 18 MP | 1e-6 relative (observed 1.6e-08) | — / — | [`test_ce_dpi_parity.py`](../tests/reference_parity/test_ce_dpi_parity.py) (+5) |
 | `ltsreg` | R robustbase::ltsReg(use.correction = FALSE) | R 4.5.2; robustbase 0.99.7; MASS 7.3.65 | 1e-9 rel on raw and reweighted coefficients, scales and standard errors; weights identical | — / — | [`test_robust_fluctuation_parity.py`](../tests/reference_parity/test_robust_fluctuation_parity.py) (+1) |
 | `machado_mata` | Stata cdeco, method(qr) nreg(100) (Chernozhukov, Fernandez-Val and Melly), the exact limit of the simulation; Stata mmsel (SSC), a second simulation of the same decomposition | Stata 18 MP; counterfactual (cdeco) bmelly/Stata, as in decomp_qte_Stata.json; mmsel (SSC) 1 Feb 2012 | TOST at 5% with t(99): |mean over 100 seeds - cdeco| + t x SE < 0.1 data-sampling SE for 15 quantiles (observed upper bound <= 0.049 sampling SE; mean gap <= 0.027); against mmsel, Welch TOST: 0.1 sampling SE for the overall gap and the unexplained part at 19 quantiles (observed upper bound 0.061 and 0.059) | — / — | [`test_nonpar1_decomp_parity.py`](../tests/reference_parity/test_nonpar1_decomp_parity.py) (+9) |
 | `malmquist` | sfaR::sfacross 1.0.1 per period + sfaR::efficiencies (teBC / teJLMS); TC from sfaR betas | R 4.5.2; sfaR 1.0.1; metafrontier 0.3.1 | EC / TC / M 1e-6 rel (observed 2.7e-7); metafrontier::malmquist_meta(method='sfa') EC_group and 1/TC_group 1e-8, and 2e-5 in the one group-period whose likelihood has its supremum at sigma_v = 0 | — / — | [`test_r2_frontier_parity.py`](../tests/reference_parity/test_r2_frontier_parity.py) (+1) |
@@ -1703,7 +1704,7 @@ A known-truth grade says a number is right. It does not say why nobody compared 
 | `vcov` | analytical-only | A replay wrapper: it re-runs the estimator that produced the result with another vce= and returns that estimator's output. It computes no number of its own. Nearest reference: R fixest summary(fit, vcov = ...) / sandwich::vcovHC; Stata re-running the command with another vce(). | 2026-12-20: read src/statspai/inference/vcov_refit.py and tests/reference_parity/test_vcov_refit_identity.py; the contract tested is bit-for-bit identity with the direct call. Evidence: tests/reference_parity/test_vcov_refit_identity.py (identity with the direct call across estimator families); the standard errors themselves carry the grade of the estimator that is replayed. |
 | `vcov_compare` | analytical-only | A table of sp.vcov results for several vce= choices, one row per request and term; no estimate of its own. | 2026-12-20: read src/statspai/inference/vcov_refit.py; every row is the output of sp.vcov for that request. Evidence: tests/reference_parity/test_vcov_refit_identity.py |
 
-## Comparisons that needed a second look — 267 functions
+## Comparisons that needed a second look — 268 functions
 
 The bar is a relative difference of 1e-6. Every comparison whose stated tolerance mentions a looser number, or none, was rerun and is listed here with the result. Source: `scripts/parity_residuals/*.json`.
 
@@ -1711,7 +1712,7 @@ The bar is a relative difference of 1e-6. Every comparison whose stated toleranc
 | --- | ---: |
 | `within`: every deterministic number agrees to 1e-6 relative | 123 |
 | `convention`: the programs define the quantity differently, and an argument of ours gives the reference's definition to 1e-6 | 17 |
-| `reference_numerics`: the gap is the reference's own numerics (early stopping, rounding, a numerical derivative, a defect), shown by a test | 107 |
+| `reference_numerics`: the gap is the reference's own numerics (early stopping, rounding, a numerical derivative, a defect), shown by a test | 108 |
 | `stochastic`: a sampling method: its deterministic parts agree, the draws cannot | 20 |
 
 ### `convention` — 17 functions
@@ -1736,7 +1737,7 @@ The bar is a relative difference of 1e-6. Every comparison whose stated toleranc
 | `survreg` | 1.4e-02 | Without shared frailty it agrees to 1e-6. With it streg, shared() reports standard errors that are not those of its likelihood's exact Hessian (1.4%); vce='streg' returns them. | `vce='streg'` |
 | `three_sls` | 2.6e-14 | systemfit divides the residual covariance by sqrt((n - k_i)(n - k_j)) by default, StatsPAI and Stata by n; both divisors agree to rounding. | `dfk=True` |
 
-### `reference_numerics` — 107 functions
+### `reference_numerics` — 108 functions
 
 | function | largest gap | why | how to get the reference's number |
 | --- | ---: | --- | --- |
@@ -1797,6 +1798,7 @@ The bar is a relative difference of 1e-6. Every comparison whose stated toleranc
 | `kwallis` | 2.0e-06 | kwallis adds up its statistic in single precision; the same float sum gives its number to 1e-12. | — |
 | `local_gp` | 1.4e-05 | laGP stops its search for length scale and nugget early; its own likelihood maximised to convergence gives ours to 2e-7. | — |
 | `local_iv` | 3.1e-05 | mtefe runs its first stage at Stata's default tolerance and stores the evaluation grid of the semiparametric curve as float. With both put into our code everything agrees to 1e-9. | — |
+| `lpbwselect_ce_dpi` | — | The objective is an absolute value. At a zero the line search stops within its tolerance, on a side that rounding decides: R returns two bandwidths for one data set according to the origin of x. Ours is one of the two The mse-dpi bandwidth ce-dpi starts from must scale with x. Stata's is off by more than a tenth there; R's and ours scale | — |
 | `malmquist` | 1.8e-05 | sfaR agrees to 2.7e-7 and metafrontier to 5e-9, except in one group-period of the metafrontier comparison. There the likelihood has no maximum, only a limit at sigma_v = 0; both programs stop at a small sigma_v, 1.1e-5 (metafrontier) and 2.9e-5 (ours, which warns) from the exact limit. | — |
 | `matched_set_balance` | 7.5e-06 | imbalance stores the average treated and control set means as float; rounding ours the same way gives its number to 1e-7. | — |
 | `melogit` | 2.6e-03 | Agrees with Stata melogit and with glmmTMB at a zero gradient to 1e-6 or better. lme4 stops short of the maximum: in the Track A model its log likelihood is 2.6e-4 lower and its standard errors 2.6e-3 off, while Stata matches ours to 1.6e-7. | — |

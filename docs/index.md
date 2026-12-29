@@ -69,7 +69,7 @@ StatsPAI 1.56.0 or later.
 
 ## When to use something else
 
-At a glance: 2,278 registered functions across 99 submodules (live count:
+At a glance: 2,279 registered functions across 99 submodules (live count:
 `python scripts/registry_stats.py`). StatsPAI is broad, and its evidence is
 uneven across that breadth. Of the 1,355 estimators, 1,212 have been compared
 with R or Stata and 14 only with a Python package or Matlab code; 127 are
