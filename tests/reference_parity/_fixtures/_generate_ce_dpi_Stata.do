@@ -1,7 +1,7 @@
 * Stata references for sp.lpbwselect_ce_dpi and for bwselect='ce-dpi' of
 * sp.lprobust: lpbwselect and lprobust 1.0.0 (nprobust), run as black boxes.
 *   cd tests/reference_parity/_fixtures && stata-mp -b do _generate_ce_dpi_Stata.do
-* Writes ce_dpi_Stata.csv and ce_dpi_lprobust_Stata.csv. The option interior is
+* Writes ce_dpi_Stata.csv, ce_dpi_lprobust_Stata.csv and ce_dpi_did_had_Stata.csv. The option interior is
 * left out: with ce-dpi it stops with Mata error 3001 in version 1.0.0.
 version 18
 clear all
@@ -50,6 +50,22 @@ cedpi `fh' nnmatch5 y x "vce(nn 5)"
 cedpi `fh' bwregul0 y x "bwregul(0)"
 cedpi `fh' bwcheck90 y x "bwcheck(90)"
 cedpi `fh' ties y xt
+* x between 0 and 0.01, where the tolerance of the line search is coarse.
+gen double xs = x / 200
+gen double evkeep = ev
+qui replace ev = ev / 200
+foreach k in epa tri uni gau {
+    foreach o in "1 0" "3 0" "2 1" {
+        tokenize `o'
+        cedpi `fh' "small `k' `1' `2' FALSE nn" y xs "kernel(`k') p(`1') deriv(`2')"
+    }
+}
+foreach v in hc1 hc2 hc3 {
+    cedpi `fh' "small epa 1 0 FALSE `v'" y xs "vce(`v')"
+}
+cedpi `fh' "small epa 1 0 FALSE cr1" y xs "vce(cr1 gid)"
+qui replace ev = evkeep
+drop evkeep xs
 * lpbwselect stops with Mata error 3301 when the outcome has missing values,
 * whatever the selector, so the rows are dropped first.
 foreach c in missing missing_cluster {
@@ -83,6 +99,31 @@ foreach c in default triangular p2d1 {
             file write `fh' "," %24.17g (R[`j',`m'])
         }
         file write `fh' _n
+    }
+}
+file close `fh'
+
+* did_had with doses divided by 50, and with 40 groups (kernel "few").
+import delimited using "../../stata_parity/option_parity/data_87_did_had.csv", clear asdouble varnames(1)
+gen double dose = d
+qui replace d = d / 50
+file open `fh' using "ce_dpi_did_had_Stata.csv", write replace text
+file write `fh' "kernel,horizon,estimate,se,ci_lo,ci_hi,bw,n_in_bw" _n
+foreach k in epa tri gau few {
+    local kernel `k'
+    if "`k'" == "few" {
+        qui keep if g > 200 & g <= 240
+        qui replace d = dose
+        local kernel epa
+    }
+    did_had y g t d, effects(3) placebo(2) graph_off _no_updates bw_method(ce-dpi) kernel(`kernel')
+    matrix H = e(estimates)
+    local names : rownames H
+    local j 0
+    foreach r of local names {
+        local ++j
+        file write `fh' "`k',`r'," %24.17g (H[`j',1]) "," %24.17g (H[`j',2]) "," %24.17g (H[`j',3]) "," ///
+            %24.17g (H[`j',4]) "," %24.17g (H[`j',6]) "," %24.17g (H[`j',7]) _n
     }
 }
 file close `fh'

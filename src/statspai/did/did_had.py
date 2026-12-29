@@ -313,6 +313,16 @@ def did_had(
     residual (up to ~1e-7) comes from integrating the
     kernel moment constants numerically where these use closed forms.
 
+    The line search of ``'ce-dpi'`` has the fixed tolerance of R and Stata,
+    1.2e-4 in dose units, which is coarse when all doses are small. A warning
+    says so when it moves a bandwidth by more than 1 percent; for the exact
+    minimum call :func:`sp.lpbwselect_ce_dpi` with ``search_tol=`` and pass
+    the result here.
+
+    R's ``did_had`` widens a bandwidth that holds fewer than 21 groups to the
+    21st nearest dose, and Stata's does not. This function follows Stata; pass
+    the wider value as ``bandwidth`` for R's numbers.
+
     Stata's ``did_had`` does **not** validate ``bw_method()`` — it
     forwards the string to ``lprobust``'s ``bwselect()`` — so the
     accepted set here is whatever ``lprobust`` accepts.

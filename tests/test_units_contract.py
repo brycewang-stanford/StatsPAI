@@ -49,8 +49,8 @@ SIMEX = "the measurement error SD is given in units of the covariate"
 START = "user start values in units of the data"
 LCSF = "degenerate example with a single class: a different local maximum"
 CE_DPI = (
-    "the published criterion has a term in the units of y, reported by a warning, "
-    "and the line search the absolute tolerance of R and Stata in x"
+    "the published criterion has a term in the units of x times y squared, reported "
+    "by a warning, and the line search the absolute tolerance of R and Stata in x"
 )
 GRID = "the grid of the Rotemberg intervals is -10 to 10, documented; use ci_grid="
 

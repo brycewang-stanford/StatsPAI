@@ -32,6 +32,7 @@ R = pd.read_csv(FIX / "ce_dpi_R.csv")
 STATA = pd.read_csv(FIX / "ce_dpi_Stata.csv")
 R_FITS = json.loads((FIX / "ce_dpi_R.json").read_text(encoding="utf-8"))
 STATA_FITS = pd.read_csv(FIX / "ce_dpi_lprobust_Stata.csv")
+STATA_HAD = pd.read_csv(FIX / "ce_dpi_did_had_Stata.csv")
 DATA = pd.read_csv(FIX / "ce_dpi_data.csv")
 
 KERNEL = {
@@ -48,7 +49,12 @@ SPECIAL = {
     "missing": {},
     "missing_cluster": dict(vce="cr1"),
 }
-CASES = [c for c in R["case"].unique() if not c.startswith(("origin", "kink"))]
+OTHER = ("origin", "kink", "finer", "level")
+CASES = [c for c in R["case"].unique() if not c.startswith(OTHER)]
+#: With x between 0 and 0.01 and p = 3 Stata's own pilot is off; see
+#: ``test_stata_loses_the_pilot_with_cubic_fits_on_a_small_x``.
+STATA_PILOT = [f"small {k} 3 0 FALSE nn" for k in KERNEL]
+STATA_CASES = [c for c in STATA["case"].unique() if c not in STATA_PILOT]
 #: The one point of the grid where R's own answer depends on rounding; see
 #: ``test_the_line_search_at_a_zero_of_the_objective``.
 KINK = ("uni 3 0 TRUE nn", 0.05)
@@ -66,6 +72,8 @@ def _select(case, x0):
         if case == "missing_cluster":
             options["cluster"] = DATA["gm"].to_numpy()
     else:
+        if case.startswith("small "):
+            case, x = case[6:], x / 200
         kernel, p, deriv, interior, vce = case.split()
         options = dict(
             kernel=KERNEL[kernel],
@@ -94,15 +102,60 @@ def _compare(case, reference):
 @pytest.mark.parametrize("case", CASES)
 def test_selector_matches_nprobust(case):
     """Four kernels, p and deriv, the interior flag, every vce, clusters, the
-    tuning options, ties and missing rows, at five points including both ends."""
+    tuning options, ties and missing rows, at five points including both ends.
+    ``small``: the same with x between 0 and 0.01, where the tolerance of R's
+    line search is a visible part of the bandwidth."""
     _compare(case, R)
 
 
-@pytest.mark.parametrize("case", list(STATA["case"].unique()))
+@pytest.mark.parametrize("case", STATA_CASES)
 def test_selector_matches_stata(case):
     """The same cases against Stata, except interior: that option stops with
     Mata error 3001 in lpbwselect 1.0.0 when the selector is ce-dpi."""
     _compare(case, STATA)
+
+
+@pytest.mark.parametrize("factor", [20, 200])
+@pytest.mark.parametrize("kernel", ["epa", "gau"])
+@pytest.mark.parametrize("interior", [False, True])
+def test_a_finer_search_matches_nprobust(factor, kernel, interior):
+    """R has no argument for the tolerance, but (c x, y / sqrt(c)) is the same
+    problem as (x, y) in other units, searched c times more finely."""
+    case = f"finer {factor} {kernel} {str(interior).upper()}"
+    ref = R[R["case"] == case]
+    x, y = DATA["x"].to_numpy(), DATA["y"].to_numpy()
+    options = dict(kernel=KERNEL[kernel], interior=interior)
+    ours = [
+        sp.lpbwselect_ce_dpi(
+            x, y, point / factor, search_tol=ce.LINE_TOL / factor, **options
+        )["h"]
+        for point in ref["eval"]
+    ]
+    assert len(ours) == 5
+    np.testing.assert_allclose(ours, ref["h"] / factor, rtol=1e-6)
+
+
+def test_stata_loses_the_pilot_with_cubic_fits_on_a_small_x():
+    """The mse-dpi bandwidth scales with x. Stata's does up to p = 2, and with
+    p = 3 on x / 200 it is off by more than a tenth; R's and ours scale."""
+    stata, r = (t.set_index(["case", "eval"])["h_mse"] for t in (STATA, R))
+    for kernel in KERNEL:
+        case = f"{kernel} 3 0 FALSE nn"
+        at = stata[case].index
+        ours = [_select(f"small {case}", x0 / 200)["h_mse"] for x0 in at]
+        np.testing.assert_allclose(ours, r[case] / 200, rtol=1e-6)
+        np.testing.assert_allclose(r[f"small {case}"], r[case] / 200, rtol=1e-6)
+        ratio = stata[f"small {case}"].to_numpy() * 200 / stata[case].to_numpy()
+        assert np.max(np.abs(ratio - 1)) > 0.1
+
+
+def test_a_constant_added_to_y_changes_nothing():
+    x, y = DATA["x"].to_numpy(), DATA["y"].to_numpy()
+    ref = R[R["case"] == "level 1e+05"]
+    ours = [sp.lpbwselect_ce_dpi(x, y + 1e5, x0)["h"] for x0 in ref["eval"]]
+    np.testing.assert_allclose(ours, ref["h"], rtol=1e-6)
+    base = [sp.lpbwselect_ce_dpi(x, y, x0)["h"] for x0 in ref["eval"]]
+    np.testing.assert_allclose(ours, base, rtol=1e-9)
 
 
 FITS = {
@@ -128,12 +181,60 @@ def test_lprobust_matches(program, name):
         np.testing.assert_allclose(table[column], ref[column], rtol=1e-6)
 
 
+WIDE = {
+    **{m: dict(bwselect=m) for m in ("ce-dpi", "ce-rot", "mse-dpi", "mse-rot")},
+    **{m: dict(bwselect=m) for m in ("imse-dpi", "imse-rot")},
+    "ce-dpi rho 0.5": dict(bwselect="ce-dpi", rho=0.5),
+    "ce-dpi rho 2": dict(bwselect="ce-dpi", rho=2.0),
+    "h 0.1": dict(h=0.1),
+    "h 0.6 b 0.2": dict(h=0.6, b=0.2),
+}
+
+
+@pytest.mark.parametrize("name", list(WIDE))
+def test_widen_matches_r_lprobust(name):
+    """R widens h and b to the bwcheck-th nearest row, selected or not."""
+    ref = pd.DataFrame(R_FITS["bwcheck150"][name])
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", StatsPAIWarning)
+        fit = sp.lprobust(
+            DATA,
+            "y",
+            "x",
+            eval_points=R_FITS["eval"],
+            bwcheck=150,
+            widen=True,
+            **WIDE[name],
+        ).table
+        plain = sp.lprobust(
+            DATA, "y", "x", eval_points=R_FITS["eval"], bwcheck=150, **WIDE[name]
+        ).table
+    for column in ("h", "b", "N", "tau_us", "tau_bc", "se_us", "se_rb"):
+        np.testing.assert_allclose(fit[column], ref[column], rtol=1e-6)
+    # Without it a selected bandwidth can hold fewer rows, except mse-dpi's.
+    assert (plain["h"] <= fit["h"] * (1 + 1e-12)).all()
+    assert (plain["h"] < 0.99 * fit["h"]).any() == (name != "mse-dpi")
+
+
+def test_widen_needs_bwcheck_rows():
+    with pytest.raises(DataInsufficient, match="bwcheck"):
+        sp.lprobust(DATA, "y", "x", eval_points=0.5, h=0.3, bwcheck=501, widen=True)
+
+
 @pytest.fixture(scope="module")
 def panel():
     return pd.read_csv(HAD / "data_87_did_had.csv")
 
 
 HORIZONS = ["Placebo_2", "Placebo_1", "Effect_1", "Effect_2", "Effect_3"]
+HAD_COLUMNS = {
+    "bandwidth": "bw",
+    "estimate": "estimate",
+    "se": "se",
+    "ci_lower": "ci_lo",
+    "ci_upper": "ci_hi",
+    "n_in_bw": "n_in_bw",
+}
 
 
 @pytest.mark.parametrize("kernel", ["epanechnikov", "triangular", "uniform"])
@@ -150,15 +251,54 @@ def test_did_had_matches_r_didhad(panel, kernel):
         bandwidth="ce-dpi",
         kernel=kernel,
     ).detail
-    for column, name in {
-        "bandwidth": "bw",
-        "estimate": "estimate",
-        "se": "se",
-        "ci_lower": "ci_lo",
-        "ci_upper": "ci_hi",
-        "n_in_bw": "n_in_bw",
-    }.items():
+    for column, name in HAD_COLUMNS.items():
         np.testing.assert_allclose(ours[column], ref[name], rtol=1e-6)
+
+
+@pytest.mark.parametrize("program", ["R", "Stata"])
+@pytest.mark.parametrize("kernel", ["epanechnikov", "triangular", "gaussian"])
+def test_did_had_with_small_doses(panel, kernel, program):
+    """Doses below 0.03, where the tolerance of the line search matters."""
+    if program == "R":
+        ref = pd.DataFrame(R_FITS["did_had_small_doses"][kernel]).T.loc[HORIZONS]
+    else:
+        ref = STATA_HAD[STATA_HAD["kernel"] == kernel[:3]].set_index("horizon")
+        ref = ref.loc[HORIZONS]
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", StatsPAIWarning)
+        ours = sp.did_had(
+            panel.assign(d=panel["d"] / 50),
+            "y",
+            "g",
+            "t",
+            "d",
+            effects=3,
+            placebo=2,
+            bandwidth="ce-dpi",
+            kernel=kernel,
+        ).detail
+    for column, name in HAD_COLUMNS.items():
+        np.testing.assert_allclose(ours[column], ref[name], rtol=1e-6)
+
+
+def test_did_had_with_few_groups(panel):
+    """R widens a bandwidth that holds fewer than 21 groups and Stata does
+    not. The selector follows Stata; R's bandwidth, the distance of the 21st
+    nearest dose, passed by hand gives R's numbers."""
+    few = panel[(panel["g"] > 200) & (panel["g"] <= 240)]
+    call = dict(effects=3, placebo=2)
+    stata = STATA_HAD[STATA_HAD["kernel"] == "few"].set_index("horizon").loc[HORIZONS]
+    r = pd.DataFrame(R_FITS["did_had_few_groups"]).T.loc[HORIZONS]
+    ours = sp.did_had(few, "y", "g", "t", "d", bandwidth="ce-dpi", **call).detail
+    dose = np.sort(few.groupby("g")["d"].max().to_numpy())[20]
+    wide = np.maximum(ours["bandwidth"], dose)
+    assert (ours["n_in_bw"] < 21).sum() == 3
+    by_hand = sp.did_had(
+        few, "y", "g", "t", "d", bandwidth=wide.tolist(), **call
+    ).detail
+    for column, name in HAD_COLUMNS.items():
+        np.testing.assert_allclose(ours[column], stata[name], rtol=1e-6)
+        np.testing.assert_allclose(by_hand[column], r[name], rtol=1e-6)
 
 
 def test_did_had_with_the_bandwidth_passed_by_hand(panel):
@@ -356,6 +496,48 @@ def test_the_units_of_y_are_reported_when_they_matter():
     assert note.diagnostics["h_without_unit_term"] == pytest.approx(small, rel=1e-4)
 
 
+@pytest.mark.parametrize("factor", [0.01, 100.0])
+def test_the_units_of_x_matter_as_those_of_y_do(factor):
+    """The same term carries the units of x: x times c is y times sqrt(c)."""
+    x, y = DATA["x"].to_numpy(), DATA["y"].to_numpy()
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", StatsPAIWarning)
+        by_x = sp.lpbwselect_ce_dpi(factor * x, y, 0.0, search_tol=1e-6 * factor)
+        by_y = sp.lpbwselect_ce_dpi(x, factor**0.5 * y, 0.0, search_tol=1e-6)
+        here = sp.lpbwselect_ce_dpi(x, y, 0.0, search_tol=1e-6)
+    assert by_x["h"] / factor == pytest.approx(by_y["h"], rel=1e-8)
+    assert by_x["h_mse"] / factor == pytest.approx(here["h_mse"], rel=1e-10)
+    assert by_x["b"] / factor == pytest.approx(here["b"], rel=1e-10)
+    if factor > 1:
+        assert abs(by_x["h"] / factor / here["h"] - 1) > 0.05
+        with pytest.warns(StatsPAIWarning, match="units of y and of x"):
+            sp.lpbwselect_ce_dpi(factor * x, y, 0.0)
+
+
+@pytest.mark.parametrize("interior", [False, True])
+def test_a_coarse_line_search_is_reported(interior):
+    """On x / 10000 R's tolerance is as wide as the bandwidth. The result is
+    R's, a warning gives the minimum, and search_tol= returns it."""
+    x, y = DATA["x"].to_numpy() / 1e4, DATA["y"].to_numpy()
+    with pytest.warns(StatsPAIWarning, match="line search") as seen:
+        coarse = sp.lpbwselect_ce_dpi(x, y, 0.0, interior=interior)["h"]
+    note = next(w.message for w in seen if "line search" in str(w.message))
+    assert note.diagnostics["h"] == coarse
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        fine = sp.lpbwselect_ce_dpi(
+            x, y, 0.0, interior=interior, search_tol=1e-6 * np.ptp(x)
+        )
+    assert note.diagnostics["h_exact"] == pytest.approx(fine["h"], rel=1e-9)
+    pair = ce.coverage_objective(fine, fine["B1"], fine["B2"], 500, 1, fine["h_mse"])
+    objective = pair[int(interior)]
+    scale = 500 ** (1 / 5) if interior else 1.0
+    grid = np.linspace(0, np.ptp(x), 20001)[1:]
+    best = grid[int(np.argmin([objective(v) for v in grid]))] / scale
+    assert fine["h"] == pytest.approx(best, abs=2 * grid[0])
+    assert objective(fine["h"] * scale) < objective(coarse * scale)
+
+
 @pytest.mark.parametrize(
     "options, error, message",
     [
@@ -365,6 +547,8 @@ def test_the_units_of_y_are_reported_when_they_matter():
         (dict(vce="robust"), MethodIncompatibility, "vce must be one of"),
         (dict(kernel="epa"), MethodIncompatibility, "kernel must be one of"),
         (dict(bias_weights="paper"), MethodIncompatibility, "bias_weights"),
+        (dict(search_tol=0.0), MethodIncompatibility, "search_tol"),
+        (dict(search_tol=np.inf), MethodIncompatibility, "search_tol"),
         (dict(n_neighbors=0), MethodIncompatibility, "n_neighbors"),
         (dict(cluster=["a", "b"]), MethodIncompatibility, "one value per row"),
         (dict(cluster=np.ones(500)), DataInsufficient, "one cluster"),

@@ -175,6 +175,7 @@ def lprobust(
     n_neighbors: int = 3,
     level: float = 95.0,
     covgrid: bool = False,
+    widen: bool = False,
 ) -> LProbustResult:
     """Local polynomial regression with robust bias-corrected confidence
     intervals over a grid of points (Stata / R ``lprobust``).
@@ -219,8 +220,10 @@ def lprobust(
         rescaling ``'mse-dpi'``, the second by minimizing the estimated
         coverage error (:func:`sp.lpbwselect_ce_dpi`).
     bwcheck : int, default 21
-        Each selected bandwidth is widened to reach at least this many
-        observations.
+        Minimum number of observations in the pilot windows of ``'mse-dpi'``,
+        ``'imse-dpi'``, ``'ce-rot'`` and ``'ce-dpi'``. The bandwidth of
+        ``'mse-dpi'`` itself reaches this many as well; those of the other
+        selectors can hold fewer unless ``widen=True``.
     imsegrid : int, default 30
         Grid size of the ``'imse-dpi'`` selector.
     n_neighbors : int, default 3
@@ -232,6 +235,13 @@ def lprobust(
         Also return the covariance matrices of the estimates across the
         grid (``cov_us``, ``cov_rb``), e.g. to form a standard error for a
         difference of estimates at two points.
+    widen : bool, default False
+        ``True`` widens ``h`` and ``b`` at every point to its ``bwcheck``-th
+        nearest observation, whether they were selected or supplied. R
+        ``lprobust`` always does this and Stata ``lprobust`` never does, so
+        the two differ where a bandwidth holds fewer than ``bwcheck``
+        observations. The default is Stata's, which leaves the selected
+        bandwidth as it is.
 
     Returns
     -------
@@ -329,6 +339,10 @@ def lprobust(
                         **common,
                     )["h"]
     bv = hv / float(rho) if b is None else _per_point(b, n_eval, "b")
+    if widen:
+        _bw.check_bwcheck(xs.size, bwcheck)
+        floor = [_bw.kth_distance(xs, float(x0), int(bwcheck)) for x0 in grid]
+        hv, bv = np.maximum(hv, floor), np.maximum(bv, floor)
 
     z = float(stats.norm.ppf(0.5 + level / 200.0))
     rows = []
@@ -390,5 +404,6 @@ def lprobust(
         "level": float(level),
         "n_obs": int(xs.size),
         "rho": float(rho),
+        "widen": bool(widen),
     }
     return LProbustResult(table, cov_us, cov_rb, info)

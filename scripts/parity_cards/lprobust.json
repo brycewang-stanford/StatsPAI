@@ -11,7 +11,18 @@
         "tests/reference_parity/_fixtures/ce_dpi_R.json",
         "tests/reference_parity/_fixtures/ce_dpi_data.csv"
       ],
-      "generator": "tests/reference_parity/_fixtures/_generate_ce_dpi_R.R"
+      "generator": "tests/reference_parity/_fixtures/_generate_ce_dpi_R.R",
+      "exceptions": [
+        {
+          "kind": "convention",
+          "quantity": "h and b where a bandwidth holds fewer than bwcheck observations",
+          "reason": "R lprobust widens h and b at each point to the bwcheck-th nearest observation, for every selector and for supplied bandwidths; Stata lprobust by the same authors does not, and it is the default here",
+          "switch": "widen=True",
+          "evidence": [
+            "tests/reference_parity/test_ce_dpi_parity.py::test_widen_matches_r_lprobust"
+          ]
+        }
+      ]
     },
     "Stata": {
       "status": "compared",
@@ -65,6 +76,56 @@
         "n": 35,
         "worst": 6.875907923009937e-11,
         "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_widen_matches_r_lprobust[ce-dpi rho 0.5]": {
+        "n": 35,
+        "worst": 4.5046374735033357e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_widen_matches_r_lprobust[ce-dpi rho 2]": {
+        "n": 35,
+        "worst": 6.875424468332607e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_widen_matches_r_lprobust[ce-dpi]": {
+        "n": 35,
+        "worst": 6.875424468332607e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_widen_matches_r_lprobust[ce-rot]": {
+        "n": 35,
+        "worst": 1.4000093388029969e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_widen_matches_r_lprobust[h 0.1]": {
+        "n": 35,
+        "worst": 1.4000093388029969e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_widen_matches_r_lprobust[h 0.6 b 0.2]": {
+        "n": 35,
+        "worst": 1.3587076962935914e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_widen_matches_r_lprobust[imse-dpi]": {
+        "n": 35,
+        "worst": 1.4000093388029969e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_widen_matches_r_lprobust[imse-rot]": {
+        "n": 35,
+        "worst": 1.4788802339738256e-12,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_widen_matches_r_lprobust[mse-dpi]": {
+        "n": 35,
+        "worst": 1.869727967011702e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_widen_matches_r_lprobust[mse-rot]": {
+        "n": 35,
+        "worst": 9.448903007106729e-12,
+        "outcome": "passed"
       }
     },
     "calls": [
@@ -73,7 +134,145 @@
         "y": "'y'",
         "x": "'x'",
         "eval_points": "<list>",
+        "bwselect": "'ce-dpi'",
+        "bwcheck": "150",
+        "widen": "True"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "eval_points": "<list>",
+        "bwselect": "'ce-dpi'",
+        "bwcheck": "150"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "eval_points": "<list>",
         "bwselect": "'ce-dpi'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "eval_points": "<list>",
+        "bwselect": "'ce-rot'",
+        "bwcheck": "150",
+        "widen": "True"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "eval_points": "<list>",
+        "bwselect": "'ce-rot'",
+        "bwcheck": "150"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "eval_points": "<list>",
+        "bwselect": "'imse-dpi'",
+        "bwcheck": "150",
+        "widen": "True"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "eval_points": "<list>",
+        "bwselect": "'imse-dpi'",
+        "bwcheck": "150"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "eval_points": "<list>",
+        "bwselect": "'imse-rot'",
+        "bwcheck": "150",
+        "widen": "True"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "eval_points": "<list>",
+        "bwselect": "'imse-rot'",
+        "bwcheck": "150"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "eval_points": "<list>",
+        "bwselect": "'mse-dpi'",
+        "bwcheck": "150",
+        "widen": "True"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "eval_points": "<list>",
+        "bwselect": "'mse-dpi'",
+        "bwcheck": "150"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "eval_points": "<list>",
+        "bwselect": "'mse-rot'",
+        "bwcheck": "150",
+        "widen": "True"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "eval_points": "<list>",
+        "bwselect": "'mse-rot'",
+        "bwcheck": "150"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "eval_points": "<list>",
+        "h": "0.1",
+        "bwcheck": "150",
+        "widen": "True"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "eval_points": "<list>",
+        "h": "0.1",
+        "bwcheck": "150"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "eval_points": "<list>",
+        "h": "0.6",
+        "b": "0.2",
+        "bwcheck": "150",
+        "widen": "True"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "eval_points": "<list>",
+        "h": "0.6",
+        "b": "0.2",
+        "bwcheck": "150"
       },
       {
         "data": "<DataFrame>",
@@ -91,16 +290,54 @@
         "p": "2",
         "deriv": "1",
         "bwselect": "'ce-dpi'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "eval_points": "<list>",
+        "rho": "0.5",
+        "bwselect": "'ce-dpi'",
+        "bwcheck": "150",
+        "widen": "True"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "eval_points": "<list>",
+        "rho": "0.5",
+        "bwselect": "'ce-dpi'",
+        "bwcheck": "150"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "eval_points": "<list>",
+        "rho": "2.0",
+        "bwselect": "'ce-dpi'",
+        "bwcheck": "150",
+        "widen": "True"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "eval_points": "<list>",
+        "rho": "2.0",
+        "bwselect": "'ce-dpi'",
+        "bwcheck": "150"
       }
     ],
     "unread": [],
     "inputs": {
-      "tests/reference_parity/_fixtures/_generate_ce_dpi_R.R": "ace525abb7711088aecdeacad571563f20294ac841247e31a86880ef2dfe5da2",
-      "tests/reference_parity/_fixtures/_generate_ce_dpi_Stata.do": "c5a95656bd9089505d0adc7b4ff23b6e4c64498ffccfd0a23164cc4d23d0bd4c",
-      "tests/reference_parity/_fixtures/ce_dpi_R.json": "33a33d7c64e9581a3249e7c34a2d7416983dea8d725c6425fe906247d0d2fa82",
+      "tests/reference_parity/_fixtures/_generate_ce_dpi_R.R": "44ad005324b1ec929b609f9642684f715d68372f6ba5ec23e4318e5e91857718",
+      "tests/reference_parity/_fixtures/_generate_ce_dpi_Stata.do": "fab830af466a705c60a2cef76d90e15c50a419ec13c44c57eafd7895e79634d7",
+      "tests/reference_parity/_fixtures/ce_dpi_R.json": "69496c4a8b955604425ad98d14bb75bc859655e8cfc2e27645f138638252cc76",
       "tests/reference_parity/_fixtures/ce_dpi_data.csv": "d42a482f6418b8d02c82ac217d5ef09e95202989b086c74e650fab9c1c734ddf",
       "tests/reference_parity/_fixtures/ce_dpi_lprobust_Stata.csv": "2d8ffa52518b8f180b6ec545c5c143ed8c755e6670505484902b38144022b269",
-      "tests/reference_parity/test_ce_dpi_parity.py": "731733d4dc73a018b85888290cae69da77a039b0bb54f4392aeeee296f378a52"
+      "tests/reference_parity/test_ce_dpi_parity.py": "cbf93102b3b735f07679c5c029b993f0343bca56f3d6a0e38dff933527180c6d"
     }
   }
 }

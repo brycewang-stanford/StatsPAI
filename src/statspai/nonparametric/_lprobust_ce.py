@@ -58,13 +58,14 @@ Z95 = 1.959964
 #: where the search stops within this distance and not closer.
 LINE_TOL = float(np.finfo(float).eps ** 0.25)
 
-#: Below this fraction of the range of ``x`` the tolerance follows the range,
-#: so that an ``x`` in small units is not searched with a coarse step.
-LINE_TOL_RELATIVE = 2.5e-3
-
 #: Relative change of the bandwidth from which the dependence of ``q1`` on
-#: the units of ``y`` is reported.
+#: the units of the data is reported.
 UNIT_WARNING = 0.1
+
+#: Relative distance of the result to the exact minimum from which the
+#: tolerance of the line search is reported. A fixed tolerance is coarse when
+#: ``x`` has a small range, for R as well.
+SEARCH_WARNING = 0.01
 
 #: What a clustered fit uses for each ``vce``: the residuals of the matching
 #: ``hc`` number inside the clustered sum.
@@ -215,12 +216,15 @@ def ce_dpi_point(
     vce: str,
     cluster: Optional[np.ndarray],
     published_bias: bool,
+    search_tol: float,
 ) -> Dict[str, float]:
     """The coverage-error plug-in at one point; ``x`` must be sorted.
 
-    ``h_without_unit_term`` is the bandwidth with the one term of ``q1`` left
-    out that is not free of the units of ``y`` (its limit as ``y`` is measured
-    in ever larger units); the caller compares the two.
+    Two more bandwidths for the caller to compare with ``h``:
+    ``h_without_unit_term`` leaves out the one term of ``q1`` that is not free
+    of the units of the data (the limit as ``x`` or ``y`` is measured in ever
+    larger units), and ``h_exact`` searches with a tolerance that follows the
+    bandwidth.
     """
     degree = p + 5
     distinct = np.unique(x).size
@@ -281,16 +285,24 @@ def ce_dpi_point(
         for j in (0, 1)
     )
     span = float(np.ptp(x))
-    tol = min(LINE_TOL, LINE_TOL_RELATIVE * span)
+    # The interior form is minimized over s = h n^(1/(p+4)).
+    per_h = n ** (1.0 / (p + 4)) if interior else 1.0
 
-    def solve(parts: Dict[str, float]) -> float:
+    def solve(parts: Dict[str, float], tol: float) -> float:
         boundary, inner = coverage_objective(parts, b1, b2, n, p, pilot)
         found = optimize.fminbound(inner if interior else boundary, 0.0, span, xtol=tol)
-        return float(found) * (n ** (-1.0 / (p + 4)) if interior else 1.0)
+        return float(found) / per_h
 
+    h = solve(terms, search_tol)
+    exact = h
+    if search_tol / per_h > 0.1 * SEARCH_WARNING * h > 0:
+        exact = solve(terms, min(search_tol, 1e-6 * span))
     out = {
-        "h": solve(terms),
-        "h_without_unit_term": solve({**terms, "q1": terms["q1"] - terms["unit_term"]}),
+        "h": h,
+        "h_exact": exact,
+        "h_without_unit_term": solve(
+            {**terms, "q1": terms["q1"] - terms["unit_term"]}, search_tol
+        ),
         "h_mse": pilot,
         "b_mse": float(mse["b"]),
         "B1": b1,
@@ -363,6 +375,7 @@ def lpbwselect_ce_dpi(
     vce: Literal["nn", "hc0", "hc1", "hc2", "hc3", "cr1", "cr2", "cr3"] = "nn",
     cluster: Optional[np.ndarray] = None,
     bias_weights: Literal["intercept", "derivative"] = "intercept",
+    search_tol: Optional[float] = None,
 ) -> Dict[str, float]:
     """Coverage-error-optimal direct plug-in, as ``bwselect('ce-dpi')``.
 
@@ -425,6 +438,14 @@ def lpbwselect_ce_dpi(
         ``'intercept'`` (default) uses those of the fitted value, as R and
         Stata do. ``'derivative'`` uses those of the derivative that is
         estimated, which is what the published formula says.
+    search_tol : float, optional
+        Tolerance of the line search, in the units of ``x`` (of
+        ``h n^(1/(p+4))`` when ``interior=True``). Default ``1.2e-4``, that of
+        R's ``optimize``; Stata lands on the same values. It is coarse when
+        ``x`` has a small range: with ``x`` between 0 and 0.01 it moves ``h``
+        by a few percent, and a warning says so from one percent on. Pass a
+        smaller number, such as ``1e-6`` times the range of ``x``, for the
+        exact minimum.
 
     Returns
     -------
@@ -446,14 +467,19 @@ def lpbwselect_ce_dpi(
 
     Notes
     -----
-    One term of ``q1`` depends on the units of ``y``, in the published formula
-    and in both programs: the squared skewness is multiplied by the variance.
-    It vanishes when ``y`` is measured in large units. When leaving it out
-    would change ``h`` by more than 10 percent a warning gives both values.
+    One term of ``q1`` depends on the units of the data, in the published
+    formula and in both programs: the squared skewness is multiplied by the
+    variance, which leaves a factor in the units of ``x`` times ``y`` squared.
+    Multiplying ``x`` by ``c`` therefore changes the bandwidth (after dividing
+    it by ``c``) exactly as multiplying ``y`` by ``sqrt(c)`` does. The term
+    vanishes when either is measured in large units. When leaving it out would
+    change ``h`` by more than 10 percent a warning gives both values.
 
-    The objective is an absolute value and can reach zero, where a line search
-    stops within its tolerance (``1.2e-4`` in the units of ``x``, R's
-    default) and not closer.
+    The objective is an absolute value and can reach zero. The line search
+    stops within its tolerance there, on a side that rounding decides, so two
+    programs can differ by up to ``search_tol`` at such a point. R and Stata
+    also fit raw powers of ``x`` to uncentred data, which costs them digits
+    when ``x`` or ``y`` lies far from zero, or when ``p`` is 3 or more.
 
     Examples
     --------
@@ -490,6 +516,13 @@ def lpbwselect_ce_dpi(
             f"eval_point must be a finite number; got {eval_point!r}.",
             recovery_hint="Pass a value of the running variable.",
         )
+    tol = LINE_TOL if search_tol is None else float(search_tol)
+    if not (np.isfinite(tol) and tol > 0):
+        raise MethodIncompatibility(
+            f"search_tol must be a positive number; got {search_tol!r}.",
+            recovery_hint="Leave it out for the tolerance of R, or pass 1e-6 "
+            "times the range of x.",
+        )
     xs, ys, codes = _clean_with_cluster(x, y, cluster)
     _bw.check_bwcheck(xs.size, bwcheck)
     try:
@@ -507,6 +540,7 @@ def lpbwselect_ce_dpi(
             vce=how,
             cluster=codes,
             published_bias=bias_weights == "derivative",
+            search_tol=tol,
         )
     except np.linalg.LinAlgError as exc:
         raise NumericalInstability(
@@ -516,14 +550,29 @@ def lpbwselect_ce_dpi(
             "observations, or supply the bandwidth directly.",
         ) from exc
     h, other = found["h"], found.pop("h_without_unit_term")
+    exact = found.pop("h_exact")
+    if abs(h - exact) > SEARCH_WARNING * min(h, exact):
+        warnings.warn(
+            StatsPAIWarning(
+                f"ce-dpi at {eval_point!r}: x has a range of {np.ptp(xs):.3g}, "
+                f"for which the line search with tolerance {tol:.2g} is coarse. "
+                f"It stops at h = {h:.4g}; the minimum is at {exact:.4g}.",
+                recovery_hint="For the minimum call sp.lpbwselect_ce_dpi with "
+                f"search_tol={1e-6 * float(np.ptp(xs)):.1g} and pass its h on. "
+                "The default is the tolerance of R and Stata.",
+                diagnostics={"h": h, "h_exact": exact, "search_tol": tol},
+            ),
+            stacklevel=2,
+        )
     if abs(h - other) > UNIT_WARNING * min(h, other):
         warnings.warn(
             StatsPAIWarning(
                 f"ce-dpi at {eval_point!r}: one term of the published formula "
-                "depends on the units of y. In the present units h = "
-                f"{h:.4g}; with y in much larger units it would be {other:.4g}.",
-                recovery_hint="Report the units of y with the bandwidth, or "
-                "use 'ce-rot' or 'mse-dpi', which do not depend on them.",
+                "depends on the units of y and of x. In the present units h = "
+                f"{h:.4g}; with either in much larger units it would be {other:.4g} "
+                "(in the present units of x).",
+                recovery_hint="Report the units of y and x with the bandwidth, "
+                "or use 'ce-rot' or 'mse-dpi', which do not depend on them.",
                 diagnostics={"h": h, "h_without_unit_term": other},
             ),
             stacklevel=2,

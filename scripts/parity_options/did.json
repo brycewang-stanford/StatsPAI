@@ -844,8 +844,9 @@
     "bandwidth=ce-dpi": {
       "status": "compared",
       "reference": "R DIDHAD 2.0.0 did_had(bw_method = 'ce-dpi') and Stata 18 did_had, bw_method(ce-dpi)",
-      "worst": 1.0e-9,
-      "evidence": "tests/reference_parity/test_ce_dpi_parity.py::test_did_had_matches_r_didhad"
+      "worst": 1.1e-9,
+      "reason": "R did_had widens a bandwidth that holds fewer than 21 groups to the 21st nearest dose, Stata did_had does not. The default is Stata's; that distance passed as bandwidth= gives R's numbers",
+      "evidence": "tests/reference_parity/test_ce_dpi_parity.py::test_did_had_matches_r_didhad; tests/reference_parity/test_ce_dpi_parity.py::test_did_had_with_small_doses; tests/reference_parity/test_ce_dpi_parity.py::test_did_had_with_few_groups"
     }
   },
   "event_study": {

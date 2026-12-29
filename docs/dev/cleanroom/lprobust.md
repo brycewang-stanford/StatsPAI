@@ -181,8 +181,13 @@ Steps, for `p - nu` odd and `q = p + 1`:
    `|q1/s + s^(2p+7) eta^2 q2 + s^(p+3) eta q3|` over the same interval and
    return `s n^(-1/(p+4))`.
 6. Brent's line search, absolute tolerance `eps^(1/4)` (R's `optimize`
-   default; Stata lands on the same values). For `range(x) < 0.05` the
-   tolerance follows the range instead, which the programs do not do.
+   default; Stata lands on the same values), whatever the range of `x`. With
+   `x` in `[0, 0.01]` this moves `h` by a few percent from the exact minimum
+   (black box: R's values are reproduced to 2e-9 with this tolerance and only
+   to 4e-2 with one that follows the range). `search_tol=` sets another one,
+   and a warning gives both bandwidths when they differ by more than 1 percent.
+   R has no such argument, but `(c x, y / sqrt(c))` is the same problem in other
+   units, so R on rescaled data checks a tolerance `c` times finer.
 7. The reported `b` is that of `ce-rot`. No cap or `bwcheck` floor on `h`.
 
 Black-box facts that differ from the printed formula or that it leaves open:
@@ -193,9 +198,10 @@ Black-box facts that differ from the printed formula or that it leaves open:
   where the average over rows belongs. In the sums over pairs the programs
   evaluate it as printed. The term with `l1(i,i)` uses the average.
 - **Units.** The squared skewness is multiplied by
-  `z^3/3 + 7z/4 + s2 z(z^2-3)/4`. The last part carries the variance `s2` and so
-  is not free of the units of `y`. Both papers print it and both programs have
-  it. `lpbwselect_ce_dpi` warns when it moves `h` by more than 10 percent.
+  `z^3/3 + 7z/4 + s2 z(z^2-3)/4`. The last part carries `s2`, in the units of
+  `x y^2`, and so is not free of the units of either: `x` times `c` acts as `y`
+  times `sqrt(c)`. Both papers print it and both programs have it.
+  `lpbwselect_ce_dpi` warns when it moves `h` by more than 10 percent.
 - **`B1`, `B2` with `nu > 0`.** The programs use `e_0' G^-1` (the weights of the
   fitted value) where the formula has `nu! e_nu' G^-1`. The default follows
   them; `bias_weights = "derivative"` follows the formula.
@@ -218,16 +224,26 @@ Known limits of the programs, checked by running them:
   is off by 2e-5 with an origin of 10 and by a factor of two with one of 100.
   With `p = 5` R's own answer moves by up to 1e-4 when the origin moves by 0.5.
   Here the fit is on centred `x`.
+- They do not centre `y` either: with `y` near 1e5 and `p = 3` R's `h` and `b`
+  move by up to 3e-5. R on `y - 1e5` gives our values.
+- Stata, `p = 3` with `x` in `[0, 0.01]`: already the `mse-dpi` bandwidth is off
+  by up to 45 percent from the one for `200 x`, divided by 200. R's scales.
 - Where the objective reaches zero, the line search ends on a side that
-  rounding decides. On `ce_dpi_data.csv` one of 260 points is affected (7e-6).
+  rounding decides, so `h` can differ by up to the tolerance (1.2e-4 in the units
+  of `x`). On `ce_dpi_data.csv` one of 260 points is affected (7e-6 relative); on
+  ten other data sets, 2 of about 1,500 (3e-5 and 3.5e-4, the latter with n = 70).
 - Stata: the option `interior` stops with Mata error 3001 under `ce-dpi`; missing
   values in `y` stop `lpbwselect` with error 3301.
-- R `lprobust` then widens `h` to the `bwcheck`-th neighbour, for every selector;
-  Stata `lprobust` does not. `sp.lprobust` and `sp.did_had` follow Stata.
+- R `lprobust` then widens `h` and `b = h / rho`, each on its own, to the
+  `bwcheck`-th neighbour, for every selector and for supplied bandwidths; Stata
+  `lprobust` does not. `sp.lprobust` and `sp.did_had` follow Stata;
+  `sp.lprobust(widen=True)` follows R.
 
-Verification: `tests/reference_parity/test_ce_dpi_parity.py`. R: 52 cases at five
-points, Stata: 36, worst 1.7e-8 outside the point above; R `DIDHAD` and Stata
-`did_had` end to end, worst 1e-9.
+Verification: `tests/reference_parity/test_ce_dpi_parity.py`. R: 80 cases at five
+points, Stata: 48, worst 1.7e-8 outside the point above; a finer search against
+R on rescaled data; `widen=True` against R `lprobust` for all six selectors; R
+`DIDHAD` and Stata `did_had` end to end, also with doses below 0.03 and with 40
+groups.
 
 ## Numerics
 
