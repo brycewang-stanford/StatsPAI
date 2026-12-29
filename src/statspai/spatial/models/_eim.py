@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from ...core._reframe import reframe
 from ...exceptions import NumericalInstability
 
 __all__ = ["eim_vcov"]
@@ -47,6 +48,8 @@ def eim_vcov(
     where ``H = B G_A B^{-1}``; ``I_lg = 0``.
     """
     n, k = Z.shape
+    frame = reframe(Z, intercept="find")
+    Zg, Z = Z @ g, frame.Z
     eye = np.eye(n)
     B = eye - lam * Wd
     Binv = np.linalg.inv(B)
@@ -63,7 +66,7 @@ def eim_vcov(
         ir = k
         GA = Wd @ np.linalg.inv(eye - rho * Wd)
         H = B @ GA @ Binv
-        BGAZg = B @ (GA @ (Z @ g))
+        BGAZg = B @ (GA @ Zg)
         info[ir, ir] = (
             np.trace(GA @ GA) + float(np.sum(H * H)) + float(BGAZg @ BGAZg) / s2
         )
@@ -71,7 +74,7 @@ def eim_vcov(
         info[ir, i_s] = info[i_s, ir] = np.trace(GA) / s2
         info[ir, il] = info[il, ir] = float(np.sum(GB * H)) + np.trace(Wd @ GA @ Binv)
     try:
-        return np.asarray(np.linalg.inv(info))
+        return frame.vcov(np.linalg.inv(info))
     except np.linalg.LinAlgError as exc:
         raise NumericalInstability(
             "spatial ML: the expected information is singular.",

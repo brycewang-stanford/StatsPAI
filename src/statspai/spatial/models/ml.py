@@ -29,8 +29,10 @@ from scipy.optimize import minimize_scalar
 from ...core._call_record import records_call
 from ...core._collinear import drop_collinear, independent_columns
 from ...core._linalg import matrix_rank as _matrix_rank
+from ...core._reframe import reframe
 from ...core.results import EconometricResults
 from ...exceptions import MethodIncompatibility, NumericalInstability
+from ...inference._psd import se_from_vcov
 from ..weights.core import W as _W
 from . import _gtraces
 from ._gtraces import g_times, g_traces
@@ -365,6 +367,19 @@ def _attach_vcov(
         res.model_info["vcov"] = pd.DataFrame(vcov, index=names, columns=names)
 
 
+def _inverse_information(info: np.ndarray) -> np.ndarray:
+    """Inverse of an information matrix, taken with a unit diagonal.
+
+    The entries have the units of the regressors: with total assets in yuan
+    they span 1e24, and the variance of that coefficient is 1e-24. It used to
+    be raised to a floor of 1e-12.
+    """
+    d = np.sqrt(np.diag(info))
+    if not np.all(d > 0):
+        return np.asarray(np.linalg.inv(info))
+    return np.asarray(np.linalg.inv(info / np.outer(d, d)) / np.outer(d, d))
+
+
 def _sar_information_ses(
     M: sparse.csr_matrix, X: np.ndarray, beta: np.ndarray, rho: float, sigma2: float
 ) -> Tuple[np.ndarray, float, Optional[np.ndarray]]:
@@ -410,10 +425,9 @@ def _sar_information_ses(
         Info[k + 1, k] = Info[k, k + 1]
         Info[k + 1, k + 1] = n / (2.0 * sigma2**2)
         try:
-            Vc = np.linalg.inv(Info)
-            se_beta = np.sqrt(np.clip(np.diag(Vc)[:k], 1e-12, None))
-            se_rho = float(np.sqrt(max(Vc[k, k], 1e-12)))
-            return se_beta, se_rho, Vc[: k + 1, : k + 1]
+            Vc = _inverse_information(Info)
+            se = se_from_vcov(Vc[: k + 1, : k + 1], estimator="spatial ML")
+            return se[:k], float(se[k]), Vc[: k + 1, : k + 1]
         except np.linalg.LinAlgError:
             se_beta = np.sqrt(np.diag(sigma2 * np.linalg.inv(X.T @ X)))
             return se_beta, float("nan"), None
@@ -432,10 +446,9 @@ def _sar_information_ses(
     Info[k, k + 1] = float(tr["trG"]) / sigma2
     Info[k + 1, k] = Info[k, k + 1]
     Info[k + 1, k + 1] = n / (2.0 * sigma2**2)
-    Vc = np.linalg.inv(Info)
-    se_beta = np.sqrt(np.clip(np.diag(Vc)[:k], 1e-12, None))
-    se_rho = float(np.sqrt(max(Vc[k, k], 1e-12)))
-    return se_beta, se_rho, Vc[: k + 1, : k + 1]
+    Vc = _inverse_information(Info)
+    se = se_from_vcov(Vc[: k + 1, : k + 1], estimator="spatial ML")
+    return se[:k], float(se[k]), Vc[: k + 1, : k + 1]
 
 
 def _spatial_se_lambda(M: sparse.csr_matrix, lam: float) -> float:
@@ -522,7 +535,7 @@ def _oim_vcov(
     H[:k, k + 1] = H[k + 1, :k] = X_eff.T @ e / sigma2**2
     H[k, k + 1] = H[k + 1, k] = float(d @ e) / sigma2**2
     H[k + 1, k + 1] = n / (2.0 * sigma2**2)
-    return np.asarray(np.linalg.inv(H))
+    return _inverse_information(H)
 
 
 # ====================================================================== #
@@ -889,6 +902,8 @@ def sdm(
 
     # Augment X with W X (skip the constant column)
     X_aug = _with_spatial_lags(X, M, "sdm")
+    frame = reframe(X_aug, intercept=0)
+    X_aug = frame.Z
     XtX_inv = np.linalg.inv(X_aug.T @ X_aug)
 
     eigvals = _eigvals_for_bounds(M)
@@ -925,6 +940,13 @@ def sdm(
         se_beta, se_rho, vcov = _sar_information_ses(
             M, X_aug, beta_aug, rho_hat, sigma2
         )
+    if frame.changed:  # back to the units of the data
+        beta_aug = frame.coef(beta_aug)
+        if vcov is None:
+            se_beta = np.sqrt(np.diag(frame.vcov(sigma2 * XtX_inv)))
+        else:
+            vcov = frame.vcov(vcov)
+            se_beta = np.sqrt(np.diag(vcov))[: X_aug.shape[1]]
 
     lag_names = [f"W_{v}" for v in indep]
     var_names = ["const"] + list(indep) + lag_names + ["rho"]
@@ -1022,10 +1044,13 @@ def slx(
     M = _coerce_W(W, n_expected=n, row_normalize=row_normalize)
 
     X_aug = _with_spatial_lags(X, M, "slx")
+    frame = reframe(X_aug, intercept=0)
+    X_aug = frame.Z
     XtX_inv = np.linalg.inv(X_aug.T @ X_aug)
     beta_aug = XtX_inv @ (X_aug.T @ y)
     e = y - X_aug @ beta_aug
     sigma2 = float(e @ e) / (n - X_aug.shape[1])
+    beta_aug, XtX_inv = frame.coef(beta_aug), frame.vcov(XtX_inv)
 
     se_beta = np.sqrt(np.diag(sigma2 * XtX_inv))
     lag_names = [f"W_{v}" for v in indep]

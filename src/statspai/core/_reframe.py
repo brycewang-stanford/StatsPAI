@@ -19,7 +19,7 @@ its results do not change by a single bit.
 
 from __future__ import annotations
 
-from typing import Any, Optional, Union
+from typing import Any, Optional, Sequence, Tuple, Union
 
 import numpy as np
 
@@ -29,6 +29,9 @@ from ._units import binary_scale
 _LOW, _HIGH = 2.0**-13, 2.0**17
 #: a column whose mean is beyond this multiple of its spread is centred
 _FAR = 2.0**10
+
+#: the limits for a search that is not Newton's method
+NARROW = (2.0**-4, 2.0**4, 2.0**4)
 
 
 class Frame:
@@ -72,37 +75,70 @@ class Frame:
 
     def coef(self, gamma: Any, blocks: int = 1, cuts: int = 0) -> np.ndarray:
         """Coefficients on ``X`` from those on ``Z``."""
-        gamma = np.asarray(gamma, dtype=float)
+        fitted: np.ndarray = np.asarray(gamma, dtype=float)
         if not self.changed:
-            return gamma
-        return np.asarray(self.map(gamma.shape[0], blocks, cuts) @ gamma)
+            return fitted
+        out: np.ndarray = self.map(fitted.shape[0], blocks, cuts) @ fitted
+        return out
 
     def vcov(self, V: Any, blocks: int = 1, cuts: int = 0) -> np.ndarray:
         """Covariance on ``X`` from that on ``Z``."""
-        V = np.asarray(V, dtype=float)
+        fitted: np.ndarray = np.asarray(V, dtype=float)
         if not self.changed:
-            return V
-        T = self.map(V.shape[0], blocks, cuts)
-        return np.asarray(T @ V @ T.T)
+            return fitted
+        T = self.map(fitted.shape[0], blocks, cuts)
+        out: np.ndarray = T @ fitted @ T.T
+        return out
 
     def scores(self, S: Any, blocks: int = 1, cuts: int = 0) -> np.ndarray:
         """Per-observation scores with respect to the coefficients on ``X``."""
-        S = np.asarray(S, dtype=float)
+        fitted: np.ndarray = np.asarray(S, dtype=float)
         if not self.changed:
-            return S
-        T = self.map(S.shape[1], blocks, cuts)
-        return np.asarray(np.linalg.solve(T.T, S.T).T)
+            return fitted
+        T = self.map(fitted.shape[1], blocks, cuts)
+        out: np.ndarray = np.linalg.solve(T.T, fitted.T).T
+        return out
 
     def hessian(self, H: Any, blocks: int = 1, cuts: int = 0) -> np.ndarray:
         """Hessian with respect to the coefficients on ``X``."""
-        H = np.asarray(H, dtype=float)
+        fitted: np.ndarray = np.asarray(H, dtype=float)
         if not self.changed:
-            return H
-        back = np.linalg.inv(self.map(H.shape[0], blocks, cuts))
-        return np.asarray(back.T @ H @ back)
+            return fitted
+        back = np.linalg.inv(self.map(fitted.shape[0], blocks, cuts))
+        out: np.ndarray = back.T @ fitted @ back
+        return out
 
 
-def reframe(X: Any, intercept: Union[int, str, None] = None) -> Frame:
+def centred(X: Any) -> Frame:
+    """Columns far from zero centred, all units kept.
+
+    For estimators that already bring the columns to ordinary size
+    (``core._units.column_scales``) but leave a calendar year beside the
+    constant. Nothing is centred in a design without one.
+    """
+    return reframe(X, "find", (0.0, np.inf, NARROW[2]))
+
+
+def joint_map(k: int, blocks: Sequence[Tuple[int, Frame]]) -> Optional[np.ndarray]:
+    """``T`` with ``theta = T @ theta_fitted`` for several frames in one vector.
+
+    ``blocks`` holds the position of the first coefficient of each frame.
+    None when no frame changed anything.
+    """
+    if not any(frame.changed for _, frame in blocks):
+        return None
+    out = np.eye(k)
+    for at, frame in blocks:
+        p = frame.T.shape[0]
+        out[at : at + p, at : at + p] = frame.T
+    return out
+
+
+def reframe(
+    X: Any,
+    intercept: Union[int, str, None] = None,
+    limits: Tuple[float, float, float] = (_LOW, _HIGH, _FAR),
+) -> Frame:
     """The :class:`Frame` of a design matrix.
 
     Parameters
@@ -113,6 +149,12 @@ def reframe(X: Any, intercept: Union[int, str, None] = None) -> Frame:
         ``"absorbed"`` says that the model takes up a shift of the regressors
         without a coefficient on a constant (cut-points, a partial or
         conditional likelihood). With None no column is centred.
+    limits : (low, high, far)
+        Columns with a root mean square between ``low`` and ``high`` and a
+        mean within ``far`` standard deviations of zero keep their units. The
+        defaults suit linear algebra and Newton's method, which are exact
+        well beyond them. A gradient search from zero, or a stopping rule on
+        the coefficients, wants :data:`NARROW`.
 
     Examples
     --------
@@ -140,10 +182,10 @@ def reframe(X: Any, intercept: Union[int, str, None] = None) -> Frame:
     elif isinstance(intercept, (int, np.integer)):
         at = int(intercept)
     if at is not None or intercept == "absorbed":
-        far = ~constant & (np.abs(mean) > _FAR * sd)
+        far = ~constant & (np.abs(mean) > limits[2] * sd)
         centre[far] = mean[far]
     left = np.sqrt(np.mean((X - centre) ** 2, axis=0)) if np.any(centre) else None
     rms = np.sqrt(np.mean(X * X, axis=0)) if left is None else left
-    odd = ~constant & ((rms < _LOW) | (rms > _HIGH))
+    odd = ~constant & ((rms < limits[0]) | (rms > limits[1]))
     size[odd] = binary_scale(rms[odd])
     return Frame(X, centre, size, at)

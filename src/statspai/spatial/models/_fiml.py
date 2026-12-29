@@ -17,6 +17,7 @@ import numpy as np
 from scipy.optimize import minimize
 
 from ...core._linalg import lstsq as _lstsq
+from ...core._reframe import reframe
 from ...exceptions import ConvergenceFailure, NumericalInstability
 
 __all__ = ["_hessian", "_fit"]
@@ -96,6 +97,10 @@ def _observed_hessian(
 
 def _fit(y: np.ndarray, Z: np.ndarray, Wd: np.ndarray, lag: bool) -> Dict[str, Any]:
     n = len(y)
+    # Regressors of ordinary size and origin: beside a constant and a Unix
+    # timestamp the search took a hundred times as long
+    frame = reframe(Z, intercept="find")
+    Z = frame.Z
     omega = np.linalg.eigvals(Wd)
     real = np.abs(omega.imag) < 1e-10 * np.max(np.abs(omega))
     w_min = float(np.min(omega.real[real])) if real.any() else -1.0
@@ -211,11 +216,11 @@ def _fit(y: np.ndarray, Z: np.ndarray, Wd: np.ndarray, lag: bool) -> Dict[str, A
         ) from exc
     resid = (eye - lam * Wd) @ (y - rho * Wy - Z @ g)
     return {
-        "g": g,
+        "g": frame.coef(g),
         "rho": rho,
         "lam": lam,
         "sigma2": s2,
-        "V": V,
+        "V": frame.vcov(V),
         "loglik": full(p),
         "resid_u": y - rho * Wy - Z @ g,
         "resid_e": resid,

@@ -341,6 +341,9 @@ def aple(x: Any, W: Any, row_normalize: bool = True) -> float:
 
     Notes
     -----
+    The formula has no intercept, so the estimate depends on the origin of
+    ``x``: with the mean left in, it says how alike the levels are.
+
     The approximation is good for weak and moderate dependence. For the
     maximum-likelihood estimate fit ``sp.spautolm`` or ``sp.sem``.
 
