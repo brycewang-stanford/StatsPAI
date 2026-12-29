@@ -1321,6 +1321,7 @@ from .neural_causal.models import dragonnet as dragonnet
 from .neural_causal.models import tarnet as tarnet
 from .neural_causal.plots import neural_causal_plot as neural_causal_plot
 from .neural_causal.snet import snet as snet
+from .nonparametric._lprobust_ce import lpbwselect_ce_dpi as lpbwselect_ce_dpi
 from .nonparametric._np_semi_common import KernelTestResult as KernelTestResult
 from .nonparametric._npregress_result import NPRegressResult as NPRegressResult
 from .nonparametric.additive import NPAdditiveResult as NPAdditiveResult

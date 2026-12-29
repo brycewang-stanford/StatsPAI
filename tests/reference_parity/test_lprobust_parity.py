@@ -38,7 +38,7 @@ Stata's larger residual is its own: ``lpbwselect.ado`` integrates the
 kernel moment constants numerically where these use closed forms. R is
 therefore the tight pin and Stata the loose cross-check, not the reverse.
 
-``ce-dpi`` is not ported; see :func:`sp.did_had`.
+``ce-dpi`` has its own file, ``test_ce_dpi_parity.py``.
 
 Tolerance
 ---------

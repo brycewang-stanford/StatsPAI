@@ -15,6 +15,8 @@ Contents
 * the pre-asymptotic variance and bias constants of the MSE expansion in
   Calonico, Cattaneo and Farrell (2019, Section 2.3), evaluated at a pilot
   bandwidth, and the closed-form bandwidth they imply;
+* the residual conventions ``hc0``-``hc3`` and ``cr1``-``cr3`` beside the
+  nearest-neighbour one, for the coverage-error plug-in;
 * the kernel moment constants and data summaries of the rule-of-thumb
   selectors.
 
@@ -32,9 +34,14 @@ from typing import Any, Dict, Optional, Tuple
 import numpy as np
 
 from ..core._linalg import lstsq as _lstsq
-from ..exceptions import DataInsufficient, MethodIncompatibility
+from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
 
 KERNELS = ("epanechnikov", "triangular", "uniform", "gaussian")
+
+#: Residual conventions of the variance estimates: nearest neighbour, the
+#: four heteroskedasticity-consistent ones, and the clustered ones, which
+#: use the residuals of the matching ``hc`` number.
+VCES = ("nn", "hc0", "hc1", "hc2", "hc3", "cr1", "cr2", "cr3")
 
 #: Normal-reference (Silverman) pilot constants
 #: ``(8 sqrt(pi) R(K) / (3 kappa_2(K)^2))^(1/5)``, with ``R(K) = int K^2``
@@ -93,19 +100,11 @@ def wls_operator(u: np.ndarray, w: np.ndarray, order: int) -> np.ndarray:
     return rows
 
 
-def nn_variance(x: np.ndarray, y: np.ndarray, n_neighbors: int) -> np.ndarray:
-    """Nearest-neighbour estimate of ``Var(Y_i | X_i)`` for every row.
-
-    ``v_i = J_i / (J_i + 1) * (y_i - mean of the matched y)^2``, where the
-    match set holds the ``n_neighbors`` observations closest to ``x_i``
-    (the row itself excluded) plus every observation tied with the last
-    of them, and ``J_i`` is its size (supplement S.II.2.3 of Calonico,
-    Cattaneo and Farrell 2018; tie handling is black-box: the reference's
-    standard errors are reproduced only when ties are matched whole).
-    """
+def _nn_matches(
+    x: np.ndarray, y: np.ndarray, n_neighbors: int
+) -> Tuple[np.ndarray, np.ndarray]:
+    """Size ``J_i`` and mean outcome of the match set of every row."""
     n = x.size
-    if n < 2:
-        return np.zeros(n)
     k = min(int(n_neighbors), n - 1)
     # Distinct values in order, with the count and the sum of y at each. The
     # matches of a row are a run of them, so nothing here is O(n^2).
@@ -155,6 +154,32 @@ def nn_variance(x: np.ndarray, y: np.ndarray, n_neighbors: int) -> np.ndarray:
     run_count = np.add.reduceat(np.append(count, 0), bounds)[::2]
     size = run_count[group] - 1
     mean = (run_sum[group] - y) / size
+    return size, mean
+
+
+def nn_residual(x: np.ndarray, y: np.ndarray, n_neighbors: int) -> np.ndarray:
+    """Signed root of :func:`nn_variance`,
+    ``sqrt(J_i / (J_i + 1)) * (y_i - mean of the matched y)``."""
+    if x.size < 2:
+        return np.zeros(x.size)
+    size, mean = _nn_matches(x, y, n_neighbors)
+    out: np.ndarray = np.sqrt(size / (size + 1.0)) * (y - mean)
+    return out
+
+
+def nn_variance(x: np.ndarray, y: np.ndarray, n_neighbors: int) -> np.ndarray:
+    """Nearest-neighbour estimate of ``Var(Y_i | X_i)`` for every row.
+
+    ``v_i = J_i / (J_i + 1) * (y_i - mean of the matched y)^2``, where the
+    match set holds the ``n_neighbors`` observations closest to ``x_i``
+    (the row itself excluded) plus every observation tied with the last
+    of them, and ``J_i`` is its size (supplement S.II.2.3 of Calonico,
+    Cattaneo and Farrell 2018; tie handling is black-box: the reference's
+    standard errors are reproduced only when ties are matched whole).
+    """
+    if x.size < 2:
+        return np.zeros(x.size)
+    size, mean = _nn_matches(x, y, n_neighbors)
     out: np.ndarray = size / (size + 1.0) * (y - mean) ** 2
     return out
 
@@ -211,6 +236,79 @@ def local_fit(
     return mask, u[mask], wls_operator(u[mask], w[mask], order)
 
 
+def fit_residuals(
+    u: np.ndarray,
+    w: np.ndarray,
+    x: np.ndarray,
+    y: np.ndarray,
+    *,
+    order: int,
+    operator: np.ndarray,
+    vce: str,
+    n_neighbors: int,
+    leverage_order: Optional[int] = None,
+) -> np.ndarray:
+    """Signed residuals of an order-``order`` fit on its own window.
+
+    ``'nn'`` ignores the fit and returns :func:`nn_residual`. Otherwise the
+    residual of the fit is taken as it is (``hc0``), times
+    ``sqrt(N / (N - order - 1))`` (``hc1`` / ``cr1``), over
+    ``sqrt(1 - l_i)`` (``hc2`` / ``cr2``) or over ``1 - l_i`` (``hc3`` /
+    ``cr3``), with ``l_i`` the leverage of the weighted fit of order
+    ``leverage_order`` (default ``order``). The clustered numbers use the
+    same pointwise residuals: no block adjustment by cluster (black box).
+    """
+    if vce == "nn":
+        return nn_residual(x, y, n_neighbors)
+    basis = np.vander(u, order + 1, increasing=True)
+    resid: np.ndarray = y - basis @ (operator @ y)
+    level = vce[-1]
+    if level == "1":
+        return resid * float(np.sqrt(u.size / (u.size - order - 1)))
+    if level in "23":
+        if leverage_order is not None and leverage_order != order:
+            basis = np.vander(u, leverage_order + 1, increasing=True)
+            operator = wls_operator(u, w, leverage_order)
+        slack = 1.0 - np.einsum("ij,ji->i", basis, operator)
+        if slack.min() <= 1e-10:
+            raise NumericalInstability(
+                f"vce={vce!r} divides by one minus the leverage, and an "
+                "observation in the window has leverage one.",
+                recovery_hint="Raise bwcheck, or use vce='nn' or 'hc1'.",
+            )
+        resid = resid / (np.sqrt(slack) if level == "2" else slack)
+    return resid
+
+
+def sandwich_sum(
+    row: np.ndarray,
+    resid: np.ndarray,
+    order: int,
+    cluster: Optional[np.ndarray],
+) -> float:
+    """``sum_i (l_i e_i)^2``, or by cluster with the CR1 factor.
+
+    With clusters the scores ``l_i e_i`` are summed inside each cluster and
+    the sum of squares is multiplied by
+    ``(N - 1) / (N - order - 1) * G / (G - 1)``, ``N`` and ``G`` counting
+    the rows and the clusters of the window.
+    """
+    if cluster is None:
+        return float(np.sum(row**2 * resid**2))
+    codes = np.unique(cluster, return_inverse=True)[1].reshape(-1)
+    g = int(codes.max()) + 1
+    if g < 2:
+        raise DataInsufficient(
+            "a pilot window holds one cluster only, so the clustered "
+            "variance is not defined.",
+            recovery_hint="Raise bwcheck, or drop cluster=.",
+            diagnostics={"clusters": g},
+        )
+    n = row.size
+    factor = (n - 1) / (n - order - 1) * g / (g - 1)
+    return factor * float(np.sum(np.bincount(codes, weights=row * resid) ** 2))
+
+
 def derivative_estimate(
     x: np.ndarray,
     y: np.ndarray,
@@ -220,18 +318,54 @@ def derivative_estimate(
     k: int,
     kernel: str,
     n_neighbors: int,
+    vce: str = "nn",
+    cluster: Optional[np.ndarray] = None,
 ) -> Tuple[float, float]:
     """``m^(k)(x0)`` from an order-``order`` local fit, and its variance.
 
     The variance is the sandwich ``sum_i l_i^2 v_i`` with the
-    nearest-neighbour ``v_i`` computed inside the fit's own window.
+    nearest-neighbour ``v_i`` computed inside the fit's own window, or the
+    one of ``vce`` and ``cluster`` (see :func:`fit_residuals`).
     """
-    mask, _, op = local_fit(x, y, x0, h, order, kernel)
+    mask, u, op = local_fit(x, y, x0, h, order, kernel)
     scale = factorial(k) / h**k
     row = op[k]
     est = scale * float(row @ y[mask])
-    var = scale**2 * float(np.sum(row**2 * nn_variance(x[mask], y[mask], n_neighbors)))
-    return est, var
+    if vce == "nn" and cluster is None:
+        meat = float(np.sum(row**2 * nn_variance(x[mask], y[mask], n_neighbors)))
+    else:
+        meat = _fit_meat(
+            x, y, mask, u, op, k, h, order, kernel, vce, cluster, n_neighbors
+        )
+    return est, scale**2 * meat
+
+
+def _fit_meat(
+    x: np.ndarray,
+    y: np.ndarray,
+    mask: np.ndarray,
+    u: np.ndarray,
+    op: np.ndarray,
+    k: int,
+    h: float,
+    order: int,
+    kernel: str,
+    vce: str,
+    cluster: Optional[np.ndarray],
+    n_neighbors: int,
+) -> float:
+    """Sandwich of row ``k`` of a local fit under ``vce`` and ``cluster``."""
+    resid = fit_residuals(
+        u,
+        kernel_weights(u, kernel) / h,
+        x[mask],
+        y[mask],
+        order=order,
+        operator=op,
+        vce=vce,
+        n_neighbors=n_neighbors,
+    )
+    return sandwich_sum(op[k], resid, order, None if cluster is None else cluster[mask])
 
 
 def mse_constants(
@@ -244,6 +378,8 @@ def mse_constants(
     pilot: float,
     n_neighbors: int,
     kernel: str,
+    vce: str = "nn",
+    cluster: Optional[np.ndarray] = None,
 ) -> Tuple[float, float]:
     """Variance constant and bias multiplier of an order-``order`` fit.
 
@@ -259,12 +395,13 @@ def mse_constants(
     n = x.size
     mask, u, op = local_fit(x, y, x0, pilot, order, kernel)
     row = op[deriv]
-    variance = (
-        n
-        * pilot
-        * factorial(deriv) ** 2
-        * float(np.sum(row**2 * nn_variance(x[mask], y[mask], n_neighbors)))
-    )
+    if vce == "nn" and cluster is None:
+        meat = float(np.sum(row**2 * nn_variance(x[mask], y[mask], n_neighbors)))
+    else:
+        meat = _fit_meat(
+            x, y, mask, u, op, deriv, pilot, order, kernel, vce, cluster, n_neighbors
+        )
+    variance = n * pilot * factorial(deriv) ** 2 * meat
     multiplier = factorial(deriv) / factorial(order + 1) * float(row @ u ** (order + 1))
     return variance, multiplier
 
@@ -296,6 +433,8 @@ def stage_terms(
     regularization: float,
     kernel: str,
     n_neighbors: int,
+    vce: str = "nn",
+    cluster: Optional[np.ndarray] = None,
 ) -> Dict[str, float]:
     """One stage of the plug-in: variance, squared bias and bandwidth.
 
@@ -315,9 +454,20 @@ def stage_terms(
         pilot=pilot,
         n_neighbors=n_neighbors,
         kernel=kernel,
+        vce=vce,
+        cluster=cluster,
     )
     d, var_d = derivative_estimate(
-        x, y, x0, derivative_bw, order + 1, order + 1, kernel, n_neighbors
+        x,
+        y,
+        x0,
+        derivative_bw,
+        order + 1,
+        order + 1,
+        kernel,
+        n_neighbors,
+        vce,
+        cluster,
     )
     bias_sq = multiplier**2 * d**2
     denominator = bias_sq + multiplier**2 * 3.0 * regularization * var_d
@@ -341,6 +491,8 @@ def plug_in_point(
     bwcheck: int,
     bwregul: float,
     with_h: bool = True,
+    vce: str = "nn",
+    cluster: Optional[np.ndarray] = None,
 ) -> Dict[str, Any]:
     """The three-stage MSE direct plug-in at one evaluation point.
 
@@ -359,7 +511,9 @@ def plug_in_point(
     cap = float(np.max(np.abs(x - x0)))
     floor = kth_distance(x, x0, bwcheck) if bwcheck > 0 else 0.0
     pilot = max(pilot_bandwidth(x, kernel), floor)
-    common: Dict[str, Any] = dict(pilot=pilot, kernel=kernel, n_neighbors=n_neighbors)
+    common: Dict[str, Any] = dict(
+        pilot=pilot, kernel=kernel, n_neighbors=n_neighbors, vce=vce, cluster=cluster
+    )
 
     stage1 = stage_terms(
         x,

@@ -1,0 +1,2964 @@
+{
+  "programs": {
+    "R": {
+      "status": "compared",
+      "reference": "nprobust::lpbwselect(bwselect = 'ce-dpi')",
+      "version": "nprobust 1.0.0",
+      "evidence": [
+        "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/ce_dpi_R.csv",
+        "tests/reference_parity/_fixtures/ce_dpi_data.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_ce_dpi_R.R"
+    },
+    "Stata": {
+      "status": "compared",
+      "reference": "lpbwselect, bwselect(ce-dpi)",
+      "version": "nprobust 1.0.0 (17may2026), Stata 18 MP",
+      "evidence": [
+        "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_stata"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/ce_dpi_Stata.csv",
+        "tests/reference_parity/_fixtures/ce_dpi_data.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_ce_dpi_Stata.do"
+    }
+  },
+  "quantities": {
+    "estimate": "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust",
+    "std_error": "none: a bandwidth has no standard error",
+    "interval": "none: a bandwidth has no interval",
+    "p_value": "none: a bandwidth has no test"
+  },
+  "options_not_compared": {
+    "bias_weights=derivative": "the published weights nu! e_nu' G^-1 of the two bias constants for deriv > 0; R and Stata both use the intercept weights there, which is the default. test_derivative_weights_give_the_bias_of_the_estimate checks both settings against the bias of a fit to an exact polynomial"
+  },
+  "measured": {
+    "tests": {
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[bwcheck90]": {
+        "n": 15,
+        "worst": 6.876693384349323e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[bwregul0]": {
+        "n": 15,
+        "worst": 6.876525425761617e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[epa 1 0 FALSE cr1]": {
+        "n": 15,
+        "worst": 6.877319380356166e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[epa 1 0 FALSE cr2]": {
+        "n": 15,
+        "worst": 6.880363608428573e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[epa 1 0 FALSE cr3]": {
+        "n": 15,
+        "worst": 6.879735031044676e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[epa 1 0 FALSE hc0]": {
+        "n": 15,
+        "worst": 6.87580678243771e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[epa 1 0 FALSE hc1]": {
+        "n": 15,
+        "worst": 4.662753592313171e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[epa 1 0 FALSE hc2]": {
+        "n": 15,
+        "worst": 6.909543057094346e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[epa 1 0 FALSE hc3]": {
+        "n": 15,
+        "worst": 6.872900520683299e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[epa 1 0 FALSE nn]": {
+        "n": 15,
+        "worst": 6.876693384349323e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[epa 1 0 TRUE nn]": {
+        "n": 15,
+        "worst": 6.87641092522434e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[epa 2 1 FALSE nn]": {
+        "n": 15,
+        "worst": 6.878088674593479e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[epa 2 1 TRUE nn]": {
+        "n": 15,
+        "worst": 1.376139429699854e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[epa 3 0 FALSE cr1]": {
+        "n": 15,
+        "worst": 1.656781080728375e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[epa 3 0 FALSE cr2]": {
+        "n": 15,
+        "worst": 1.4854331169730332e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[epa 3 0 FALSE cr3]": {
+        "n": 15,
+        "worst": 1.90118059043206e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[epa 3 0 FALSE hc0]": {
+        "n": 15,
+        "worst": 1.0520635371146342e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[epa 3 0 FALSE hc1]": {
+        "n": 15,
+        "worst": 6.563020052111624e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[epa 3 0 FALSE hc2]": {
+        "n": 15,
+        "worst": 2.2842932071286813e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[epa 3 0 FALSE hc3]": {
+        "n": 15,
+        "worst": 2.7408473129713518e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[epa 3 0 FALSE nn]": {
+        "n": 15,
+        "worst": 4.665000004719942e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[epa 3 0 TRUE nn]": {
+        "n": 15,
+        "worst": 4.807745950551985e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[epa 3 2 FALSE nn]": {
+        "n": 15,
+        "worst": 1.9130074726766476e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[epa 3 2 TRUE nn]": {
+        "n": 15,
+        "worst": 4.665000004719942e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[gau 1 0 FALSE nn]": {
+        "n": 15,
+        "worst": 6.877568542711002e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[gau 1 0 TRUE nn]": {
+        "n": 15,
+        "worst": 6.877369149604034e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[gau 2 1 FALSE nn]": {
+        "n": 15,
+        "worst": 6.876905182872414e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[gau 2 1 TRUE nn]": {
+        "n": 15,
+        "worst": 6.876681666499712e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[gau 3 0 FALSE nn]": {
+        "n": 15,
+        "worst": 1.7708108566193456e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[gau 3 0 TRUE nn]": {
+        "n": 15,
+        "worst": 1.7708108566193456e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[gau 3 2 FALSE nn]": {
+        "n": 15,
+        "worst": 1.6115259737184995e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[gau 3 2 TRUE nn]": {
+        "n": 15,
+        "worst": 1.6115259737184995e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[missing]": {
+        "n": 15,
+        "worst": 6.876803426719341e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[missing_cluster]": {
+        "n": 15,
+        "worst": 1.3717330809085038e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[nnmatch5]": {
+        "n": 15,
+        "worst": 6.877009653134973e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[ties]": {
+        "n": 15,
+        "worst": 6.876123837477309e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[tri 1 0 FALSE nn]": {
+        "n": 15,
+        "worst": 6.87908703462018e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[tri 1 0 TRUE nn]": {
+        "n": 15,
+        "worst": 6.875831341638426e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[tri 2 1 FALSE nn]": {
+        "n": 15,
+        "worst": 7.185361879237335e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[tri 2 1 TRUE nn]": {
+        "n": 15,
+        "worst": 1.3727204275212057e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[tri 3 0 FALSE nn]": {
+        "n": 15,
+        "worst": 7.319880503291773e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[tri 3 0 TRUE nn]": {
+        "n": 15,
+        "worst": 2.561053212317513e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[tri 3 2 FALSE nn]": {
+        "n": 15,
+        "worst": 2.5630296202458244e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[tri 3 2 TRUE nn]": {
+        "n": 15,
+        "worst": 2.5630296202458244e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[uni 1 0 FALSE nn]": {
+        "n": 15,
+        "worst": 6.875986206363369e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[uni 1 0 TRUE nn]": {
+        "n": 15,
+        "worst": 6.909034244983717e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[uni 2 1 FALSE nn]": {
+        "n": 15,
+        "worst": 6.875514559870623e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[uni 2 1 TRUE nn]": {
+        "n": 15,
+        "worst": 2.302248984099691e-12,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[uni 3 0 FALSE nn]": {
+        "n": 15,
+        "worst": 1.6377007835338692e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[uni 3 0 TRUE nn]": {
+        "n": 12,
+        "worst": 8.226272828081259e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[uni 3 2 FALSE nn]": {
+        "n": 15,
+        "worst": 3.5760839331071087e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[uni 3 2 TRUE nn]": {
+        "n": 15,
+        "worst": 8.226272828081259e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_stata[bwcheck90]": {
+        "n": 15,
+        "worst": 7.02456133870075e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_stata[bwregul0]": {
+        "n": 15,
+        "worst": 6.88378970023254e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_stata[epa 1 0 FALSE cr1]": {
+        "n": 15,
+        "worst": 6.874455837490823e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_stata[epa 1 0 FALSE cr2]": {
+        "n": 15,
+        "worst": 6.897666404369152e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_stata[epa 1 0 FALSE cr3]": {
+        "n": 15,
+        "worst": 6.872975492678499e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_stata[epa 1 0 FALSE hc0]": {
+        "n": 15,
+        "worst": 6.837548799119038e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_stata[epa 1 0 FALSE hc1]": {
+        "n": 15,
+        "worst": 6.178473214103174e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_stata[epa 1 0 FALSE hc2]": {
+        "n": 15,
+        "worst": 6.936237929797345e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_stata[epa 1 0 FALSE hc3]": {
+        "n": 15,
+        "worst": 6.789266489808418e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_stata[epa 1 0 FALSE nn]": {
+        "n": 15,
+        "worst": 7.02456133870075e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_stata[epa 2 1 FALSE nn]": {
+        "n": 15,
+        "worst": 7.025907565400106e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_stata[epa 3 0 FALSE cr1]": {
+        "n": 15,
+        "worst": 5.798663439180881e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_stata[epa 3 0 FALSE cr2]": {
+        "n": 15,
+        "worst": 1.802265060331597e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_stata[epa 3 0 FALSE cr3]": {
+        "n": 15,
+        "worst": 9.295946731681988e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_stata[epa 3 0 FALSE hc0]": {
+        "n": 15,
+        "worst": 6.300242559896412e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_stata[epa 3 0 FALSE hc1]": {
+        "n": 15,
+        "worst": 4.243635329540964e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_stata[epa 3 0 FALSE hc2]": {
+        "n": 15,
+        "worst": 1.2146805890579272e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_stata[epa 3 0 FALSE hc3]": {
+        "n": 15,
+        "worst": 1.7244506117326928e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_stata[epa 3 0 FALSE nn]": {
+        "n": 15,
+        "worst": 1.7172253270051049e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_stata[epa 3 2 FALSE nn]": {
+        "n": 15,
+        "worst": 8.572930799083947e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_stata[gau 1 0 FALSE nn]": {
+        "n": 15,
+        "worst": 7.313506183274246e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_stata[gau 2 1 FALSE nn]": {
+        "n": 15,
+        "worst": 6.866302301667029e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_stata[gau 3 0 FALSE nn]": {
+        "n": 15,
+        "worst": 3.99879130190578e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_stata[gau 3 2 FALSE nn]": {
+        "n": 15,
+        "worst": 3.9987346827083123e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_stata[missing]": {
+        "n": 15,
+        "worst": 6.87484763196132e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_stata[missing_cluster]": {
+        "n": 15,
+        "worst": 1.3796634895564388e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_stata[nnmatch5]": {
+        "n": 15,
+        "worst": 6.87568614551124e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_stata[ties]": {
+        "n": 15,
+        "worst": 6.845667653683102e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_stata[tri 1 0 FALSE nn]": {
+        "n": 15,
+        "worst": 6.875907923009937e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_stata[tri 2 1 FALSE nn]": {
+        "n": 15,
+        "worst": 7.028456520988679e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_stata[tri 3 0 FALSE nn]": {
+        "n": 15,
+        "worst": 1.1179291313914005e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_stata[tri 3 2 FALSE nn]": {
+        "n": 15,
+        "worst": 1.1179291313914005e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_stata[uni 1 0 FALSE nn]": {
+        "n": 15,
+        "worst": 6.874598825108837e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_stata[uni 2 1 FALSE nn]": {
+        "n": 15,
+        "worst": 6.87404871394551e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_stata[uni 3 0 FALSE nn]": {
+        "n": 15,
+        "worst": 1.2315188346989714e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_stata[uni 3 2 FALSE nn]": {
+        "n": 15,
+        "worst": 6.446757856003901e-10,
+        "outcome": "passed"
+      }
+    },
+    "calls": [
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "bwcheck": "90"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "bwregul": "0.0"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'cr1'",
+        "cluster": "<ndarray>"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'cr2'",
+        "cluster": "<ndarray>"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'cr3'",
+        "cluster": "<ndarray>"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc0'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc1'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc2'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc3'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'epanechnikov'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'epanechnikov'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'cr1'",
+        "cluster": "<ndarray>"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'cr2'",
+        "cluster": "<ndarray>"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'cr3'",
+        "cluster": "<ndarray>"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc0'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc1'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc2'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc3'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'gaussian'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'gaussian'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'gaussian'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'gaussian'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'gaussian'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'gaussian'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'gaussian'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'gaussian'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'triangular'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'triangular'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'triangular'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'triangular'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'triangular'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'triangular'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'triangular'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'triangular'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'uniform'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'uniform'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'uniform'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'uniform'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'uniform'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'uniform'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'uniform'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "kernel": "'uniform'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "n_neighbors": "5"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0",
+        "vce": "'cr1'",
+        "cluster": "<ndarray>"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.0"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "bwcheck": "90"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "bwregul": "0.0"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'cr1'",
+        "cluster": "<ndarray>"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'cr2'",
+        "cluster": "<ndarray>"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'cr3'",
+        "cluster": "<ndarray>"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc0'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc1'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc2'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc3'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'epanechnikov'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'epanechnikov'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'cr1'",
+        "cluster": "<ndarray>"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'cr2'",
+        "cluster": "<ndarray>"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'cr3'",
+        "cluster": "<ndarray>"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc0'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc1'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc2'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc3'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'gaussian'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'gaussian'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'gaussian'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'gaussian'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'gaussian'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'gaussian'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'gaussian'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'gaussian'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'triangular'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'triangular'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'triangular'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'triangular'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'triangular'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'triangular'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'triangular'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'triangular'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'uniform'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'uniform'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'uniform'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'uniform'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'uniform'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'uniform'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "kernel": "'uniform'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "n_neighbors": "5"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05",
+        "vce": "'cr1'",
+        "cluster": "<ndarray>"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.05"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "bwcheck": "90"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "bwregul": "0.0"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'cr1'",
+        "cluster": "<ndarray>"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'cr2'",
+        "cluster": "<ndarray>"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'cr3'",
+        "cluster": "<ndarray>"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc0'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc1'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc2'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc3'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'epanechnikov'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'epanechnikov'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'cr1'",
+        "cluster": "<ndarray>"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'cr2'",
+        "cluster": "<ndarray>"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'cr3'",
+        "cluster": "<ndarray>"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc0'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc1'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc2'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc3'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'gaussian'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'gaussian'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'gaussian'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'gaussian'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'gaussian'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'gaussian'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'gaussian'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'gaussian'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'triangular'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'triangular'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'triangular'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'triangular'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'triangular'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'triangular'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'triangular'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'triangular'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'uniform'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'uniform'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'uniform'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'uniform'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'uniform'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'uniform'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'uniform'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "kernel": "'uniform'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "n_neighbors": "5"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7",
+        "vce": "'cr1'",
+        "cluster": "<ndarray>"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "0.7"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "bwcheck": "90"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "bwregul": "0.0"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'cr1'",
+        "cluster": "<ndarray>"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'cr2'",
+        "cluster": "<ndarray>"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'cr3'",
+        "cluster": "<ndarray>"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc0'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc1'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc2'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc3'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'epanechnikov'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'epanechnikov'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'cr1'",
+        "cluster": "<ndarray>"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'cr2'",
+        "cluster": "<ndarray>"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'cr3'",
+        "cluster": "<ndarray>"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc0'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc1'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc2'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc3'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'gaussian'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'gaussian'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'gaussian'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'gaussian'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'gaussian'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'gaussian'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'gaussian'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'gaussian'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'triangular'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'triangular'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'triangular'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'triangular'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'triangular'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'triangular'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'triangular'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'triangular'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'uniform'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'uniform'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'uniform'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'uniform'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'uniform'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'uniform'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'uniform'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "kernel": "'uniform'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "n_neighbors": "5"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0",
+        "vce": "'cr1'",
+        "cluster": "<ndarray>"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "1.0"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "bwcheck": "90"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "bwregul": "0.0"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'cr1'",
+        "cluster": "<ndarray>"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'cr2'",
+        "cluster": "<ndarray>"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'cr3'",
+        "cluster": "<ndarray>"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc0'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc1'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc2'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc3'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'epanechnikov'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'epanechnikov'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'epanechnikov'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'cr1'",
+        "cluster": "<ndarray>"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'cr2'",
+        "cluster": "<ndarray>"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'cr3'",
+        "cluster": "<ndarray>"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc0'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc1'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc2'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'hc3'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'epanechnikov'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'gaussian'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'gaussian'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'gaussian'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'gaussian'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'gaussian'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'gaussian'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'gaussian'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'gaussian'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'triangular'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'triangular'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'triangular'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'triangular'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'triangular'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'triangular'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'triangular'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'triangular'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'uniform'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'uniform'",
+        "p": "1",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'uniform'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'uniform'",
+        "p": "2",
+        "deriv": "1",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'uniform'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'uniform'",
+        "p": "3",
+        "deriv": "0",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'uniform'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "False",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "kernel": "'uniform'",
+        "p": "3",
+        "deriv": "2",
+        "interior": "True",
+        "vce": "'nn'"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "n_neighbors": "5"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0",
+        "vce": "'cr1'",
+        "cluster": "<ndarray>"
+      },
+      {
+        "x": "<ndarray>",
+        "y": "<ndarray>",
+        "eval_point": "2.0"
+      }
+    ],
+    "unread": [],
+    "inputs": {
+      "tests/reference_parity/_fixtures/_generate_ce_dpi_R.R": "ace525abb7711088aecdeacad571563f20294ac841247e31a86880ef2dfe5da2",
+      "tests/reference_parity/_fixtures/_generate_ce_dpi_Stata.do": "c5a95656bd9089505d0adc7b4ff23b6e4c64498ffccfd0a23164cc4d23d0bd4c",
+      "tests/reference_parity/_fixtures/ce_dpi_R.csv": "41bf449c43f766cb4f5ee7f08839db3db0e30002678beb87a86e09c826e6be57",
+      "tests/reference_parity/_fixtures/ce_dpi_Stata.csv": "cd28586e6ea322fed3aba45ae5bce94c3e7f33a233fa181cd64132f3f87f2d24",
+      "tests/reference_parity/_fixtures/ce_dpi_data.csv": "d42a482f6418b8d02c82ac217d5ef09e95202989b086c74e650fab9c1c734ddf",
+      "tests/reference_parity/test_ce_dpi_parity.py": "731733d4dc73a018b85888290cae69da77a039b0bb54f4392aeeee296f378a52"
+    }
+  }
+}

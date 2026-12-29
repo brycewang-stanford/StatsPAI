@@ -48,6 +48,10 @@ BOUNDS = "the bounds of the outcome are fixed numbers in the example"
 SIMEX = "the measurement error SD is given in units of the covariate"
 START = "user start values in units of the data"
 LCSF = "degenerate example with a single class: a different local maximum"
+CE_DPI = (
+    "the published criterion has a term in the units of y, reported by a warning, "
+    "and the line search the absolute tolerance of R and Stata in x"
+)
 GRID = "the grid of the Rotemberg intervals is -10 to 10, documented; use ci_grid="
 
 #: name -> (what moves, why it must)
@@ -97,6 +101,7 @@ EXEMPT: Dict[str, Tuple[Tuple[str, ...], str]] = {
     "kalman_filter": (Y, FIXED_PARAMS),
     "lagged_regression": (BOTH, THRESHOLD),
     "lcsf": (Y, LCSF),
+    "lpbwselect_ce_dpi": (BOTH, CE_DPI),
     "lpbwselect_ce_rot": (X, WINDOW),
     "lpbwselect_mse_dpi": (X, WINDOW),
     "lpbwselect_mse_rot": (X, WINDOW),

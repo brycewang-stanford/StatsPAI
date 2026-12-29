@@ -57,7 +57,6 @@ import pandas as pd
 import pytest
 
 import statspai as sp
-from statspai.exceptions import MethodIncompatibility
 
 _HERE = pathlib.Path(__file__).resolve().parents[1] / "stata_parity" / "option_parity"
 _DATA = _HERE / "data_87_did_had.csv"
@@ -170,10 +169,16 @@ class TestBandwidthSelection:
 
 
 #: Every bw_method Stata's did_had accepts (it does not validate the
-#: option -- it forwards to lprobust's bwselect), and whether it is
-#: ported. ce-dpi needs nprobust's ~150-line coverage-error plug-in.
-BW_METHODS_PORTED = ["mse-dpi", "mse-rot", "imse-dpi", "imse-rot", "ce-rot"]
-BW_METHODS_UNPORTED = ["ce-dpi"]
+#: option -- it forwards to lprobust's bwselect). R DIDHAD takes the same
+#: six; ``test_ce_dpi_parity.py`` compares the last of them with it.
+BW_METHODS_PORTED = [
+    "mse-dpi",
+    "mse-rot",
+    "imse-dpi",
+    "imse-rot",
+    "ce-rot",
+    "ce-dpi",
+]
 
 
 @pytest.fixture(scope="module")
@@ -228,7 +233,7 @@ class TestBandwidthMethodSurface:
         assert fits[method].diagnostics["bandwidth_method"] == method
 
     def test_every_method_gives_a_distinct_bandwidth_vector(self, fits):
-        """Five names must not collapse onto fewer implementations.
+        """Six names must not collapse onto fewer implementations.
 
         Aliasing two selectors would keep every parity test above green
         only if the aliased pair happened to agree with Stata — but it
@@ -239,25 +244,6 @@ class TestBandwidthMethodSurface:
             for m, f in fits.items()
         }
         assert len(set(vectors.values())) == len(BW_METHODS_PORTED)
-
-    @pytest.mark.parametrize("method", BW_METHODS_UNPORTED)
-    def test_unported_method_says_so(self, panel, method):
-        """A valid Stata spelling must not read as a typo.
-
-        Stata produces a number for ce-dpi (recorded in the fixture);
-        StatsPAI must refuse loudly rather than silently substitute a
-        different selector.
-        """
-        with pytest.raises(MethodIncompatibility, match="not ported"):
-            sp.did_had(panel, "y", "g", "t", "d", effects=1, bandwidth=method)
-
-    def test_the_unported_one_is_genuinely_different(self, bw_golden):
-        """Guards the substitution the error message suggests.
-
-        ce-dpi shares ce-rot's b but not its h, so 'closest available'
-        must not be read as 'equivalent'.
-        """
-        assert bw_golden["ce-dpi"]["bw_effect_1"] != bw_golden["ce-rot"]["bw_effect_1"]
 
     def test_imse_ignores_the_evaluation_point_by_construction(self, fits):
         """IMSE selectors are global: one bandwidth, not one per horizon.

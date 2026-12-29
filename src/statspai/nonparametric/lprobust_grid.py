@@ -18,7 +18,7 @@ on the diagonal it is each point's own squared standard error.
 
 from __future__ import annotations
 
-from typing import Any, Dict, Optional, Sequence, Union
+from typing import Any, Callable, Dict, Literal, Optional, Sequence, Union
 
 import numpy as np
 import pandas as pd
@@ -28,6 +28,7 @@ from .._result_serialize import ResultProtocolMixin
 from ..exceptions import MethodIncompatibility
 from . import _lprobust_bw as _bw
 from .lprobust import (
+    lpbwselect_ce_dpi,
     lpbwselect_ce_rot,
     lpbwselect_imse_dpi,
     lpbwselect_imse_rot,
@@ -38,7 +39,15 @@ from .lprobust import (
 
 __all__ = ["lprobust", "LProbustResult"]
 
-_BWSELECT = ("mse-dpi", "mse-rot", "imse-dpi", "imse-rot", "ce-rot")
+_BWSELECT = ("mse-dpi", "mse-rot", "imse-dpi", "imse-rot", "ce-rot", "ce-dpi")
+
+#: Selectors that give one bandwidth per evaluation point from the pilot
+#: windows ``bwcheck`` and ``n_neighbors`` govern.
+_POINTWISE: Dict[str, Callable[..., Dict[str, float]]] = {
+    "mse-dpi": lpbwselect_mse_dpi,
+    "ce-rot": lpbwselect_ce_rot,
+    "ce-dpi": lpbwselect_ce_dpi,
+}
 
 
 class LProbustResult(ResultProtocolMixin):
@@ -158,7 +167,9 @@ def lprobust(
     b: Optional[Union[float, Sequence[float]]] = None,
     rho: float = 1.0,
     kernel: str = "epanechnikov",
-    bwselect: Optional[str] = None,
+    bwselect: Optional[
+        Literal["mse-dpi", "mse-rot", "imse-dpi", "imse-rot", "ce-rot", "ce-dpi"]
+    ] = None,
     bwcheck: int = 21,
     imsegrid: int = 30,
     n_neighbors: int = 3,
@@ -197,11 +208,16 @@ def lprobust(
         Ratio ``h / b`` used when ``b`` is not given.
     kernel : {'epanechnikov', 'triangular', 'uniform', 'gaussian'}
         Kernel. Default ``'epanechnikov'``.
-    bwselect : {'mse-dpi', 'mse-rot', 'imse-dpi', 'imse-rot', 'ce-rot'}, optional
-        Bandwidth selector when ``h`` is omitted. Default ``'mse-dpi'``
-        (a bandwidth per point) for one evaluation point and
+    bwselect : str, optional
+        One of ``'mse-dpi'``, ``'mse-rot'``, ``'imse-dpi'``, ``'imse-rot'``,
+        ``'ce-rot'`` and ``'ce-dpi'``: the bandwidth selector when ``h`` is
+        omitted. Default ``'mse-dpi'`` (a bandwidth per point) for one
+        evaluation point and
         ``'imse-dpi'`` (one bandwidth for the grid) for several, as in
-        Stata and R. ``'ce-dpi'`` is not available.
+        Stata and R. ``'ce-rot'`` and ``'ce-dpi'`` aim at the coverage of
+        the interval instead of the error of the estimate, the first by
+        rescaling ``'mse-dpi'``, the second by minimizing the estimated
+        coverage error (:func:`sp.lpbwselect_ce_dpi`).
     bwcheck : int, default 21
         Each selected bandwidth is widened to reach at least this many
         observations.
@@ -304,10 +320,7 @@ def lprobust(
                 if method == "mse-rot":
                     hv[i] = lpbwselect_mse_rot(xs, ys, float(x0), **common)["h"]
                 else:
-                    fn = (
-                        lpbwselect_mse_dpi if method == "mse-dpi" else lpbwselect_ce_rot
-                    )
-                    hv[i] = fn(
+                    hv[i] = _POINTWISE[method](
                         xs,
                         ys,
                         float(x0),

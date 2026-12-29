@@ -74,8 +74,8 @@ from scipy import stats
 from .._input_validation import check_columns
 from ..core._linalg import lstsq as _lstsq
 from ..core.results import CausalResult
-from ..exceptions import MethodIncompatibility
 from ..nonparametric.lprobust import (
+    lpbwselect_ce_dpi,
     lpbwselect_ce_rot,
     lpbwselect_imse_dpi,
     lpbwselect_imse_rot,
@@ -97,18 +97,7 @@ _BW_SELECTORS = {
     "imse-dpi": lambda x, y, e, kernel: lpbwselect_imse_dpi(x, y, kernel=kernel)["h"],
     "imse-rot": lambda x, y, e, kernel: lpbwselect_imse_rot(x, y, kernel=kernel)["h"],
     "ce-rot": lambda x, y, e, kernel: lpbwselect_ce_rot(x, y, e, kernel=kernel)["h"],
-}
-
-#: Selectors ``lprobust`` accepts that this port does NOT implement.
-#: Named explicitly so the error says "not ported" rather than making a
-#: valid Stata spelling look like a typo.
-_BW_UNPORTED = {
-    "ce-dpi": (
-        "ce-dpi needs nprobust's ~150-line coverage-error plug-in "
-        "routine, which is not ported. Its bias bandwidth b is identical "
-        "to ce-rot's; only h differs, so 'ce-rot' is the closest "
-        "available choice."
-    ),
+    "ce-dpi": lambda x, y, e, kernel: lpbwselect_ce_dpi(x, y, e, kernel=kernel)["h"],
 }
 
 __all__ = ["did_had", "quasi_untreated_test", "yatchew_linearity_test"]
@@ -260,13 +249,13 @@ def did_had(
         - ``'mse-rot'`` — the cheaper rule of thumb
         - ``'imse-dpi'`` / ``'imse-rot'`` — *integrated* MSE, i.e. one
           global bandwidth rather than one optimal at dose 0
-        - ``'ce-rot'`` — coverage-error-optimal; undersmooths ``mse-dpi``,
-          giving a narrower window and better interval coverage
+        - ``'ce-rot'`` — coverage-error-optimal rule of thumb; undersmooths
+          ``mse-dpi``, giving a narrower window and better interval coverage
+        - ``'ce-dpi'`` — minimizes the estimated coverage error of the
+          interval itself (:func:`sp.lpbwselect_ce_dpi`)
 
         …or an explicit value: one, or one per reported horizon (placebos
-        first, then effects). ``'ce-dpi'`` is accepted by Stata but not
-        ported, and raises :class:`NotImplementedError` rather than
-        silently substituting another selector.
+        first, then effects).
     kernel : {'epanechnikov', 'triangular', 'uniform', 'gaussian'}
         Default epanechnikov, matching ``did_had``.
     alpha : float, default 0.05
@@ -317,16 +306,16 @@ def did_had(
     **Bandwidth selection runs per horizon.** Each horizon is a separate
     regression on its own (dose, evolution) pair, so the selector is
     re-run for each — which is why Stata's ``BW`` column varies down the
-    table. Five of the six selectors ``lprobust`` accepts are implemented and
+    table. All six selectors ``lprobust`` accepts are implemented and
     pinned end-to-end against Stata 18 MP on the ``87_did_had.do``
-    fixture; against R the selectors themselves agree to 1.6e-12 or
-    better. Stata's own residual (up to ~1e-7) comes from integrating the
+    fixture. Against R the selectors agree to 1.6e-12 or better, and
+    ``'ce-dpi'``, which ends in a line search, to 1e-7. Stata's own
+    residual (up to ~1e-7) comes from integrating the
     kernel moment constants numerically where these use closed forms.
 
     Stata's ``did_had`` does **not** validate ``bw_method()`` — it
     forwards the string to ``lprobust``'s ``bwselect()`` — so the
-    accepted set here is whatever ``lprobust`` accepts, minus
-    ``'ce-dpi'``, which raises.
+    accepted set here is whatever ``lprobust`` accepts.
 
     ``lprobust``'s ``rho`` defaults to 1, so the bias bandwidth is ``h``,
     not the ``b`` the selector reports. ``did_had`` inherits that.
@@ -400,8 +389,6 @@ def did_had(
     # effect and placebo, which is why its BW column varies down the table.
     auto_bw = isinstance(bandwidth, str)
     if isinstance(bandwidth, str):
-        if bandwidth in _BW_UNPORTED:
-            raise MethodIncompatibility(_BW_UNPORTED[bandwidth])
         if bandwidth not in _BW_SELECTORS:
             raise ValueError(
                 f"bandwidth must be one of {sorted(_BW_SELECTORS)}, a "

@@ -379,6 +379,7 @@ FAMILY_CARDS: Dict[str, Dict[str, Any]] = {
     "rd_tools": {
         "members": [
             "rdbwselect",
+            "lpbwselect_ce_dpi",
             "lpbwselect_ce_rot",
             "lpbwselect_imse_dpi",
             "lpbwselect_imse_rot",
@@ -1675,6 +1676,7 @@ STATEMENT_SCOPE: Dict[str, Dict[str, Tuple[str, ...]]] = {
     "rd_tools": {
         "Bandwidth selectors minimise": (
             "rdbwselect",
+            "lpbwselect_ce_dpi",
             "lpbwselect_ce_rot",
             "lpbwselect_imse_dpi",
             "lpbwselect_imse_rot",
@@ -1856,6 +1858,7 @@ FAILURE_SCOPE: Dict[str, Dict[str, Tuple[str, ...]]] = {
     "rd_tools": {
         "Selected bandwidth leaves fewer than": (
             "rdbwselect",
+            "lpbwselect_ce_dpi",
             "lpbwselect_ce_rot",
             "lpbwselect_imse_dpi",
             "lpbwselect_imse_rot",

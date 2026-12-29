@@ -2497,6 +2497,7 @@ __all__ = [
     "lpbwselect_imse_dpi",
     "lpbwselect_imse_rot",
     "lpbwselect_ce_rot",
+    "lpbwselect_ce_dpi",
     "lprobust",
     "LProbustResult",
     "mte",
@@ -5148,6 +5149,7 @@ _register_lazy(
     "lpbwselect_imse_dpi",
     "lpbwselect_imse_rot",
     "lpbwselect_ce_rot",
+    "lpbwselect_ce_dpi",
     "ctree",
     "CTreeResult",
 )

@@ -28,10 +28,11 @@ curve; this answers "what is the regression function at one point, with an
 interval whose coverage survives smoothing bias". It is what
 :func:`statspai.did_had` needs at dose zero.
 
-The five bandwidth selectors (``mse-dpi``, ``mse-rot``, ``imse-dpi``,
+Five of the bandwidth selectors (``mse-dpi``, ``mse-rot``, ``imse-dpi``,
 ``imse-rot``, ``ce-rot``) follow Section 2.3 and 2.6 of Calonico,
 Cattaneo and Farrell (2019); their building blocks are in
-:mod:`statspai.nonparametric._lprobust_bw`.
+:mod:`statspai.nonparametric._lprobust_bw`. The sixth, ``ce-dpi``, is in
+:mod:`statspai.nonparametric._lprobust_ce`.
 
 References
 ----------
@@ -49,6 +50,7 @@ import numpy as np
 from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
 from . import _lprobust_bw as _bw
 from . import _lprobust_select as _sel
+from ._lprobust_ce import lpbwselect_ce_dpi
 from ._lprobust_select import (  # noqa: F401  (private name kept)
     kernel_moment_constants as _kernel_moment_constants,
 )
@@ -61,6 +63,7 @@ __all__ = [
     "lpbwselect_imse_dpi",
     "lpbwselect_imse_rot",
     "lpbwselect_ce_rot",
+    "lpbwselect_ce_dpi",
 ]
 
 _KERNELS = _bw.KERNELS

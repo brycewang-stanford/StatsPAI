@@ -1,0 +1,106 @@
+{
+  "programs": {
+    "R": {
+      "status": "compared",
+      "reference": "nprobust::lprobust(bwselect = 'ce-dpi')",
+      "version": "nprobust 1.0.0",
+      "evidence": [
+        "tests/reference_parity/test_ce_dpi_parity.py::test_lprobust_matches"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/ce_dpi_R.json",
+        "tests/reference_parity/_fixtures/ce_dpi_data.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_ce_dpi_R.R"
+    },
+    "Stata": {
+      "status": "compared",
+      "reference": "lprobust, bwselect(ce-dpi)",
+      "version": "nprobust 1.0.0 (17may2026), Stata 18 MP",
+      "evidence": [
+        "tests/reference_parity/test_ce_dpi_parity.py::test_lprobust_matches"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/ce_dpi_lprobust_Stata.csv",
+        "tests/reference_parity/_fixtures/ce_dpi_data.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_ce_dpi_Stata.do"
+    }
+  },
+  "quantities": {
+    "estimate": "tests/reference_parity/test_ce_dpi_parity.py::test_lprobust_matches",
+    "std_error": "tests/reference_parity/test_ce_dpi_parity.py::test_lprobust_matches",
+    "interval": "none: it is the bias-corrected estimate -/+ a normal quantile times the robust standard error, both compared",
+    "p_value": "none: the function reports no test"
+  },
+  "options_not_compared": {},
+  "measured": {
+    "tests": {
+      "tests/reference_parity/test_ce_dpi_parity.py::test_lprobust_matches[R-default]": {
+        "n": 35,
+        "worst": 6.876854231386602e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_lprobust_matches[R-p2d1]": {
+        "n": 35,
+        "worst": 1.333904652466261e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_lprobust_matches[R-triangular]": {
+        "n": 35,
+        "worst": 6.877436009402861e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_lprobust_matches[Stata-default]": {
+        "n": 35,
+        "worst": 7.02456133870075e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_lprobust_matches[Stata-p2d1]": {
+        "n": 35,
+        "worst": 1.3327555426654363e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_ce_dpi_parity.py::test_lprobust_matches[Stata-triangular]": {
+        "n": 35,
+        "worst": 6.875907923009937e-11,
+        "outcome": "passed"
+      }
+    },
+    "calls": [
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "eval_points": "<list>",
+        "bwselect": "'ce-dpi'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "eval_points": "<list>",
+        "kernel": "'triangular'",
+        "bwselect": "'ce-dpi'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "eval_points": "<list>",
+        "p": "2",
+        "deriv": "1",
+        "bwselect": "'ce-dpi'"
+      }
+    ],
+    "unread": [],
+    "inputs": {
+      "tests/reference_parity/_fixtures/_generate_ce_dpi_R.R": "ace525abb7711088aecdeacad571563f20294ac841247e31a86880ef2dfe5da2",
+      "tests/reference_parity/_fixtures/_generate_ce_dpi_Stata.do": "c5a95656bd9089505d0adc7b4ff23b6e4c64498ffccfd0a23164cc4d23d0bd4c",
+      "tests/reference_parity/_fixtures/ce_dpi_R.json": "33a33d7c64e9581a3249e7c34a2d7416983dea8d725c6425fe906247d0d2fa82",
+      "tests/reference_parity/_fixtures/ce_dpi_data.csv": "d42a482f6418b8d02c82ac217d5ef09e95202989b086c74e650fab9c1c734ddf",
+      "tests/reference_parity/_fixtures/ce_dpi_lprobust_Stata.csv": "2d8ffa52518b8f180b6ec545c5c143ed8c755e6670505484902b38144022b269",
+      "tests/reference_parity/test_ce_dpi_parity.py": "731733d4dc73a018b85888290cae69da77a039b0bb54f4392aeeee296f378a52"
+    }
+  }
+}

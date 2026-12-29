@@ -13,6 +13,7 @@ from .lowess import LowessResult, lowess
 from .lpoly import LPolyResult, lpoly
 from .lprobust import (
     LProbustPoint,
+    lpbwselect_ce_dpi,
     lpbwselect_ce_rot,
     lpbwselect_imse_dpi,
     lpbwselect_imse_rot,
@@ -38,5 +39,6 @@ __all__ = [
     "lpbwselect_imse_dpi",
     "lpbwselect_imse_rot",
     "lpbwselect_ce_rot",
+    "lpbwselect_ce_dpi",
     "LProbustPoint",
 ]

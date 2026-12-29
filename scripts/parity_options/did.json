@@ -842,9 +842,10 @@
   },
   "did_had": {
     "bandwidth=ce-dpi": {
-      "status": "refused",
-      "reason": "Stata did_had has this selector and StatsPAI does not; it says so and names the ones it has",
-      "evidence": "tests/reference_parity/test_did_had_parity.py::TestBandwidthMethodSurface::test_unported_method_says_so"
+      "status": "compared",
+      "reference": "R DIDHAD 2.0.0 did_had(bw_method = 'ce-dpi') and Stata 18 did_had, bw_method(ce-dpi)",
+      "worst": 1.0e-9,
+      "evidence": "tests/reference_parity/test_ce_dpi_parity.py::test_did_had_matches_r_didhad"
     }
   },
   "event_study": {
