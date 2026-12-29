@@ -34,6 +34,8 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..core._projection import recentre_unless
+
 
 def wild_cluster_bootstrap(
     data: pd.DataFrame,
@@ -183,6 +185,7 @@ def wild_cluster_bootstrap(
         )
 
     # --- Unrestricted OLS ---
+    X = recentre_unless(X, test_idx)
     XtX_inv = np.linalg.inv(X.T @ X)
     beta_hat = XtX_inv @ X.T @ Y
     resid = Y - X @ beta_hat

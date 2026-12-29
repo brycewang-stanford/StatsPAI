@@ -158,7 +158,7 @@ EXCEPTIONS: Dict[str, Dict[str, Other]] = {
     },
     "cs_report": {"zero": Other("differs", CS + "; the bootstrap draws them too")},
     **{
-        name: {"zero": Other("differs", f"didFF: all units, bins and count; {KEPT}")}
+        name: {"zero": Other("silent", f"didFF: all units set the bins; {KEPT}")}
         for name in ("functional_form_test", "distributional_did")
     },
     "interflex": {

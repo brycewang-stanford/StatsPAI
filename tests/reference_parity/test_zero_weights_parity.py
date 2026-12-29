@@ -217,7 +217,7 @@ def test_didff_bins_cover_the_units_without_weight():
     kw = dict(g="first", t="t", i="id", n_bins=5, weights="w")
     fit = sp.functional_form_test(p, "y2", n_sims=200, **kw)
     close(fit.table["implied_density"], R["didff"]["density"])
-    fit = sp.distributional_did(p, "y2", **kw)
+    fit = sp.distributional_did(p, "y2", variance_convention="didff", **kw)
     close(fit.table["estimate"], R["distdd"]["estimate"])
     close(fit.table["se"], R["distdd"]["se"])
 

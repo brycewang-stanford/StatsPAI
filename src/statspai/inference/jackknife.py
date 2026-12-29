@@ -29,6 +29,7 @@ import numpy as np
 import pandas as pd
 
 from ..core._fit_rows import fit_rows
+from ..core._projection import is_least_squares_fit, recentre, recentre_unless
 from ..core.results import EconometricResults
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 from ._psd import se_from_vcov, warn_multiway, without_variance
@@ -252,6 +253,7 @@ def cr2_se(
     _require_two_clusters(G, "cr2_se", cluster)
     k = X.shape[1]
 
+    X, basis = recentre(X)
     XtX_inv = np.linalg.inv(X.T @ X)
     beta_hat = XtX_inv @ X.T @ Y
     resid = Y - X @ beta_hat
@@ -279,6 +281,8 @@ def cr2_se(
         meat += np.outer(score_g, score_g)
 
     V_cr2 = XtX_inv @ meat @ XtX_inv
+    if basis is not None:
+        V_cr2 = basis @ V_cr2 @ basis.T
     cr2_ses = np.sqrt(np.diag(V_cr2))
 
     # Satterthwaite DoF approximation
@@ -538,6 +542,7 @@ def wild_cluster_boot(
         )
 
     # Full-sample OLS
+    X = recentre_unless(X, test_idx)
     XtX_inv = np.linalg.inv(X.T @ X)
     beta_hat = XtX_inv @ X.T @ Y
     resid = Y - X @ beta_hat
@@ -787,10 +792,8 @@ def _require_refittable(
         and len(set(matched)) == len(params)
     )
     if ok:
-        beta = np.linalg.lstsq(X, Y, rcond=None)[0]
         target = params[matched].to_numpy(dtype=float)
-        scale = max(1.0, float(np.max(np.abs(target))))
-        ok = bool(np.allclose(beta, target, rtol=0.0, atol=1e-6 * scale))
+        ok = is_least_squares_fit(X, Y, target)
     if not ok:
         raise MethodIncompatibility(
             "jackknife_se: least squares on the design recovered for this "
@@ -1166,6 +1169,7 @@ def cr_vcov_matrix(
             "fitted sample."
         )
 
+    X, basis = recentre(X)
     bread = np.linalg.inv(X.T @ X)  # (X'X)^-1
     beta = bread @ (X.T @ y)
     resid = y - X @ beta
@@ -1208,7 +1212,8 @@ def cr_vcov_matrix(
         meat += np.outer(score, score)
 
     corr = _ols_correction_from_cl_codes(cluster_codes, n, k) if small_sample else 1.0
-    return corr * bread @ meat @ bread
+    vcov = corr * bread @ meat @ bread
+    return vcov if basis is None else basis @ vcov @ basis.T
 
 
 def two_way_vcov_ols(
@@ -1246,6 +1251,7 @@ def two_way_vcov_ols(
     X, y = _weighted_design(X, y, iv.get("analytic_weights"))
     names = list(iv["var_names"])
     n, k = X.shape
+    X, basis = recentre(X)
     bread = np.linalg.inv(X.T @ X)
     beta = bread @ (X.T @ y)
     resid = y - X @ beta
@@ -1274,6 +1280,8 @@ def two_way_vcov_ols(
         else:
             corr = 1.0
     vcov = corr * bread @ meat @ bread
+    if basis is not None:
+        vcov = basis @ vcov @ basis.T
     vcov, n_negative = psd_adjust(vcov)
     warn_multiway(who, n_negative, vcov, names)
     return vcov, names, n_negative
@@ -1431,6 +1439,7 @@ def conley_vcov_matrix(
     convention), exposed for callers that hold the (within-transformed) design
     directly (e.g. ``sp.hdfe_ols``).
     """
+    X, basis = recentre(X)
     bread = np.linalg.inv(X.T @ X)
     beta = bread @ (X.T @ y)
     resid = y - X @ beta
@@ -1443,6 +1452,7 @@ def conley_vcov_matrix(
 
     score = X * resid[:, None]
     core = bread @ (score.T @ weig @ score) @ bread
+    core = core if basis is None else basis @ core @ basis.T
     return 0.5 * (core + core.T)
 
 
@@ -1510,6 +1520,7 @@ def glm_cr_vcov(
     """
     import statsmodels.api as sm  # noqa: F401 — statsmodels is a core dependency
 
+    X, basis = recentre(X)
     fit = sm.GLM(y, X, family=family).fit()
     mu = np.asarray(fit.mu, dtype=float)
     n, p = X.shape
@@ -1541,6 +1552,7 @@ def glm_cr_vcov(
         meat += np.outer(s, s)
 
     vcov = M @ meat @ M
+    vcov = vcov if basis is None else basis @ vcov @ basis.T
     return np.sqrt(np.maximum(np.diag(vcov), 0.0))
 
 
@@ -1574,6 +1586,7 @@ def glm_conley_vcov(
     """
     import statsmodels.api as sm  # noqa: F401 — core dependency
 
+    X, basis = recentre(X)
     fit = sm.GLM(y, X, family=family).fit()
     mu = np.asarray(fit.mu, dtype=float)
     d = 1.0 / family.link.deriv(mu)
@@ -1594,6 +1607,7 @@ def glm_conley_vcov(
     K = (dist <= dist_cutoff).astype(float)
 
     vcov = A @ (S.T @ K @ S) @ A
+    vcov = vcov if basis is None else basis @ vcov @ basis.T
     return np.sqrt(np.maximum(np.diag(vcov), 0.0))
 
 

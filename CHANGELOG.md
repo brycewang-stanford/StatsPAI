@@ -16,6 +16,19 @@ All notable changes to StatsPAI will be documented in this file.
   computed in an orthonormal basis and no longer depend on the origin or the
   units of a control. The results equal Stata `ivregress` with the control
   centred and R `ivreg` to 2e-9. Other data change by rounding only.
+- **The same control in least squares, Poisson and binary models.** With a
+  Unix timestamp as a control and no fixed effects, `sp.feols`, `sp.fepois`
+  and `sp.feglm` returned wrong slopes without a warning. `sp.regress` had the
+  right slopes, but robust and clustered standard errors were missing, HC2 and
+  Newey-West ones up to 70 times too large, and with `weights=` the slopes
+  were wrong too. `sp.cr2_se`, `sp.wild_cluster_boot`, `sp.conley`,
+  `sp.suest`, `sp.multiway_cluster_vcov` and `sp.subcluster_wild_bootstrap`
+  lost digits in the same way. A column whose mean is more than 1,000 times
+  its spread is now measured from its mean during the fit and the constant is
+  moved back. Slopes and standard errors equal Stata 18 with the control
+  measured from its origin (1e-9). All other data are computed as before, bit
+  for bit. `sp.poisson`, `sp.logit` and the other likelihood commands omit
+  such a column with a warning, as Stata does.
 - **`sp.iv_diag` with such a control** printed standard errors near 1e-20 or a
   few percent off, and the sets of `sp.anderson_rubin_ci`,
   `sp.conditional_lr_ci` and `sp.k_test_ci` were wrong from some thousand rows
@@ -45,6 +58,12 @@ All notable changes to StatsPAI will be documented in this file.
   for, as in R `did` 2.5.1. On `mpdta` without its never-treated counties and
   with holes, 238 counties stay instead of 204 and the group ATT is -0.0378
   instead of -0.0327, equal to R.
+- **`sp.lp_did(pre_mean="max")` keeps a row whose outcome one period earlier is
+  missing.** The baseline is the mean of the earlier outcomes there are. In
+  one example with 15% of the outcomes missing, 452 rows and 1.444 become 512
+  rows and 1.322. Estimates, standard errors and sample sizes equal Stata
+  `lpdid` 1.1.0 to 1e-9 on a panel with gaps, the pooled windows and the
+  equally weighted effect included. Without missing outcomes nothing changes.
 - **`sp.functional_form_test` and `sp.distributional_did`** divide the variance
   of a bin by all units. They followed R `didFF`, which divides by the units
   with a nonzero influence function, so standard errors were up to 1.8 times
@@ -202,6 +221,62 @@ All notable changes to StatsPAI will be documented in this file.
 
 - **`sp.xtpcse(pairwise=True)`** with two panels that share no period takes their
   covariance as zero and warns, as Stata does. It used to stop.
+- **Observation weights follow one rule in every function with `weights=`.** A
+  row with a missing weight is dropped with a warning, as in R and Stata. A row
+  of zero weight is treated as if it had been deleted: the result, `N` and the
+  degrees of freedom are those of the data without it. Negative and infinite
+  weights are refused. Panel designs apply the rule to whole units. Without such
+  weights nothing changes. With zero-weight rows, estimates or standard errors
+  move in `sp.dml`, `sp.dml_model_averaging`, `sp.mediate_ipw`,
+  `sp.dfl_decompose`, `sp.gformula_survival`, `sp.sl_importance`,
+  `sp.event_study`, `sp.twowayfeweights`, `sp.bartik`, `sp.anova`,
+  `sp.interflex`, `sp.binscatter`, `sp.fast.feols` and `sp.fast.fepois` (their
+  folds or degrees of freedom counted those rows). `sp.sun_abraham` and
+  `sp.dml_panel` failed on them and now run. The balance table after `sp.match`
+  and `sp.psmatch2` was wrong with missing weights.
+- **Where the reference program counts a zero-weight row, so do we**:
+  `sp.callaway_santanna`, `sp.functional_form_test`, `sp.distributional_did`,
+  `sp.interflex` (cut points and bandwidth), `sp.loess`, `sp.kdensity`,
+  `sp.rdrobust`, `sp.svydesign`, `sp.simex`, `sp.tmle`, `sp.ltmle`,
+  `sp.kitagawa_decompose`, `sp.noisy_covariates` and the forests. Each exception
+  is listed with its reason in `tests/test_weights_contract.py`.
+- **A negative two-way clustered variance is missing, not zero.** With
+  `cluster=[a, b]` the variance is a difference and can be negative. For the
+  only coefficient of a model, `sp.feols`, `sp.feglm`, `sp.iv`, `sp.regress` and
+  `sp.twoway_cluster` printed a standard error of 0 with p = 0. They now print
+  NaN with a warning, as Stata `regress`, `reghdfe` and `ivreghdfe` print a
+  missing value. Models with several coefficients do not change.
+- **The overall F of `sp.regress(cluster=[a, b])` and `sp.twoway_cluster`** uses
+  the two-way covariance, as `e(F)` of Stata. It was the F of the fit clustered
+  on the first variable.
+- `sp.wild_cluster_boot` with several cluster variables returned p = 0 when the
+  variance is not positive, and Kleibergen-Paap rk statistics could be negative.
+  Both are NaN with a warning.
+- **`sp.single_index(method="klein-spady")`** ruled out every bandwidth at which
+  a row has no neighbour within 37 bandwidths. With heavy-tailed regressors it
+  then stopped far from the maximum; on 24 such samples the likelihood is now
+  higher in every one. A maximum at a bandwidth of zero, where no coefficient is
+  identified, is passed over with a warning, and a bandwidth below half the rule
+  of thumb gives a warning, because the standard errors are then far too short.
+  At a given bandwidth the estimates equal Stata `sml`.
+
+### Changed
+
+- **`sp.single_index(method="klein-spady", search="global")`** looks for the
+  highest maximum of the likelihood over all directions. The default,
+  `search="local"`, keeps the search of 1.67. The global one agrees with
+  `optim()` on the likelihood written in R, and the search of `np::npindexbw`
+  ends higher in none of 30 samples. It is not the default because the highest
+  maximum often follows the noise in small samples: with 150 rows and three
+  regressors the 95% intervals covered 47%, against 70% for the default.
+- `sp.dfl`, `sp.ffl` and `sp.gap_closing` default to `inference="none"`.
+  `inference="analytical"` never returned a standard error and is a deprecated
+  spelling of it. No number changes.
+- **Zero weights are accepted** by about thirty functions that refused them,
+  among them `sp.ipw`, `sp.aipw`, `sp.match`, `sp.gardner_did`,
+  `sp.bacon_decomposition`, `sp.heckman`, `sp.tmle` and `sp.ltmle`. Missing
+  weights given as an array to `sp.regress` or `sp.iv` drop the row with a
+  warning, as a column name did.
 - **`sp.from_r` reads the expressions inside a formula with R's own grammar**:
   `%in%`, `ifelse`, `as.numeric`, `&`, `|`, `!`, `%%`, `pmin`, `pmax`, `cut` with
   break points, `relevel`, `C(g, contr.sum)`, `is.na`, `mean(x)`, `log(x, 2)`,

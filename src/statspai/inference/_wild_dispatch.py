@@ -29,6 +29,7 @@ import numpy as np
 import pandas as pd
 
 from ..core._fit_rows import fit_rows
+from ..core._projection import is_least_squares_fit
 from ..exceptions import MethodIncompatibility
 
 _SCORE_FAMILIES = {
@@ -414,10 +415,8 @@ def require_least_squares(
     matched = [_match_varname(vn, list(params.index)) for vn in var_names]
     ok = X.shape[1] == len(var_names) and None not in matched
     if ok:
-        beta = np.linalg.lstsq(X, Y, rcond=None)[0]
         target = params[matched].to_numpy(dtype=float)
-        scale = max(1.0, float(np.max(np.abs(target)))) if target.size else 1.0
-        ok = bool(np.allclose(beta, target, rtol=0.0, atol=1e-6 * scale))
+        ok = is_least_squares_fit(X, Y, target)
     if not ok:
         raise MethodIncompatibility(
             "wild_cluster_boot: least squares on the design stored for this "

@@ -53,6 +53,7 @@ from scipy.spatial import cKDTree
 from .._aliases import accepts_aliases
 from .._input_validation import require_complete
 from ..core._fit_rows import fit_rows
+from ..core._projection import recentre
 from ..core.results import EconometricResults
 from ..exceptions import MethodIncompatibility
 from ._psd import se_from_vcov
@@ -614,6 +615,7 @@ def conley(
     lat_vals = data[lat].values.astype(float)
     lon_vals = data[lon].values.astype(float)
 
+    X, basis = recentre(X)
     XtX_inv = np.linalg.inv(X.T @ X)
 
     # --- Spatio-temporal branch ------------------------------------------
@@ -701,6 +703,7 @@ def conley(
         )
 
         V = XtX_inv @ Omega @ XtX_inv
+        V = V if basis is None else basis @ V @ basis.T
         if distance == "planar":
             V = _symmetrise_planar(V)
 
@@ -742,6 +745,7 @@ def conley(
             "planar",
         )
         V = XtX_inv @ Omega @ XtX_inv
+        V = V if basis is None else basis @ V @ basis.T
         V = _symmetrise_planar(V)
         return _finalise(
             result,
@@ -807,6 +811,7 @@ def conley(
         Omega += M + M.T
 
     V = XtX_inv @ Omega @ XtX_inv
+    V = V if basis is None else basis @ V @ basis.T
 
     return _finalise(
         result,
@@ -983,6 +988,7 @@ def ols_conley_vcov(
     lat_v = data[lat].to_numpy(dtype=float)
     lon_v = data[lon].to_numpy(dtype=float)
 
+    X, basis = recentre(X)
     bread = np.linalg.inv(X.T @ X)  # (X'X)^{-1}
     beta = bread @ (X.T @ y)
     resid = y - X @ beta
@@ -995,6 +1001,7 @@ def ols_conley_vcov(
 
     score = X * resid[:, None]
     core = bread @ (score.T @ weig @ score) @ bread
+    core = core if basis is None else basis @ core @ basis.T
     vcov = 0.5 * (core + core.T)
     se = pd.Series(
         se_from_vcov(vcov, names, estimator="Conley spatial HAC (uniform kernel)"),

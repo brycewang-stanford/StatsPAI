@@ -42,6 +42,7 @@ import pandas as pd
 
 from .._input_validation import weight_rule
 from .._result_serialize import ResultProtocolMixin
+from ..core._projection import recentre as _recentre
 from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
 from ..inference._psd import se_or_nan, warn_multiway
 from ._result_protocol import jsonable as _jsonable
@@ -738,6 +739,10 @@ def _feols_fit(
     )
 
     # ---------- WLS solve ----------
+    X_named = X_dem
+    basis: Optional[np.ndarray] = None
+    if not fe_terms:
+        X_dem, basis = _recentre(X_dem)
     # X̃' diag(w) X̃ (no weighted copy of X̃ when there are no weights)
     XtWX = X_dem.T @ (X_dem * w[:, None] if w_full is not None else X_dem)
     try:
@@ -802,6 +807,10 @@ def _feols_fit(
         )
         vcov_mat = (XtWX_inv @ meat @ XtWX_inv) * c
 
+    if basis is not None:
+        beta, vcov_mat = basis @ beta, basis @ vcov_mat @ basis.T
+        X_dem = X_named
+
     weight_info: Optional[Dict[str, Any]] = None
     if weights is not None and note_weights:
         from ..core._agent_summary import note_weight_diagnostics
@@ -845,6 +854,7 @@ def _feols_fit(
         "y": y_raw_kept,
         "y_dem": y_dem,
         "X_dem": X_dem,
+        "basis": basis,
         "resid": resid,
         "w": w,
         "cluster": cluster_arr_kept,

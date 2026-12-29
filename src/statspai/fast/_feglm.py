@@ -31,6 +31,7 @@ import numpy as np
 import pandas as pd
 from scipy import special
 
+from ..core._projection import recentre as _recentre
 from ..exceptions import (
     ConvergenceWarning,
     DataInsufficient,
@@ -161,6 +162,9 @@ def feglm_fit(
         np.bincount(c, minlength=G).astype(np.float64) for c, G in zip(codes, fe_card)
     ]
     n, p = X.shape
+    basis: Optional[np.ndarray] = None
+    if not fe:
+        X, basis = _recentre(X)
 
     from ._fe_cg import suits
 
@@ -227,7 +231,7 @@ def feglm_fit(
         beta, Xt, W, eta, deviance = _newton_finish(
             family, start, y, X, w, codes, counts, fe_tol, fe_maxiter
         )
-    return _finish(
+    fit, arrays = _finish(
         family,
         y,
         X,
@@ -253,6 +257,10 @@ def feglm_fit(
         fe_tol,
         tol,
     )
+    if basis is not None:
+        fit.coef_vec = basis @ fit.coef_vec
+        fit.vcov_matrix = basis @ fit.vcov_matrix @ basis.T
+    return fit, arrays
 
 
 def _name_redundant_columns(

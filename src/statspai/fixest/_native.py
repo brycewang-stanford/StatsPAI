@@ -32,6 +32,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple, TypeVar, Union, c
 import numpy as np
 import pandas as pd
 
+from ..core._projection import recentre
 from ..core.results import EconometricResults
 from ._panel_hac import PanelHAC, covariance, is_panel_hac, read_request
 
@@ -990,7 +991,9 @@ def fit_feols(
     n_hac = n_negative_hac = 0
     if p.hac is not None and not coef_only:
         root = np.sqrt(w)
-        Xs = np.asarray(a["X_dem"], dtype=float) * root[:, None]
+        T = a.get("basis")
+        Xs = np.asarray(a["X_dem"], dtype=float)
+        Xs = (recentre(Xs)[0] if T is not None else Xs) * root[:, None]
         V, n_hac, n_negative_hac = covariance(
             Xs,
             np.asarray(a["resid"], dtype=float) * root,
@@ -1000,6 +1003,7 @@ def fit_feols(
             ssc=p.ssc,
             df_k=int(a["df_k"]),
         )
+        V = V if T is None else T @ V @ T.T
         df_t = n_hac - 1
     if coef_only:
         V = np.full((k, k), np.nan)

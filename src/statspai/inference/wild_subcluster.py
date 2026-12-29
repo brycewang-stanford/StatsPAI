@@ -29,6 +29,8 @@ from typing import Any, Dict, List, Optional
 import numpy as np
 import pandas as pd
 
+from ..core._projection import recentre_unless
+
 
 def subcluster_wild_bootstrap(
     data: pd.DataFrame,
@@ -129,6 +131,7 @@ def subcluster_wild_bootstrap(
     n, k = X.shape
 
     # Unrestricted OLS
+    X = recentre_unless(X, j_test)
     XtX = X.T @ X
     XtX_inv = np.linalg.inv(XtX)
     beta_hat = XtX_inv @ X.T @ Y

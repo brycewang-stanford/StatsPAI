@@ -31,6 +31,7 @@ from typing import Any, Dict, List, Sequence
 import numpy as np
 import pandas as pd
 
+from ..core._projection import recentre_unless
 from ..exceptions import MethodIncompatibility
 
 
@@ -123,6 +124,7 @@ def wild_wald(
             recovery_hint="Pass h0 as a list with one value per variable.",
         )
     n, k = X.shape
+    X = recentre_unless(X, idx)
     XtX_inv = np.linalg.inv(X.T @ X)
     beta = XtX_inv @ (X.T @ Y)
     resid = Y - X @ beta

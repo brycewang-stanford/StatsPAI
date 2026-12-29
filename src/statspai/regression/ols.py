@@ -3,6 +3,7 @@ OLS regression implementation with comprehensive features
 """
 
 import warnings
+from functools import partial
 from typing import (
     Any,
     Callable,
@@ -26,7 +27,7 @@ from .._frame_input import accepts_frames
 from .._input_validation import ZERO_DF_COEF_ONLY_HINT, MissingPolicy, checks_input
 from ..core._call_record import records_call
 from ..core._collinear import stata_omissions
-from ..core._projection import TallGram
+from ..core._projection import TallGram, recentre
 from ..core._vcov_spec import markout_clusters
 from ..core.base import BaseEstimator, BaseModel
 from ..core.results import EconometricResults
@@ -730,6 +731,32 @@ class OLSEstimator(BaseEstimator):
             Estimation results
         """
         y, X = _validate_ols_arrays(y, X, context="OLSEstimator")
+        # A column far from zero (a timestamp) next to an intercept: only the
+        # intercept depends on the origin, and the sandwich of the written
+        # columns would cancel sixteen digits.
+        near, T = recentre(X)
+        if T is None:
+            return self._estimate(y, X, robust, cluster, **kwargs)
+        out = self._estimate(y, near, robust, cluster, written=X, **kwargs)
+        out["params"] = T @ out["params"]
+        out["var_cov"] = T @ out["var_cov"] @ T.T
+        out["std_errors"] = np.sqrt(np.diag(out["var_cov"]))
+        return out
+
+    def _estimate(
+        self,
+        y: np.ndarray,
+        X: np.ndarray,
+        robust: str = "nonrobust",
+        cluster: Optional[pd.Series] = None,
+        written: Optional[np.ndarray] = None,
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        """:meth:`estimate` on a design that is ready for least squares.
+
+        ``written`` is the design before :func:`recentre`, when that moved a
+        column: the automatic HAC bandwidth weighs the scores as written.
+        """
         n, k = X.shape
         # A constant outcome has no variation to explain: R-squared is
         # undefined and the fit is degenerate. Warn explicitly rather than
@@ -991,15 +1018,18 @@ class OLSEstimator(BaseEstimator):
                 # variance of the scores from sp.lrvar (R sandwich kernHAC)
                 from ._hac import kernel_hac_meat
 
-                meat, hac_bw = kernel_hac_meat(
-                    X,
-                    residuals,
+                hac = partial(
+                    kernel_hac_meat,
                     kernel=kernel_opts["kernel"],
-                    bandwidth=kernel_opts["bandwidth"],
-                    integer_lag=kernel_opts["integer_lag"],
                     prewhite=kernel_opts["prewhite"],
                     const_col=_detect_constant_column(X),
                 )
+                bw, whole = kernel_opts["bandwidth"], kernel_opts["integer_lag"]
+                if written is not None:
+                    scores = written if sw is None else written * sw[:, None]
+                    _, bw = hac(scores, residuals, bandwidth=bw, integer_lag=whole)
+                    whole = False
+                meat, hac_bw = hac(X, residuals, bandwidth=bw, integer_lag=whole)
             elif panel is not None:
                 if lags is None:
                     n_t = len(np.unique(panel[1]))

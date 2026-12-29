@@ -37,6 +37,7 @@ import numpy as np
 import pandas as pd
 from scipy import special
 
+from ..core._projection import recentre as _recentre
 from ..exceptions import (
     ConvergenceWarning,
     DataInsufficient,
@@ -237,6 +238,10 @@ def fenegbin_fit(
             recovery_hint="Add at least one regressor.",
         )
 
+    basis = None
+    if not fe:
+        X, basis = _recentre(X)
+
     def dm(a: np.ndarray, wt: np.ndarray) -> np.ndarray:
         if not fe:
             return a
@@ -360,6 +365,10 @@ def fenegbin_fit(
         V = (Hinv @ meat @ Hinv) * (
             (n_clusters / (n_clusters - 1.0)) * ((n - 1.0) / max(n - df_k_c, 1))
         )
+    if basis is not None:
+        T = np.eye(p + 1)
+        T[:p, :p] = basis
+        beta, V = basis @ beta, T @ V @ T.T
     if not converged:
         warnings.warn(
             f"feglm(family='negbin'): stopped after {it} iterations without "

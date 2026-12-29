@@ -29,6 +29,7 @@ from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
+from ..core._projection import recentre
 from ..core._term_names import (
     INTERCEPT,
     INTERCEPT_SPELLINGS,
@@ -289,9 +290,12 @@ def _fit_equation(
             )
         X, names, rows = Xw[:, kept], [names[j] for j in kept], rows[keep]
     else:
-        X, names, recs, _ = drop_collinear(
-            X, names, f"sp.suest (equation for {y!r})", stacklevel=4
+        # judged around the origin of each column, as sp.regress does: the
+        # variation of a timestamp is below rounding next to its mean
+        _, names, recs, kept = drop_collinear(
+            recentre(X)[0], names, f"sp.suest (equation for {y!r})", stacklevel=4
         )
+        X = X[:, kept]
         omitted = [r["variable"] for r in recs]
     if X.shape[1] == 0:
         raise _fail(
@@ -299,13 +303,17 @@ def _fit_equation(
             "Check that the regressors vary within the absorbed fixed effects.",
             equation=y,
         )
+    X, basis = recentre(X)
     XtX_inv = np.linalg.inv(X.T @ X)
     b = XtX_inv @ (X.T @ yv)
     e = yv - X @ b
+    influence = (X * e[:, None]) @ XtX_inv
+    if basis is not None:
+        b, influence = basis @ b, influence @ basis.T
     return {
         "rows": rows,
         "b": b,
-        "IF": (X * e[:, None]) @ XtX_inv,
+        "IF": influence,
         "names": list(names),
         "omitted": omitted,
         "absorbed": fe_names,

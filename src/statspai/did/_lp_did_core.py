@@ -127,17 +127,18 @@ def _baseline(
     """Baseline outcome of each row: ``Y_{t-1}`` or a mean of pre-periods.
 
     ``pre_mean=k`` averages rows ``t-k .. t-1`` and needs all of them;
-    ``'max'`` averages every earlier row with an outcome and needs ``Y_{t-1}``.
-    ``df`` is sorted by unit and time.
+    ``'max'`` averages every earlier row with an outcome, whether or not
+    ``Y_{t-1}`` is one of them (``lpdid`` 1.1.0; 1.0.2 needed it and counted
+    a missing outcome as a zero). ``df`` is sorted by unit and time.
     """
     last = df.groupby(unit)[y].shift(1)
     if pre_mean is None:
         return last
     by_unit = last.groupby(df[unit])
     if pre_mean == "max":
-        return (by_unit.cumsum() / last.notna().groupby(df[unit]).cumsum()).where(
-            last.notna()
-        )
+        seen = last.notna().groupby(df[unit]).cumsum()
+        total = last.fillna(0.0).groupby(df[unit]).cumsum()
+        return (total / seen.where(seen > 0)).astype(float)
     k = int(pre_mean)
     return sum(by_unit.shift(j) for j in range(1, k)) / k + last / k
 

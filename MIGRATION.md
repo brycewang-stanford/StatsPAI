@@ -10,6 +10,7 @@ Internal version-to-version migrations are at the top; the long-form
 | Call | What changes | For the old numbers |
 | --- | --- | --- |
 | `sp.iv`, `sp.iv_diag` and the weak-instrument tests and sets with a control whose mean or units are very large (timestamp, assets in single yuan) | coefficients and standard errors | none; the constant had been dropped |
+| `sp.feols`, `sp.fepois`, `sp.feglm` without fixed effects, `sp.regress` with robust, clustered or kernel variances or `weights=`, and the standalone standard-error functions, with a control whose mean is more than 1,000 times its spread (timestamp) | coefficients or standard errors | none; they were rounding error |
 | `sp.iv_diag(exog=)` with a redundant control | the control is omitted; standard errors, test statistics and sets move slightly | none; the residual degrees of freedom were wrong |
 | the 99% report of `sp.iv` with one instrument | tF interval at every first-stage F | the Wald interval is in the report under `conventional` |
 | `sp.iv_diag(...).to_frame()` and exported tables | an eighth column, `variance` | `.drop(columns="variance")` |
@@ -18,6 +19,7 @@ Internal version-to-version migrations are at the top; the long-form
 | `sp.test` with more restrictions than the clusters allow | statistic, degrees of freedom, p-value | none; they were rounding noise |
 | `sp.aggte(type="dynamic", balance_e=)` when periods are not one unit apart | the cohorts that are averaged | none |
 | `sp.callaway_santanna(balance="full")` or `parity="r"` with nobody never treated and an unbalanced panel | more units stay | drop the incomplete units before the call |
+| `sp.lp_did(pre_mean="max")` with missing outcomes | more rows enter: estimates, standard errors | drop the rows whose previous outcome is missing |
 | `sp.functional_form_test`, `sp.distributional_did` where some units do not enter the estimate | standard errors, smaller | `variance_convention="didff"` |
 | the same two functions on data with rows the estimator leaves out | bin edges | pass the old edges as `binpoints=` |
 | `sp.xtregar(method="re")` with `rhotype="theil"` or `"nagar"`, or only time-invariant regressors | rho, by 0.4% or less, and the slopes | pass the old rho as `rhof=` |
@@ -54,6 +56,15 @@ Internal version-to-version migrations are at the top; the long-form
 | `sp.stata` of an `xt` command with `vce(bootstrap)` or `vce(jackknife)` | standard errors, now from whole panels | the prefix, `bootstrap, reps(200): xtreg ...` |
 | `sp.panel(method="mle")` when the panel variance is estimated at zero | standard errors, by about 0.1% | none |
 | `sp.from_r` of `matchit(method = "exact")` | refused | `sp.match(method="stratify", strata=<cell>)` |
+| any function with `weights=`, on data with zero-weight rows | `N`, degrees of freedom, folds and draws leave those rows out; standard errors, and with folds or draws the estimates | none; to count the rows, give them a very small positive weight |
+| functions that follow a program that counts zero-weight rows (`sp.tmle`, `sp.interflex`, `sp.callaway_santanna`, `sp.rdrobust` and others, see `tests/test_weights_contract.py`) | those rows count in `n` | `df[df[w] != 0]` gives the numbers without them |
+| missing weights where they used to be refused | the rows are dropped with an `AssumptionWarning` | `assert df[w].notna().all()` before the call |
+| negative or infinite weights where they used to be computed with or dropped | refused | set them to missing first |
+| `cluster=[a, b]` for the only coefficient of a model, when the variance is negative | standard error, t, p and interval are NaN, not 0 | none; use one-way clustering or `sp.wild_cluster_boot` |
+| `sp.regress(cluster=[a, b])`, `sp.twoway_cluster`, **ordinary data** | the overall F and its p-value | the F of `sp.regress(..., cluster=a)` |
+| `sp.wild_cluster_boot`, Kleibergen-Paap rk, when the two-way variance is not positive | NaN, not p = 0 or a negative statistic | none |
+| `sp.single_index(method="klein-spady")` with heavy-tailed regressors, or with `start=` | coefficients and bandwidth | pass the old ones as `start=` and `bandwidth=` with `n_starts=1` |
+| `inference="analytical"` in `sp.dfl`, `sp.ffl`, `sp.gap_closing` | a `DeprecationWarning`; same numbers | `inference="none"` |
 
 ## 1.66.0 → 1.67.0: ⚠️ options compared with R and Stata one by one (2026-12-28)
 

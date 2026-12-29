@@ -38,6 +38,8 @@ from typing import Any, List, Optional, Sequence, Tuple, Union
 import numpy as np
 import pandas as pd
 
+from ..core._projection import recentre
+
 # ======================================================================
 # Internals
 # ======================================================================
@@ -198,6 +200,7 @@ def multiway_cluster_vcov(
     if any(c.size != n for c in cluster_list):
         raise ValueError("Cluster length mismatch.")
 
+    X, basis = recentre(X)
     XtX = X.T @ X
     XtX_inv = np.linalg.inv(XtX)
 
@@ -215,6 +218,8 @@ def multiway_cluster_vcov(
                 df_adjust=df_adjust,
                 n_params=n_params,
             )
+    if basis is not None:
+        V = basis @ V @ basis.T
 
     if psd_correct:
         V = _project_psd(V)

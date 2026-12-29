@@ -44,6 +44,7 @@ from .._result_serialize import ResultProtocolMixin
 # IRLS); ``statspai._rust_backend`` decides whether they are usable.
 from .._rust_backend import HAS_RUST as _HAS_RUST_HDFE
 from .._rust_backend import rust as _rust_hdfe
+from ..core._projection import recentre as _recentre
 from ..exceptions import (
     ConvergenceWarning,
     DataInsufficient,
@@ -864,6 +865,10 @@ def _fepois_fit(
             fe_codes.append(codes_k.copy())
             counts_list.append(np.bincount(codes_k, minlength=G).astype(np.float64))
 
+    basis: Optional[np.ndarray] = None
+    if not fe_codes:
+        X, basis = _recentre(X)
+
     # ----- IRLS / PPML-HDFE main loop -----
     # n, p already computed and guarded above; reassign in case X was masked
     n, p = X.shape
@@ -1206,6 +1211,9 @@ def _fepois_fit(
             type="cr1",
             extra_df=cr1_extra_df,
         )
+
+    if basis is not None:
+        beta, vcov_mat = basis @ beta, basis @ vcov_mat @ basis.T
 
     # The Poisson log-likelihood, constant included: sum w (y log mu - mu
     # - log y!), as fixest's logLik and Stata ppmlhdfe's e(ll) report it

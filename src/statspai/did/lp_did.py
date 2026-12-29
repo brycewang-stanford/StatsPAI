@@ -224,9 +224,10 @@ def lp_did(
     pre_mean : int or 'max', optional
         Measure changes from the mean outcome of the last ``pre_mean`` periods
         before t, or of all of them with ``'max'``, instead of from Y_{t−1}
-        alone (``lpdid``'s ``pmd``). It is less noisy when the outcome has
-        little serial correlation and leans on parallel trends over the whole
-        baseline. With ``nonabsorbing=L`` every baseline period must itself be
+        alone (``lpdid``'s ``pmd``). A number needs an outcome in each of
+        those periods; ``'max'`` is the mean of the earlier outcomes there
+        are. It is less noisy when the outcome has little serial correlation
+        and leans on parallel trends over the whole baseline. With ``nonabsorbing=L`` every baseline period must itself be
         clean, which costs ``pre_mean`` more periods, and ``'max'`` is not
         available. Horizon −1 is then no longer the zero reference: it is
         estimated like any other lead (``lpdid`` leaves it at 0).

@@ -24,7 +24,7 @@ design many times (2SLS, LIML and their diagnostics) forms ``W'W`` once.
 
 from __future__ import annotations
 
-from typing import Optional, Tuple
+from typing import Any, Optional, Tuple
 
 import numpy as np
 from scipy import sparse
@@ -74,6 +74,77 @@ def weighted_gram(X: np.ndarray, weights: np.ndarray) -> np.ndarray:
         part = X[lo : lo + step] * root[lo : lo + step, None]
         out += part.T @ part
     return out
+
+
+#: A column is recentred when its mean is more than this many standard deviations.
+FAR_FROM_ZERO = 1e3
+
+
+def recentre(X: np.ndarray) -> Tuple[np.ndarray, Optional[np.ndarray]]:
+    """``(X T, T)`` for a design with an intercept and columns far from zero.
+
+    A Unix timestamp has a mean of 1.7e9 and may vary by a few units only:
+    next to the intercept the normal equations then have no correct digit.
+    Subtracting the mean is exact in floating point and changes nothing but
+    the intercept, so the fit runs on ``X T`` and ``b = T c``,
+    ``V = T V_c T'`` are the numbers of the original columns.
+
+    ``(X, None)`` where there is nothing to do, so that every other design
+    is computed as before to the last bit.
+    """
+    X = np.asarray(X, dtype=np.float64)
+    if X.ndim != 2 or X.shape[1] < 2 or X.shape[0] < 2:
+        return X, None
+    low, high = X.min(axis=0), X.max(axis=0)
+    ones = np.flatnonzero((low == high) & (low != 0.0))
+    if ones.size != 1:
+        return X, None
+    # sd >= range / sqrt(2 n): only candidates need the sd itself
+    near = np.maximum(np.abs(low), np.abs(high)) * np.sqrt(2.0 * X.shape[0])
+    far = [
+        j
+        for j in np.flatnonzero((high > low) & (near > FAR_FROM_ZERO * (high - low)))
+        if abs(X[:, j].mean()) > FAR_FROM_ZERO * X[:, j].std()
+    ]
+    if not far:
+        return X, None
+    T = np.eye(X.shape[1])
+    Z = X.copy(order="K")
+    for j in far:
+        m = float(X[:, j].mean())
+        Z[:, j] -= m
+        T[ones[0], j] = -m / low[ones[0]]
+    return Z, T
+
+
+def recentre_unless(X: np.ndarray, tested: Any) -> np.ndarray:
+    """``recentre(X)`` for a test on the columns ``tested``.
+
+    The test of a slope does not depend on the origin of any column; that of
+    the intercept does, so the design is then left as it is.
+    """
+    Z, T = recentre(X)
+    if T is None or not np.array_equal(T[tested], np.eye(T.shape[0])[tested]):
+        return np.asarray(X, dtype=np.float64)
+    return Z
+
+
+def is_least_squares_fit(X: np.ndarray, y: np.ndarray, coef: np.ndarray) -> bool:
+    """Whether ``coef`` is the least-squares solution of ``y`` on ``X``.
+
+    The two fits are compared by their fitted values, relative to the spread
+    of ``y``. Coefficients cannot be compared with one tolerance when their
+    columns are in different units: the constant of a fit with a Unix
+    timestamp is of the order 1e9 and would hide any other difference.
+    """
+    near, _ = recentre(X)
+    length = np.linalg.norm(near, axis=0)
+    near = near / np.where(length > 0, length, 1.0)
+    best = near @ np.linalg.lstsq(near, y, rcond=None)[0]
+    gap = float(np.max(np.abs(best - X @ coef), initial=0.0))
+    spread = float(np.max(np.abs(y - np.mean(y)), initial=0.0))
+    rounding = float(np.max(np.abs(X) @ np.abs(coef), initial=0.0))
+    return gap <= 1e-6 * spread + 1e-12 * rounding
 
 
 class TallGram:

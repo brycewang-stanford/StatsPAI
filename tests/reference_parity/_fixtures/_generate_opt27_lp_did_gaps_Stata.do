@@ -1,9 +1,10 @@
-* lpdid 1.0.2 on an unbalanced panel in which units skip periods, with
+* lpdid 1.1.0 (ssc install lpdid, replace) on an unbalanced panel in which units skip periods, with
 * missing values in the outcome, the control, the weights, the cluster and
 * the treatment (2026-12-27).
 *   stata-mp -b do tests/reference_parity/_fixtures/_generate_opt27_lp_did_gaps_Stata.do
 version 18
 clear all
+which lpdid
 set type double
 local fx tests/reference_parity/_fixtures
 import delimited using "`fx'/opt27_did_panel.csv", clear asdouble
@@ -33,10 +34,14 @@ local pmdmax_blank pmd(max)
 local pmdmax pmd(max)
 local pmd2 pmd(2)
 local pmd3 pmd(3)
+* rw without the rows whose treatment is blank: with them its weights are off
+local rw_kept rw
+local rww_kept rw weights(wt)
 foreach spec in plain x1 weights never ylag dylag absorb rw rw_ra rww rww_ra ///
-    pmdmax_blank pmdmax pmd2 pmd3 {
+    pmdmax_blank pmdmax pmd2 pmd3 rw_kept rww_kept {
     if "`spec'" == "pmdmax" drop if missing(y)
-    lpdid y, unit(id) time(year) treat(d) cluster(state) pre(3) post(2) ``spec''
+    if "`spec'" == "rw_kept" drop if missing(d)
+    lpdid y, unit(id) time(year) treat(d) cluster(state) pre(3) post(2) pooled ``spec''
     matrix R = e(results)
     local nm : rownames R
     forvalues i = 1/`=rowsof(R)' {

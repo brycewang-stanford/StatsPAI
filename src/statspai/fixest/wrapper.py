@@ -58,6 +58,7 @@ from ..fast._validation import EXACT_EIG
 from ..output._lineage import records_provenance
 from ._input_checks import check_fixest_input, translate_backend_failure
 from ._pyfixest_compat import pf_formula
+from ._recentre import restore, shift_data
 from .adapter import _multi_fit_to_results, _pyfixest_to_econometric_results
 
 #: vcov sentinels (case-insensitive) that select the wild cluster bootstrap.
@@ -2903,9 +2904,10 @@ def feols(
         ) from cause
     pf = _check_pyfixest()
 
+    data_fit, shifts = shift_data(fml, data, [vcov, cluster, weights, kwargs])
     pf_kwargs: Dict[str, Any] = {
         "fml": pf_formula(fml),
-        "data": data,
+        "data": data_fit,
         "fixef_rm": fixef_rm,
         "collin_tol": collin_tol,
         "lean": lean,
@@ -2955,6 +2957,7 @@ def feols(
     _note_multiway_adjustment(out, vcov, n_negative)
     if weights is None:
         _note_iv_diagnostics(fit, out)
+    restore(out, fit, shifts)
     _check_design(
         out,
         data,
@@ -3467,9 +3470,10 @@ def fepois(
 
     pf = _check_pyfixest()
 
+    data_fit, shifts = shift_data(fml, data, [vcov, weights, kwargs])
     pf_kwargs: Dict[str, Any] = {
         "fml": pf_formula(fml),
-        "data": data,
+        "data": data_fit,
         "fixef_rm": fixef_rm,
         "collin_tol": collin_tol,
         "iwls_tol": iwls_tol,
@@ -3530,7 +3534,9 @@ def fepois(
     if hasattr(fit, "all_fitted_models"):
         return _multi_fit_to_results(fit, vcov=None)
 
-    return _pyfixest_to_econometric_results(fit)
+    out = _pyfixest_to_econometric_results(fit)
+    restore(out, fit, shifts)
+    return out
 
 
 # --------------------------------------------------------------------------- #
@@ -3769,9 +3775,10 @@ def feglm(
 
     pf = _check_pyfixest()
 
+    data_fit, shifts = shift_data(fml, data, [vcov, kwargs])
     pf_kwargs: Dict[str, Any] = {
         "fml": pf_formula(fml),
-        "data": data,
+        "data": data_fit,
         "family": family,
         **kwargs,
     }
@@ -3802,7 +3809,9 @@ def feglm(
     if hasattr(fit, "all_fitted_models"):
         return _multi_fit_to_results(fit, vcov=None)
 
-    return _pyfixest_to_econometric_results(fit)
+    out = _pyfixest_to_econometric_results(fit)
+    restore(out, fit, shifts)
+    return out
 
 
 # --------------------------------------------------------------------------- #
