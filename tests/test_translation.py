@@ -1836,19 +1836,19 @@ class TestStataHandlerCoverage:
         #   lomodrs — always refused, pointing to sp.rescaled_range_test →
         #     test_stata_translation_p28_parity.py::test_qcount_and_refusals
         covered.add("lomodrs")
-        # The commands of _stata_limited.py are run and compared with Stata
-        # term by term (reference_parity/test_stata_more_commands_parity.py):
-        # a command counts when the file of Stata's results has it.
+        # The commands of _stata_limited.py and _stata_panel_gls.py are run and
+        # compared with Stata term by term (test_stata_more_commands_parity.py
+        # and test_stata_panel_gls_parity.py in reference_parity): a command
+        # counts when a file of Stata's results has it.
+        import csv
         from pathlib import Path
 
-        reference = (
-            Path(__file__).parent
-            / "reference_parity"
-            / "_fixtures"
-            / "stata_more_commands_Stata.csv"
-        )
-        for line in reference.read_text(encoding="utf-8").splitlines()[1:]:
-            covered.add(line.split()[0].strip('"'))
+        fixtures = Path(__file__).parent / "reference_parity" / "_fixtures"
+        for name in ("stata_more_commands_Stata.csv", "stata_panel_gls_Stata.csv"):
+            with open(fixtures / name, encoding="utf-8") as handle:
+                for row in csv.DictReader(handle, delimiter=";"):
+                    if row["term"] != "FAILED":
+                        covered.add(row["command"].split()[0].rstrip(","))
         # Each handler should have at least one alias covered.
         handler_to_aliases = {}
         for alias, h in STATA_COMMAND_MAP.items():
