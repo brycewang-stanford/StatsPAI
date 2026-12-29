@@ -357,6 +357,7 @@ _DESIGN_KEYS = (
     "pattern",
     "errors",
     "treated",
+    "controls",
     "sizes",
     "n",
     "N",

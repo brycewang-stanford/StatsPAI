@@ -61,8 +61,8 @@ An estimator with both an R and a Stata reference is in both of the first two ro
 | reference | estimators | share |
 | --- | ---: | ---: |
 | R | 1184 | 87.4% |
-| Stata | 830 | 61.3% |
-| both R and Stata | 802 | 59.2% |
+| Stata | 832 | 61.4% |
+| both R and Stata | 804 | 59.3% |
 | **R or Stata** | 1212 | 89.4% |
 | only another reference (Python, Octave) | 14 | 1.0% |
 
@@ -778,7 +778,7 @@ Machine-tolerance agreement with a named R/Stata reference.
 | `rif_decomposition` | dineq::rif + manual OLS | R 4.5.2; dineq 0.1.0 | rel_est<=1e-06, rel_se<=1e-06 | 2.2e-15 / 1.4e-16 | [`32_rif.py`](../tests/r_parity/32_rif.py) (+2) |
 | `rifreg` | Stata rifhdreg; R rifreg::rifreg (variance, quantiles) and dineq::rif + lm | Stata 18 MP; rifhdreg 2.55; rifreg 1.1.0; dineq 0.1.0; ddecompose 1.0.0 | Coefficients and OLS standard errors at 1e-9: quantiles and interquartile range against Stata rifhdreg (the default), R rifreg ('rifreg') and dineq ('dineq'); the other statistics against rifhdreg; the Gini against rifreg with its integral exact (stock rifreg 6e-5, its quadrature) | — / — | [`test_scope_decomposition_parity.py`](../tests/reference_parity/test_scope_decomposition_parity.py) (+1) |
 | `risk_difference` | base-R closed form (Wald; = epiR::epi.2by2 / Stata epitab) | R 4.5.2 | estimate, se, CI 1e-12 abs (observed 0) | — / — | [`test_epi_parity.py`](../tests/reference_parity/test_epi_parity.py) (+1) |
-| `rkd` | R rdrobust::rdrobust(deriv = 1, vce = 'hc1') 4.0.0; Stata rdrobust, deriv(1) 11.1.0 | R 4.5.2; rdrobust 4.0.0; Stata 18 MP; rdrobust (Stata) 11.1.0 | conventional and robust estimate / SE, bandwidth: rel 1e-9 (observed 5.2e-12 vs R, 6.0e-11 vs Stata) | — / — | [`test_rd_iv_rd_R_parity.py`](../tests/reference_parity/test_rd_iv_rd_R_parity.py) (+2) |
+| `rkd` | R rdrobust::rdrobust(deriv = 1, vce = 'hc1') 4.0.0, 4.1.1 and 4.1.4; Stata rdrobust, deriv(1) vce(hc1) 11.1.1 and 11.1.3 | R 4.5.2; rdrobust 4.0.0; 4.1.1; 4.1.4; Stata 18 MP; rdrobust (Stata) 11.1.1; 11.1.3 | conventional and robust estimate / SE / p / CI, bandwidths: rel 1e-6 (observed 3.6e-9 vs R at the default order, 1.4e-7 at p = 3; vs Stata 9.5e-8 with the matching rdrobust_version) | — / — | [`test_rd_iv_rd_R_parity.py`](../tests/reference_parity/test_rd_iv_rd_R_parity.py) (+5) |
 | `rlasso` | R hdm::rlasso 0.3.2 | R 4.5.2; hdm 0.3.2 | support exact; beta / sigma / loadings / residuals atol 1e-6, lambda0 rtol 1e-8 (observed rel <= 1.8e-12) | — / — | [`test_rlasso_parity.py`](../tests/reference_parity/test_rlasso_parity.py) (+1) |
 | `rlasso_effect` | R hdm::rlassoEffect 0.3.2 | R 4.5.2; hdm 0.3.2 | alpha / se atol 1e-6 (observed rel <= 3.3e-15), incl. hdm's GrowthData vignette | — / — | [`test_rlasso_parity.py`](../tests/reference_parity/test_rlasso_parity.py) (+2) |
 | `rlasso_effects` | R hdm::rlassoEffects 0.3.2 | R 4.5.2; hdm 0.3.2 | alpha / se rtol 1e-9 on cps2012 (observed 2.8e-12); atol 1e-6 on the synthetic fixture | — / — | [`test_rlasso_parity.py`](../tests/reference_parity/test_rlasso_parity.py) (+2) |
@@ -1459,8 +1459,8 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `ecdf` | [`test_ecdf_parity.py`](../tests/reference_parity/test_ecdf_parity.py) |
 | `evidence_without_injustice` | [`test_fairness_parity.py`](../tests/reference_parity/test_fairness_parity.py) |
 | `expected_instrument` | [`test_expected_instrument_known_truth.py`](../tests/reference_parity/test_expected_instrument_known_truth.py) |
-| `from_r` | [`test_accounting_research_parity.py`](../tests/reference_parity/test_accounting_research_parity.py) (+4) |
-| `from_stata` | [`test_bitest_stata_parity.py`](../tests/reference_parity/test_bitest_stata_parity.py) (+22) |
+| `from_r` | [`test_accounting_research_parity.py`](../tests/reference_parity/test_accounting_research_parity.py) (+5) |
+| `from_stata` | [`test_bitest_stata_parity.py`](../tests/reference_parity/test_bitest_stata_parity.py) (+23) |
 | `general_bunching` | [`test_bunching_closure_R_parity.py`](../tests/reference_parity/test_bunching_closure_R_parity.py) (+1) |
 | `gnn_causal` | [`test_neural_aipw_core_r_parity.py`](../tests/reference_parity/test_neural_aipw_core_r_parity.py) (+1) |
 | `immortal_time_check` | [`test_target_trial_parity.py`](../tests/reference_parity/test_target_trial_parity.py) |
@@ -1879,13 +1879,13 @@ A function compared with only one of the two programs was looked up in the other
 
 | outcome | functions |
 | --- | ---: |
-| `compared`: the second program gives the same numbers | 424 |
+| `compared`: the second program gives the same numbers | 426 |
 | `convention`: the second program defines the quantity differently, and an argument of ours gives its number | 54 |
 | `reference_numerics`: the gap is the second program's own numerics, shown by a test | 18 |
 | `stochastic`: a sampling method: seed distributions agree, the draws cannot | 23 |
 | `alias`: a thin alias, covered by the entry of the function it calls | 13 |
 | `not_comparable`: a command exists, but reports no comparable number | 1 |
-| `no_reference`: the second program has no implementation we could find | 408 |
+| `no_reference`: the second program has no implementation we could find | 406 |
 
 ### Second program: `convention` — 54 functions
 

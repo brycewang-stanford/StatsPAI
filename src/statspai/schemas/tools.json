@@ -12346,7 +12346,7 @@
           "type": "boolean"
         },
         "weights": {
-          "description": "Unit weights omega. Changes the target parameter, not just precision -- see :func:`statspai.did.callaway_santanna`.",
+          "description": "Unit weights omega (a unit of weight zero counts as in :func:`callaway_santanna`). Changes the target parameter, not just precision -- see :func:`statspai.did.callaway_santanna`.",
           "type": "string",
           "x-statspai-role": "column"
         },
@@ -13784,12 +13784,11 @@
           "x-statspai-role": "column"
         },
         "inference": {
-          "default": "analytical",
-          "description": "Only ``'bootstrap'`` (resampled within each group) gives standard errors. There is no analytical formula yet: with ``'analytical'``, the default, ``se`` and ``ci`` are None, as with ``'none'``.",
+          "default": "none",
+          "description": "``'none'`` (default) gives the point estimates only: ``se`` and ``ci`` are None. ``'bootstrap'`` resamples within each group and gives both. There is no analytical formula. .. deprecated:: 1.68.0 ``'analytical'``, the default through 1.67, gave no standard errors either. It means ``'none'`` and warns.",
           "enum": [
             "none",
-            "bootstrap",
-            "analytical"
+            "bootstrap"
           ],
           "type": "string"
         },
@@ -16781,7 +16780,7 @@
         },
         "allow_unbalanced_panel": {
           "default": false,
-          "description": "Passed through to :func:`callaway_santanna` and :func:`aggte`.",
+          "description": "Passed through to :func:`callaway_santanna` and :func:`aggte`. A unit of weight zero counts in the bins and in the number of units, as in R ``didFF::distDD``; delete it to keep it out of both.",
           "type": "boolean"
         },
         "alpha": {
@@ -16794,8 +16793,17 @@
           "description": "anticipation parameter (int).",
           "type": "integer"
         },
+        "balance": {
+          "description": "Unbalanced panel: 'pair' (the default) uses the units seen in both periods of a cell, 'full' drops incomplete units first (R didFF's default), 'none' keeps every row (allow_unbalanced_panel=True)",
+          "enum": [
+            "pair",
+            "full",
+            "none"
+          ],
+          "type": "string"
+        },
         "balance_e": {
-          "description": "Passed through to :func:`callaway_santanna` and :func:`aggte`.",
+          "description": "Passed through to :func:`callaway_santanna` and :func:`aggte`. A unit of weight zero counts in the bins and in the number of units, as in R ``didFF::distDD``; delete it to keep it out of both.",
           "type": "integer"
         },
         "binpoints": {
@@ -16847,11 +16855,11 @@
           "x-statspai-role": "column"
         },
         "max_e": {
-          "description": "Passed through to :func:`callaway_santanna` and :func:`aggte`.",
+          "description": "Passed through to :func:`callaway_santanna` and :func:`aggte`. A unit of weight zero counts in the bins and in the number of units, as in R ``didFF::distDD``; delete it to keep it out of both.",
           "type": "number"
         },
         "min_e": {
-          "description": "Passed through to :func:`callaway_santanna` and :func:`aggte`.",
+          "description": "Passed through to :func:`callaway_santanna` and :func:`aggte`. A unit of weight zero counts in the bins and in the number of units, as in R ``didFF::distDD``; delete it to keep it out of both.",
           "type": "number"
         },
         "n_bins": {
@@ -16868,13 +16876,23 @@
           "type": "boolean"
         },
         "t": {
-          "description": "Time period column.",
+          "description": "Time period column; dates are numbered as in :func:`callaway_santanna`.",
           "type": "string",
           "x-aliases": [
             "time"
           ],
           "x-canonical": "time",
           "x-statspai-role": "column"
+        },
+        "variance_convention": {
+          "default": "delta",
+          "description": "estimator='dr' with covariates on repeated cross-sections: 'delta' is Sant'Anna and Zhao (2020), 'reference' is R DRDID / did and Stata csdid; 'didff' also divides by the contributing units only, as R didFF",
+          "enum": [
+            "delta",
+            "reference",
+            "didff"
+          ],
+          "type": "string"
         },
         "weights": {
           "description": "Sampling-weight column",
@@ -19882,7 +19900,7 @@
           ]
         },
         "weights": {
-          "description": "Column of non-negative observation weights. The cohort-by-period regression becomes weighted least squares with R fixest weights= / Stata reghdfe [pw=] semantics (zero-weight rows are dropped, NaN or negative weights raise), keeping the unweighted fit's cluster-robust small-sample convention. Not available with xvar or family='poisson'/'logit'.",
+          "description": "Column of non-negative observation weights. The cohort-by-period regression becomes weighted least squares with R fixest weights= / Stata reghdfe [pw=] semantics (rows of zero or missing weight are dropped, negative weights raise), keeping the unweighted fit's cluster-robust small-sample convention. Not available with xvar or family='poisson'/'logit'.",
           "type": "string",
           "x-statspai-role": "column"
         },
@@ -21298,12 +21316,11 @@
           "x-statspai-role": "column"
         },
         "inference": {
-          "default": "analytical",
-          "description": "Only ``'bootstrap'`` (resampled within each group) gives standard errors. There is no analytical formula yet: with ``'analytical'``, the default, ``se`` and ``ci`` are None, as with ``'none'``.",
+          "default": "none",
+          "description": "``'none'`` (default) gives the point estimates only: ``se`` and ``ci`` are None. ``'bootstrap'`` resamples within each group and gives both. There is no analytical formula. .. deprecated:: 1.68.0 ``'analytical'``, the default through 1.67, gave no standard errors either. It means ``'none'`` and warns.",
           "enum": [
-            "analytical",
-            "bootstrap",
-            "none"
+            "none",
+            "bootstrap"
           ],
           "type": "string"
         },
@@ -22703,7 +22720,7 @@
         },
         "allow_unbalanced_panel": {
           "default": false,
-          "description": "Passed through to :func:`callaway_santanna`. ``weights`` names a sampling-weight column; leaving it unset weights every unit equally.",
+          "description": "Passed through to :func:`callaway_santanna`. ``weights`` names a sampling-weight column; leaving it unset weights every unit equally. A unit of weight zero still counts in the outcome range that the bins cover and in the number of units, as in R ``didFF``; delete it to keep it out of both.",
           "type": "boolean"
         },
         "alpha": {
@@ -22713,8 +22730,17 @@
         },
         "anticipation": {
           "default": 0,
-          "description": "Passed through to :func:`callaway_santanna`. ``weights`` names a sampling-weight column; leaving it unset weights every unit equally.",
+          "description": "Passed through to :func:`callaway_santanna`. ``weights`` names a sampling-weight column; leaving it unset weights every unit equally. A unit of weight zero still counts in the outcome range that the bins cover and in the number of units, as in R ``didFF``; delete it to keep it out of both.",
           "type": "integer"
+        },
+        "balance": {
+          "description": "Unbalanced panel: 'pair' (the default) uses the units seen in both periods of a cell, 'full' drops incomplete units first (R didFF's default), 'none' keeps every row (allow_unbalanced_panel=True)",
+          "enum": [
+            "pair",
+            "full",
+            "none"
+          ],
+          "type": "string"
         },
         "balance_e": {
           "description": "Only bites under aggregation='dynamic': keep cohorts observed for this many event times",
@@ -22729,7 +22755,7 @@
         },
         "control_group": {
           "default": "nevertreated",
-          "description": "Passed through to :func:`callaway_santanna`. ``weights`` names a sampling-weight column; leaving it unset weights every unit equally.",
+          "description": "Passed through to :func:`callaway_santanna`. ``weights`` names a sampling-weight column; leaving it unset weights every unit equally. A unit of weight zero still counts in the outcome range that the bins cover and in the number of units, as in R ``didFF``; delete it to keep it out of both.",
           "enum": [
             "nevertreated",
             "notyettreated"
@@ -22738,7 +22764,7 @@
         },
         "estimator": {
           "default": "dr",
-          "description": "Passed through to :func:`callaway_santanna`. ``weights`` names a sampling-weight column; leaving it unset weights every unit equally.",
+          "description": "Passed through to :func:`callaway_santanna`. ``weights`` names a sampling-weight column; leaving it unset weights every unit equally. A unit of weight zero still counts in the outcome range that the bins cover and in the number of units, as in R ``didFF``; delete it to keep it out of both.",
           "enum": [
             "dr",
             "drimp",
@@ -22791,7 +22817,7 @@
         },
         "panel": {
           "default": true,
-          "description": "Passed through to :func:`callaway_santanna`. ``weights`` names a sampling-weight column; leaving it unset weights every unit equally.",
+          "description": "Passed through to :func:`callaway_santanna`. ``weights`` names a sampling-weight column; leaving it unset weights every unit equally. A unit of weight zero still counts in the outcome range that the bins cover and in the number of units, as in R ``didFF``; delete it to keep it out of both.",
           "type": "boolean"
         },
         "random_state": {
@@ -22804,7 +22830,7 @@
           "x-canonical": "seed"
         },
         "t": {
-          "description": "Time period column.",
+          "description": "Time period column; dates are numbered as in :func:`callaway_santanna`.",
           "type": "string",
           "x-aliases": [
             "time"
@@ -22812,13 +22838,23 @@
           "x-canonical": "time",
           "x-statspai-role": "column"
         },
+        "variance_convention": {
+          "default": "delta",
+          "description": "estimator='dr' with covariates on repeated cross-sections: 'delta' is Sant'Anna and Zhao (2020), 'reference' is R DRDID / did and Stata csdid; 'didff' also divides by the contributing units only, as R didFF",
+          "enum": [
+            "delta",
+            "reference",
+            "didff"
+          ],
+          "type": "string"
+        },
         "weights": {
           "description": "Sampling-weight column; unset weights every unit equally",
           "type": "string",
           "x-statspai-role": "column"
         },
         "x": {
-          "description": "Passed through to :func:`callaway_santanna`. ``weights`` names a sampling-weight column; leaving it unset weights every unit equally.",
+          "description": "Passed through to :func:`callaway_santanna`. ``weights`` names a sampling-weight column; leaving it unset weights every unit equally. A unit of weight zero still counts in the outcome range that the bins cover and in the number of units, as in R ``didFF``; delete it to keep it out of both.",
           "items": {
             "type": "string"
           },
@@ -23415,12 +23451,11 @@
           "x-statspai-role": "column"
         },
         "inference": {
-          "default": "analytical",
-          "description": "Only ``'bootstrap'`` (resampled within each group) gives standard errors. There is no analytical formula yet: with ``'analytical'``, the default, ``se`` and ``ci`` are None, as with ``'none'``.",
+          "default": "none",
+          "description": "``'none'`` (default) gives the point estimates only: ``se`` and ``ci`` are None. ``'bootstrap'`` resamples within each group and gives both. There is no analytical formula. .. deprecated:: 1.68.0 ``'analytical'``, the default through 1.67, gave no standard errors either. It means ``'none'`` and warns.",
           "enum": [
-            "analytical",
-            "bootstrap",
-            "none"
+            "none",
+            "bootstrap"
           ],
           "type": "string"
         },
@@ -23771,7 +23806,7 @@
           "type": "string"
         },
         "weights": {
-          "description": "Strictly positive estimation weights for both stages (R did2s weights= / Stata [aw=])",
+          "description": "Estimation weights for both stages (rows with a missing or zero weight are dropped with a warning) (R did2s weights= / Stata [aw=])",
           "type": "string",
           "x-statspai-role": "column"
         },
@@ -24417,7 +24452,7 @@
           "x-statspai-source": "signature"
         },
         "weights": {
-          "description": "Per-person weights (e.g. stabilised IP weights), used in the hazard fit as probability weights and held fixed in the standard errors. The standardisation averages over persons unweighted.",
+          "description": "Per-person weights (e.g. stabilised IP weights), used in the hazard fit as probability weights and held fixed in the standard errors. The standardisation averages over persons unweighted. A person with a missing or zero weight is dropped with a warning, from that average too.",
           "type": "string",
           "x-statspai-role": "column",
           "x-statspai-source": "signature"
@@ -28576,7 +28611,7 @@
           "type": "string"
         },
         "weights": {
-          "description": "Observation weights column.",
+          "description": "Observation weights column. A row with a missing weight is dropped with a warning. A row of weight zero has no part in the regressions but still counts in the cut points, the evaluation grid and the moderator's bandwidth, which R ``interflex`` takes from all rows; delete it to keep it out of them. It is not in the residual degrees of freedom.",
           "type": "string",
           "x-statspai-role": "column"
         },
@@ -29365,12 +29400,12 @@
         },
         "include_clr_ci": {
           "default": false,
-          "description": "Optionally invert CLR / K tests on a grid for the matching confidence set (slower; CLR critical values are the exact conditional quantiles). With ``cluster`` the tests are the cluster-robust ones of Stata ``weakiv``, as in ``sp.weakrobust(cluster=)``; without it they assume homoskedastic errors whatever ``vcov`` says, as R ``ivmodel`` does. The same holds for the Anderson-Rubin test; ``sp.weakrobust(test_vcov='robust')`` and ``sp.anderson_rubin_test(ar_vcov=)`` have the robust versions.",
+          "description": "Optionally invert CLR / K tests on a grid for the matching confidence set (slower; CLR critical values are the exact conditional quantiles). With ``cluster`` the tests are the cluster-robust ones of Stata ``weakiv``, as in ``sp.weakrobust(cluster=)``; without it ``test_vcov`` chooses their variance.",
           "type": "boolean"
         },
         "include_k_ci": {
           "default": false,
-          "description": "Optionally invert CLR / K tests on a grid for the matching confidence set (slower; CLR critical values are the exact conditional quantiles). With ``cluster`` the tests are the cluster-robust ones of Stata ``weakiv``, as in ``sp.weakrobust(cluster=)``; without it they assume homoskedastic errors whatever ``vcov`` says, as R ``ivmodel`` does. The same holds for the Anderson-Rubin test; ``sp.weakrobust(test_vcov='robust')`` and ``sp.anderson_rubin_test(ar_vcov=)`` have the robust versions.",
+          "description": "Optionally invert CLR / K tests on a grid for the matching confidence set (slower; CLR critical values are the exact conditional quantiles). With ``cluster`` the tests are the cluster-robust ones of Stata ``weakiv``, as in ``sp.weakrobust(cluster=)``; without it ``test_vcov`` chooses their variance.",
           "type": "boolean"
         },
         "instruments": {
@@ -29405,9 +29440,17 @@
           ],
           "x-canonical": "seed"
         },
+        "test_vcov": {
+          "description": "Variance of the AR / CLR / K tests: 'vcov' follows vcov, 'classic' assumes homoskedastic errors; None is cluster-robust with cluster and 'classic' without",
+          "enum": [
+            "classic",
+            "vcov"
+          ],
+          "type": "string"
+        },
         "vcov": {
           "default": "HC1",
-          "description": "Heteroskedasticity-robust covariance type",
+          "description": "Covariance type of the SE and the effective F; the AR / CLR / K tests follow it with test_vcov='vcov'",
           "enum": [
             "HC0",
             "HC1",
@@ -31226,7 +31269,7 @@
           "type": "string"
         },
         "weights": {
-          "description": "Cell population weights. If None, each row treated as individual-level data (weight = 1).",
+          "description": "Cell population weights. If None, each row treated as individual-level data (weight = 1). A cell with zero population keeps its rate, which the composition effect uses, as in R ``DasGuptR``; a cell with a missing weight is dropped with a warning and then has no rate (zero) in that group.",
           "type": "string",
           "x-statspai-role": "column"
         }
@@ -31750,7 +31793,7 @@
     "name": "lasso_select"
   },
   {
-    "description": "Per-row mean of a variable over the other rows of its group (peer / coworker average), excluding the row itself and the rows flagged by exclude= from every peer pool; NaN with a warning when no peer is left. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Failure modes: leave_out_mean: group= needs at least one column -> Pass the column(s) that define the peer groups; leave_out_mean: column(s) <missing> not in data -> Pass existing column names; leave_out_mean: weights must be non-negative -> Drop or fix the negative weights. Alternatives: sp.egen.",
+    "description": "Per-row mean of a variable over the other rows of its group (peer / coworker average), excluding the row itself and the rows flagged by exclude= from every peer pool; NaN with a warning when no peer is left. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Failure modes: leave_out_mean: group= needs at least one column -> Pass the column(s) that define the peer groups; leave_out_mean: column(s) <missing> not in data -> Pass existing column names. Alternatives: sp.egen.",
     "input_schema": {
       "properties": {
         "exclude": {
@@ -33622,7 +33665,7 @@
           "type": "array"
         },
         "weights": {
-          "description": "Column of observation (sampling) weights, R ``ltmle``'s ``observation.weights``: they weight every treatment, censoring and outcome regression, the targeting fluctuations (as ``weight / prod g``), the plug-in mean and the influence curve. Estimates and the influence-curve standard error equal R ``ltmle`` 1.3-0 (``tests/reference_parity/test_ltmle_weights_parity.py``).",
+          "description": "Column of observation (sampling) weights, R ``ltmle``'s ``observation.weights``: they weight every treatment, censoring and outcome regression, the targeting fluctuations (as ``weight / prod g``), the plug-in mean and the influence curve. A row with a missing weight is dropped with a warning; a row of weight zero counts in ``n``, as in R ``ltmle``. Estimates and the influence-curve standard error equal R ``ltmle`` 1.3-0 (``tests/reference_parity/test_ltmle_weights_parity.py``).",
           "type": "string",
           "x-statspai-role": "column"
         },
@@ -33726,7 +33769,7 @@
           "type": "array"
         },
         "weights": {
-          "description": "Observation (sampling) weights column (R ``observation.weights``).",
+          "description": "Observation (sampling) weights column (R ``observation.weights``). A row with a missing weight is dropped with a warning; a row of weight zero counts in ``n`` and in ``msm_weights='empirical'``, as in R ``ltmleMSM``.",
           "type": "string",
           "x-statspai-role": "column"
         },
@@ -39851,7 +39894,7 @@
         },
         "psd_correct": {
           "default": true,
-          "description": "Project V onto PSD cone by zeroing negative eigenvalues.",
+          "description": "Project V onto PSD cone by zeroing negative eigenvalues. When the only coefficient has a negative variance nothing is left of it: the entry is NaN and a ``RuntimeWarning`` says so.",
           "type": "boolean"
         },
         "resid": {
@@ -42031,6 +42074,15 @@
           "default": false,
           "description": "method='fd' only: intercept in the differenced equation (Stata regress D.y D.x; default is the nocons fit)",
           "type": "boolean"
+        },
+        "cre_estimator": {
+          "default": "gls",
+          "description": "Estimator of method='chamberlain' (balanced panels): 'gls', random effects with the regressors of every period added (xtreg, re; the slope is the within estimate), or 'minimum_distance', the common slope closest to the regressions of each period (R plm::piest), weighted by their variance under robust='nonrobust' or 'robust'",
+          "enum": [
+            "gls",
+            "minimum_distance"
+          ],
+          "type": "string"
         },
         "dk_lags": {
           "description": "Bartlett truncation lag of robust='driscoll-kraay' (Stata xtscc, lag(#)); default floor(4 (T/100)^(2/9)). With ssc='stata' the scaling is xtscc's (pooled, fe)",
@@ -47511,7 +47563,7 @@
           "type": "string"
         },
         "weights": {
-          "description": "Sampling-weight column (or array): minimises the weighted check loss, covariance as quantreg on the rescaled data. Without vce= the default becomes 'robust'. Weights must be positive",
+          "description": "Sampling-weight column (or array): minimises the weighted check loss, covariance as quantreg on the rescaled data. Without vce= the default becomes 'robust'. Rows with a missing or zero weight are dropped with a warning",
           "type": "string",
           "x-statspai-role": "column"
         },
@@ -51793,7 +51845,7 @@
           "type": "string"
         },
         "weights": {
-          "description": "Observation weights for the polynomial fit.",
+          "description": "Observation weights for the polynomial fit. A row of weight zero counts in the bins, as in R ``rdplot``; one with a missing weight is dropped with a warning.",
           "type": "string",
           "x-statspai-role": "column"
         },
@@ -53667,9 +53719,19 @@
           "type": "string"
         },
         "p": {
-          "default": 1,
-          "description": "Local polynomial order (1 = local linear). R and Stata ``rdrobust(deriv = 1)`` take ``p = 2`` when no order is given; pass ``p=2`` for their default.",
+          "default": 2,
+          "description": "Local polynomial order (2 = local quadratic), one above the derivative that is estimated: the order R and Stata ``rdrobust(deriv = 1)`` take when none is given. The bias correction uses order ``p + 1``. .. versionchanged:: 1.68 The default is ``2``; it was ``1`` (local linear). Pass ``p=1`` for the earlier numbers, which also have a bias correction of order 2 and their own bandwidth.",
           "type": "integer"
+        },
+        "rdrobust_version": {
+          "default": "4.0.0",
+          "description": "R release of rdrobust whose numerical conventions are followed, as in ``sp.rdrobust``. ``'4.1.1'`` is also Stata 11.1.1, and ``'4.1.4'`` is also Stata 11.1.3 (December 2026). See the notes for the size of the difference. .. versionadded:: 1.68",
+          "enum": [
+            "4.0.0",
+            "4.1.1",
+            "4.1.4"
+          ],
+          "type": "string"
         },
         "treatment": {
           "description": "Treatment variable for fuzzy RKD. If None, estimate the reduced-form kink in E[Y|X] (sharp / reduced-form RKD).",
@@ -56814,7 +56876,7 @@
           "type": "array"
         },
         "weights": {
-          "description": "Analytic weights (column name or array), strictly positive; weighted R-squared as in lm(weights=).",
+          "description": "Analytic weights (column name or array); rows with a missing or zero weight are dropped with a warning; weighted R-squared as in lm(weights=).",
           "type": "string",
           "x-statspai-role": "column"
         },
@@ -62461,7 +62523,7 @@
       "properties": {
         "alpha": {
           "default": 0.05,
-          "description": "Significance level. Only ``0.05`` is implemented, as in R ``ivDiag``; the 1% table LMMP also print is not.",
+          "description": "Significance level: ``0.05`` or ``0.01``, the two levels LMMP tabulate. R ``ivDiag`` has the 5% table only.",
           "type": "number"
         },
         "first_stage_F": {
@@ -62871,15 +62933,16 @@
         },
         "maxiter": {
           "default": 100,
-          "description": "Not used: the estimator is the two-step 3SLS of ``reg3``.",
+          "description": "With ``method='iterative'``, the largest number of three-stage steps; ``1`` is the two-step estimate (Stata ``iterate()``, R systemfit ``maxit``). The other methods do not iterate, and warn when it is set.",
           "type": "integer"
         },
         "method": {
           "default": "3sls",
-          "description": "``'2sls'`` is Stata's ``reg3 ..., 2sls``: equation-by-equation two-stage least squares reported as one system, with a block- diagonal covariance (each equation's ``sigma_ii (Xhat'Xhat)^-1``; Stata's ``e(V)`` has zero cross-equation blocks). Stata turns ``dfk`` and ``small`` on by default for ``2sls``; pass ``dfk=True, small=True`` to reproduce ``reg3, 2sls`` (then each equation's standard errors equal ``ivregress 2sls ..., small``).",
+          "description": "``'3sls'`` weights the system once, with the residual covariance of the 2SLS estimates. ``'iterative'`` recomputes that covariance from the 3SLS residuals and repeats until it settles: Stata's ``reg3 ..., ireg3``, R ``systemfit(\"3SLS\", maxit = )``. It is not full-information maximum likelihood. With weak instruments the iteration can run away (``ConvergenceFailure``), and if one equation contains every variable of another it can turn the two into the same equation (``IdentificationFailure``); Stata and R print such numbers. ``'2sls'`` is Stata's ``reg3 ..., 2sls``: equation-by-equation two-stage least squares reported as one system, with a block- diagonal covariance (each equation's ``sigma_ii (Xhat'Xhat)^-1``; Stata's ``e(V)`` has zero cross-equation blocks). Stata turns ``dfk`` and ``small`` on by default for ``2sls``; pass ``dfk=True, small=True`` to reproduce ``reg3, 2sls`` (then each equation's standard errors equal ``ivregress 2sls ..., small``).",
           "enum": [
             "3sls",
-            "2sls"
+            "2sls",
+            "iterative"
           ],
           "type": "string"
         },
@@ -62887,6 +62950,11 @@
           "default": false,
           "description": "t statistics, p-values and intervals with ``M * n - sum(k_m)`` degrees of freedom (``result.df_resid``), as Stata ``reg3 ..., small``. Coefficients and standard errors unchanged.",
           "type": "boolean"
+        },
+        "tol": {
+          "default": 1e-08,
+          "description": "With ``method='iterative'``: stop when no element of the residual covariance moves by more than ``tol``, in correlation units.",
+          "type": "number"
         }
       },
       "required": [
@@ -68087,7 +68155,7 @@
     "name": "xtlsdvc"
   },
   {
-    "description": "Mean group, demeaned mean group and common correlated effects (mean group or pooled) estimators for heterogeneous panels (Stata xtmg / xtdcce2, plm pmg / pcce). Validation: certified parity evidence. Assumptions: Heterogeneous slopes; Common factors are captured by cross-sectional means (CCE); N and T moderately large. Failure modes: <fn>: the regressors of unit <design.unit_labels[i]> are collinear, so its coefficients are not identified -> Drop that unit or the term that is constant in it. Alternatives: sp.xtrc, sp.panel.",
+    "description": "Mean group, demeaned mean group and common correlated effects (mean group or pooled) estimators for heterogeneous panels (Stata xtmg / xtdcce2, plm pmg / pcce). Validation: certified parity evidence. Assumptions: Heterogeneous slopes; Common factors are captured by cross-sectional means (CCE); N and T moderately large. Failure modes: <fn>: the regressors of unit <units_partial[0]> are collinear, so no slope can be averaged over the units -> Drop that unit or the term that is constant in it. Alternatives: sp.xtrc, sp.panel.",
     "input_schema": {
       "properties": {
         "alpha": {
@@ -68098,7 +68166,7 @@
         },
         "cce_scaling": {
           "default": "plm",
-          "description": "Scaling of the pooled CCE variance on unbalanced panels (ignored otherwise). ``\"plm\"`` divides ``sum X'MX`` by the number of rows and the dispersion term by ``min(T_i)^2``, as ``plm::pcce``; ``\"unit\"`` scales each unit by its own ``T_i``, as ``xtdcce2``. The two agree on balanced panels.",
+          "description": "Scaling of the pooled CCE variance on unbalanced panels (ignored otherwise). ``\"plm\"`` divides ``sum X'MX`` by the number of rows and the dispersion term by ``min(T_i)^2``, as ``plm::pcce``; ``\"unit\"`` scales each unit by its own ``T_i``, as ``xtdcce2``. The two agree on balanced panels. In a unit whose regressors are collinear the missing coefficient enters the dispersion term as that program has",
           "enum": [
             "plm",
             "unit"
@@ -68359,7 +68427,7 @@
     "name": "xtpcse"
   },
   {
-    "description": "Random-effects Poisson panel model with gamma heterogeneity (Stata xtpoisson, re), from the closed-form panel likelihood, with exposure / offset and the boundary test of alpha = 0. Validation: certified parity evidence. Assumptions: Heterogeneity is gamma with mean one and independent of x; Counts are Poisson given the heterogeneity. Failure modes: sp.xtpoisson: pass offset= or exposure=, not both -> Use offset=log(exposure) or exposure= alone; sp.xtpoisson: the regressors are collinear (with the constant) -> Drop collinear regressors. Alternatives: sp.poisson, sp.fepois.",
+    "description": "Random-effects Poisson panel model with gamma heterogeneity (Stata xtpoisson, re), from the closed-form panel likelihood, with exposure / offset and the boundary test of alpha = 0. Validation: certified parity evidence. Assumptions: Heterogeneity is gamma with mean one and independent of x; Counts are Poisson given the heterogeneity. Failure modes: sp.xtpoisson: pass offset= or exposure=, not both -> Use offset=log(exposure) or exposure= alone. Alternatives: sp.poisson, sp.fepois.",
     "input_schema": {
       "properties": {
         "alpha": {
@@ -68405,7 +68473,7 @@
           "x-statspai-source": "signature"
         },
         "x": {
-          "description": "Regressors; a constant is added.",
+          "description": "Regressors; a constant is added. One that depends on the constant and the regressors before it is omitted with a note, as in Stata, and listed in ``model_info['omitted']``.",
           "items": {
             "type": "string"
           },
@@ -68429,7 +68497,7 @@
     "name": "xtpoisson"
   },
   {
-    "description": "Swamy random-coefficients panel regression combining unit OLS slopes by GLS, with the parameter-constancy chi-square test (Stata xtrc, plm::pvcm). Validation: certified parity evidence. Assumptions: Slopes are random around a common mean; Unit errors are independent; Each unit has more periods than regressors. Failure modes: <fn>: no unit can estimate <bad>; the term is collinear in every unit -> Remove the term from the formula. Alternatives: sp.xtmg, sp.panel.",
+    "description": "Swamy random-coefficients panel regression combining unit OLS slopes by GLS, with the parameter-constancy chi-square test (Stata xtrc, plm::pvcm). Validation: certified parity evidence. Assumptions: Slopes are random around a common mean; Unit errors are independent; Each unit has more periods than regressors. Failure modes: <fn>: no unit can estimate <[o['variable'] for o in omitted]>; the terms do not vary within units, or are collinear -> Add a regressor that varies within units. Alternatives: sp.xtmg, sp.panel.",
     "input_schema": {
       "properties": {
         "alpha": {

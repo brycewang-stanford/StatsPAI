@@ -1,4 +1,5 @@
 {
+  "study": "sdid_placebo_interval",
   "statspai_version": "1.67.0",
   "truth": 3.0,
   "level": 0.95,

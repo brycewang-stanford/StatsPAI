@@ -64,7 +64,7 @@ Functions without a scope map are not listed. That is not a claim that they lack
 | `oaxaca` | 20 | 20 / 20 | 16 / 20 | -- | -- | -- | 16 / 20 | 16 / 20 |
 | `ologit` | 5 | 5 / 5 | 5 / 5 | -- | -- | -- | 5 / 5 | 5 / 5 |
 | `oprobit` | 5 | 5 / 5 | 5 / 5 | -- | -- | -- | 5 / 5 | 5 / 5 |
-| `panel` | 144 | 99 / 144 | 46 / 144 | -- | 5 / 144 | -- | 46 / 144 | 46 / 144 |
+| `panel` | 144 | 99 / 144 | 48 / 144 | -- | 5 / 144 | -- | 45 / 144 | 48 / 144 |
 | `poisson` | 20 | 15 / 20 | 12 / 20 | -- | 2 / 20 | -- | 12 / 20 | 12 / 20 |
 | `ppmlhdfe` | 72 | 54 / 72 | 9 / 72 | -- | -- | -- | 7 / 72 | 9 / 72 |
 | `probit` | 40 | 20 / 40 | 11 / 40 | -- | 2 / 40 | -- | 11 / 40 | 11 / 40 |
@@ -75,7 +75,7 @@ Functions without a scope map are not listed. That is not a claim that they lack
 | `rdrobust` | 25920 | 159 / 25920 | 159 / 25920 | -- | -- | -- | 159 / 25920 | 159 / 25920 |
 | `regress` | 112 | 112 / 112 | 30 / 112 | -- | 5 / 112 | 1 / 112 | 29 / 112 | 30 / 112 |
 | `rifreg` | 50 | 13 / 50 | 13 / 50 | -- | -- | -- | 13 / 50 | 13 / 50 |
-| `sdid` | 288 | 60 / 288 | 27 / 288 | -- | -- | -- | 24 / 288 | 27 / 288 |
+| `sdid` | 576 | 120 / 576 | 54 / 576 | -- | -- | -- | 33 / 576 | 54 / 576 |
 | `sensemakr` | 144 | 108 / 144 | 108 / 144 | -- | -- | 24 / 144 | 9 / 144 | 9 / 144 |
 | `stacked_did` | 9216 | 116 / 9216 | 116 / 9216 | -- | -- | -- | 55 / 9216 | 116 / 9216 |
 | `sun_abraham` | 108 | 63 / 108 | 63 / 108 | 6 / 108 | -- | -- | 22 / 108 | 63 / 108 |
@@ -269,9 +269,9 @@ Cells whose strongest evidence for an output is not a reference row. These are r
 | `oprobit` | se | 0 | 0 | 0 | 0 | 0 |
 | `oprobit` | interval | 0 | 0 | 0 | 0 | 0 |
 | `panel` | estimate | 0 | 0 | 0 | 0 | 45 |
-| `panel` | se | 0 | 0 | 0 | 0 | 98 |
+| `panel` | se | 0 | 0 | 0 | 0 | 96 |
 | `panel` | joint_test | 0 | 0 | 0 | 1 | 138 |
-| `panel` | interval | 0 | 0 | 0 | 0 | 98 |
+| `panel` | interval | 0 | 0 | 0 | 0 | 99 |
 | `poisson` | estimate | 0 | 0 | 0 | 0 | 5 |
 | `poisson` | se | 0 | 0 | 0 | 0 | 8 |
 | `poisson` | joint_test | 0 | 0 | 0 | 0 | 18 |
@@ -307,10 +307,10 @@ Cells whose strongest evidence for an output is not a reference row. These are r
 | `rifreg` | estimate | 0 | 0 | 0 | 1 | 36 |
 | `rifreg` | se | 0 | 0 | 0 | 1 | 36 |
 | `rifreg` | interval | 0 | 0 | 0 | 0 | 37 |
-| `sdid` | estimate | 0 | 0 | 0 | 0 | 228 |
-| `sdid` | se | 0 | 11 | 0 | 0 | 250 |
-| `sdid` | coverage | 0 | 0 | 1 | 0 | 287 |
-| `sdid` | interval | 0 | 0 | 0 | 0 | 264 |
+| `sdid` | estimate | 0 | 0 | 0 | 0 | 456 |
+| `sdid` | se | 0 | 22 | 0 | 0 | 500 |
+| `sdid` | coverage | 0 | 0 | 2 | 0 | 574 |
+| `sdid` | interval | 0 | 0 | 0 | 0 | 543 |
 | `sensemakr` | estimate | 0 | 0 | 0 | 0 | 36 |
 | `sensemakr` | se | 0 | 0 | 0 | 0 | 36 |
 | `sensemakr` | diagnostic | 0 | 0 | 0 | 0 | 120 |
@@ -1685,7 +1685,7 @@ Dimensions: `method` in {fe, twoway, pooled, fd, re, be, mundlak, chamberlain}; 
 | T2 | estimate, se, interval | method=fd/fe/pooled/re/twoway; vce=cluster/robust/unadjusted; ssc=stata; weights=none | `tests/reference_parity/test_panel_ssc_stata_parity.py` | `sp.panel(data, ..., ssc=ssc)` |
 | T2 | estimate, se, interval | method=be; vce=unadjusted; ssc=stata; weights=none | `tests/reference_parity/test_panel_ssc_stata_parity.py` | `sp.panel(data, ..., ssc=ssc)` |
 | T2 | estimate, se, interval | method=mundlak; vce=cluster/unadjusted; ssc=stata; weights=none | `tests/reference_parity/test_panel_ssc_stata_parity.py` | `sp.panel(data, ..., ssc=ssc)` |
-| T2 | estimate, se, interval | method=chamberlain; vce=cluster; ssc=stata; weights=none | `tests/reference_parity/test_panel_ssc_stata_parity.py` | `sp.panel(data, ..., ssc=ssc)` |
+| T2 | estimate, se | method=chamberlain; vce=cluster/robust/unadjusted; ssc=stata; weights=none | `tests/reference_parity/test_chamberlain_parity.py` | `sp.panel(d, 'y ~ x1 + x2 + h + z', method='chamberlain')` |
 | T2 | estimate, se, interval | method=fe/pooled/twoway; vce=cluster/unadjusted; ssc=stata; weights=set | `tests/reference_parity/test_panel_ssc_stata_parity.py` | `sp.panel(data, ..., ssc=ssc)` |
 | T2 | estimate, se, interval | method=fd/fe/pooled/twoway; vce=cluster/robust/unadjusted; ssc=fixest; weights=none | `tests/reference_parity/test_panel_ssc_stata_parity.py` | `sp.panel(data, ..., ssc=ssc)` |
 | T2 | estimate, se, interval | method=fe/pooled/twoway; vce=cluster/robust/unadjusted; ssc=fixest; weights=set | `tests/reference_parity/test_panel_ssc_stata_parity.py` | `sp.panel(data, ..., ssc=ssc)` |
@@ -1919,20 +1919,25 @@ Dimensions: `statistic` in {quantile, mean, variance, std, log_var, iqr, gini, t
 
 ### `sdid`
 
-Dimensions: `method` in {sdid, sc, did}; `se_method` in {placebo, bootstrap, jackknife, noinference}; `code_path` in {native, synthdid, r}; `interface` in {treated_unit, treat}; `design` in {block, staggered}; `covariates` in {none, projected}.
+Dimensions: `method` in {sdid, sc, did}; `se_method` in {placebo, bootstrap, jackknife, noinference}; `code_path` in {native, synthdid, r}; `interface` in {treated_unit, treat}; `design` in {block, staggered}; `covariates` in {none, projected}; `ci_method` in {normal, placebo}.
 
 | Kind | Outputs | Configuration run | Artifact | Entry point |
 | --- | --- | --- | --- | --- |
-| T2 | estimate | method=sdid; se_method=placebo; code_path=native; interface=treated_unit; design=block; covariates=none | `tests/r_parity/12_sdid.py` | `sp.sdid(backend='native')` |
-| T2 | estimate, se, interval | method=did/sc/sdid; se_method=jackknife/noinference; code_path=native; interface=treat; design=block/staggered; covariates=none/projected | `tests/reference_parity/test_sdid_staggered_parity.py` | `sp.sdid(treat=...)` |
-| B | coverage | method=sdid; se_method=placebo; code_path=native; interface=treated_unit; design=block; covariates=none | `tests/coverage_monte_carlo/results_b1000/coverage_b1000.json` | `sp.sdid()` |
-| T2 | estimate, se | method=did/sc/sdid; se_method=jackknife; code_path=native; interface=treated_unit; design=block; covariates=none | `tests/reference_parity/test_did_synth_R_parity.py` | `sp.sdid(treated_unit=...)` |
-| T2 | estimate | method=sdid; se_method=placebo; code_path=native; interface=treated_unit; design=block; covariates=none | `tests/reference_parity/test_sdid_parity.py` | `sp.sdid()` |
-| S | se | method=did/sc/sdid; se_method=bootstrap/placebo; code_path=native; interface=treated_unit; design=block; covariates=none | `tests/reference_parity/test_sdid_resampling_screen.py` | `sp.sdid(treated_unit=...)` |
-| S | se | method=did/sc/sdid; se_method=placebo; code_path=native; interface=treat; design=block; covariates=none | `tests/reference_parity/test_sdid_resampling_screen.py` | `sp.sdid(treat=...)` |
-| S | se | method=sdid; se_method=bootstrap/placebo; code_path=native; interface=treat; design=staggered; covariates=none | `tests/reference_parity/test_sdid_resampling_screen.py` | `sp.sdid(treat=...)` |
+| T2 | estimate | method=sdid; se_method=placebo; code_path=native; interface=treated_unit; design=block; covariates=none; ci_method=normal | `tests/r_parity/12_sdid.py` | `sp.sdid(backend='native')` |
+| T2 | estimate, se, interval | method=did/sc/sdid; se_method=jackknife/noinference; code_path=native; interface=treat; design=block/staggered; covariates=none/projected; ci_method=normal | `tests/reference_parity/test_sdid_staggered_parity.py` | `sp.sdid(treat=...)` |
+| B | coverage | method=sdid; se_method=placebo; code_path=native; interface=treated_unit; design=block; covariates=none; ci_method=normal | `tests/coverage_monte_carlo/results_b1000/coverage_b1000.json` | `sp.sdid()` |
+| B | coverage | method=sdid; se_method=placebo; code_path=native; interface=treated_unit; design=block; covariates=none; ci_method=placebo | `tests/test_reliability_sdid_placebo_interval.py` | `sp.sdid(ci_method='placebo')` |
+| T2 | estimate, se | method=did/sc/sdid; se_method=jackknife; code_path=native; interface=treated_unit; design=block; covariates=none; ci_method=normal | `tests/reference_parity/test_did_synth_R_parity.py` | `sp.sdid(treated_unit=...)` |
+| T2 | estimate | method=sdid; se_method=placebo; code_path=native; interface=treated_unit; design=block; covariates=none; ci_method=normal | `tests/reference_parity/test_sdid_parity.py` | `sp.sdid()` |
+| S | se | method=did/sc/sdid; se_method=bootstrap/placebo; code_path=native; interface=treated_unit; design=block; covariates=none; ci_method=normal | `tests/reference_parity/test_sdid_resampling_screen.py` | `sp.sdid(treated_unit=...)` |
+| S | se | method=did/sc/sdid; se_method=placebo; code_path=native; interface=treat; design=block; covariates=none; ci_method=normal | `tests/reference_parity/test_sdid_resampling_screen.py` | `sp.sdid(treat=...)` |
+| S | se | method=sdid; se_method=bootstrap/placebo; code_path=native; interface=treat; design=staggered; covariates=none; ci_method=normal | `tests/reference_parity/test_sdid_resampling_screen.py` | `sp.sdid(treat=...)` |
+| T2 | estimate, interval | method=did/sc/sdid; se_method=placebo; code_path=native; interface=treated_unit; design=block; covariates=none; ci_method=placebo | `tests/reference_parity/test_sdid_placebo_ci_parity.py` | `sp.sdid(ci_method='placebo')` |
+| T2 | estimate, interval | method=did/sc/sdid; se_method=placebo; code_path=native; interface=treat; design=block; covariates=none/projected; ci_method=placebo | `tests/reference_parity/test_sdid_placebo_ci_parity.py` | `sp.sdid(treat=..., ci_method='placebo')` |
 
 `se_method` is ignored for estimate: the SE method resamples after the unit and time weights are solved; the ATT is unchanged
+
+`ci_method` is ignored for estimate, se: ci_method only sets the reference distribution of the p-value and the interval (tests/test_sdid_placebo_ci.py)
 
 ### `sensemakr`
 
@@ -2359,6 +2364,9 @@ Simulation studies under `tests/reliability/`, each with its design fixed in the
 | `rd_mass_points` | adjust | coverage | 1000 | 10 | 6 | 0.021 (n=4000, support_per_side=5, 976 refused) |
 | `rd_mass_points` | off | coverage | 1000 | 10 | 5 | 0.021 (n=4000, support_per_side=5, 976 refused) |
 | `rd_mass_points` | cluster | coverage | 1000 | 8 | 0 | 0.001 (n=4000, support_per_side=5, 976 refused) |
+| `sdid_placebo_interval` | normal | coverage | 10000 | 5 | 0 | 0.919 (errors=t3, treated=1, controls=20) |
+| `sdid_placebo_interval` | placebo | coverage | 10000 | 5 | 2 | 0.924 (errors=normal, treated=3, controls=20) |
+| `sdid_placebo_interval` | normal_100 | coverage | 10000 | 3 | 0 | 0.913 (errors=t3, treated=1, controls=20) |
 | `unbalanced_panel` | cs | coverage | 1000 | 8 | 5 | 0.023 (pattern=attrit_outcome, N=400) |
 | `unbalanced_panel` | cs_rcs | coverage | 1000 | 8 | 4 | 0.000 (pattern=attrit_outcome, N=400) |
 | `unbalanced_panel` | bjs | coverage | 1000 | 8 | 5 | 0.000 (pattern=attrit_outcome, N=400) |

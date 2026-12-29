@@ -7102,3 +7102,23 @@ the option round and reproduce to 1e-9; only their traces were recorded anew.
   - `tests/r_parity/results/67_panel_glm_py.json`
   - `tests/r_parity/results/_implementation_trace.json`
   - `tests/orig_parity/results/_implementation_trace.json`
+
+### 2026-12-29 — Track A modules 14, 53 and 55: designs with a calendar year
+
+The freeze is inactive. A column whose mean is more than 1,000 times its
+standard deviation is now measured from its mean while the normal equations
+are solved. In the castle-doctrine data `year` runs over five years only, so
+its mean is 1,418 standard deviations. The robust standard errors of the three
+modules move by at most 8.6e-9 and their gaps to R shrink (module 55, HC3: from
+6e-9 to 3e-13 for the constant) or stay near 1e-9. The other modules of both
+ledgers reproduce to 1e-9; their traces were recorded anew.
+
+- **Effect on the paper.** None in any printed digit: the largest relative
+  change is 8.6e-9 (module 53, slope on `year`). No verdict, tier, tolerance
+  or row count changes.
+- **Paths.**
+  - `tests/r_parity/results/14_ols_cluster_py.json`
+  - `tests/r_parity/results/53_cr2_py.json`
+  - `tests/r_parity/results/55_hc2_hc3_py.json`
+  - `tests/r_parity/results/_implementation_trace.json`
+  - `tests/orig_parity/results/_implementation_trace.json`

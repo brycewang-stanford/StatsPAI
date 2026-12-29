@@ -1374,6 +1374,7 @@
         "tests/external_parity/test_did_paper_gallery.py",
         "tests/external_parity/test_honest_did_paper_parity.py",
         "tests/external_parity/test_published_replications.py",
+        "tests/reference_parity/test_aggte_balance_e_R_parity.py",
         "tests/reference_parity/test_aggte_mpdta_parity.py",
         "tests/reference_parity/test_aggte_r_did_parity.py",
         "tests/reference_parity/test_castle_stata_parity.py",
@@ -1388,6 +1389,7 @@
         "tests/reference_parity/test_cs_row_weights_unbalanced_parity.py",
         "tests/reference_parity/test_cs_weighted_parity.py",
         "tests/reference_parity/test_did_dispatcher_parity.py",
+        "tests/reference_parity/test_didff_doubly_robust_parity.py",
         "tests/reference_parity/test_oct2026_fifth_pass.py",
         "tests/reference_parity/test_opt27_level_R_parity.py",
         "tests/reference_parity/test_parts_m2_did_parity.py",
@@ -1651,8 +1653,11 @@
         "tests/external_parity/test_ding_first_course.py",
         "tests/reference_parity/test_anderson_rubin_parity.py",
         "tests/reference_parity/test_ding_first_course_parity.py",
+        "tests/reference_parity/test_iv_diag_test_vcov_parity.py",
+        "tests/reference_parity/test_iv_large_mean_control_parity.py",
         "tests/reference_parity/test_opt27_iv_options.py",
         "tests/reference_parity/test_option_values_infer_R_parity.py",
+        "tests/reference_parity/test_tf_critical_value_parity.py",
         "tests/reference_parity/test_weakiv_nested_fe_Stata_parity.py",
         "tests/reference_parity/test_weakiv_stata.py"
       ],
@@ -1713,7 +1718,8 @@
         "tests/reference_parity/test_opt27_linear_R_parity.py",
         "tests/reference_parity/test_parts_c1_anova_parity.py",
         "tests/reference_parity/test_postest_dec05r2_parity.py",
-        "tests/reference_parity/test_r_checks_parity.py"
+        "tests/reference_parity/test_r_checks_parity.py",
+        "tests/reference_parity/test_zero_weights_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -3237,7 +3243,8 @@
       "additional_tests": [
         "tests/reference_parity/test_opt27_iv_options.py",
         "tests/reference_parity/test_option_values_iv_parity.py",
-        "tests/reference_parity/test_shiftshare_weights_parity.py"
+        "tests/reference_parity/test_shiftshare_weights_parity.py",
+        "tests/reference_parity/test_zero_weights_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -6660,6 +6667,7 @@
         "tests/external_parity/test_honest_did_paper_parity.py",
         "tests/external_parity/test_published_replications.py",
         "tests/reference_parity/test_absorbing_reference.py",
+        "tests/reference_parity/test_aggte_balance_e_R_parity.py",
         "tests/reference_parity/test_aggte_mpdta_parity.py",
         "tests/reference_parity/test_aggte_r_did_parity.py",
         "tests/reference_parity/test_aggte_vcov_r_parity.py",
@@ -6687,6 +6695,7 @@
         "tests/reference_parity/test_csdid_conventions_stata_parity.py",
         "tests/reference_parity/test_csdid_options_stata_parity.py",
         "tests/reference_parity/test_did_synth_R_parity.py",
+        "tests/reference_parity/test_didff_doubly_robust_parity.py",
         "tests/reference_parity/test_drdid_far_controls_parity.py",
         "tests/reference_parity/test_event_study_vcov_R_parity.py",
         "tests/reference_parity/test_fect_equivalence_parity.py",
@@ -8189,7 +8198,8 @@
     },
     {
       "additional_tests": [
-        "tests/reference_parity/test_cluster_robust_se_parity.py"
+        "tests/reference_parity/test_cluster_robust_se_parity.py",
+        "tests/reference_parity/test_twoway_negative_variance_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -12448,6 +12458,11 @@
       "tolerance": ""
     },
     {
+      "additional_tests": [
+        "tests/reference_parity/test_didff_sample_parity.py",
+        "tests/reference_parity/test_zero_weights_parity.py",
+        "tests/reference_parity/test_didff_doubly_robust_parity.py"
+      ],
       "also_verified_by": [
         "reference_parity"
       ],
@@ -12463,7 +12478,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -13539,6 +13555,7 @@
         "tests/reference_parity/test_anderson_rubin_parity.py",
         "tests/reference_parity/test_effective_f_critical_values.py",
         "tests/reference_parity/test_iv_hdfe_stata_parity.py",
+        "tests/reference_parity/test_iv_large_mean_control_parity.py",
         "tests/reference_parity/test_option_gaps_iv_Stata_parity.py",
         "tests/reference_parity/test_option_values_infer_R_parity.py",
         "tests/reference_parity/test_weakiv_stata.py"
@@ -14455,7 +14472,8 @@
         "tests/reference_parity/test_oct2026_fourth_pass.py",
         "tests/reference_parity/test_oct2026_second_pass.py",
         "tests/reference_parity/test_pretrends_test_Stata_parity.py",
-        "tests/reference_parity/test_side_s1_did2_parity.py"
+        "tests/reference_parity/test_side_s1_did2_parity.py",
+        "tests/reference_parity/test_zero_weights_parity.py"
       ],
       "also_verified_by": [
         "external_parity",
@@ -14980,10 +14998,12 @@
         "tests/reference_parity/test_feglm_native_fixest_parity.py",
         "tests/reference_parity/test_feglm_wild_boottest_parity.py",
         "tests/reference_parity/test_fenegbin_parity.py",
+        "tests/reference_parity/test_large_mean_control_parity.py",
         "tests/reference_parity/test_opt27_fixest_R_parity.py",
         "tests/reference_parity/test_option_values_models_parity.py",
         "tests/reference_parity/test_r_formula_terms_parity.py",
-        "tests/reference_parity/test_scope_post_parity.py"
+        "tests/reference_parity/test_scope_post_parity.py",
+        "tests/reference_parity/test_twoway_negative_variance_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -15057,6 +15077,7 @@
         "tests/reference_parity/test_gaps_econ_parity.py",
         "tests/reference_parity/test_intervals_linear_parity.py",
         "tests/reference_parity/test_iv_hdfe_stata_parity.py",
+        "tests/reference_parity/test_large_mean_control_parity.py",
         "tests/reference_parity/test_native_factor_terms_stata.py",
         "tests/reference_parity/test_opt27_fixest_R_parity.py",
         "tests/reference_parity/test_opt27_lp_did_gaps_Stata_parity.py",
@@ -15073,7 +15094,9 @@
         "tests/reference_parity/test_ssc_presets_Stata_parity.py",
         "tests/reference_parity/test_textbook_syllabus_stata_parity.py",
         "tests/reference_parity/test_two_step_bootstrap_replay_parity.py",
-        "tests/reference_parity/test_wild_cluster_boot_dispatch_parity.py"
+        "tests/reference_parity/test_twoway_negative_variance_parity.py",
+        "tests/reference_parity/test_wild_cluster_boot_dispatch_parity.py",
+        "tests/reference_parity/test_zero_weights_parity.py"
       ],
       "also_in_modules": [
         "15_hdfe_cluster"
@@ -15138,6 +15161,7 @@
         "tests/reference_parity/test_feglm_native_fixest_parity.py",
         "tests/reference_parity/test_feglm_wild_boottest_parity.py",
         "tests/reference_parity/test_gaps_econ_parity.py",
+        "tests/reference_parity/test_large_mean_control_parity.py",
         "tests/reference_parity/test_opt27_fixest_R_parity.py",
         "tests/reference_parity/test_opt27_linear_R_parity.py",
         "tests/reference_parity/test_option_gaps_effects_R_parity.py",
@@ -15146,7 +15170,9 @@
         "tests/reference_parity/test_r_formula_terms_parity.py",
         "tests/reference_parity/test_scope_post_parity.py",
         "tests/reference_parity/test_stata_default_options_parity.py",
-        "tests/reference_parity/test_wild_cluster_boot_dispatch_parity.py"
+        "tests/reference_parity/test_twoway_negative_variance_parity.py",
+        "tests/reference_parity/test_wild_cluster_boot_dispatch_parity.py",
+        "tests/reference_parity/test_zero_weights_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -15911,6 +15937,7 @@
       "status": "analytical-only",
       "test": [
         "tests/reference_parity/test_accounting_research_parity.py",
+        "tests/reference_parity/test_didff_doubly_robust_parity.py",
         "tests/reference_parity/test_r_calls_designs_parity.py",
         "tests/reference_parity/test_r_calls_parity.py",
         "tests/reference_parity/test_r_checks_parity.py",
@@ -15936,6 +15963,7 @@
         "tests/reference_parity/test_etpoisson_stata_parity.py",
         "tests/reference_parity/test_fv_level_one_parity.py",
         "tests/reference_parity/test_hansen_methods_stata_parity.py",
+        "tests/reference_parity/test_i3sls_parity.py",
         "tests/reference_parity/test_iv_gmm_stata_parity.py",
         "tests/reference_parity/test_iv_stata_commands_parity.py",
         "tests/reference_parity/test_iv_twoway_conventions_parity.py",
@@ -16107,8 +16135,11 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_didff_sample_parity.py",
         "tests/reference_parity/test_functional_form_extended_parity.py",
-        "tests/reference_parity/test_functional_form_parity.py"
+        "tests/reference_parity/test_functional_form_parity.py",
+        "tests/reference_parity/test_zero_weights_parity.py",
+        "tests/reference_parity/test_didff_doubly_robust_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -16160,7 +16191,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "track_a",
       "status": "bit-exact",
@@ -16781,9 +16813,9 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_fdid_se_parity.py",
         "tests/reference_parity/test_opt27_synth_R_parity.py",
-        "tests/reference_parity/test_opt27_synth_engines_R_parity.py",
-        "tests/reference_parity/test_opt27_synth_review_R_parity.py"
+        "tests/reference_parity/test_opt27_synth_engines_R_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -18103,7 +18135,8 @@
         "tests/reference_parity/test_option_values_cr2_fe_parity.py",
         "tests/reference_parity/test_option_values_panel_parity.py",
         "tests/reference_parity/test_panel_absorb_ols_parity.py",
-        "tests/reference_parity/test_side_s2_postest_R_parity.py"
+        "tests/reference_parity/test_side_s2_postest_R_parity.py",
+        "tests/reference_parity/test_twoway_negative_variance_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -19424,7 +19457,8 @@
     },
     {
       "additional_tests": [
-        "tests/reference_parity/test_side_s1_decomp_parity.py"
+        "tests/reference_parity/test_side_s1_decomp_parity.py",
+        "tests/reference_parity/test_zero_weights_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -19767,7 +19801,8 @@
         "tests/reference_parity/test_fect_interflex_cv_parity.py",
         "tests/reference_parity/test_opt27_linear_R_parity.py",
         "tests/reference_parity/test_option_gaps_panel_parity.py",
-        "tests/reference_parity/test_option_values_models_parity.py"
+        "tests/reference_parity/test_option_values_models_parity.py",
+        "tests/reference_parity/test_zero_weights_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -20021,7 +20056,8 @@
         "tests/reference_parity/test_opt27_linear_R_parity.py",
         "tests/reference_parity/test_survey_causal_parity.py",
         "tests/reference_parity/test_survey_replicate_parity.py",
-        "tests/reference_parity/test_teffects_probit_stata.py"
+        "tests/reference_parity/test_teffects_probit_stata.py",
+        "tests/reference_parity/test_zero_weights_parity.py"
       ],
       "also_verified_by": [
         "external_parity",
@@ -20226,6 +20262,7 @@
         "tests/reference_parity/test_iv_gmm_stata_parity.py",
         "tests/reference_parity/test_iv_gmm_twoway_parity.py",
         "tests/reference_parity/test_iv_hdfe_stata_parity.py",
+        "tests/reference_parity/test_iv_large_mean_control_parity.py",
         "tests/reference_parity/test_iv_small_Stata_parity.py",
         "tests/reference_parity/test_iv_stata_commands_parity.py",
         "tests/reference_parity/test_iv_sw_first_stage_parity.py",
@@ -20249,6 +20286,8 @@
         "tests/reference_parity/test_side_s3_moments_parity.py",
         "tests/reference_parity/test_textbook_methods_stata_parity.py",
         "tests/reference_parity/test_textbook_syllabus_stata_parity.py",
+        "tests/reference_parity/test_tf_critical_value_parity.py",
+        "tests/reference_parity/test_twoway_negative_variance_parity.py",
         "tests/reference_parity/test_validation_entry_points.py",
         "tests/reference_parity/test_vce_menu_parity.py",
         "tests/reference_parity/test_weakiv_nested_fe_Stata_parity.py",
@@ -20381,10 +20420,13 @@
     {
       "additional_tests": [
         "tests/reference_parity/test_diag_recovery_parity.py",
+        "tests/reference_parity/test_iv_diag_test_vcov_parity.py",
         "tests/reference_parity/test_iv_hdfe_stata_parity.py",
+        "tests/reference_parity/test_iv_large_mean_control_parity.py",
         "tests/reference_parity/test_opt27_iv_R_parity.py",
         "tests/reference_parity/test_opt27_iv_Stata_parity.py",
-        "tests/reference_parity/test_opt27_iv_options.py"
+        "tests/reference_parity/test_opt27_iv_options.py",
+        "tests/reference_parity/test_tf_critical_value_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -20704,6 +20746,7 @@
         "tests/reference_parity/test_side_s4_infer_R_parity.py",
         "tests/reference_parity/test_track_a_alias_equivalence.py",
         "tests/reference_parity/test_two_step_bootstrap_known_answer.py",
+        "tests/reference_parity/test_twoway_negative_variance_parity.py",
         "tests/reference_parity/test_vce_grammar_stata_parity.py",
         "tests/reference_parity/test_vce_menu_parity.py",
         "tests/reference_parity/test_weighted_iv_rank_stata_parity.py"
@@ -21462,7 +21505,8 @@
       "additional_tests": [
         "tests/reference_parity/test_kitagawa_decompose_parity.py",
         "tests/reference_parity/test_option_values_decomp_parity.py",
-        "tests/reference_parity/test_side_s1_decomp_parity.py"
+        "tests/reference_parity/test_side_s1_decomp_parity.py",
+        "tests/reference_parity/test_zero_weights_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -22191,6 +22235,9 @@
       "tolerance": ""
     },
     {
+      "additional_tests": [
+        "tests/reference_parity/test_zero_weights_parity.py"
+      ],
       "also_verified_by": [
         "reference_parity"
       ],
@@ -22736,6 +22783,7 @@
         "tests/reference_parity/test_inference_conventions_stata_parity.py",
         "tests/reference_parity/test_intervals_ldv_parity.py",
         "tests/reference_parity/test_joint_wald_stata_parity.py",
+        "tests/reference_parity/test_large_mean_control_parity.py",
         "tests/reference_parity/test_linear_model_extensions_parity.py",
         "tests/reference_parity/test_logit_perfect_prediction_Stata_parity.py",
         "tests/reference_parity/test_marginaleffects_r_parity.py",
@@ -23598,7 +23646,8 @@
         "tests/reference_parity/test_ml_causal_recovery_parity_round2.py",
         "tests/reference_parity/test_opt27_ltmle_R_parity.py",
         "tests/reference_parity/test_option_values_ltmle_R_parity.py",
-        "tests/reference_parity/test_survey_replicate_parity.py"
+        "tests/reference_parity/test_survey_replicate_parity.py",
+        "tests/reference_parity/test_zero_weights_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -23628,7 +23677,8 @@
     {
       "additional_tests": [
         "tests/reference_parity/test_opt27_ltmle_R_parity.py",
-        "tests/reference_parity/test_option_values_ltmle_R_parity.py"
+        "tests/reference_parity/test_option_values_ltmle_R_parity.py",
+        "tests/reference_parity/test_zero_weights_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -27458,7 +27508,8 @@
     {
       "additional_tests": [
         "tests/reference_parity/test_option_gaps_rest_R_parity.py",
-        "tests/reference_parity/test_option_values_infer_R_parity.py"
+        "tests/reference_parity/test_option_values_infer_R_parity.py",
+        "tests/reference_parity/test_twoway_negative_variance_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -28248,7 +28299,8 @@
     },
     {
       "additional_tests": [
-        "tests/reference_parity/test_opt27_measurement_R_parity.py"
+        "tests/reference_parity/test_opt27_measurement_R_parity.py",
+        "tests/reference_parity/test_zero_weights_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -29723,7 +29775,9 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_chamberlain_parity.py",
         "tests/reference_parity/test_design2_postest_parity.py",
+        "tests/reference_parity/test_few_cluster_joint_test_Stata_parity.py",
         "tests/reference_parity/test_hansen_methods_stata_parity.py",
         "tests/reference_parity/test_hausman_generic_parity.py",
         "tests/reference_parity/test_hausman_stata_parity.py",
@@ -29750,7 +29804,8 @@
         "tests/reference_parity/test_stata_default_options_parity.py",
         "tests/reference_parity/test_stata_panel_gls_parity.py",
         "tests/reference_parity/test_textbook_methods_stata_parity.py",
-        "tests/reference_parity/test_textbook_syllabus_stata_parity.py"
+        "tests/reference_parity/test_textbook_syllabus_stata_parity.py",
+        "tests/reference_parity/test_twoway_negative_variance_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -30762,6 +30817,7 @@
         "tests/reference_parity/test_intervals_ldv_parity.py",
         "tests/reference_parity/test_ivpoisson_stata_parity.py",
         "tests/reference_parity/test_joint_wald_stata_parity.py",
+        "tests/reference_parity/test_large_mean_control_parity.py",
         "tests/reference_parity/test_linear_model_extensions_parity.py",
         "tests/reference_parity/test_marginaleffects_r_parity.py",
         "tests/reference_parity/test_margins_ext_parity.py",
@@ -31829,7 +31885,8 @@
         "tests/reference_parity/test_opt27_limdep_review_parity.py",
         "tests/reference_parity/test_option_values_models_parity.py",
         "tests/reference_parity/test_ppmlhdfe_singletons_Stata_parity.py",
-        "tests/reference_parity/test_ppmlhdfe_twoway_parity.py"
+        "tests/reference_parity/test_ppmlhdfe_twoway_parity.py",
+        "tests/reference_parity/test_twoway_negative_variance_parity.py"
       ],
       "also_in_modules": [
         "47_ppmlhdfe_3fe"
@@ -33534,7 +33591,8 @@
     },
     {
       "additional_tests": [
-        "tests/reference_parity/test_survey_calibrated_design_parity.py"
+        "tests/reference_parity/test_survey_calibrated_design_parity.py",
+        "tests/reference_parity/test_zero_weights_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -33803,7 +33861,9 @@
     },
     {
       "additional_tests": [
-        "tests/reference_parity/test_oct2026_fourth_pass.py"
+        "tests/reference_parity/test_oct2026_fourth_pass.py",
+        "tests/reference_parity/test_rkd_default_order_parity.py",
+        "tests/reference_parity/test_rkd_release_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -35164,6 +35224,7 @@
         "tests/reference_parity/test_rd_masspoints_R_parity.py",
         "tests/reference_parity/test_rd_nn_score_scale_R_parity.py",
         "tests/reference_parity/test_rd_open_R_parity.py",
+        "tests/reference_parity/test_rd_quartic_R_parity.py",
         "tests/reference_parity/test_rd_release_414_R_parity.py",
         "tests/reference_parity/test_rd_stdvars_ties_R_parity.py",
         "tests/reference_parity/test_rd_vce_parity.py",
@@ -35176,6 +35237,7 @@
         "tests/reference_parity/test_rdrobust_fuzzy_parity.py",
         "tests/reference_parity/test_rdrobust_params_parity.py",
         "tests/reference_parity/test_rdrobust_parity.py",
+        "tests/reference_parity/test_rkd_default_order_parity.py",
         "tests/reference_parity/test_track_a_alias_equivalence.py"
       ],
       "also_verified_by": [
@@ -35662,6 +35724,7 @@
         "tests/reference_parity/test_dynamic_modelling_parity.py",
         "tests/reference_parity/test_eivreg_stata_parity.py",
         "tests/reference_parity/test_feols_bias_reduced_parity.py",
+        "tests/reference_parity/test_few_cluster_joint_test_Stata_parity.py",
         "tests/reference_parity/test_gaps_econ_parity.py",
         "tests/reference_parity/test_gqtest_parity.py",
         "tests/reference_parity/test_hansen_methods_stata_parity.py",
@@ -35677,6 +35740,7 @@
         "tests/reference_parity/test_intervals_misc_parity.py",
         "tests/reference_parity/test_ivreport_stata_parity.py",
         "tests/reference_parity/test_joint_wald_stata_parity.py",
+        "tests/reference_parity/test_large_mean_control_parity.py",
         "tests/reference_parity/test_linear_model_extensions_parity.py",
         "tests/reference_parity/test_marginaleffects_r_parity.py",
         "tests/reference_parity/test_margins_at_parity.py",
@@ -35750,6 +35814,7 @@
         "tests/reference_parity/test_twfe_decomposition_known_truth.py",
         "tests/reference_parity/test_two_step_bootstrap_known_answer.py",
         "tests/reference_parity/test_two_step_bootstrap_replay_parity.py",
+        "tests/reference_parity/test_twoway_negative_variance_parity.py",
         "tests/reference_parity/test_vce_grammar_stata_parity.py",
         "tests/reference_parity/test_vce_menu_parity.py",
         "tests/reference_parity/test_vuong_pscl_parity.py",
@@ -35818,6 +35883,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_forest_zero_weights_R_parity.py",
         "tests/reference_parity/test_oct2026_second_pass.py",
         "tests/reference_parity/test_opt27_forest_R_parity.py"
       ],
@@ -36329,14 +36395,14 @@
       ],
       "function": "rkd",
       "notes": [
-        "sp.rkd is rdrobust(deriv=1, vce='hc1') with the conventional row as headline. Through 1.28.0 its default bandwidth was a rule of thumb and the fuzzy SE dropped the kink covariance (3.6% on the fixture). Sharp, fuzzy, clustered, fixed and selected bandwidth."
+        "sp.rkd is rdrobust(deriv=1, vce='hc1') with the robust row as headline and the order rdrobust takes when none is given, p = 2 (p = 1 through 1.67). The default follows R 4.0.0. Stata 11.1.1 and R 4.1.1 widen a pilot bandwidth by sqrt(eps), which moves a sharp or fuzzy estimate by more than 1e-6 in about a third of small samples and by up to 2e-3 (150 samples of 400 rows): pass rdrobust_version='4.1.1', or '4.1.4' for Stata 11.1.3. p = 4 with a selected bandwidth is compared on 48 cells of sp.rdrobust, the shared path (4.4e-7; one cell at the bandwidth of R, whose own rounding moves it by 2.6e-6). Through 1.28.0 its default bandwidth was a rule of thumb and the fuzzy SE dropped the kink covariance (3.6% on the fixture). Sharp, fuzzy, clustered, fixed and selected bandwidth."
       ],
-      "reference": "R rdrobust::rdrobust(deriv = 1, vce = 'hc1') 4.0.0; Stata rdrobust, deriv(1) 11.1.0",
+      "reference": "R rdrobust::rdrobust(deriv = 1, vce = 'hc1') 4.0.0, 4.1.1 and 4.1.4; Stata rdrobust, deriv(1) vce(hc1) 11.1.1 and 11.1.3",
       "reference_versions": {
         "R": "R version 4.5.2 (2025-10-31)",
         "Stata": "18 MP",
-        "rdrobust": "4.0.0",
-        "rdrobust (Stata)": "11.1.0"
+        "rdrobust": "4.0.0; 4.1.1; 4.1.4",
+        "rdrobust (Stata)": "11.1.1; 11.1.3"
       },
       "sides": [
         "py",
@@ -36348,9 +36414,12 @@
       "test": [
         "tests/reference_parity/test_rd_iv_rd_R_parity.py",
         "tests/reference_parity/_fixtures/rd_iv_rd_R.json",
-        "tests/reference_parity/_fixtures/rd_iv_Stata.json"
+        "tests/reference_parity/_fixtures/rd_iv_Stata.json",
+        "tests/reference_parity/test_rkd_default_order_parity.py",
+        "tests/reference_parity/test_rkd_release_parity.py",
+        "tests/reference_parity/test_rd_quartic_R_parity.py"
       ],
-      "tolerance": "conventional and robust estimate / SE, bandwidth: rel 1e-9 (observed 5.2e-12 vs R, 6.0e-11 vs Stata)"
+      "tolerance": "conventional and robust estimate / SE / p / CI, bandwidths: rel 1e-6 (observed 3.6e-9 vs R at the default order, 1.4e-7 at p = 3; vs Stata 9.5e-8 with the matching rdrobust_version)"
     },
     {
       "additional_tests": [
@@ -37754,6 +37823,8 @@
         "tests/reference_parity/test_oct2026_fourth_pass.py",
         "tests/reference_parity/test_sdid_optimized_covariates.py",
         "tests/reference_parity/test_sdid_parity.py",
+        "tests/reference_parity/test_sdid_placebo_ci_parity.py",
+        "tests/reference_parity/test_sdid_placebo_ties_parity.py",
         "tests/reference_parity/test_sdid_resampling_screen.py",
         "tests/reference_parity/test_sdid_staggered_parity.py",
         "tests/reference_parity/test_track_a_alias_equivalence.py"
@@ -38801,6 +38872,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_klein_spady_search_parity.py",
         "tests/reference_parity/test_opt27_np_R_parity.py",
         "tests/reference_parity/test_opt27_post_R_parity.py",
         "tests/reference_parity/test_option_gaps_np_R_parity.py",
@@ -40300,6 +40372,7 @@
         "tests/reference_parity/test_didregress_stata.py",
         "tests/reference_parity/test_dynpanel_gaps_stata.py",
         "tests/reference_parity/test_hansen_methods_stata_parity.py",
+        "tests/reference_parity/test_i3sls_parity.py",
         "tests/reference_parity/test_iv_gmm_stata_parity.py",
         "tests/reference_parity/test_iv_stata_commands_parity.py",
         "tests/reference_parity/test_linear_model_extensions_parity.py",
@@ -40757,6 +40830,7 @@
     {
       "additional_tests": [
         "tests/reference_parity/test_estimator_options_stata_parity.py",
+        "tests/reference_parity/test_large_mean_control_parity.py",
         "tests/reference_parity/test_opt27_linear_R_parity.py",
         "tests/reference_parity/test_side_s4_classic_R_parity.py",
         "tests/reference_parity/test_suest_Stata_parity.py"
@@ -40829,7 +40903,8 @@
         "tests/reference_parity/test_sunab_did2s_mpdta_parity.py",
         "tests/reference_parity/test_sunab_event_time_aggregate_parity.py",
         "tests/reference_parity/test_sunab_options_parity.py",
-        "tests/reference_parity/test_sunab_weighted_parity.py"
+        "tests/reference_parity/test_sunab_weighted_parity.py",
+        "tests/reference_parity/test_zero_weights_parity.py"
       ],
       "also_verified_by": [
         "external_parity",
@@ -41584,6 +41659,7 @@
         "tests/stata_parity/07_scm.do",
         "tests/external_parity/test_facure_causal_inference_in_python.py",
         "tests/external_parity/test_published_replications.py",
+        "tests/reference_parity/test_fdid_se_parity.py",
         "tests/reference_parity/test_oct2026_fifth_pass.py",
         "tests/reference_parity/test_opt27_synth_engines_R_parity.py",
         "tests/reference_parity/test_opt27_synth_review_R_parity.py",
@@ -42421,6 +42497,7 @@
         "tests/reference_parity/test_dcdh_textbook_stata_parity.py",
         "tests/reference_parity/test_dml_multi_treatment_parity.py",
         "tests/reference_parity/test_dynamic_modelling_parity.py",
+        "tests/reference_parity/test_few_cluster_joint_test_Stata_parity.py",
         "tests/reference_parity/test_inference_conventions_stata_parity.py",
         "tests/reference_parity/test_joint_wald_stata_parity.py",
         "tests/reference_parity/test_postestimation_parity.py",
@@ -42521,6 +42598,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_i3sls_parity.py",
         "tests/reference_parity/test_opt27_limdep_R_parity.py",
         "tests/reference_parity/test_opt27_limdep_Stata_parity.py",
         "tests/reference_parity/test_system_gmm_parity.py"
@@ -42620,7 +42698,8 @@
         "tests/reference_parity/test_teffects_R_parity.py",
         "tests/reference_parity/test_tmle_design_R_parity.py",
         "tests/reference_parity/test_tmle_parameters_R_parity.py",
-        "tests/reference_parity/test_tmle_tsm_parity.py"
+        "tests/reference_parity/test_tmle_tsm_parity.py",
+        "tests/reference_parity/test_zero_weights_parity.py"
       ],
       "also_verified_by": [
         "reference_parity_frozen",
@@ -43682,7 +43761,8 @@
     },
     {
       "additional_tests": [
-        "tests/reference_parity/test_regress_vce_weights_stata_parity.py"
+        "tests/reference_parity/test_regress_vce_weights_stata_parity.py",
+        "tests/reference_parity/test_twoway_negative_variance_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -43735,7 +43815,8 @@
     },
     {
       "additional_tests": [
-        "tests/external_parity/test_dcdh_did_textbook.py"
+        "tests/external_parity/test_dcdh_did_textbook.py",
+        "tests/reference_parity/test_zero_weights_parity.py"
       ],
       "also_verified_by": [
         "external_parity",
@@ -44424,10 +44505,12 @@
     {
       "additional_tests": [
         "tests/reference_parity/test_iv_absorb_diagnostics_parity.py",
+        "tests/reference_parity/test_iv_diag_test_vcov_parity.py",
         "tests/reference_parity/test_opt27_iv_options.py",
         "tests/reference_parity/test_opt27_linear_R_parity.py",
         "tests/reference_parity/test_option_gaps_iv_Stata_parity.py",
         "tests/reference_parity/test_option_values_infer_R_parity.py",
+        "tests/reference_parity/test_tf_critical_value_parity.py",
         "tests/reference_parity/test_tight_references_parity.py",
         "tests/reference_parity/test_weakiv_stata.py"
       ],
@@ -44615,8 +44698,10 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_large_mean_control_parity.py",
         "tests/reference_parity/test_opt27_level_R_parity.py",
         "tests/reference_parity/test_option_gaps_inference_Stata_parity.py",
+        "tests/reference_parity/test_twoway_negative_variance_parity.py",
         "tests/reference_parity/test_wcb_bootcluster_parity.py",
         "tests/reference_parity/test_wild_cluster_boot_dispatch_parity.py"
       ],
@@ -49349,10 +49434,12 @@
       "worst": 4.6e-16
     },
     "distributional_did": {
-      "reason": "Difference-in-differences variants: no Stata implementation of the same estimand found.",
-      "searched": "ssc describe panelmatch r(601); search \"panel matching\", \"matrix completion\", \"honest confidence\", \"triple difference\" (SSC lpddd, a stacked local projection), \"continuous treatment difference-in-differences\"; contdid, triplediff, qtet r(601); no Stata port of the method's reference package found",
+      "compares": "Stata has no command for the function; csdid is run bin by bin. Five method() with and without covariates on a panel, weights of zero, an event window, incomplete units and repeated cross-sections: per-bin effects and standard errors. estat group is left out: csdid holds the cohort shares fixed.",
+      "evidence": "tests/reference_parity/test_didff_doubly_robust_parity.py::test_panel_matches_csdid_on_the_bin_indicators",
+      "reference": "csdid 1.81 on the indicator of each bin, estat simple / calendar / event",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "compared",
+      "worst": 4e-08
     },
     "distributional_te": {
       "compares": "both distribution functions on 100 grid points and the KS distance, unadjusted and IPW; not the doubly robust variant",
@@ -49850,10 +49937,12 @@
       "status": "no_reference"
     },
     "functional_form_test": {
-      "reason": "Difference-in-differences variants: no Stata implementation of the same estimand found.",
-      "searched": "ssc describe panelmatch r(601); search \"panel matching\", \"matrix completion\", \"honest confidence\", \"triple difference\" (SSC lpddd, a stacked local projection), \"continuous treatment difference-in-differences\"; contdid, triplediff, qtet r(601); no Stata port of the method's reference package found",
+      "compares": "Stata has no command for the function; csdid is run bin by bin. Five method() with and without covariates on a panel, weights of zero, an event window, incomplete units and repeated cross-sections: implied densities and standard errors; the simulated p-value has no Stata counterpart. estat group is left out: csdid holds the cohort shares fixed.",
+      "evidence": "tests/reference_parity/test_didff_doubly_robust_parity.py::test_panel_matches_csdid_on_the_bin_indicators",
+      "reference": "csdid 1.81 on the indicator of each bin, estat simple / calendar / event",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "compared",
+      "worst": 4e-08
     },
     "fuzzy_did": {
       "compares": "Wald-DID, TC, CIC: 2x2, ordered treatment, covariates (OLS, logit, probit), numerators, newcateg; multi-period designs, all three estimators",

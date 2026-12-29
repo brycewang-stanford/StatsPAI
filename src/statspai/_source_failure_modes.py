@@ -2240,11 +2240,6 @@ SOURCE_FAILURE_MODES: Dict[str, List[Dict[str, str]]] = {
             "remedy": "Pass existing column names.",
             "symptom": "leave_out_mean: column(s) <missing> not in " "data.",
         },
-        {
-            "exception": "statspai.MethodIncompatibility",
-            "remedy": "Drop or fix the negative weights.",
-            "symptom": "leave_out_mean: weights must be " "non-negative.",
-        },
     ],
     "ljungbox": [
         {

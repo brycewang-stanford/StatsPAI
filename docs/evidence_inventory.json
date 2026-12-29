@@ -34538,8 +34538,8 @@
       },
       "cells": 144,
       "overall": {
-        "covered": 46,
-        "estimate_only": 53,
+        "covered": 48,
+        "estimate_only": 51,
         "not_covered": 45
       },
       "by_output": {
@@ -34548,8 +34548,8 @@
           "not_covered": 45
         },
         "se": {
-          "reference": 46,
-          "not_covered": 98
+          "reference": 48,
+          "not_covered": 96
         },
         "joint_test": {
           "reference": 5,
@@ -34557,8 +34557,8 @@
           "not_covered": 138
         },
         "interval": {
-          "reference": 46,
-          "not_covered": 98
+          "reference": 45,
+          "not_covered": 99
         }
       },
       "rows": [
@@ -34808,19 +34808,20 @@
         },
         {
           "kind": "T2",
-          "artifact": "tests/reference_parity/test_panel_ssc_stata_parity.py",
-          "entry_point": "sp.panel(data, ..., ssc=ssc)",
+          "artifact": "tests/reference_parity/test_chamberlain_parity.py",
+          "entry_point": "sp.panel(d, 'y ~ x1 + x2 + h + z', method='chamberlain')",
           "outputs": [
             "estimate",
-            "se",
-            "interval"
+            "se"
           ],
           "configuration": {
             "method": [
               "chamberlain"
             ],
             "vce": [
-              "cluster"
+              "cluster",
+              "robust",
+              "unadjusted"
             ],
             "ssc": [
               "stata"
@@ -34829,7 +34830,7 @@
               "none"
             ]
           },
-          "compares": "coefficients and SEs vs Stata xtreg, re with Chamberlain terms; p-values and 95% / 90% limits on the reference's distribution"
+          "compares": "coefficients and SEs vs Stata xtreg, re with x of every period; minimum distance vs Stata gmm (coefficients also vs plm::piest)"
         },
         {
           "kind": "T2",
@@ -40004,6 +40005,10 @@
         "covariates": [
           "none",
           "projected"
+        ],
+        "ci_method": [
+          "normal",
+          "placebo"
         ]
       },
       "primary_outputs": [
@@ -40016,31 +40021,38 @@
             "estimate"
           ],
           "reason": "the SE method resamples after the unit and time weights are solved; the ATT is unchanged"
+        },
+        "ci_method": {
+          "outputs": [
+            "estimate",
+            "se"
+          ],
+          "reason": "ci_method only sets the reference distribution of the p-value and the interval (tests/test_sdid_placebo_ci.py)"
         }
       },
-      "cells": 288,
+      "cells": 576,
       "overall": {
-        "covered": 27,
-        "estimate_only": 33,
-        "not_covered": 228
+        "covered": 54,
+        "estimate_only": 66,
+        "not_covered": 456
       },
       "by_output": {
         "estimate": {
-          "reference": 60,
-          "not_covered": 228
+          "reference": 120,
+          "not_covered": 456
         },
         "se": {
-          "reference": 27,
-          "stochastic_screen": 11,
-          "not_covered": 250
+          "reference": 54,
+          "stochastic_screen": 22,
+          "not_covered": 500
         },
         "coverage": {
-          "coverage_simulation": 1,
-          "not_covered": 287
+          "coverage_simulation": 2,
+          "not_covered": 574
         },
         "interval": {
-          "reference": 24,
-          "not_covered": 264
+          "reference": 33,
+          "not_covered": 543
         }
       },
       "rows": [
@@ -40069,6 +40081,9 @@
             ],
             "covariates": [
               "none"
+            ],
+            "ci_method": [
+              "normal"
             ]
           },
           "compares": "point ATT vs synthdid (the SE is not part of this row)"
@@ -40105,6 +40120,9 @@
             "covariates": [
               "none",
               "projected"
+            ],
+            "ci_method": [
+              "normal"
             ]
           },
           "compares": "ATT, per-cohort tau and jackknife SE vs Stata sdid 2.0.2 (Prop 99 block, quota staggered, projected covariates); p-values and 95% / 90% limits on the reference's distribution"
@@ -40134,9 +40152,44 @@
             ],
             "covariates": [
               "none"
+            ],
+            "ci_method": [
+              "normal"
             ]
           },
           "compares": "placebo-SE CI coverage, one treated unit"
+        },
+        {
+          "kind": "B",
+          "artifact": "tests/test_reliability_sdid_placebo_interval.py",
+          "entry_point": "sp.sdid(ci_method='placebo')",
+          "outputs": [
+            "coverage"
+          ],
+          "configuration": {
+            "method": [
+              "sdid"
+            ],
+            "se_method": [
+              "placebo"
+            ],
+            "code_path": [
+              "native"
+            ],
+            "interface": [
+              "treated_unit"
+            ],
+            "design": [
+              "block"
+            ],
+            "covariates": [
+              "none"
+            ],
+            "ci_method": [
+              "placebo"
+            ]
+          },
+          "compares": "CI coverage on the panels of the Track B row, 10,000 draws, one treated unit and 20 controls: 0.941, against 0.922 for ci_method='normal' (n_reps=100)"
         },
         {
           "kind": "T2",
@@ -40166,6 +40219,9 @@
             ],
             "covariates": [
               "none"
+            ],
+            "ci_method": [
+              "normal"
             ]
           },
           "compares": "ATT, unit and time weights at 1e-9 and the fixed-weight jackknife SE at 1e-9 vs synthdid 0.0.9 (Prop. 99 replica, one treated unit, where the jackknife is undefined on both sides; a panel with five treated units); also replays R's own placebo and bootstrap index vectors draw for draw at 1e-9"
@@ -40195,6 +40251,9 @@
             ],
             "covariates": [
               "none"
+            ],
+            "ci_method": [
+              "normal"
             ]
           },
           "compares": "point ATT vs synthdid on the shipped Prop. 99 panel"
@@ -40227,6 +40286,9 @@
             ],
             "covariates": [
               "none"
+            ],
+            "ci_method": [
+              "normal"
             ]
           },
           "compares": "placebo and bootstrap SEs, mean over five seeds x 200 draws vs synthdid_se's mean over five seeds, within four pooled Monte Carlo SEs (one and five treated units; the bootstrap only with five, it is undefined with one)"
@@ -40258,6 +40320,9 @@
             ],
             "covariates": [
               "none"
+            ],
+            "ci_method": [
+              "normal"
             ]
           },
           "compares": "vce(placebo) SE on the Prop. 99 block design, mean over five seeds x 200 draws vs Stata sdid 2.0.2 over five seeds"
@@ -40288,9 +40353,83 @@
             ],
             "covariates": [
               "none"
+            ],
+            "ci_method": [
+              "normal"
             ]
           },
           "compares": "vce(placebo) and vce(bootstrap) SEs on the staggered quota panel, mean over five seeds x 200 draws vs Stata sdid 2.0.2 over five seeds"
+        },
+        {
+          "kind": "T2",
+          "artifact": "tests/reference_parity/test_sdid_placebo_ci_parity.py",
+          "entry_point": "sp.sdid(ci_method='placebo')",
+          "outputs": [
+            "estimate",
+            "interval"
+          ],
+          "configuration": {
+            "method": [
+              "did",
+              "sc",
+              "sdid"
+            ],
+            "se_method": [
+              "placebo"
+            ],
+            "code_path": [
+              "native"
+            ],
+            "interface": [
+              "treated_unit"
+            ],
+            "design": [
+              "block"
+            ],
+            "covariates": [
+              "none"
+            ],
+            "ci_method": [
+              "placebo"
+            ]
+          },
+          "compares": "every placebo estimate vs synthdid 0.0.9 refitted per control, and the p-value and interval read off them, written out in base R (one treated unit, 25 and 38 controls; with five, R's own draws)"
+        },
+        {
+          "kind": "T2",
+          "artifact": "tests/reference_parity/test_sdid_placebo_ci_parity.py",
+          "entry_point": "sp.sdid(treat=..., ci_method='placebo')",
+          "outputs": [
+            "estimate",
+            "interval"
+          ],
+          "configuration": {
+            "method": [
+              "did",
+              "sc",
+              "sdid"
+            ],
+            "se_method": [
+              "placebo"
+            ],
+            "code_path": [
+              "native"
+            ],
+            "interface": [
+              "treat"
+            ],
+            "design": [
+              "block"
+            ],
+            "covariates": [
+              "none",
+              "projected"
+            ],
+            "ci_method": [
+              "placebo"
+            ]
+          },
+          "compares": "every placebo estimate vs Stata sdid 2.0.2 with each control treated in turn, and the p-value and interval read off them (one treated unit)"
         }
       ]
     },
@@ -47127,21 +47266,21 @@
   },
   "totals_by_output": {
     "estimate": {
-      "reference": 16905,
+      "reference": 16965,
       "seed_equivalence": 3,
       "stochastic_screen": 3,
       "disclosure": 5,
-      "not_covered": 95658342
+      "not_covered": 95658570
     },
     "se": {
-      "reference": 7080,
-      "stochastic_screen": 22,
+      "reference": 7109,
+      "stochastic_screen": 33,
       "disclosure": 46,
-      "not_covered": 93234642
+      "not_covered": 93234890
     },
     "coverage": {
-      "coverage_simulation": 14,
-      "not_covered": 143074
+      "coverage_simulation": 15,
+      "not_covered": 143361
     },
     "diagnostic": {
       "reference": 227,
@@ -47159,10 +47298,10 @@
       "not_covered": 96539
     },
     "interval": {
-      "reference": 3485,
+      "reference": 3493,
       "stochastic_screen": 15,
       "disclosure": 4,
-      "not_covered": 93238145
+      "not_covered": 93238425
     }
   },
   "option_fixtures": [
@@ -52346,6 +52485,182 @@
             "refused": 976,
             "rate": 0.001,
             "mc_se": 0.001,
+            "nominal": 0.95,
+            "within_2_mc_se_of_nominal": false
+          }
+        ]
+      },
+      {
+        "study": "sdid_placebo_interval",
+        "source": "tests/reliability/sdid_placebo_interval_results.json",
+        "script": "tests/reliability/sdid_placebo_interval.py",
+        "rows": [
+          {
+            "study": "sdid_placebo_interval",
+            "block": "cells",
+            "design": "errors=normal, treated=1, controls=20",
+            "method": "normal",
+            "quantity": "coverage",
+            "B": 10000,
+            "refused": 0,
+            "rate": 0.926,
+            "mc_se": 0.0026,
+            "nominal": 0.95,
+            "within_2_mc_se_of_nominal": false
+          },
+          {
+            "study": "sdid_placebo_interval",
+            "block": "cells",
+            "design": "errors=normal, treated=1, controls=20",
+            "method": "placebo",
+            "quantity": "coverage",
+            "B": 10000,
+            "refused": 0,
+            "rate": 0.9411,
+            "mc_se": 0.0024,
+            "nominal": 0.95,
+            "within_2_mc_se_of_nominal": false
+          },
+          {
+            "study": "sdid_placebo_interval",
+            "block": "cells",
+            "design": "errors=normal, treated=1, controls=20",
+            "method": "normal_100",
+            "quantity": "coverage",
+            "B": 10000,
+            "refused": 0,
+            "rate": 0.9217,
+            "mc_se": 0.0027,
+            "nominal": 0.95,
+            "within_2_mc_se_of_nominal": false
+          },
+          {
+            "study": "sdid_placebo_interval",
+            "block": "cells",
+            "design": "errors=normal, treated=1, controls=20",
+            "method": "normal",
+            "quantity": "coverage",
+            "B": 4000,
+            "refused": 0,
+            "rate": 0.9297,
+            "mc_se": 0.004,
+            "nominal": 0.95,
+            "within_2_mc_se_of_nominal": false
+          },
+          {
+            "study": "sdid_placebo_interval",
+            "block": "cells",
+            "design": "errors=normal, treated=1, controls=20",
+            "method": "placebo",
+            "quantity": "coverage",
+            "B": 4000,
+            "refused": 0,
+            "rate": 0.9435,
+            "mc_se": 0.0037,
+            "nominal": 0.95,
+            "within_2_mc_se_of_nominal": true
+          },
+          {
+            "study": "sdid_placebo_interval",
+            "block": "cells",
+            "design": "errors=normal, treated=1, controls=40",
+            "method": "normal",
+            "quantity": "coverage",
+            "B": 4000,
+            "refused": 0,
+            "rate": 0.9407,
+            "mc_se": 0.0037,
+            "nominal": 0.95,
+            "within_2_mc_se_of_nominal": false
+          },
+          {
+            "study": "sdid_placebo_interval",
+            "block": "cells",
+            "design": "errors=normal, treated=1, controls=40",
+            "method": "placebo",
+            "quantity": "coverage",
+            "B": 4000,
+            "refused": 0,
+            "rate": 0.9485,
+            "mc_se": 0.0035,
+            "nominal": 0.95,
+            "within_2_mc_se_of_nominal": true
+          },
+          {
+            "study": "sdid_placebo_interval",
+            "block": "cells",
+            "design": "errors=normal, treated=1, controls=40",
+            "method": "normal_100",
+            "quantity": "coverage",
+            "B": 4000,
+            "refused": 0,
+            "rate": 0.9357,
+            "mc_se": 0.0039,
+            "nominal": 0.95,
+            "within_2_mc_se_of_nominal": false
+          },
+          {
+            "study": "sdid_placebo_interval",
+            "block": "cells",
+            "design": "errors=t3, treated=1, controls=20",
+            "method": "normal",
+            "quantity": "coverage",
+            "B": 4000,
+            "refused": 0,
+            "rate": 0.9187,
+            "mc_se": 0.0043,
+            "nominal": 0.95,
+            "within_2_mc_se_of_nominal": false
+          },
+          {
+            "study": "sdid_placebo_interval",
+            "block": "cells",
+            "design": "errors=t3, treated=1, controls=20",
+            "method": "placebo",
+            "quantity": "coverage",
+            "B": 4000,
+            "refused": 0,
+            "rate": 0.939,
+            "mc_se": 0.0038,
+            "nominal": 0.95,
+            "within_2_mc_se_of_nominal": false
+          },
+          {
+            "study": "sdid_placebo_interval",
+            "block": "cells",
+            "design": "errors=t3, treated=1, controls=20",
+            "method": "normal_100",
+            "quantity": "coverage",
+            "B": 4000,
+            "refused": 0,
+            "rate": 0.9135,
+            "mc_se": 0.0044,
+            "nominal": 0.95,
+            "within_2_mc_se_of_nominal": false
+          },
+          {
+            "study": "sdid_placebo_interval",
+            "block": "cells",
+            "design": "errors=normal, treated=3, controls=20",
+            "method": "normal",
+            "quantity": "coverage",
+            "B": 2000,
+            "refused": 0,
+            "rate": 0.925,
+            "mc_se": 0.0059,
+            "nominal": 0.95,
+            "within_2_mc_se_of_nominal": false
+          },
+          {
+            "study": "sdid_placebo_interval",
+            "block": "cells",
+            "design": "errors=normal, treated=3, controls=20",
+            "method": "placebo",
+            "quantity": "coverage",
+            "B": 2000,
+            "refused": 0,
+            "rate": 0.9245,
+            "mc_se": 0.0059,
             "nominal": 0.95,
             "within_2_mc_se_of_nominal": false
           }

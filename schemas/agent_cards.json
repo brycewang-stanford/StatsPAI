@@ -600,7 +600,7 @@
             "type": "boolean"
           },
           "weights": {
-            "description": "Regression weights for the k-class methods: a column name or one strictly positive value per row. Analytic weights (Stata [aw=]) unless weights_as says otherwise",
+            "description": "Regression weights for the k-class methods: a column name or one value per row (rows with a missing or zero weight are dropped with a warning). Analytic weights (Stata [aw=]) unless weights_as says otherwise",
             "type": "string",
             "x-statspai-role": "column"
           },
@@ -1145,7 +1145,7 @@
             "type": "string"
           },
           "weights": {
-            "description": "Sampling-weight column (or array): minimises the weighted check loss, covariance as quantreg on the rescaled data. Without vce= the default becomes 'robust'. Weights must be positive",
+            "description": "Sampling-weight column (or array): minimises the weighted check loss, covariance as quantreg on the rescaled data. Without vce= the default becomes 'robust'. Rows with a missing or zero weight are dropped with a warning",
             "type": "string",
             "x-statspai-role": "column"
           },
@@ -5690,7 +5690,9 @@
     "validation_notes": [
       "API/unit contract evidence: tests/test_rd_dispatcher.py",
       "Cross-language parity (bit-exact) vs R rdrobust::rdrobust (default method of the dispatcher) [R version 4.5.2 (2025-10-31), rdrobust 4.1.3]; tolerance 1e-6 relative on estimates, standard errors, bandwidths and p-values (observed at most 5.6e-7, all of it the 8e-8 gap of the selected bandwidth; 1e-13 at a user bandwidth); confidence limits 1e-6 of a standard error -- tests/reference_parity/test_rd_closure_rdrobust_R_parity.py",
-      "tests/reference_parity/test_oct2026_fourth_pass.py"
+      "tests/reference_parity/test_oct2026_fourth_pass.py",
+      "tests/reference_parity/test_rkd_default_order_parity.py",
+      "tests/reference_parity/test_rkd_release_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -11763,7 +11765,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Wooldridge (2010) [@wooldridge2010econometric]; Mundlak (1978) [@mundlak1978pooling]; Arellano & Bond (1991) [@arellano1991some]",
+    "reference": "Wooldridge (2010) [@wooldridge2010econometric]; Mundlak (1978) [@mundlak1978pooling]; Chamberlain (1982) [@chamberlain1982multivariate]; Arellano & Bond (1991) [@arellano1991some]",
     "returns": {
       "class": "PanelResults",
       "description": "PanelResults",
@@ -11796,6 +11798,15 @@
             "default": false,
             "description": "method='fd' only: intercept in the differenced equation (Stata regress D.y D.x; default is the nocons fit)",
             "type": "boolean"
+          },
+          "cre_estimator": {
+            "default": "gls",
+            "description": "Estimator of method='chamberlain' (balanced panels): 'gls', random effects with the regressors of every period added (xtreg, re; the slope is the within estimate), or 'minimum_distance', the common slope closest to the regressions of each period (R plm::piest), weighted by their variance under robust='nonrobust' or 'robust'",
+            "enum": [
+              "gls",
+              "minimum_distance"
+            ],
+            "type": "string"
           },
           "data": {
             "description": "pandas DataFrame containing the variables used by the estimator.",
@@ -11946,10 +11957,10 @@
       "R parity module 35_panel",
       "Stata parity module 35_panel",
       "Cross-language parity (bit-exact) vs plm::plm + plm::phtest [R version 4.5.2 (2025-10-31), plm 2.6.7]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 35_panel; implementation: third party python -- tests/r_parity/35_panel.py",
+      "tests/reference_parity/test_chamberlain_parity.py",
       "tests/reference_parity/test_design2_postest_parity.py",
-      "tests/reference_parity/test_hansen_methods_stata_parity.py",
-      "tests/reference_parity/test_hausman_generic_parity.py",
-      "tests/reference_parity/test_hausman_stata_parity.py"
+      "tests/reference_parity/test_few_cluster_joint_test_Stata_parity.py",
+      "tests/reference_parity/test_hansen_methods_stata_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -17843,12 +17854,6 @@
         "exception": "statspai.ColumnNotFound",
         "remedy": "Pass existing column names.",
         "symptom": "leave_out_mean: column(s) <missing> not in data."
-      },
-      {
-        "alternative": "",
-        "exception": "statspai.MethodIncompatibility",
-        "remedy": "Drop or fix the negative weights.",
-        "symptom": "leave_out_mean: weights must be non-negative."
       }
     ],
     "inherits_from": null,
@@ -27804,7 +27809,7 @@
             "x-statspai-source": "signature"
           },
           "weights": {
-            "description": "Per-person weights (e.g. stabilised IP weights), used in the hazard fit as probability weights and held fixed in the standard errors. The standardisation averages over persons unweighted.",
+            "description": "Per-person weights (e.g. stabilised IP weights), used in the hazard fit as probability weights and held fixed in the standard errors. The standardisation averages over persons unweighted. A person with a missing or zero weight is dropped with a warning, from that average too.",
             "type": "string",
             "x-statspai-role": "column",
             "x-statspai-source": "signature"
@@ -31645,8 +31650,8 @@
       {
         "alternative": "",
         "exception": "statspai.DataInsufficient",
-        "remedy": "Remove the term from the formula.",
-        "symptom": "<fn>: no unit can estimate <bad>; the term is collinear in every unit."
+        "remedy": "Add a regressor that varies within units.",
+        "symptom": "<fn>: no unit can estimate <[o['variable'] for o in omitted]>; the terms do not vary within units, or are collinear."
       }
     ],
     "inherits_from": null,
@@ -31792,7 +31797,7 @@
         "alternative": "",
         "exception": "statspai.DataInsufficient",
         "remedy": "Drop that unit or the term that is constant in it.",
-        "symptom": "<fn>: the regressors of unit <design.unit_labels[i]> are collinear, so its coefficients are not identified."
+        "symptom": "<fn>: the regressors of unit <units_partial[0]> are collinear, so no slope can be averaged over the units."
       }
     ],
     "inherits_from": null,
@@ -31842,7 +31847,7 @@
           },
           "cce_scaling": {
             "default": "plm",
-            "description": "Scaling of the pooled CCE variance on unbalanced panels (ignored otherwise). ``\"plm\"`` divides ``sum X'MX`` by the number of rows and the dispersion term by ``min(T_i)^2``, as ``plm::pcce``; ``\"unit\"`` scales each unit by its own ``T_i``, as ``xtdcce2``. The two agree on balanced panels.",
+            "description": "Scaling of the pooled CCE variance on unbalanced panels (ignored otherwise). ``\"plm\"`` divides ``sum X'MX`` by the number of rows and the dispersion term by ``min(T_i)^2``, as ``plm::pcce``; ``\"unit\"`` scales each unit by its own ``T_i``, as ``xtdcce2``. The two agree on balanced panels. In a unit whose regressors are collinear the missing coefficient enters the dispersion term as that program has",
             "enum": [
               "plm",
               "unit"
@@ -35586,12 +35591,6 @@
         "exception": "statspai.MethodIncompatibility",
         "remedy": "Use offset=log(exposure) or exposure= alone.",
         "symptom": "sp.xtpoisson: pass offset= or exposure=, not both."
-      },
-      {
-        "alternative": "",
-        "exception": "statspai.MethodIncompatibility",
-        "remedy": "Drop collinear regressors.",
-        "symptom": "sp.xtpoisson: the regressors are collinear (with the constant)."
       }
     ],
     "inherits_from": null,
@@ -35682,7 +35681,7 @@
             "x-statspai-source": "signature"
           },
           "x": {
-            "description": "Regressors; a constant is added.",
+            "description": "Regressors; a constant is added. One that depends on the constant and the regressors before it is omitted with a note, as in Stata, and listed in ``model_info['omitted']``.",
             "items": {
               "type": "string"
             },
@@ -54658,6 +54657,7 @@
       "tests/reference_parity/test_opt27_iv_options.py",
       "tests/reference_parity/test_option_values_iv_parity.py",
       "tests/reference_parity/test_shiftshare_weights_parity.py",
+      "tests/reference_parity/test_zero_weights_parity.py",
       "API/unit contract evidence: tests/test_bartik.py"
     ],
     "validation_status": "certified"
@@ -80868,7 +80868,7 @@
             "type": "string"
           },
           "weights": {
-            "description": "Strictly positive estimation weights for both stages (R did2s weights= / Stata [aw=])",
+            "description": "Estimation weights for both stages (rows with a missing or zero weight are dropped with a warning) (R did2s weights= / Stata [aw=])",
             "type": "string",
             "x-statspai-role": "column"
           },
@@ -82391,6 +82391,7 @@
         "tF_critical_value": "float",
         "t_2sls": "float",
         "t_ols": "float",
+        "test_vcov": "Dict[str, str]",
         "tsls_late_caveat": "Optional[str]"
       }
     },
@@ -82471,12 +82472,12 @@
           },
           "include_clr_ci": {
             "default": false,
-            "description": "Optionally invert CLR / K tests on a grid for the matching confidence set (slower; CLR critical values are the exact conditional quantiles). With ``cluster`` the tests are the cluster-robust ones of Stata ``weakiv``, as in ``sp.weakrobust(cluster=)``; without it they assume homoskedastic errors whatever ``vcov`` says, as R ``ivmodel`` does. The same holds for the Anderson-Rubin test; ``sp.weakrobust(test_vcov='robust')`` and ``sp.anderson_rubin_test(ar_vcov=)`` have the robust versions.",
+            "description": "Optionally invert CLR / K tests on a grid for the matching confidence set (slower; CLR critical values are the exact conditional quantiles). With ``cluster`` the tests are the cluster-robust ones of Stata ``weakiv``, as in ``sp.weakrobust(cluster=)``; without it ``test_vcov`` chooses their variance.",
             "type": "boolean"
           },
           "include_k_ci": {
             "default": false,
-            "description": "Optionally invert CLR / K tests on a grid for the matching confidence set (slower; CLR critical values are the exact conditional quantiles). With ``cluster`` the tests are the cluster-robust ones of Stata ``weakiv``, as in ``sp.weakrobust(cluster=)``; without it they assume homoskedastic errors whatever ``vcov`` says, as R ``ivmodel`` does. The same holds for the Anderson-Rubin test; ``sp.weakrobust(test_vcov='robust')`` and ``sp.anderson_rubin_test(ar_vcov=)`` have the robust versions.",
+            "description": "Optionally invert CLR / K tests on a grid for the matching confidence set (slower; CLR critical values are the exact conditional quantiles). With ``cluster`` the tests are the cluster-robust ones of Stata ``weakiv``, as in ``sp.weakrobust(cluster=)``; without it ``test_vcov`` chooses their variance.",
             "type": "boolean"
           },
           "instruments": {
@@ -82511,9 +82512,17 @@
             ],
             "x-canonical": "seed"
           },
+          "test_vcov": {
+            "description": "Variance of the AR / CLR / K tests: 'vcov' follows vcov, 'classic' assumes homoskedastic errors; None is cluster-robust with cluster and 'classic' without",
+            "enum": [
+              "classic",
+              "vcov"
+            ],
+            "type": "string"
+          },
           "vcov": {
             "default": "HC1",
-            "description": "Heteroskedasticity-robust covariance type",
+            "description": "Covariance type of the SE and the effective F; the AR / CLR / K tests follow it with test_vcov='vcov'",
             "enum": [
               "HC0",
               "HC1",
@@ -82545,9 +82554,9 @@
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R ivDiag::ivDiag 1.0.6 (analytic block) [R version 4.5.2 (2025-10-31), ivDiag 1.0.6, lfe 3.1.1]; tolerance 2SLS / OLS coefficients and SEs, classical first-stage F, effective F, tF critical value and interval: rel 1e-9 on 6 designs (observed <= 6e-12) -- tests/reference_parity/test_rd_iv_R_parity.py",
       "tests/reference_parity/test_diag_recovery_parity.py",
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py",
       "tests/reference_parity/test_iv_hdfe_stata_parity.py",
-      "tests/reference_parity/test_opt27_iv_R_parity.py",
-      "tests/reference_parity/test_opt27_iv_Stata_parity.py",
+      "tests/reference_parity/test_iv_large_mean_control_parity.py",
       "API/unit contract evidence: tests/iv/test_iv_diag.py",
       "API/unit contract evidence: tests/reference_parity/test_iv_hdfe_stata_parity.py"
     ],
@@ -96321,7 +96330,7 @@
             ]
           },
           "weights": {
-            "description": "Column of non-negative observation weights. The cohort-by-period regression becomes weighted least squares with R fixest weights= / Stata reghdfe [pw=] semantics (zero-weight rows are dropped, NaN or negative weights raise), keeping the unweighted fit's cluster-robust small-sample convention. Not available with xvar or family='poisson'/'logit'.",
+            "description": "Column of non-negative observation weights. The cohort-by-period regression becomes weighted least squares with R fixest weights= / Stata reghdfe [pw=] semantics (rows of zero or missing weight are dropped, negative weights raise), keeping the unweighted fit's cluster-robust small-sample convention. Not available with xvar or family='poisson'/'logit'.",
             "type": "string",
             "x-statspai-role": "column"
           },
@@ -104417,7 +104426,7 @@
       "tests/external_parity/test_did_paper_gallery.py",
       "tests/external_parity/test_honest_did_paper_parity.py",
       "tests/external_parity/test_published_replications.py",
-      "tests/reference_parity/test_aggte_mpdta_parity.py"
+      "tests/reference_parity/test_aggte_balance_e_R_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -107380,7 +107389,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -107464,7 +107474,7 @@
           },
           "allow_unbalanced_panel": {
             "default": false,
-            "description": "Passed through to :func:`callaway_santanna` and :func:`aggte`.",
+            "description": "Passed through to :func:`callaway_santanna` and :func:`aggte`. A unit of weight zero counts in the bins and in the number of units, as in R ``didFF::distDD``; delete it to keep it out of both.",
             "type": "boolean"
           },
           "alpha": {
@@ -107477,8 +107487,17 @@
             "description": "anticipation parameter (int).",
             "type": "integer"
           },
+          "balance": {
+            "description": "Unbalanced panel: 'pair' (the default) uses the units seen in both periods of a cell, 'full' drops incomplete units first (R didFF's default), 'none' keeps every row (allow_unbalanced_panel=True)",
+            "enum": [
+              "pair",
+              "full",
+              "none"
+            ],
+            "type": "string"
+          },
           "balance_e": {
-            "description": "Passed through to :func:`callaway_santanna` and :func:`aggte`.",
+            "description": "Passed through to :func:`callaway_santanna` and :func:`aggte`. A unit of weight zero counts in the bins and in the number of units, as in R ``didFF::distDD``; delete it to keep it out of both.",
             "type": "integer"
           },
           "binpoints": {
@@ -107498,7 +107517,7 @@
             "type": "string"
           },
           "data": {
-            "description": "Long-format panel.",
+            "description": "Long-format panel. Rows with a missing outcome, period, unit, covariate or weight are left out with a warning. The bins are cut from the rows that :func:`callaway_santanna` uses, so units treated from the first period on have no part in them either. .. versionchanged:: 1.68.0 A missing outcome was refused, and rows that the estimator leaves out moved the edges of the bins.",
             "type": "object",
             "x-statspai-role": "dataframe"
           },
@@ -107535,11 +107554,11 @@
             "x-statspai-role": "column"
           },
           "max_e": {
-            "description": "Passed through to :func:`callaway_santanna` and :func:`aggte`.",
+            "description": "Passed through to :func:`callaway_santanna` and :func:`aggte`. A unit of weight zero counts in the bins and in the number of units, as in R ``didFF::distDD``; delete it to keep it out of both.",
             "type": "number"
           },
           "min_e": {
-            "description": "Passed through to :func:`callaway_santanna` and :func:`aggte`.",
+            "description": "Passed through to :func:`callaway_santanna` and :func:`aggte`. A unit of weight zero counts in the bins and in the number of units, as in R ``didFF::distDD``; delete it to keep it out of both.",
             "type": "number"
           },
           "n_bins": {
@@ -107556,13 +107575,23 @@
             "type": "boolean"
           },
           "t": {
-            "description": "Time period column.",
+            "description": "Time period column; dates are numbered as in :func:`callaway_santanna`.",
             "type": "string",
             "x-aliases": [
               "time"
             ],
             "x-canonical": "time",
             "x-statspai-role": "column"
+          },
+          "variance_convention": {
+            "default": "delta",
+            "description": "estimator='dr' with covariates on repeated cross-sections: 'delta' is Sant'Anna and Zhao (2020), 'reference' is R DRDID / did and Stata csdid; 'didff' also divides by the contributing units only, as R didFF",
+            "enum": [
+              "delta",
+              "reference",
+              "didff"
+            ],
+            "type": "string"
           },
           "weights": {
             "description": "Sampling-weight column",
@@ -107595,7 +107624,10 @@
     "stability": "stable",
     "typical_n_min": 100,
     "validation_notes": [
-      "Cross-language parity (bit-exact) vs didFF::distDD 0.1.0 (Roth & Sant'Anna) [R version 4.5.2 (2025-10-31), did 2.5.1, didFF 0.1.0]; tolerance per-bin effect & SE 1e-9 (observed est 2.6e-12 abs, SE 2.5e-10 rel) -- tests/reference_parity/test_did_synth_didvar_parity.py"
+      "Cross-language parity (bit-exact) vs didFF::distDD 0.1.0 (Roth & Sant'Anna) [R version 4.5.2 (2025-10-31), did 2.5.1, didFF 0.1.0]; tolerance per-bin effect & SE 1e-9 (observed est 2.6e-12 abs, SE 2.5e-10 rel) -- tests/reference_parity/test_did_synth_didvar_parity.py",
+      "tests/reference_parity/test_didff_sample_parity.py",
+      "tests/reference_parity/test_zero_weights_parity.py",
+      "tests/reference_parity/test_didff_doubly_robust_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -107625,7 +107657,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "track_a",
       "status": "bit-exact",
@@ -107706,7 +107739,7 @@
           },
           "allow_unbalanced_panel": {
             "default": false,
-            "description": "Passed through to :func:`callaway_santanna`. ``weights`` names a sampling-weight column; leaving it unset weights every unit equally.",
+            "description": "Passed through to :func:`callaway_santanna`. ``weights`` names a sampling-weight column; leaving it unset weights every unit equally. A unit of weight zero still counts in the outcome range that the bins cover and in the number of units, as in R ``didFF``; delete it to keep it out of both.",
             "type": "boolean"
           },
           "alpha": {
@@ -107716,8 +107749,17 @@
           },
           "anticipation": {
             "default": 0,
-            "description": "Passed through to :func:`callaway_santanna`. ``weights`` names a sampling-weight column; leaving it unset weights every unit equally.",
+            "description": "Passed through to :func:`callaway_santanna`. ``weights`` names a sampling-weight column; leaving it unset weights every unit equally. A unit of weight zero still counts in the outcome range that the bins cover and in the number of units, as in R ``didFF``; delete it to keep it out of both.",
             "type": "integer"
+          },
+          "balance": {
+            "description": "Unbalanced panel: 'pair' (the default) uses the units seen in both periods of a cell, 'full' drops incomplete units first (R didFF's default), 'none' keeps every row (allow_unbalanced_panel=True)",
+            "enum": [
+              "pair",
+              "full",
+              "none"
+            ],
+            "type": "string"
           },
           "balance_e": {
             "description": "Only bites under aggregation='dynamic': keep cohorts observed for this many event times",
@@ -107732,7 +107774,7 @@
           },
           "control_group": {
             "default": "nevertreated",
-            "description": "Passed through to :func:`callaway_santanna`. ``weights`` names a sampling-weight column; leaving it unset weights every unit equally.",
+            "description": "Passed through to :func:`callaway_santanna`. ``weights`` names a sampling-weight column; leaving it unset weights every unit equally. A unit of weight zero still counts in the outcome range that the bins cover and in the number of units, as in R ``didFF``; delete it to keep it out of both.",
             "enum": [
               "nevertreated",
               "notyettreated"
@@ -107740,13 +107782,13 @@
             "type": "string"
           },
           "data": {
-            "description": "Long-format panel.",
+            "description": "Long-format panel. Rows with a missing outcome, period, unit, covariate or weight are left out with a warning. The bins are cut from the rows that :func:`callaway_santanna` uses, so units treated from the first period on have no part in them either. .. versionchanged:: 1.68.0 A missing outcome was refused, and rows that the estimator leaves out moved the edges of the bins.",
             "type": "object",
             "x-statspai-role": "dataframe"
           },
           "estimator": {
             "default": "dr",
-            "description": "Passed through to :func:`callaway_santanna`. ``weights`` names a sampling-weight column; leaving it unset weights every unit equally.",
+            "description": "Passed through to :func:`callaway_santanna`. ``weights`` names a sampling-weight column; leaving it unset weights every unit equally. A unit of weight zero still counts in the outcome range that the bins cover and in the number of units, as in R ``didFF``; delete it to keep it out of both.",
             "enum": [
               "dr",
               "drimp",
@@ -107799,7 +107841,7 @@
           },
           "panel": {
             "default": true,
-            "description": "Passed through to :func:`callaway_santanna`. ``weights`` names a sampling-weight column; leaving it unset weights every unit equally.",
+            "description": "Passed through to :func:`callaway_santanna`. ``weights`` names a sampling-weight column; leaving it unset weights every unit equally. A unit of weight zero still counts in the outcome range that the bins cover and in the number of units, as in R ``didFF``; delete it to keep it out of both.",
             "type": "boolean"
           },
           "random_state": {
@@ -107812,7 +107854,7 @@
             "x-canonical": "seed"
           },
           "t": {
-            "description": "Time period column.",
+            "description": "Time period column; dates are numbered as in :func:`callaway_santanna`.",
             "type": "string",
             "x-aliases": [
               "time"
@@ -107820,13 +107862,23 @@
             "x-canonical": "time",
             "x-statspai-role": "column"
           },
+          "variance_convention": {
+            "default": "delta",
+            "description": "estimator='dr' with covariates on repeated cross-sections: 'delta' is Sant'Anna and Zhao (2020), 'reference' is R DRDID / did and Stata csdid; 'didff' also divides by the contributing units only, as R didFF",
+            "enum": [
+              "delta",
+              "reference",
+              "didff"
+            ],
+            "type": "string"
+          },
           "weights": {
             "description": "Sampling-weight column; unset weights every unit equally",
             "type": "string",
             "x-statspai-role": "column"
           },
           "x": {
-            "description": "Passed through to :func:`callaway_santanna`. ``weights`` names a sampling-weight column; leaving it unset weights every unit equally.",
+            "description": "Passed through to :func:`callaway_santanna`. ``weights`` names a sampling-weight column; leaving it unset weights every unit equally. A unit of weight zero still counts in the outcome range that the bins cover and in the number of units, as in R ``didFF``; delete it to keep it out of both.",
             "items": {
               "type": "string"
             },
@@ -107852,9 +107904,12 @@
     "typical_n_min": 200,
     "validation_notes": [
       "R parity module 79_didff",
+      "Stata parity module 79_didff",
       "Cross-language parity (bit-exact) vs didFF::didFF [R version 4.5.2 (2025-10-31), didFF 0.1.0]; tolerance rel_est<=1e-06; parity module 79_didff -- tests/r_parity/79_didff.py",
+      "tests/reference_parity/test_didff_sample_parity.py",
       "tests/reference_parity/test_functional_form_extended_parity.py",
-      "tests/reference_parity/test_functional_form_parity.py"
+      "tests/reference_parity/test_functional_form_parity.py",
+      "tests/reference_parity/test_zero_weights_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -110799,7 +110854,8 @@
       "tests/reference_parity/test_noisy_covariates_authors_parity.py: the authors' replication code (Zenodo 19866751) on the ADH application, published values to 2e-11 and same-input parity to 3e-10 on clean, noisy, missing and privatised covariates",
       "tests/test_noisy_covariates_functionals.py: known truth and identities for elasticity, policy_effect, partially_linear_iv and weighted_fit",
       "Cross-language parity (bit-exact) vs Agarwal and Singh replication package (Zenodo 10.5281/zenodo.19866751, CC-BY-4.0), src/wt/stage2.R::rrr_iv, the method authors' own code [R version 4.5.2 (2025-10-31)]; tolerance estimate and SE 1e-12 relative on standardised covariates (observed 1e-15), 1e-8 on raw covariates (observed 5e-12 to 2.6e-10; the R reference moves 1.8e-11 across platforms) -- tests/reference_parity/test_noisy_covariates_authors_parity.py",
-      "tests/reference_parity/test_opt27_measurement_R_parity.py"
+      "tests/reference_parity/test_opt27_measurement_R_parity.py",
+      "tests/reference_parity/test_zero_weights_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -112881,7 +112937,7 @@
             "type": "array"
           },
           "weights": {
-            "description": "Analytic weights (column name or array), strictly positive; weighted R-squared as in lm(weights=).",
+            "description": "Analytic weights (column name or array); rows with a missing or zero weight are dropped with a warning; weighted R-squared as in lm(weights=).",
             "type": "string",
             "x-statspai-role": "column"
           },
@@ -139058,10 +139114,10 @@
       "Estimates, bandwidth, criterion and variance equal np 0.70-5 npindex (ichimura) to 1e-6, the tolerance of its simplex search; Klein-Spady estimates and criterion equal np",
       "At a given bandwidth equal Stata sls to 1e-8 (sum of squares 1e-12); its variance uses a Hessian and differs",
       "Cross-language parity (aligned) vs R np npindex; Stata sls (SSC) [R 4.5.2, Stata 18, np 0.70-5]; tolerance np: coefficients, bandwidth, variance and fits 1e-6 rel (its simplex tolerance), criterion 1e-12; Stata: coefficients 1e-8, sum of squares 1e-12 at its bandwidth -- tests/reference_parity/test_np_semi_parity.py",
+      "tests/reference_parity/test_klein_spady_search_parity.py",
       "tests/reference_parity/test_opt27_np_R_parity.py",
       "tests/reference_parity/test_opt27_post_R_parity.py",
       "tests/reference_parity/test_option_gaps_np_R_parity.py",
-      "tests/reference_parity/test_option_values_np_R_parity.py",
       "API/unit contract evidence: tests/test_semiparametric_models.py",
       "API/unit contract evidence: tests/reference_parity/test_np_semi_parity.py"
     ],
@@ -140102,7 +140158,7 @@
       {
         "alternative": "",
         "exception": "MethodIncompatibility",
-        "remedy": "Drop the rows with zero weight.",
+        "remedy": "Recode the negative or infinite weights.",
         "symptom": "'weights must be positive'"
       },
       {
@@ -140157,7 +140213,7 @@
             "type": "boolean"
           },
           "weights": {
-            "description": "Column of positive weights",
+            "description": "Column of weights; zero or missing drops the row",
             "type": "string",
             "x-statspai-role": "column"
           },
@@ -159826,7 +159882,7 @@
             "type": "string"
           },
           "weights": {
-            "description": "Observation weights column.",
+            "description": "Observation weights column. A row with a missing weight is dropped with a warning. A row of weight zero has no part in the regressions but still counts in the cut points, the evaluation grid and the moderator's bandwidth, which R ``interflex`` takes from all rows; delete it to keep it out of them. It is not in the residual degrees of freedom.",
             "type": "string",
             "x-statspai-role": "column"
           },
@@ -161314,7 +161370,7 @@
             "type": "string"
           },
           "weights": {
-            "description": "Column of strictly positive estimation weights applied to both stages (weighted least squares), the counterpart of R ``did2s(weights=)`` and Stata ``did2s [aw=]``. In event-study mode the overall ATT is the weight-share average of the post-treatment coefficients.",
+            "description": "Column of estimation weights (rows with a missing or zero weight are dropped with a warning) applied to both stages (weighted least squares), the counterpart of R ``did2s(weights=)`` and Stata ``did2s [aw=]``. In event-study mode the overall ATT is the weight-share average of the post-treatment coefficients.",
             "type": "string",
             "x-statspai-role": "column"
           },
@@ -163384,7 +163440,7 @@
             "type": "string"
           },
           "weights": {
-            "description": "Observation weights for the polynomial fit.",
+            "description": "Observation weights for the polynomial fit. A row of weight zero counts in the bins, as in R ``rdplot``; one with a missing weight is dropped with a warning.",
             "type": "string",
             "x-statspai-role": "column"
           },
@@ -164690,12 +164746,12 @@
       "grade": "T2",
       "grade_basis": "derived from status and sides",
       "module_id": null,
-      "reference": "R rdrobust::rdrobust(deriv = 1, vce = 'hc1') 4.0.0; Stata rdrobust, deriv(1) 11.1.0",
+      "reference": "R rdrobust::rdrobust(deriv = 1, vce = 'hc1') 4.0.0, 4.1.1 and 4.1.4; Stata rdrobust, deriv(1) vce(hc1) 11.1.1 and 11.1.3",
       "reference_versions": {
         "R": "R version 4.5.2 (2025-10-31)",
         "Stata": "18 MP",
-        "rdrobust": "4.0.0",
-        "rdrobust (Stata)": "11.1.0"
+        "rdrobust": "4.0.0; 4.1.1; 4.1.4",
+        "rdrobust (Stata)": "11.1.1; 11.1.3"
       },
       "sides": [
         "py",
@@ -164707,9 +164763,12 @@
       "tests": [
         "tests/reference_parity/test_rd_iv_rd_R_parity.py",
         "tests/reference_parity/_fixtures/rd_iv_rd_R.json",
-        "tests/reference_parity/_fixtures/rd_iv_Stata.json"
+        "tests/reference_parity/_fixtures/rd_iv_Stata.json",
+        "tests/reference_parity/test_rkd_default_order_parity.py",
+        "tests/reference_parity/test_rkd_release_parity.py",
+        "tests/reference_parity/test_rd_quartic_R_parity.py"
       ],
-      "tolerance": "conventional and robust estimate / SE, bandwidth: rel 1e-9 (observed 5.2e-12 vs R, 6.0e-11 vs Stata)"
+      "tolerance": "conventional and robust estimate / SE / p / CI, bandwidths: rel 1e-6 (observed 3.6e-9 vs R at the default order, 1.4e-7 at p = 3; vs Stata 9.5e-8 with the matching rdrobust_version)"
     },
     "example": "df = sp.dgp_rd_kink(n=5000, seed=0)\nr = sp.rkd(\n df, y=\"y\", x=\"x\", c=0, treatment=\"treatment\", headline=\"robust\",\n)",
     "failure_modes": [
@@ -164822,9 +164881,19 @@
             "type": "string"
           },
           "p": {
-            "default": 1,
-            "description": "Local polynomial order (1 = local linear). R and Stata ``rdrobust(deriv = 1)`` take ``p = 2`` when no order is given; pass ``p=2`` for their default.",
+            "default": 2,
+            "description": "Local polynomial order (2 = local quadratic), one above the derivative that is estimated: the order R and Stata ``rdrobust(deriv = 1)`` take when none is given. The bias correction uses order ``p + 1``. .. versionchanged:: 1.68 The default is ``2``; it was ``1`` (local linear). Pass ``p=1`` for the earlier numbers, which also have a bias correction of order 2 and their own bandwidth.",
             "type": "integer"
+          },
+          "rdrobust_version": {
+            "default": "4.0.0",
+            "description": "R release of rdrobust whose numerical conventions are followed, as in ``sp.rdrobust``. ``'4.1.1'`` is also Stata 11.1.1, and ``'4.1.4'`` is also Stata 11.1.3 (December 2026). See the notes for the size of the difference. .. versionadded:: 1.68",
+            "enum": [
+              "4.0.0",
+              "4.1.1",
+              "4.1.4"
+            ],
+            "type": "string"
           },
           "treatment": {
             "description": "Treatment variable for fuzzy RKD. If None, estimate the reduced-form kink in E[Y|X] (sharp / reduced-form RKD).",
@@ -164870,7 +164939,7 @@
     "stability": "stable",
     "typical_n_min": 500,
     "validation_notes": [
-      "Cross-language parity (bit-exact) vs R rdrobust::rdrobust(deriv = 1, vce = 'hc1') 4.0.0; Stata rdrobust, deriv(1) 11.1.0 [R version 4.5.2 (2025-10-31), Stata 18 MP, rdrobust 4.0.0, rdrobust (Stata) 11.1.0]; tolerance conventional and robust estimate / SE, bandwidth: rel 1e-9 (observed 5.2e-12 vs R, 6.0e-11 vs Stata) -- tests/reference_parity/test_rd_iv_rd_R_parity.py",
+      "Cross-language parity (bit-exact) vs R rdrobust::rdrobust(deriv = 1, vce = 'hc1') 4.0.0, 4.1.1 and 4.1.4; Stata rdrobust, deriv(1) vce(hc1) 11.1.1 and 11.1.3 [R version 4.5.2 (2025-10-31), Stata 18 MP, rdrobust 4.0.0; 4.1.1; 4.1.4, rdrobust (Stata) 11.1.1; 11.1.3]; tolerance conventional and robust estimate / SE / p / CI, bandwidths: rel 1e-6 (observed 3.6e-9 vs R at the default order, 1.4e-7 at p = 3; vs Stata 9.5e-8 with the matching rdrobust_version) -- tests/reference_parity/test_rd_iv_rd_R_parity.py",
       "tests/reference_parity/test_opt27_rd_multi_R_parity.py",
       "tests/reference_parity/test_option_gaps_rd2_R_parity.py"
     ],
@@ -169377,7 +169446,7 @@
       "returns": "docstring",
       "typical_n_min": "family"
     },
-    "reference": "@arkhangelsky2021synthetic; @clarke2024synthetic",
+    "reference": "@arkhangelsky2021synthetic; @clarke2024synthetic; @conley2011inference; @imbens2023identification",
     "returns": {
       "class": "CausalResult",
       "description": "CausalResult: With model_info containing unit_weights, time_weights, Y_obs, Y_synth, control_units, pre_times, post_times, etc.",
@@ -169424,6 +169493,15 @@
               "native",
               "synthdid",
               "r"
+            ],
+            "type": "string"
+          },
+          "ci_method": {
+            "default": "normal",
+            "description": "How the p-value and the interval are formed. ``'normal'`` is the estimate plus or minus 1.96 standard errors, as in Arkhangelsky et al. (2021), R ``synthdid`` and Stata ``sdid``. ``'placebo'`` reads both off the placebo estimates themselves and needs ``se_method='placebo'``: see *Few controls and one treated unit* below. The estimate and the standard error do not depend on it. .. versionadded:: 1.68",
+            "enum": [
+              "normal",
+              "placebo"
             ],
             "type": "string"
           },
@@ -172519,7 +172597,7 @@
     "reference": "chernozhukov2018double",
     "returns": {
       "class": "DMLDiagnostics",
-      "description": "DMLDiagnostics",
+      "description": "DMLDiagnostics: For model='plr' without weights, clusters or a survey design, nuisance_table compares the out-of-fold R2 of each learner with that of a linear regression cross-fitted on the same rows,",
       "fields": {
         "balance_table": "pd.DataFrame",
         "estimate": "float",
@@ -172527,6 +172605,8 @@
         "n_clipped_high": "int",
         "n_clipped_low": "int",
         "n_obs": "int",
+        "nuisance_table": "pd.DataFrame",
+        "nuisance_warning": "Optional[str]",
         "orth_pvalue": "Optional[float]",
         "orth_stat": "Optional[float]",
         "orth_warning": "Optional[str]",
@@ -176381,7 +176461,7 @@
           },
           "psd_correct": {
             "default": true,
-            "description": "Project V onto PSD cone by zeroing negative eigenvalues.",
+            "description": "Project V onto PSD cone by zeroing negative eigenvalues. When the only coefficient has a negative variance nothing is left of it: the entry is NaN and a ``RuntimeWarning`` says so.",
             "type": "boolean"
           },
           "resid": {
@@ -176404,7 +176484,8 @@
       "Stata parity module 56_multiway_cluster",
       "Cross-language parity (bit-exact) vs sandwich::vcovCL(cluster=~g1+g2+g3) [R version 4.5.2 (2025-10-31), sandwich 3.1.1]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 56_multiway_cluster -- tests/r_parity/56_multiway_cluster.py",
       "tests/reference_parity/test_option_gaps_rest_R_parity.py",
-      "tests/reference_parity/test_option_values_infer_R_parity.py"
+      "tests/reference_parity/test_option_values_infer_R_parity.py",
+      "tests/reference_parity/test_twoway_negative_variance_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -176522,7 +176603,8 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R sandwich::vcovCL (HC1, cadjust; HC0; two-way multi0=FALSE); Stata regress, vce(cluster) [R version 4.5.2 (2025-10-31), Stata 18, sandwich 3.1.1]; tolerance SE 1e-10 rel (observed 2.1e-15 R, 9.8e-16 Stata) -- tests/reference_parity/test_inference_sens_R_parity.py",
-      "tests/reference_parity/test_cluster_robust_se_parity.py"
+      "tests/reference_parity/test_cluster_robust_se_parity.py",
+      "tests/reference_parity/test_twoway_negative_variance_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -177504,7 +177586,7 @@
           },
           "method": {
             "default": "classic",
-            "description": "Synthetic-control method passed to :func:`sp.synth` (e.g. ``'classic'``, ``'augmented'``, ``'sdid'``). ``'staggered'`` takes its treatment indicator from ``treated_geos`` and ``treatment_time``.",
+            "description": "Synthetic-control method passed to :func:`sp.synth` (e.g. ``'classic'``, ``'augmented'``, ``'sdid'``). ``'staggered'`` takes its treatment indicator from ``treated_geos`` and ``treatment_time``. The distributional synthetic control needs the individual outcomes in each market and period and is refused here; call :func:`sp.discos` on them. .. versionchanged:: 1.68 The distributional method raises ``MethodIncompatibility``.",
             "enum": [
               "classic",
               "classic_adh",
@@ -177523,8 +177605,6 @@
               "staggered",
               "mc",
               "matrix_completion",
-              "discos",
-              "distributional",
               "multi_outcome",
               "multi",
               "scpi",
@@ -177590,9 +177670,9 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R GeoLift::GeoLift(model = 'none', fixed_effects = FALSE) (github.com/facebookincubator/GeoLift-Legacy); quadprog::solve.QP on the same quadratic programme [GeoLift 2.7.5, R version 4.5.2 (2025-10-31), augsynth 0.2.0, quadprog 1.5.8]; tolerance ATT and incremental outcome 1e-8 relative against GeoLift (observed 5e-10: GeoLift's OSQP weights are 1e-7 from the optimum); weights 1e-10 absolute, ATT and percent lift 1e-9 relative against quadprog (observed 9e-14) -- tests/reference_parity/test_dec20_synth_R_parity.py",
+      "tests/reference_parity/test_fdid_se_parity.py",
       "tests/reference_parity/test_opt27_synth_R_parity.py",
-      "tests/reference_parity/test_opt27_synth_engines_R_parity.py",
-      "tests/reference_parity/test_opt27_synth_review_R_parity.py"
+      "tests/reference_parity/test_opt27_synth_engines_R_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -182282,7 +182362,7 @@
       "tests/external_parity/test_ding_first_course.py",
       "tests/reference_parity/test_anderson_rubin_parity.py",
       "tests/reference_parity/test_ding_first_course_parity.py",
-      "tests/reference_parity/test_opt27_iv_options.py"
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -182496,7 +182576,7 @@
       "tests/reference_parity/test_anderson_rubin_parity.py",
       "tests/reference_parity/test_effective_f_critical_values.py",
       "tests/reference_parity/test_iv_hdfe_stata_parity.py",
-      "tests/reference_parity/test_option_gaps_iv_Stata_parity.py"
+      "tests/reference_parity/test_iv_large_mean_control_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -182613,7 +182693,7 @@
         "properties": {
           "alpha": {
             "default": 0.05,
-            "description": "Significance level. Only ``0.05`` is implemented, as in R ``ivDiag``; the 1% table LMMP also print is not.",
+            "description": "Significance level: ``0.05`` or ``0.01``, the two levels LMMP tabulate. R ``ivDiag`` has the 5% table only.",
             "type": "number"
           },
           "first_stage_F": {
@@ -182941,9 +183021,9 @@
     "validation_notes": [
       "Cross-language parity (aligned) vs R ivmodel::CLR 1.9.1; Stata weakiv 2.4.07 (md small) [R version 4.5.2 (2025-10-31), Stata 18 MP, ivmodel 1.9.1, weakiv 2.4.07]; tolerance CLR statistic and p-value vs ivmodel rel 1e-9 (observed 1.2e-11); CLR set vs ivmodel 5e-5 (observed 1.2e-5, ivmodel's uniroot default tolerance); CLR / K / AR vs Stata weakiv 1e-6 (observed 1.1e-7 / 1.1e-7 / 2.1e-8, not bisected further) -- tests/reference_parity/test_rd_iv_R_parity.py",
       "tests/reference_parity/test_iv_absorb_diagnostics_parity.py",
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py",
       "tests/reference_parity/test_opt27_iv_options.py",
-      "tests/reference_parity/test_opt27_linear_R_parity.py",
-      "tests/reference_parity/test_option_gaps_iv_Stata_parity.py"
+      "tests/reference_parity/test_opt27_linear_R_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -184305,7 +184385,8 @@
       "R parity module 54_twoway_cluster",
       "Stata parity module 54_twoway_cluster",
       "Cross-language parity (bit-exact) vs sandwich::vcovCL(cluster=~g1+g2) [R version 4.5.2 (2025-10-31), sandwich 3.1.1]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 54_twoway_cluster -- tests/r_parity/54_twoway_cluster.py",
-      "tests/reference_parity/test_regress_vce_weights_stata_parity.py"
+      "tests/reference_parity/test_regress_vce_weights_stata_parity.py",
+      "tests/reference_parity/test_twoway_negative_variance_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -185336,10 +185417,10 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R fwildclusterboot::boottest; Stata boottest (WCR, Rademacher, full enumeration) [R version 4.5.2 (2025-10-31), Stata 18, boottest 4.5.3, fwildclusterboot 0.14.3]; tolerance p exact (multiple of 1/4096); t 1e-10 rel (observed 1.9e-14) -- tests/reference_parity/test_inference_sens_R_parity.py",
+      "tests/reference_parity/test_large_mean_control_parity.py",
       "tests/reference_parity/test_opt27_level_R_parity.py",
       "tests/reference_parity/test_option_gaps_inference_Stata_parity.py",
-      "tests/reference_parity/test_wcb_bootcluster_parity.py",
-      "tests/reference_parity/test_wild_cluster_boot_dispatch_parity.py"
+      "tests/reference_parity/test_twoway_negative_variance_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -186926,7 +187007,7 @@
     "reference": "kelejian1998generalized",
     "returns": {
       "class": "SpatialIVResult",
-      "description": "SpatialIVResult: detail[\"instruments\"] lists the instrument columns used.",
+      "description": "SpatialIVResult: detail[\"instruments\"] lists the instrument columns used, without those that repeat the ones before them; detail[\"omitted\"] the regressors left out as collinear, with the reason.",
       "fields": {
         "coefficients": "pd.DataFrame",
         "detail": "Dict[str, Any]",
@@ -204540,7 +204621,7 @@
             "type": "integer"
           },
           "weights": {
-            "description": "Column name for observation weights.",
+            "description": "Column name for observation weights. A row with a missing weight is dropped with a warning. One of zero weight counts in the bandwidth rule, as in R ``density``; Stata drops it first.",
             "type": "string",
             "x-statspai-role": "column"
           },
@@ -213134,7 +213215,7 @@
     "reference": "zellner1962three",
     "returns": {
       "class": "SURResult",
-      "description": "SURResult",
+      "description": "SURResult: With method='iterative', result.model_info has the number of steps, n_iter, and converged.",
       "fields": {
         "breusch_pagan": "Optional[Dict[str, Any]]",
         "conf_int_lower": "Any",
@@ -213202,15 +213283,16 @@
           },
           "maxiter": {
             "default": 100,
-            "description": "Not used: the estimator is the two-step 3SLS of ``reg3``.",
+            "description": "With ``method='iterative'``, the largest number of three-stage steps; ``1`` is the two-step estimate (Stata ``iterate()``, R systemfit ``maxit``). The other methods do not iterate, and warn when it is set.",
             "type": "integer"
           },
           "method": {
             "default": "3sls",
-            "description": "``'2sls'`` is Stata's ``reg3 ..., 2sls``: equation-by-equation two-stage least squares reported as one system, with a block- diagonal covariance (each equation's ``sigma_ii (Xhat'Xhat)^-1``; Stata's ``e(V)`` has zero cross-equation blocks). Stata turns ``dfk`` and ``small`` on by default for ``2sls``; pass ``dfk=True, small=True`` to reproduce ``reg3, 2sls`` (then each equation's standard errors equal ``ivregress 2sls ..., small``).",
+            "description": "``'3sls'`` weights the system once, with the residual covariance of the 2SLS estimates. ``'iterative'`` recomputes that covariance from the 3SLS residuals and repeats until it settles: Stata's ``reg3 ..., ireg3``, R ``systemfit(\"3SLS\", maxit = )``. It is not full-information maximum likelihood. With weak instruments the iteration can run away (``ConvergenceFailure``), and if one equation contains every variable of another it can turn the two into the same equation (``IdentificationFailure``); Stata and R print such numbers. ``'2sls'`` is Stata's ``reg3 ..., 2sls``: equation-by-equation two-stage least squares reported as one system, with a block- diagonal covariance (each equation's ``sigma_ii (Xhat'Xhat)^-1``; Stata's ``e(V)`` has zero cross-equation blocks). Stata turns ``dfk`` and ``small`` on by default for ``2sls``; pass ``dfk=True, small=True`` to reproduce ``reg3, 2sls`` (then each equation's standard errors equal ``ivregress 2sls ..., small``).",
             "enum": [
               "3sls",
-              "2sls"
+              "2sls",
+              "iterative"
             ],
             "type": "string"
           },
@@ -213218,6 +213300,11 @@
             "default": false,
             "description": "t statistics, p-values and intervals with ``M * n - sum(k_m)`` degrees of freedom (``result.df_resid``), as Stata ``reg3 ..., small``. Coefficients and standard errors unchanged.",
             "type": "boolean"
+          },
+          "tol": {
+            "default": 1e-08,
+            "description": "With ``method='iterative'``: stop when no element of the residual covariance moves by more than ``tol``, in correlation units.",
+            "type": "number"
           }
         },
         "required": [
@@ -213231,6 +213318,7 @@
     "typical_n_min": 30,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R systemfit::systemfit(method='3SLS') [R version 4.5.2 (2025-10-31), systemfit 1.1.30]; tolerance coef 1e-9 abs (observed <= 1e-15); SE 1e-12 rel (observed 2.6e-14) with dfk=True -- tests/reference_parity/test_threesls_parity.py",
+      "tests/reference_parity/test_i3sls_parity.py",
       "tests/reference_parity/test_opt27_limdep_R_parity.py",
       "tests/reference_parity/test_opt27_limdep_Stata_parity.py",
       "tests/reference_parity/test_system_gmm_parity.py"
@@ -226312,12 +226400,11 @@
             "x-statspai-role": "column"
           },
           "inference": {
-            "default": "analytical",
-            "description": "Only ``'bootstrap'`` (resampled within each group) gives standard errors. There is no analytical formula yet: with ``'analytical'``, the default, ``se`` and ``ci`` are None, as with ``'none'``.",
+            "default": "none",
+            "description": "``'none'`` (default) gives the point estimates only: ``se`` and ``ci`` are None. ``'bootstrap'`` resamples within each group and gives both. There is no analytical formula. .. deprecated:: 1.68.0 ``'analytical'``, the default through 1.67, gave no standard errors either. It means ``'none'`` and warns.",
             "enum": [
               "none",
-              "bootstrap",
-              "analytical"
+              "bootstrap"
             ],
             "type": "string"
           },
@@ -227221,12 +227308,11 @@
             "x-statspai-role": "column"
           },
           "inference": {
-            "default": "analytical",
-            "description": "Only ``'bootstrap'`` (resampled within each group) gives standard errors. There is no analytical formula yet: with ``'analytical'``, the default, ``se`` and ``ci`` are None, as with ``'none'``.",
+            "default": "none",
+            "description": "``'none'`` (default) gives the point estimates only: ``se`` and ``ci`` are None. ``'bootstrap'`` resamples within each group and gives both. There is no analytical formula. .. deprecated:: 1.68.0 ``'analytical'``, the default through 1.67, gave no standard errors either. It means ``'none'`` and warns.",
             "enum": [
-              "analytical",
-              "bootstrap",
-              "none"
+              "none",
+              "bootstrap"
             ],
             "type": "string"
           },
@@ -228297,12 +228383,11 @@
             "x-statspai-role": "column"
           },
           "inference": {
-            "default": "analytical",
-            "description": "Only ``'bootstrap'`` (resampled within each group) gives standard errors. There is no analytical formula yet: with ``'analytical'``, the default, ``se`` and ``ci`` are None, as with ``'none'``.",
+            "default": "none",
+            "description": "``'none'`` (default) gives the point estimates only: ``se`` and ``ci`` are None. ``'bootstrap'`` resamples within each group and gives both. There is no analytical formula. .. deprecated:: 1.68.0 ``'analytical'``, the default through 1.67, gave no standard errors either. It means ``'none'`` and warns.",
             "enum": [
-              "analytical",
-              "bootstrap",
-              "none"
+              "none",
+              "bootstrap"
             ],
             "type": "string"
           },
@@ -228510,7 +228595,7 @@
             "type": "string"
           },
           "weights": {
-            "description": "Cell population weights. If None, each row treated as individual-level data (weight = 1).",
+            "description": "Cell population weights. If None, each row treated as individual-level data (weight = 1). A cell with zero population keeps its rate, which the composition effect uses, as in R ``DasGuptR``; a cell with a missing weight is dropped with a warning and then has no rate (zero) in that group.",
             "type": "string",
             "x-statspai-role": "column"
           }
@@ -228530,7 +228615,8 @@
       "Cross-language parity (bit-exact) vs R DasGuptR::dgnpop with ratefunction sum(size*rate)/sum(size) [DasGuptR 2.2.0, cdgd 1.0.1, ddecompose 1.0.0]; tolerance Rate and composition effects on Das Gupta's Table 5.1 at 1e-10; interaction exactly 0. -- tests/reference_parity/test_decomp_R_parity.py",
       "tests/reference_parity/test_kitagawa_decompose_parity.py",
       "tests/reference_parity/test_option_values_decomp_parity.py",
-      "tests/reference_parity/test_side_s1_decomp_parity.py"
+      "tests/reference_parity/test_side_s1_decomp_parity.py",
+      "tests/reference_parity/test_zero_weights_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -229480,7 +229566,8 @@
     "typical_n_min": 200,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs base-R closed form (Gini/Theil-T/Theil-L/Atkinson; = ineq) [R version 4.5.2 (2025-10-31)]; tolerance all indices 1e-12 abs (observed ~2e-16) -- tests/reference_parity/test_inequality_parity.py",
-      "tests/reference_parity/test_side_s1_decomp_parity.py"
+      "tests/reference_parity/test_side_s1_decomp_parity.py",
+      "tests/reference_parity/test_zero_weights_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -230762,7 +230849,7 @@
             "type": "object"
           },
           "weight": {
-            "description": "Design weight column. If ``None``, uses equal weights.",
+            "description": "Design weight column. If ``None``, uses equal weights. A row of weight zero keeps a calibrated weight of zero, as in R ``survey::calibrate``; a missing weight is refused.",
             "type": "string",
             "x-aliases": [
               "weights"
@@ -230781,7 +230868,8 @@
     "stability": "stable",
     "typical_n_min": 1000,
     "validation_notes": [
-      "Cross-language parity (bit-exact) vs survey::calibrate(calfun='linear', unbounded); Stata svycal regress [R version 4.5.2 (2025-10-31), Stata 18 MP, survey 4.5]; tolerance calibrated weights 1e-12 rel (observed 5.5e-15) -- tests/reference_parity/test_survey_calib_R_parity.py"
+      "Cross-language parity (bit-exact) vs survey::calibrate(calfun='linear', unbounded); Stata svycal regress [R version 4.5.2 (2025-10-31), Stata 18 MP, survey 4.5]; tolerance calibrated weights 1e-12 rel (observed 5.5e-15) -- tests/reference_parity/test_survey_calib_R_parity.py",
+      "tests/reference_parity/test_zero_weights_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -230886,7 +230974,7 @@
             "type": "number"
           },
           "weight": {
-            "description": "Existing design weight column. If ``None``, starts with equal weights.",
+            "description": "Existing design weight column. If ``None``, starts with equal weights. A row of weight zero keeps a calibrated weight of zero, as in R ``survey::rake``; a missing weight is refused.",
             "type": "string",
             "x-aliases": [
               "weights"
@@ -230906,7 +230994,8 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs survey::rake (to its fixed point) and survey::calibrate(calfun='raking'); Stata svycal rake [R version 4.5.2 (2025-10-31), Stata 18 MP, survey 4.5]; tolerance calibrated weight shares 1e-12 rel at tol=1e-14 (observed 1.5e-15); 1e-8 at the default tol=1e-10 (observed 1.0e-10) -- tests/reference_parity/test_survey_calib_R_parity.py",
-      "tests/reference_parity/test_survey_calibrated_design_parity.py"
+      "tests/reference_parity/test_survey_calibrated_design_parity.py",
+      "tests/reference_parity/test_zero_weights_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -235600,7 +235689,7 @@
             "x-statspai-role": "columns"
           },
           "weights": {
-            "description": "Column of sampling (survey) weights, strictly positive. Every confounder and outcome model is a weighted fit (weighted residual SD for the gaussian ones) and the baseline covariates are drawn with probability proportional to the weight, so the simulated trajectories follow the weighted (population) distribution. The bootstrap resamples rows with their weights. ``None`` leaves the computation unchanged.",
+            "description": "Column of sampling (survey) weights; rows with a missing or zero weight are dropped with a warning. Every confounder and outcome model is a weighted fit (weighted residual SD for the gaussian ones) and the baseline covariates are drawn with probability proportional to the weight, so the simulated trajectories follow the weighted (population) distribution. The bootstrap resamples rows with their weights. ``None`` leaves the computation unchanged.",
             "type": "string",
             "x-statspai-role": "column"
           }
@@ -244857,6 +244946,7 @@
     "typical_n_min": 1000,
     "validation_notes": [
       "Cross-language comparison (seed-replicated stochastic equivalence, T3) vs R grf::regression_forest, predictions at five test points (T3: seed-replicated equivalence) [R version 4.5.2 (2025-10-31), grf 2.6.1]; tolerance TOST at 5%, margin 0.1 sampling SD of the prediction (SD of grf's prediction over 40 independent datasets from the design); all five points pass, largest bound 0.072 -- tests/reference_parity/test_grf_family_seed_mc_equivalence.py",
+      "tests/reference_parity/test_forest_zero_weights_R_parity.py",
       "tests/reference_parity/test_oct2026_second_pass.py",
       "tests/reference_parity/test_opt27_forest_R_parity.py"
     ],
@@ -247914,7 +248004,7 @@
             "type": "array"
           },
           "weights": {
-            "description": "Column of observation (sampling) weights, R ``ltmle``'s ``observation.weights``: they weight every treatment, censoring and outcome regression, the targeting fluctuations (as ``weight / prod g``), the plug-in mean and the influence curve. Estimates and the influence-curve standard error equal R ``ltmle`` 1.3-0 (``tests/reference_parity/test_ltmle_weights_parity.py``).",
+            "description": "Column of observation (sampling) weights, R ``ltmle``'s ``observation.weights``: they weight every treatment, censoring and outcome regression, the targeting fluctuations (as ``weight / prod g``), the plug-in mean and the influence curve. A row with a missing weight is dropped with a warning; a row of weight zero counts in ``n``, as in R ``ltmle``. Estimates and the influence-curve standard error equal R ``ltmle`` 1.3-0 (``tests/reference_parity/test_ltmle_weights_parity.py``).",
             "type": "string",
             "x-statspai-role": "column"
           },
@@ -248098,7 +248188,7 @@
             "type": "array"
           },
           "weights": {
-            "description": "Observation (sampling) weights column (R ``observation.weights``).",
+            "description": "Observation (sampling) weights column (R ``observation.weights``). A row with a missing weight is dropped with a warning; a row of weight zero counts in ``n`` and in ``msm_weights='empirical'``, as in R ``ltmleMSM``.",
             "type": "string",
             "x-statspai-role": "column"
           },
@@ -248124,7 +248214,8 @@
     "validation_notes": [
       "Cross-language parity (bit-exact) vs ltmle::ltmleMSM (glm nuisance fits, variance.method = 'ic') [R version 4.5.2 (2025-10-31), ltmle 1.3.0]; tolerance 1e-8 absolute on TMLE coefficients, 1e-8 relative on their SEs; IPTW coefficients 1e-11 -- tests/reference_parity/test_ltmle_msm_parity.py",
       "tests/reference_parity/test_opt27_ltmle_R_parity.py",
-      "tests/reference_parity/test_option_values_ltmle_R_parity.py"
+      "tests/reference_parity/test_option_values_ltmle_R_parity.py",
+      "tests/reference_parity/test_zero_weights_parity.py"
     ],
     "validation_status": "certified"
   },

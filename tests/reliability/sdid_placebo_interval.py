@@ -179,6 +179,7 @@ def main() -> None:
             cells[design] = summarise(design, list(pool.map(_job, jobs, chunksize=50)))
             print(json.dumps(cells[design]), flush=True)
             payload = {
+                "study": "sdid_placebo_interval",
                 "statspai_version": sp.__version__,
                 "truth": TRUTH,
                 "level": 0.95,
