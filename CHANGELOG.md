@@ -481,6 +481,12 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Fixed
 
+- Three functions refused valid data. `sp.robreg` with `method="mm"` or `"s"`
+  called a design rank deficient when a regressor was in very large or very
+  small units (1e12, 1e-9), or had a mean 10,000 times its spread or more. `sp.kitagawa_decompose` failed when the group or
+  category column was named `pop`. `sp.rotemberg_summary` stopped with a
+  linear-algebra error when an industry's shock was exactly zero; that
+  industry now has weight zero and a missing `F`. Other results do not change.
 - `sp.tmle_shift` and `sp.lmtp` warn when a policy moves more than 5% of the
   treatments outside the observed range. For `sp.tmle_shift` that takes
   `bounds=(None, None)`. The density ratios say nothing there and the estimate

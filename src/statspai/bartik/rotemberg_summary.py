@@ -49,6 +49,8 @@ def _stata_tstats(
     ``G/(G-1) (N-1)/(N-K)``, HC1 with ``N/(N-K)``.
     """
     n, k = X.shape
+    if not X[:, 0].any():  # a shock of zero: no instrument, nothing to test
+        return np.full(Y.shape[1], np.nan)
     wn = w * n / w.sum()
     bread = np.linalg.inv((X * wn[:, None]).T @ X)
     B = bread @ ((X * wn[:, None]).T @ Y)
@@ -120,7 +122,10 @@ def rotemberg_summary(
     -------
     dict
         ``cells`` (industry x period alpha, beta, g), ``industries`` (the
-        aggregates, sorted by alpha), ``panel_a`` .. ``panel_e`` as
+        aggregates, sorted by alpha; an industry whose shocks are all zero
+        has weight zero and no first stage: its ``F`` and its
+        alpha-weighted averages are missing),
+        ``panel_a`` .. ``panel_e`` as
         DataFrames, and ``beta`` (the alpha-weighted sum of beta_kt, which
         is the 2SLS estimate).
 

@@ -179,20 +179,18 @@ def kitagawa_decompose(
     use_cols = [rate, group] + by_cols + ([weights] if weights else [])
     df = data[use_cols].dropna().copy()
 
+    # names that no column of the user has
+    rate_col, pop_col = "__rate__", "__pop__"
     # If individual-level, aggregate by cell
     if weights is None:
         agg = (
             df.groupby([group] + by_cols)
-            .agg(rate=(rate, "mean"), pop=(rate, "size"))
+            .agg(**{rate_col: (rate, "mean"), pop_col: (rate, "size")})
             .reset_index()
         )
-        rate_col = "rate"
-        pop_col = "pop"
     else:
         # Pre-aggregated
-        agg = df.rename(columns={rate: "rate", weights: "pop"})
-        rate_col = "rate"
-        pop_col = "pop"
+        agg = df.rename(columns={rate: rate_col, weights: pop_col})
 
     # Separate into groups
     a_df = agg[agg[group] == 0].set_index(by_cols)[[rate_col, pop_col]]

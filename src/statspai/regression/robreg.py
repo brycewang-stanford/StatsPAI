@@ -247,6 +247,18 @@ def _s_estimate(
     """Fast-S: random elemental starts, a few refining steps each, the best
     few iterated to convergence."""
     n, p = X.shape
+    size = np.sqrt(np.mean(X**2, axis=0))
+
+    def in_columns_of_one_size() -> Tuple[np.ndarray, float]:
+        beta, s = _s_estimate(
+            X / size, y, chi, b, n_resample, n_keep, k_steps, rng, maxiter, tol
+        )
+        return beta / size, s
+
+    uneven = size.min() > 0 and size.max() > (1 + 1e-8) * size.min()
+    if uneven and size.max() > 1e6 * size.min():
+        # the stopping rule sees the largest coefficient only
+        return in_columns_of_one_size()
 
     target = b * chi.rho_max * (n - p)
 
@@ -310,6 +322,9 @@ def _s_estimate(
     candidates: List[Tuple[float, np.ndarray]] = []
     for _ in range(n_resample):
         rows = _independent_rows(X, rng, p)
+        if rows is None and uneven:
+            # beside a year or total assets every row looks parallel to the others
+            return in_columns_of_one_size()
         if rows is None:
             raise MethodIncompatibility(
                 "robreg: the design matrix is rank deficient; the S estimator "
