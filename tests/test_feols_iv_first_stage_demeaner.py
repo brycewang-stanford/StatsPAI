@@ -105,7 +105,13 @@ def test_first_stage_matches_the_old_numba_refit(fml, vcov, seed):
 
     # Old first stage: pyfixest's default demeaner, refitted.
     old = pf.feols(fml, data=df, vcov=vcov)
-    f_old = _first_stage_f(old)
+    if "+" in str(vcov):
+        # 0.60 clusters its own first stage on the first variable only, so
+        # the reference is the t of the instrument in that regression.
+        stage = pf.feols("d ~ z + x1 | f", data=df, vcov=vcov)
+        f_old = float(stage.tstat()["z"]) ** 2
+    else:
+        f_old = _first_stage_f(old)
     f_new = float(out.model_info["first_stage_f"])
     # Same sweep-order effect with two fixed effects (observed 3e-8 to 9e-8
     # under other hash seeds); one effect agrees to rounding.

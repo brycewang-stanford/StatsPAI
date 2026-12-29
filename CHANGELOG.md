@@ -524,8 +524,9 @@ All notable changes to StatsPAI will be documented in this file.
 - **`sp.feols`, `sp.fepois` and `sp.feglm` on Python 3.10** read `|` and `~`
   inside a term, `I((x > 0) | (g == 1))` or `I(~(x > 0))`. The last pyfixest
   for that Python cuts the formula there and raised a syntax error.
-- `sp.feglm` names negative weights and weights that are all zero. The second
-  was reported as a problem of the outcome, and on Python 3.10 both ended in a
+- `sp.feols`, `sp.fepois` and `sp.feglm` name negative weights and weights that
+  are all zero in the same words, whatever the pyfixest version. `sp.feglm`
+  blamed the outcome for the second, and on Python 3.10 both ended in a
   `TypeError` about an unexpected argument. `sp.SuperLearner` refuses weights
   that are all zero itself, whatever the scikit-learn version.
 - `sp.mprobit`: standard errors no longer move with the last digit of the data

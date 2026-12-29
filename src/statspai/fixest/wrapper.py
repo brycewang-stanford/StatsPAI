@@ -1438,20 +1438,29 @@ def _know_formula_functions(pf_fn: Any, pf_kwargs: Dict[str, Any]) -> None:
 _NOT_IN_FORMULAIC = ("sqrt", "log1p", "expm1")
 
 
-def _check_glm_weights(pf_fn: Any, data: pd.DataFrame, weights: Any) -> None:
-    """Say what is wrong with the ``weights=`` of a GLM that pyfixest fits.
+def _refuse_bad_weights(data: pd.DataFrame, weights: Any, entry: str) -> None:
+    """Refuse negative weights and weights that are never positive.
 
-    Its own answer to weights that are all zero is about the outcome, and
+    StatsPAI's engine leaves these to pyfixest, whose answer to weights that
+    are all zero changed twice: an error about the outcome, then one of its
+    own classes.
+    """
+    if isinstance(weights, str) and weights in data.columns:
+        from .._input_validation import refuse_weights
+
+        values = np.asarray(data[weights], dtype=float)
+        refuse_weights(values, f"weights {weights!r}", entry)
+
+
+def _check_glm_weights(pf_fn: Any, data: pd.DataFrame, weights: Any) -> None:
+    """:func:`_refuse_bad_weights` for ``feglm``, and whether pyfixest can fit.
+
     ``pyfixest.feglm`` has no ``weights`` up to 0.60, the newest version for
     Python 3.10.
     """
     if weights is None:
         return
-    if isinstance(weights, str) and weights in data.columns:
-        from .._input_validation import refuse_weights
-
-        values = np.asarray(data[weights], dtype=float)
-        refuse_weights(values, f"weights {weights!r}", "sp.feglm")
+    _refuse_bad_weights(data, weights, "sp.feglm")
     if "weights" not in inspect.signature(pf_fn).parameters:
         raise MethodIncompatibility(
             "sp.feglm: the installed pyfixest cannot fit a weighted GLM, and "
@@ -2928,6 +2937,7 @@ def feols(
             entry="sp.feols",
         ) from cause
     pf = _check_pyfixest()
+    _refuse_bad_weights(data, weights, "sp.feols")
 
     data_fit, shifts = shift_data(fml, data, [vcov, cluster, weights, kwargs])
     pf_kwargs: Dict[str, Any] = {
@@ -3547,6 +3557,7 @@ def fepois(
         vcov = {"CRV1": cluster}
 
     pf = _check_pyfixest()
+    _refuse_bad_weights(data, weights, "sp.fepois")
 
     data_fit, shifts = shift_data(fml, data, [vcov, weights, kwargs])
     pf_kwargs: Dict[str, Any] = {

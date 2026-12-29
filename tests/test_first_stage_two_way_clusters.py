@@ -67,6 +67,17 @@ def test_feglm_says_what_is_wrong_with_the_weights(data, backend):
         sp.feglm("b ~ x | g", data.assign(w=0.0), **call)
 
 
+@pytest.mark.parametrize("backend", ["auto", "pyfixest"])
+@pytest.mark.parametrize("name", ["feols", "fepois"])
+def test_so_do_feols_and_fepois(data, name, backend):
+    call = dict(weights="w", backend=backend)
+    with pytest.raises(MethodIncompatibility, match="1 negative"):
+        bad = data.assign(w=data["w"].where(data.index != 3, -1.0))
+        getattr(sp, name)("b ~ x | g", bad, **call)
+    with pytest.raises(DataInsufficient, match="no weight is positive"):
+        getattr(sp, name)("b ~ x | g", data.assign(w=0.0), **call)
+
+
 def test_a_pyfixest_without_glm_weights_is_named(data, monkeypatch):
     import pyfixest
 
