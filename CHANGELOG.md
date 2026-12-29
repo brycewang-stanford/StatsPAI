@@ -64,6 +64,15 @@ All notable changes to StatsPAI will be documented in this file.
   rows and 1.322. Estimates, standard errors and sample sizes equal Stata
   `lpdid` 1.1.0 to 1e-9 on a panel with gaps, the pooled windows and the
   equally weighted effect included. Without missing outcomes nothing changes.
+- **An unbounded confidence interval is no longer replaced by the normal one.**
+  `result.decision_summary()`, `sp.effect_summary`, `sp.coefplot` and
+  `sp.coefplot_tikz` took an infinite limit for a missing interval and showed
+  estimate ± z·SE. `sp.did_few_treated` with 12 control groups has p = 0.077
+  and an unbounded 95% interval, yet was called significant. Infinite limits
+  are now kept, printed as `[-inf, inf]` and drawn to the edge of the axis,
+  also by `sp.regtable(se_type="ci")`, `sp.cite(second_row="ci")` and
+  `brief()`. `conf_int(alpha=)` and `tidy(conf_level=)` warn when they fall
+  back to the normal interval for such a fit.
 - **`sp.functional_form_test` and `sp.distributional_did`** divide the variance
   of a bin by all units. They followed R `didFF`, which divides by the units
   with a nonzero influence function, so standard errors were up to 1.8 times
@@ -392,6 +401,8 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Fixed
 
+- `sp.result_card` names the reference distribution of `sp.did_few_treated`
+  (placebo estimates or residual bootstrap) instead of "normal".
 - `sp.iv_diag(...).plot("diagnostic")` draws the Anderson-Rubin test that the
   result reports. It always drew the homoskedastic one without clusters.
 - `sp.three_sls` warns when `maxiter=` or `tol=` is given with a method that
@@ -423,6 +434,16 @@ All notable changes to StatsPAI will be documented in this file.
   Stata's side. Its standard errors for a half-normal `frontier` with `uhet()` or
   `vhet()` were up to 0.7% from the exact ones, and ours equal the exact ones
   to 1e-6. `nmk` of `xtgls` and `noconstant` of `frontier` are refused.
+- `sp.sdid(ci_method="placebo")` reads the p-value and the interval off the
+  placebo estimates, for panels with one treated unit. With 20 controls it
+  covers 0.941 of the time against 0.922 for the default, in 10,000 simulated
+  panels; with three treated units it does not help. The default equals R
+  `synthdid` and Stata `sdid`, whose intervals fall short in the same way, and
+  does not change. The estimates are in `model_info["placebo_distribution"]`.
+- `sp.dml_diagnostics` compares each nuisance of a partially linear model with
+  a linear regression on the same folds and warns when the learner does worse.
+  A fit with `ml_g="gbm", ml_m="gbm"` carries a note with its measured
+  coverage (0.88; R `DoubleML` has 0.879 on the same data) and the reasons.
 - `sp.iv_diag(test_vcov="vcov")`: the Anderson-Rubin, CLR and K tests follow
   `vcov` (HC0, HC1 or classic). They equal R `lmtest::waldtest` with
   `sandwich` and Stata `weakiv, robust`. The default still assumes

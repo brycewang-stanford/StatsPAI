@@ -20,6 +20,7 @@ Internal version-to-version migrations are at the top; the long-form
 | `sp.aggte(type="dynamic", balance_e=)` when periods are not one unit apart | the cohorts that are averaged | none |
 | `sp.callaway_santanna(balance="full")` or `parity="r"` with nobody never treated and an unbalanced panel | more units stay | drop the incomplete units before the call |
 | `sp.lp_did(pre_mean="max")` with missing outcomes | more rows enter: estimates, standard errors | drop the rows whose previous outcome is missing |
+| `decision_summary()`, `sp.effect_summary`, `sp.coefplot` of a result with an unbounded interval (`sp.did_few_treated` with few controls) | the interval shown and the verdict | `estimate ± 1.96 * se`; not a valid substitute |
 | `sp.functional_form_test`, `sp.distributional_did` where some units do not enter the estimate | standard errors, smaller | `variance_convention="didff"` |
 | the same two functions on data with rows the estimator leaves out | bin edges | pass the old edges as `binpoints=` |
 | `sp.xtregar(method="re")` with `rhotype="theil"` or `"nagar"`, or only time-invariant regressors | rho, by 0.4% or less, and the slopes | pass the old rho as `rhof=` |
