@@ -7122,3 +7122,6 @@ ledgers reproduce to 1e-9; their traces were recorded anew.
   - `tests/r_parity/results/55_hc2_hc3_py.json`
   - `tests/r_parity/results/_implementation_trace.json`
   - `tests/orig_parity/results/_implementation_trace.json`
+  - `tests/r_parity/results/parity_table.md`, `parity_table.tex`,
+    `parity_table_3way.md`, `parity_table_3way.tex` (rebuilt by `compare.py`)
+  - `tests/r_parity/TIER_A_FIXTURE_LOCK.json`
