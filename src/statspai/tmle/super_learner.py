@@ -284,6 +284,11 @@ class SuperLearner:
                     "non-negative and one per row.",
                     diagnostics={"n": n, "n_weights": int(sw.shape[0])},
                 )
+            if not np.any(sw > 0):
+                raise DataInsufficient(
+                    "SuperLearner.fit(): no sample_weight is positive.",
+                    recovery_hint="Pass weights with positive total mass.",
+                )
 
         # The library actually fitted lives in ``library_``; ``library``
         # stays the constructor argument (scikit-learn's contract), so a

@@ -55,8 +55,15 @@ CASES = [c for c in R["case"].unique() if not c.startswith(OTHER)]
 #: ``test_stata_loses_the_pilot_with_cubic_fits_on_a_small_x``.
 STATA_PILOT = [f"small {k} 3 0 FALSE nn" for k in KERNEL]
 STATA_CASES = [c for c in STATA["case"].unique() if c not in STATA_PILOT]
-#: The one point of the grid where R's own answer depends on rounding; see
+#: The three points of the grid where R's own answer depends on the last digit
+#: of the data, with the answers it gives (``_generate_ce_dpi_kink_R.R``); see
 #: ``test_the_line_search_at_a_zero_of_the_objective``.
+KINKS = {
+    (case, x0): rows["h"].to_numpy()
+    for (case, x0), rows in pd.read_csv(FIX / "ce_dpi_kink_R.csv").groupby(
+        ["case", "eval"]
+    )
+}
 KINK = ("uni 3 0 TRUE nn", 0.05)
 
 
@@ -92,9 +99,13 @@ def _select(case, x0):
 def _compare(case, reference):
     rows = reference[reference["case"] == case]
     assert len(rows) == 5
-    if case == KINK[0]:
-        rows = rows[rows["eval"] != KINK[1]]
     ours = pd.DataFrame([_select(case, x0) for x0 in rows["eval"]])
+    rows = rows.reset_index(drop=True)
+    for (kink, x0), answers in KINKS.items():
+        if kink == case:  # one of the two bandwidths, not one in between
+            at = int(np.argmin(np.abs(rows["eval"] - x0)))
+            assert answers.size == 2
+            rows.loc[at, "h"] = answers[np.argmin(np.abs(answers - ours.loc[at, "h"]))]
     for column in ("h", "b", "h_mse"):
         np.testing.assert_allclose(ours[column], rows[column], rtol=1e-6)
 
@@ -451,7 +462,8 @@ def test_the_origin_of_x_does_not_matter_here_and_does_in_r():
     and 32 their polynomial is collinear and the bandwidth changes; ours is
     fitted on centred x."""
     x, y = DATA["x"].to_numpy(), DATA["y"].to_numpy()
-    ref = R.set_index(["case", "eval"])["h"]
+    # rounded: pandas 2 reads 0.7 with an error in the last digit
+    ref = R.assign(at=R["eval"].round(6)).set_index(["case", "at"])["h"]
     here = sp.lpbwselect_ce_dpi(x, y, 0.7)["h"]
     assert sp.lpbwselect_ce_dpi(x + 30, y, 30.7)["h"] == pytest.approx(here, rel=1e-6)
     assert here == pytest.approx(ref["origin 0 1", 0.7], rel=1e-6)

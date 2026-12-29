@@ -1438,6 +1438,30 @@ def _know_formula_functions(pf_fn: Any, pf_kwargs: Dict[str, Any]) -> None:
 _NOT_IN_FORMULAIC = ("sqrt", "log1p", "expm1")
 
 
+def _check_glm_weights(pf_fn: Any, data: pd.DataFrame, weights: Any) -> None:
+    """Say what is wrong with the ``weights=`` of a GLM that pyfixest fits.
+
+    Its own answer to weights that are all zero is about the outcome, and
+    ``pyfixest.feglm`` has no ``weights`` up to 0.60, the newest version for
+    Python 3.10.
+    """
+    if weights is None:
+        return
+    if isinstance(weights, str) and weights in data.columns:
+        from .._input_validation import refuse_weights
+
+        values = np.asarray(data[weights], dtype=float)
+        refuse_weights(values, f"weights {weights!r}", "sp.feglm")
+    if "weights" not in inspect.signature(pf_fn).parameters:
+        raise MethodIncompatibility(
+            "sp.feglm: the installed pyfixest cannot fit a weighted GLM, and "
+            "this call needs it.",
+            recovery_hint="backend='native' says which part of the call "
+            "StatsPAI's engine does not take; or install a newer pyfixest "
+            "(Python 3.11 or later).",
+        )
+
+
 def _fit_glm_to_the_end(pf_fn: Any, pf_kwargs: Dict[str, Any]) -> Any:
     """Fit a pyfixest GLM one step past ``iwls_tol``.
 
@@ -3035,7 +3059,8 @@ def _note_iv_diagnostics(fit: Any, out: Any) -> None:
             f1 = pf_get(fit, "_f_stat_1st_stage")
             if f1 is None and callable(getattr(fit, "first_stage", None)):
                 fit.first_stage()
-                f1 = pf_get(fit, "_f_stat_1st_stage")
+            _cluster_first_stage_like_model(fit)
+            f1 = pf_get(fit, "_f_stat_1st_stage")
             p1 = pf_get(fit, "_p_value_1st_stage")
             first = (float(f1), None if p1 is None else float(p1))
             if first[0] < 0:
@@ -3075,6 +3100,24 @@ def _note_iv_diagnostics(fit: Any, out: Any) -> None:
         record_degradation(
             out, section="feols_iv_diagnostics", exc=exc, detail="IV diagnostics"
         )
+
+
+def _cluster_first_stage_like_model(fit: Any) -> None:
+    """Cluster pyfixest's first stage on every variable of the model.
+
+    ``Feiv.first_stage`` of pyfixest 0.60 passes on the first cluster variable
+    only, so the F of a model clustered two ways was that of one-way errors.
+    """
+    from ._pyfixest_compat import pf_get
+
+    stage = pf_get(fit, "_model_1st_stage")
+    clusters = [str(c) for c in (pf_get(fit, "_clustervar") or [])]
+    if stage is None or len(clusters) < 2:
+        return
+    if len(pf_get(stage, "_clustervar") or []) == len(clusters):
+        return
+    stage.vcov({str(pf_get(fit, "_vcov_type_detail")): "+".join(clusters)})
+    fit.IV_weakness_test(["f_stat"])
 
 
 def _first_stage_by_rank(
@@ -3809,6 +3852,7 @@ def feglm(
         vcov = {"CRV1": cluster}
 
     pf = _check_pyfixest()
+    _check_glm_weights(pf.feglm, data, kwargs.get("weights"))
 
     data_fit, shifts = shift_data(fml, data, [vcov, kwargs])
     pf_kwargs: Dict[str, Any] = {

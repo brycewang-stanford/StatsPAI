@@ -11,6 +11,7 @@ Internal version-to-version migrations are at the top; the long-form
 | --- | --- | --- |
 | `sp.iv`, `sp.iv_diag` and the weak-instrument tests and sets with a control whose mean or units are very large (timestamp, assets in single yuan) | coefficients and standard errors | none; the constant had been dropped |
 | `sp.feols`, `sp.fepois`, `sp.feglm` without fixed effects, `sp.regress` with robust, clustered or kernel variances or `weights=`, and the standalone standard-error functions, with a control whose mean is more than 1,000 times its spread (timestamp) | coefficients or standard errors | none; they were rounding error |
+| `sp.feols(backend="pyfixest")` with instruments and two-way clusters, Python 3.10 only | `First-stage F` uses both cluster variables | cluster on the first variable alone |
 | `sp.iv_diag(exog=)` with a redundant control | the control is omitted; standard errors, test statistics and sets move slightly | none; the residual degrees of freedom were wrong |
 | the 99% report of `sp.iv` with one instrument | tF interval at every first-stage F | the Wald interval is in the report under `conventional` |
 | `sp.iv_diag(...).to_frame()` and exported tables | an eighth column, `variance` | `.drop(columns="variance")` |

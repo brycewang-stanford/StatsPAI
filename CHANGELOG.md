@@ -365,6 +365,11 @@ All notable changes to StatsPAI will be documented in this file.
   the root mean squared error of the effect fell by 1 to 6 percent and the
   coverage of the 95% interval stayed or rose, by up to 2 points.
   `C_propensity=1.0` keeps the fixed penalty.
+- **`sp.feols(backend="pyfixest")` with instruments and two-way clusters on
+  Python 3.10.** The newest pyfixest for that Python clusters the first stage
+  on the first variable only, so `First-stage F` was that of one-way errors
+  (308 for 1,278 in one example). It now equals R `fixest`. The default engine
+  was right, and so are coefficients and standard errors.
 
 ### Changed
 
@@ -519,6 +524,12 @@ All notable changes to StatsPAI will be documented in this file.
 - **`sp.feols`, `sp.fepois` and `sp.feglm` on Python 3.10** read `|` and `~`
   inside a term, `I((x > 0) | (g == 1))` or `I(~(x > 0))`. The last pyfixest
   for that Python cuts the formula there and raised a syntax error.
+- `sp.feglm` names negative weights and weights that are all zero. The second
+  was reported as a problem of the outcome, and on Python 3.10 both ended in a
+  `TypeError` about an unexpected argument. `sp.SuperLearner` refuses weights
+  that are all zero itself, whatever the scikit-learn version.
+- `sp.mprobit`: standard errors no longer move with the last digit of the data
+  (by up to 3e-7 in relative terms). They now agree with Stata to 5e-8.
 - `sp.tmle_shift` and `sp.lmtp` warn when a policy moves more than 5% of the
   treatments outside the observed range. For `sp.tmle_shift` that takes
   `bounds=(None, None)`. The density ratios say nothing there and the estimate

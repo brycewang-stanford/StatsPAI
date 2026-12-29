@@ -27,7 +27,18 @@ from __future__ import annotations
 
 import functools
 import warnings
-from typing import Any, Dict, List, Literal, Mapping, Optional, Sequence, Tuple, Union
+from typing import (
+    Any,
+    Callable,
+    Dict,
+    List,
+    Literal,
+    Mapping,
+    Optional,
+    Sequence,
+    Tuple,
+    Union,
+)
 
 import numpy as np
 import pandas as pd
@@ -587,13 +598,32 @@ def mprobit(
             return np.full(n, -np.inf)
         return np.asarray(np.log(np.maximum(out, _TINY)))
 
+    def difference(
+        f: Callable[[np.ndarray], np.ndarray], V: np.ndarray, k: int, h: float
+    ) -> np.ndarray:
+        """df / d V[:, k] with an error of h^4. The wide step keeps rounding
+        out: with central differences of step 1e-5 and 1e-4 the standard
+        errors moved by 3e-7 with the last digit of the data."""
+
+        def shifted(by: float) -> np.ndarray:
+            W = V.copy()
+            W[:, k] += by
+            return f(W)
+
+        near, far = shifted(h) - shifted(-h), shifted(2 * h) - shifted(-2 * h)
+        return np.asarray((8.0 * near - far) / (12.0 * h))
+
     h_v = 1e-5
 
-    def d_utility(V: np.ndarray, sigma: np.ndarray) -> np.ndarray:
+    def d_utility(V: np.ndarray, sigma: np.ndarray, exact: bool = False) -> np.ndarray:
         """d log P / d V. A common shift of the utilities changes nothing,
-        so the last column is minus the sum of the others."""
+        so the last column is minus the sum of the others. ``exact``: for the
+        variance, at twice the cost."""
         G = np.zeros((n, J))
         for k in range(J - 1):
+            if exact:
+                G[:, k] = difference(lambda W: logp(W, sigma), V, k, 1e-3)
+                continue
             up, down = V.copy(), V.copy()
             up[:, k] += h_v
             down[:, k] -= h_v
@@ -633,7 +663,7 @@ def mprobit(
         def scores(theta: np.ndarray) -> np.ndarray:
             V, sigma = split(theta)
             out = np.zeros((n, theta.size))
-            out[:, :k_beta] = np.einsum("ij,ijk->ik", d_utility(V, sigma), design)
+            out[:, :k_beta] = np.einsum("ij,ijk->ik", d_utility(V, sigma, True), design)
             for m, h in enumerate(steps(theta)):
                 up, down = theta.copy(), theta.copy()
                 up[k_beta + m] += h
@@ -648,10 +678,9 @@ def mprobit(
             # second derivatives in the utilities, then the chain rule
             HV: np.ndarray = np.zeros((n, J, J))
             for a in range(J - 1):
-                up, down = V.copy(), V.copy()
-                up[:, a] += 1e-4
-                down[:, a] -= 1e-4
-                HV[:, a, :] = (d_utility(up, sigma) - d_utility(down, sigma)) / 2e-4
+                HV[:, a, :] = difference(
+                    lambda W: d_utility(W, sigma, True), V, a, 5e-3
+                )
             HV[:, J - 1, :] = -HV[:, : J - 1, :].sum(axis=1)
             HV = (HV + HV.transpose(0, 2, 1)) / 2.0
             H[:k_beta, :k_beta] = -np.einsum("ija,ijl,ilb->ab", design, HV, design)
@@ -665,7 +694,7 @@ def mprobit(
                     t[k_beta + m] += sign * hc[m]
                     single[m, s_] = value(t)
                     Vt, st = split(t)
-                    tails.append(d_utility(Vt, st))
+                    tails.append(d_utility(Vt, st, True))
                 cross = -np.einsum(
                     "ij,ijk->k", (tails[0] - tails[1]) / (2.0 * hc[m]), design
                 )
