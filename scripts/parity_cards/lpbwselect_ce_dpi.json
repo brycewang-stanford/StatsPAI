@@ -417,7 +417,7 @@
       },
       "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[small uni 3 0 TRUE nn]": {
         "n": 15,
-        "worst": 6.81168409953863e-11,
+        "worst": 6.808754837896603e-11,
         "outcome": "passed"
       },
       "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[ties]": {
@@ -491,7 +491,7 @@
         "outcome": "passed"
       },
       "tests/reference_parity/test_ce_dpi_parity.py::test_selector_matches_nprobust[uni 3 0 TRUE nn]": {
-        "n": 12,
+        "n": 15,
         "worst": 8.226272828081259e-11,
         "outcome": "passed"
       },
@@ -4689,7 +4689,7 @@
       "tests/reference_parity/_fixtures/ce_dpi_R.csv": "00022b28b8191e099e531f407d8b426ed1b441ac7812b941767677e6092272c8",
       "tests/reference_parity/_fixtures/ce_dpi_Stata.csv": "0bcac6ea5e35013f08888f7951e7b0741e8562ca8eee5154d9ecc3565947a18b",
       "tests/reference_parity/_fixtures/ce_dpi_data.csv": "d42a482f6418b8d02c82ac217d5ef09e95202989b086c74e650fab9c1c734ddf",
-      "tests/reference_parity/test_ce_dpi_parity.py": "cbf93102b3b735f07679c5c029b993f0343bca56f3d6a0e38dff933527180c6d"
+      "tests/reference_parity/test_ce_dpi_parity.py": "644558e821896e9b34c3275aee840f66d5beea6324844dfd74cc30d8af95f99f"
     }
   }
 }

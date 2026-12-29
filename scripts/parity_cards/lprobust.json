@@ -337,7 +337,7 @@
       "tests/reference_parity/_fixtures/ce_dpi_R.json": "69496c4a8b955604425ad98d14bb75bc859655e8cfc2e27645f138638252cc76",
       "tests/reference_parity/_fixtures/ce_dpi_data.csv": "d42a482f6418b8d02c82ac217d5ef09e95202989b086c74e650fab9c1c734ddf",
       "tests/reference_parity/_fixtures/ce_dpi_lprobust_Stata.csv": "2d8ffa52518b8f180b6ec545c5c143ed8c755e6670505484902b38144022b269",
-      "tests/reference_parity/test_ce_dpi_parity.py": "cbf93102b3b735f07679c5c029b993f0343bca56f3d6a0e38dff933527180c6d"
+      "tests/reference_parity/test_ce_dpi_parity.py": "644558e821896e9b34c3275aee840f66d5beea6324844dfd74cc30d8af95f99f"
     }
   }
 }
