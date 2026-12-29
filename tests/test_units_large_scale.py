@@ -432,3 +432,90 @@ def test_noisy_covariates_common_unit(estimand):
         return [r.estimate, r.se, r.model_info["threshold"] / unit]
 
     np.testing.assert_allclose(fit(BIG), fit(1.0), rtol=1e-9)
+
+
+# --------------------------------------------------------------------
+# Stochastic frontiers: the search bounds the constants of the variance,
+# mean and class equations, and a covariate at a mean of 8 SD made the
+# bound binding (usigma slope -0.728, log likelihood -303.290, no warning)
+# --------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def firms():
+    rng = np.random.default_rng(3)
+    n = 360
+    x, z = _grid(rng.normal(size=n)), rng.normal(size=n)
+    v = rng.normal(0, 0.3, n)
+    d = pd.DataFrame({"x": x, "z": z, "i": np.repeat(np.arange(60), 6)})
+    d["t"] = np.tile(np.arange(6), 60)
+    d["y"] = 1 + 0.5 * x + 0.3 * z + v - np.abs(rng.normal(0, 0.6, n))
+    rng.normal(0, 0.6, 60)
+    late = np.abs(rng.normal(0, 0.9, n)) * (rng.random(n) < 0.6)
+    d["zero"] = 1 + 0.5 * x + 0.3 * z + v - late
+    first = rng.random(n) < 0.5
+    d["two"] = np.where(first, 1 + 0.5 * x + 0.3 * z, 3 - 0.5 * x + z)
+    d["two"] += 0.2 * rng.normal(size=n) - np.abs(rng.normal(0, 0.4, n))
+    u = 0.8 + 0.5 * x + 0.5 * rng.normal(size=n)
+    d["mean"] = 1 + 0.3 * z + v - np.where(u > 0, u, 0.1)
+    return d
+
+
+FRONTIERS = {
+    "usigma": lambda f: sp.frontier(f, y="y", x=["z"], usigma=["x"]),
+    "usigma robust": lambda f: sp.frontier(
+        f, y="y", x=["z"], usigma=["x"], vce="robust"
+    ),
+    "usigma cluster": lambda f: sp.frontier(
+        f, y="y", x=["z"], usigma=["x"], cluster="i"
+    ),
+    "usigma exponential": lambda f: sp.frontier(
+        f, y="y", x=["z"], usigma=["x"], dist="exponential"
+    ),
+    "vsigma": lambda f: sp.frontier(f, y="y", x=["z"], vsigma=["x"]),
+    "emean": lambda f: sp.frontier(
+        f, y="mean", x=["z"], dist="truncated-normal", emean=["x"]
+    ),
+    "zprob": lambda f: sp.zisf(f, y="zero", x=["z"], zprob=["x"]),
+    "lcsf": lambda f: sp.lcsf(f, y="two", x=["x", "z"]),
+}
+
+
+@pytest.mark.parametrize("name", list(FRONTIERS))
+def test_frontiers_do_not_depend_on_the_origin(firms, name):
+    fit = FRONTIERS[name]
+    base = fit(firms)
+    names = [v for v in base.params.index if "cons" not in v.lower()]
+    names = [v for v in names if "intercept" not in v.lower()]
+    assert any(v.endswith("x") for v in names)
+    for unit, mean in ((1.0, 8.0), (1.0, 400.0), (2.0**20, 0.0)):
+        got = fit(firms.assign(x=(firms.x + mean) * unit))
+        size = np.array([unit if v.endswith("x") else 1.0 for v in names])
+        for a, b in ((got.params, base.params), (got.std_errors, base.std_errors)):
+            np.testing.assert_allclose(a[names] * size, b[names], rtol=1e-5)
+        np.testing.assert_allclose(
+            got.diagnostics["log_likelihood"],
+            base.diagnostics["log_likelihood"],
+            rtol=1e-9,
+        )
+
+
+@pytest.mark.parametrize(
+    "name, coef, slope, se, loglik",
+    [
+        ("usigma", "u_x", -0.8081432, 0.09965714, -302.93195323),
+        ("zprob", "p_x", 4.7067928, 1.79154263, -374.68610928),
+    ],
+)
+def test_frontiers_at_a_mean_of_8_sd_reach_the_maximum(
+    firms, name, coef, slope, se, loglik
+):
+    # The numbers come from an independent maximiser, not from another program:
+    # the likelihood written out by hand, maximised from many starting points
+    # with BFGS and Nelder-Mead, with a numerical Hessian. For usigma see also
+    # reference_parity/test_frontier_origin_stata_parity.py; for zisf no other
+    # program has been compared.
+    r = FRONTIERS[name](firms.assign(x=firms.x + 8.0))
+    np.testing.assert_allclose(r.params[coef], slope, rtol=1e-6)
+    np.testing.assert_allclose(r.std_errors[coef], se, rtol=1e-5)
+    np.testing.assert_allclose(r.diagnostics["log_likelihood"], loglik, rtol=1e-9)

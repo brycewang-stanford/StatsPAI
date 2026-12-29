@@ -109,14 +109,16 @@ class Frame:
         return out
 
 
-def centred(X: Any) -> Frame:
+def centred(X: Any, far: float = NARROW[2]) -> Frame:
     """Columns far from zero centred, all units kept.
 
     For estimators that already bring the columns to ordinary size
     (``core._units.column_scales``) but leave a calendar year beside the
-    constant. Nothing is centred in a design without one.
+    constant. Nothing is centred in a design without one. ``far=0`` centres
+    every column, for a search with bounds on the constant: they are then
+    bounds on the index at the mean and not at the origin.
     """
-    return reframe(X, "find", (0.0, np.inf, NARROW[2]))
+    return reframe(X, "find", (0.0, np.inf, far))
 
 
 def joint_map(k: int, blocks: Sequence[Tuple[int, Frame]]) -> Optional[np.ndarray]:

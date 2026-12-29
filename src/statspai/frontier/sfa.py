@@ -42,6 +42,7 @@ from .._frame_input import accepts_frames
 from ..core._call_record import records_call
 from ..core._label_guard import refuses_label_columns
 from ..core._linalg import lstsq as _lstsq
+from ..core._reframe import centred, joint_map
 from ..core._term_names import INTERCEPT, RENAMED_IN_SYSTEMS, attach_term_aliases
 from ..core.results import EconometricResults
 from ..exceptions import (
@@ -1340,6 +1341,20 @@ def frontier(
     # near 1: theta = D * theta_scaled + shift.  D is 1 and shift 0 for data
     # already there, which includes the usual log specification.
     raw_data = (y_vec, X_mat, W_mat, R_mat, Z_mat)
+    # A covariate far from zero (a calendar year) is centred first: beside the
+    # constant the search stopped short of the maximum. The constants of the
+    # variance and mean equations are bounded in the search, so those covariates
+    # are always centred: at a mean of 8 SD the bound was binding. T maps back.
+    frames = [(sl_beta.start, centred(X_mat))]
+    for at, M in ((sl_gu, W_mat), (sl_gv, R_mat), (sl_dm, Z_mat)):
+        if M is not None:
+            frames.append((at.start, centred(M, far=0.0)))
+    T = joint_map(spec.k_total, frames)
+    centred_data = iter([frame.Z for _, frame in frames])
+    X_mat = next(centred_data)
+    W_mat, R_mat, Z_mat = (
+        None if M is None else next(centred_data) for M in (W_mat, R_mat, Z_mat)
+    )
     s_x = _fc.column_scales(X_mat)
     X_mat = X_mat / s_x
     c_y = _fc.outcome_scale(y_vec, X_mat)
@@ -1479,6 +1494,8 @@ def frontier(
                 "start must contain only finite values.",
                 diagnostics={"start": start.tolist()},
             )
+        if T is not None:
+            start = np.linalg.solve(T, start)
         start = (start - shift) / D
 
     # ---------------------- Optimize ----------------------
@@ -1551,6 +1568,8 @@ def frontier(
     )
     ll_val = -neg_loglik(theta_s) - n * np.log(c_y)
     theta_hat = D * theta_s + shift
+    if T is not None:
+        theta_hat = T @ theta_hat
 
     # ---------------------- Standard errors ----------------------
 
@@ -1561,6 +1580,9 @@ def frontier(
     if H_s is None:
         H_s = _fc.richardson_hessian(neg_loglik, theta_s)
     H = _fc.unscale_matrix(H_s, 1.0 / D)
+    if T is not None:
+        back = np.linalg.inv(T)
+        H = back.T @ H @ back
     if vce == "oim":
         vcov = _fc.unscale_matrix(_fc.safe_invert_hessian(H_s, on_boundary.values()), D)
     elif vce == "bootstrap":
@@ -1647,6 +1669,8 @@ def frontier(
                 H_s, scores, cluster_idx=cluster_idx, fixed=on_boundary.values()
             )
         vcov = _fc.unscale_matrix(vcov_s, D)
+    if T is not None and vce != "bootstrap":  # whose replicates are in raw units
+        vcov = T @ vcov @ T.T
     se = _fc.std_errors(vcov)
 
     # ---------------------- Efficiency scores ----------------------

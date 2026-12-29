@@ -41,6 +41,7 @@ from ..core._call_record import records_call
 from ..core._collinear import drop_collinear_names
 from ..core._label_guard import refuses_label_columns
 from ..core._linalg import lstsq as _lstsq
+from ..core._reframe import centred, joint_map
 from . import _core as _fc
 from .sfa import FrontierResult
 from .sfa import frontier as _cs_frontier
@@ -406,6 +407,9 @@ def _fit_ti_tvd(
     # Units near 1 for the optimiser: theta = D * theta_scaled + shift (see
     # frontier/sfa.py; D = 1 and shift = 0 for ordinary log data).
     raw_data = (y_vec, X_mat)
+    f_x = centred(X_mat)
+    T = joint_map(k_total, [(0, f_x)])
+    X_mat = f_x.Z
     s_x = _fc.column_scales(X_mat)
     X_mat = X_mat / s_x
     c_y = _fc.outcome_scale(y_vec, X_mat)
@@ -602,6 +606,8 @@ def _fit_ti_tvd(
     )
     ll_val = -neg_loglik(theta_s) - n * np.log(c_y)
     theta_hat = D * theta_s + shift
+    if T is not None:
+        theta_hat = T @ theta_hat
 
     beta_hat = theta_hat[:k_beta]
     sigma_v = float(np.exp(theta_hat[idx_ln_sv]))
@@ -635,6 +641,9 @@ def _fit_ti_tvd(
                     H_s, group_scores, cluster_idx=meta_idx, fixed=on_boundary.values()
                 )
     vcov = _fc.unscale_matrix(vcov_s, D)
+    if T is not None:
+        back = np.linalg.inv(T)
+        H, vcov = back.T @ H @ back, T @ vcov @ T.T
     se = _fc.std_errors(vcov)
 
     # Posterior E[u_i | e_i] using derived formulas, in the units of the data
@@ -995,6 +1004,9 @@ def _fit_tre(
 
     # Units near 1 for the optimiser (see frontier/sfa.py).
     raw_data = (y_vec, X_mat)
+    f_x = centred(X_mat)
+    T = joint_map(k_total, [(0, f_x)])
+    X_mat = f_x.Z
     s_x = _fc.column_scales(X_mat)
     X_mat = X_mat / s_x
     c_y = _fc.outcome_scale(y_vec, X_mat)
@@ -1084,6 +1096,8 @@ def _fit_tre(
     )
     ll_val = -neg_loglik(theta_s) - n * np.log(c_y)
     theta_hat = D * theta_s + shift
+    if T is not None:
+        theta_hat = T @ theta_hat
 
     sigma_v = float(np.exp(theta_hat[k_beta]))
     sigma_u = float(np.exp(theta_hat[k_beta + 1]))
@@ -1142,6 +1156,9 @@ def _fit_tre(
                     H_s, group_scores, cluster_idx=meta_idx, fixed=on_boundary.values()
                 )
     vcov = _fc.unscale_matrix(vcov_s, D)
+    if T is not None:
+        back = np.linalg.inv(T)
+        H, vcov = back.T @ H @ back, T @ vcov @ T.T
     se = _fc.std_errors(vcov)
 
     # TRE efficiency: for simplicity the marginal E[exp(-u_it)] is reported

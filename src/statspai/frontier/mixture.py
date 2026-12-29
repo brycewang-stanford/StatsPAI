@@ -40,6 +40,7 @@ from ..core._call_record import records_call
 from ..core._collinear import drop_collinear_names
 from ..core._label_guard import refuses_label_columns
 from ..core._linalg import lstsq as _lstsq
+from ..core._reframe import centred, joint_map
 from ..exceptions import ConvergenceFailure
 from . import _core as _fc
 from .sfa import FrontierResult
@@ -178,6 +179,9 @@ def zisf(
     # Units near 1 for the optimiser: theta = D * theta_scaled + shift (see
     # frontier/sfa.py; D = 1 and shift = 0 for ordinary log data).
     raw_data = (y_vec, X_mat, Z_mat)
+    f_x, f_z = centred(X_mat), centred(Z_mat, far=0.0)  # bounded constant
+    T = joint_map(k_total, [(0, f_x), (k_beta, f_z)])
+    X_mat, Z_mat = f_x.Z, f_z.Z
     s_x, s_z = _fc.column_scales(X_mat), _fc.column_scales(Z_mat)
     X_mat, Z_mat = X_mat / s_x, Z_mat / s_z
     c_y = _fc.outcome_scale(y_vec, X_mat)
@@ -267,6 +271,9 @@ def zisf(
         None if cluster is None else pd.Categorical(df[cluster]).codes.astype(int),
         fixed=on_boundary.values(),
     )
+    if T is not None:
+        back = np.linalg.inv(T)
+        theta_hat, H, vcov = T @ theta_hat, back.T @ H @ back, T @ vcov @ T.T
     y_vec, X_mat, Z_mat = raw_data  # back to the units of the data
 
     beta_hat = theta_hat[:k_beta]
@@ -474,6 +481,9 @@ def lcsf(
     # Units near 1 for the optimiser: theta = D * theta_scaled + shift (see
     # frontier/sfa.py; D = 1 and shift = 0 for ordinary log data).
     raw_data = (y_vec, X_mat, Z_mat)
+    f_x, f_z = centred(X_mat), centred(Z_mat, far=0.0)  # bounded constant
+    T = joint_map(k_total, [(0, f_x), (k_beta + 2, f_x), (2 * (k_beta + 2), f_z)])
+    X_mat, Z_mat = f_x.Z, f_z.Z
     s_x, s_z = _fc.column_scales(X_mat), _fc.column_scales(Z_mat)
     X_mat, Z_mat = X_mat / s_x, Z_mat / s_z
     c_y = _fc.outcome_scale(y_vec, X_mat)
@@ -621,6 +631,9 @@ def lcsf(
         None if cluster is None else pd.Categorical(df[cluster]).codes.astype(int),
         fixed=on_boundary.values(),
     )
+    if T is not None:
+        back = np.linalg.inv(T)
+        theta_hat, H, vcov = T @ theta_hat, back.T @ H @ back, T @ vcov @ T.T
     y_vec, X_mat, Z_mat = raw_data  # back to the units of the data
 
     idx = 0
