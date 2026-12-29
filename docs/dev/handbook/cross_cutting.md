@@ -56,7 +56,7 @@ scikit-learn 1.10 删掉了 `LogisticRegression(penalty=)`（1.8 起弃用），
 - **不要用 `nansum` / `nanmean` 汇总效应。** 权重不会跟着重新归一，缺的那格等于按 0 计入。`ddd_heterogeneous` 就这样把 4.06 报成 1.38。
 - 例外写在 `test_frame_contract.py::EXEMPT`，例如时间序列按行序读、把整张表当变量用、`psmatch2` 按标签打破并列。
 
-## 观测权重只有一条规则（2026-12-28，未发布）
+## 观测权重只有一条规则（2026-12-28，1.68.0）
 
 权重缺失的行退出样本并警告；权重为零的行也退出，结果（`N` 和自由度在内）与删掉这些行完全一样，并警告；负权重、无穷权重、没有一个正权重时拒绝。Stata 除 `svy` 外的加权命令和 R `lm` / `glm` / `fixest` 都是这样。`tests/test_weights_contract.py` 对每个带权重的函数逐一检查，单个函数用 `python -m tests._weights_scan <名字>` 查。
 
@@ -66,7 +66,7 @@ scikit-learn 1.10 删掉了 `LogisticRegression(penalty=)`（1.8 起弃用），
 - **参考软件另有数法的照参考软件。** R `rdrobust`、`density`、`loess`、`grf` 和 `survey` 都把零权重行算进带宽、跨度、抽样或自由度；`interflex` 用全部行定切点，`didFF` 用全部单位定分箱，`tmle` / `ltmle` 把这些行算进 `sd(IC) / sqrt(n)` 的 `n`，`DasGuptR` 保留零人口单元格的比率。**给函数加规则之前，先把带零权重行的同一份数据喂给参考软件**，看它的数是「删掉这些行」还是「没删」，两边都跑一遍再决定。这些函数写在契约测试的 `EXCEPTIONS` 里，每条有理由；例外不再成立时测试也会失败。
 - **新函数必须登记。** 任何名字里带 weight / wts 的参数，要么在 `tests/_weights_calls.py` 的 `CALLS` 里有一次调用，要么在 `NOT_ROW_WEIGHTS` 里写明它是什么。
 
-## offset / exposure 缺失：删行并警告（2026-12-29，未发布）
+## offset / exposure 缺失：删行并警告（2026-12-29，1.68.0）
 
 `offset=` 或 `exposure=` 缺失的行退出样本并给一条 `AssumptionWarning`，与 Stata 的 `marksample` 和 R 的 model frame 相同。exposure 为零或负、offset 无穷时拒绝，Stata 也报错（r(459)）。
 

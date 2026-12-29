@@ -4,6 +4,8 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+## [1.68.0] — 2026-12-29
+
 ### ⚠️ Correctness fixes
 
 - **`sp.iv` (2SLS) returned a wrong coefficient, without a warning, when a
