@@ -265,3 +265,31 @@ def test_the_search_ends_when_columns_depend_on_each_other(monkeypatch, seed, he
         score = np.abs(B.T @ (d - expit(B @ theta[:-1] + theta[-1]))) / len(d)
         assert score.max() <= lam * (1 + 1e-6)
     assert steps[0] < 100 * 20
+
+
+@pytest.mark.parametrize("C", [1e6, 1e8, 1e9, 1e12])
+@pytest.mark.parametrize("seed, flipped", [(1, 0), (77, 3)])
+def test_classes_that_separate_under_almost_no_penalty(monkeypatch, C, seed, flipped):
+    """The penalty is then smaller than the rounding error of the score, which
+    the search took for a violation: up to 70 seconds and a warning."""
+    from statspai.exceptions import ConvergenceWarning
+    from statspai.tmle import _l1_fits
+    from statspai.tmle.hal_tmle import _hal_basis
+
+    x = np.random.default_rng(seed).normal(size=(400, 3))
+    d = (x[:, 0] > 0).astype(int)
+    d[:flipped] = 1 - d[:flipped]
+    steps, descent = [0], _l1_fits._descent
+    monkeypatch.setattr(
+        _l1_fits,
+        "_descent",
+        lambda *a: (steps.__setitem__(0, steps[0] + 1), descent(*a))[1],
+    )
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", ConvergenceWarning)
+        p = sp.HALClassifier(C=C).fit(x, d).predict_proba(x)[:, 1]
+    assert steps[0] < 2000
+    # the optimality conditions, to 1e-12 a row
+    assert np.max(np.abs(_hal_basis(x)[0].T @ (d - p))) <= 1 / C + 4e-10
+    assert abs(np.sum(d - p)) <= 4e-10
+    np.testing.assert_allclose(p, d, rtol=0, atol=100 / C)

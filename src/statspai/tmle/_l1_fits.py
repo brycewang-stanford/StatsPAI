@@ -139,6 +139,10 @@ class L1LogitPath:
     def solve(self, lam: float) -> np.ndarray:
         """Coefficients at the penalty ``lam``."""
         pen, batch = lam * len(self.t), 8
+        # ten times the precision to which _descent solves flat directions; the
+        # score is a sum of rounded terms and says nothing finer about a penalty
+        # that is close to zero
+        least = max(1e-8 * pen, 1e-14 * len(self.t))
         self._pen = pen
         best, idle = np.inf, 0
         for _ in range(_MAX_ROUNDS):
@@ -147,14 +151,14 @@ class L1LogitPath:
             score = self.Z.T @ (expit(self.Z @ self.theta) - self.t)
             excess = np.where(self.active, 0.0, np.abs(score) - pen)
             worst = np.argsort(-excess, kind="stable")[:batch]
-            # ten times the precision to which _descent solves flat directions
-            worst = worst[excess[worst] > 1e-8 * pen]
+            worst = worst[excess[worst] > least]
             value = self._objective(self.Z, self.theta)
             idle = 0 if value < best - 1e-14 * abs(value) else idle + 1
             best = min(best, value)
             # Dependent columns can take turns over a violation that is only
             # rounding: nothing is gained, and this is the solution.
-            settled = idle > 3 and excess[worst].max(initial=0.0) <= 1e-6 * pen
+            left = excess[worst].max(initial=0.0)
+            settled = idle > 3 and left <= max(1e-6 * pen, 1e-12 * len(self.t))
             if settled or not worst.size:
                 return self.coefficients()
             if np.array_equal(before, self.theta):
