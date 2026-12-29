@@ -322,7 +322,7 @@ def dml(
     learner loses. Choosing the number of trees by that R2 gives 0.945 and
     ``score='IV-type'`` gives 0.948 there. Ten folds or five repetitions
     leave the bias unchanged, and two folds make it worse
-    (``tests/coverage_monte_carlo/mechanisms/dml_plr_boosting.py``).
+    (``tests/reliability/mechanisms/dml_plr_boosting.py``).
 
     Default learners and coverage. When no learners are passed, the PLR
     nuisances are fitted by short stacking over Lasso, Ridge, random

@@ -377,7 +377,7 @@
    "result_sha256": "82ed9a640f9bae48aefac77f410603eba23109f4414f41b65280762dd6ac6e23"
   },
   "08_dml": {
-   "seconds": 11.79,
+   "seconds": 6.34,
    "error": null,
    "boundary_calls": [
     {
@@ -475,7 +475,7 @@
     "src/statspai/dml/_learners.py": "29c5a56f8a3b80879c5f9bf92ca7940b7159c6f3692f35772c4813a50e5a0345",
     "src/statspai/dml/_oof_retention.py": "a43298d6356b7cfa2738d9bbf50455e8b9f3634e8d0483e9ec868ac3b31da046",
     "src/statspai/dml/_stacking.py": "83f0030e8e1f9eb737523f98a5f35ccc94d852e6ff69bbddd58c59bee271e456",
-    "src/statspai/dml/double_ml.py": "a90de040125c838a3132eeaff0d226184e86ee695a85d1f01df2d639d3ea1e36",
+    "src/statspai/dml/double_ml.py": "2f4e34094675fa19eacc041f1df779e4afc94dceb31f88df69ac4571625df7e7",
     "src/statspai/dml/model_averaging.py": "d44f19b8ac2da718546ad06d134cbed398df14f8fc125bb99df73156c06ff908",
     "src/statspai/dml/plr.py": "b8f44355db6e676ff7de072ff3065822b0a0a4533d1a28d70e602bc5fe4d0509",
     "src/statspai/exceptions.py": "6c655516d5024493f8a8e306dd5eb0b5b546f8c88e44aa3c9a187a2d3f1858d3",
@@ -3229,7 +3229,7 @@
    "result_sha256": "ee4756c004056c4cc0e0fb79fb43a03d44cc6476cc274336cb33199e46365c32"
   },
   "71_dml_family": {
-   "seconds": 12.64,
+   "seconds": 8.86,
    "error": null,
    "boundary_calls": [
     {
@@ -3335,7 +3335,7 @@
     "src/statspai/dml/_oof_score.py": "518e203028b5a22e9729e451533f1a71fa685a453f2e433179a92d4e4cf5f1bb",
     "src/statspai/dml/_oof_validation.py": "249a0e709a4e4df4a292de9c874ae636355df14b8b3786a04cf53d1018ef710d",
     "src/statspai/dml/_stacking.py": "83f0030e8e1f9eb737523f98a5f35ccc94d852e6ff69bbddd58c59bee271e456",
-    "src/statspai/dml/double_ml.py": "a90de040125c838a3132eeaff0d226184e86ee695a85d1f01df2d639d3ea1e36",
+    "src/statspai/dml/double_ml.py": "2f4e34094675fa19eacc041f1df779e4afc94dceb31f88df69ac4571625df7e7",
     "src/statspai/dml/iivm.py": "44b5bdfe48e4e51de2feb530c99b2d64e9e7f01b4754e5638fe4bf6328a75e7e",
     "src/statspai/dml/irm.py": "fe27ead62e9d84eb112f3ce6926821e0dc32eed2d1ab3b3ccbade85acb9a7151",
     "src/statspai/dml/pliv.py": "b41861800f051c22bfeb7e1a55133bdfa07a0cb1188da9769c4bf71ab78eb3dc",

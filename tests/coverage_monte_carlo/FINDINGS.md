@@ -71,7 +71,7 @@ Interpretation:
   0.929 on the same 1,000 panels; the estimates agree to 2e-14 and the 20
   placebo estimates behind each SE to 2e-13, and with every placebo used
   once both programs cover in exactly the same 931 draws
-  (`mechanisms/sdid_placebo_reference.py`). It is not Monte Carlo error:
+  (`../reliability/mechanisms/sdid_placebo_reference.py`). It is not Monte Carlo error:
   on 10,000 panels the interval covers 0.922 (MC SE 0.003). With one
   treated unit the SE is the spread of 20 numbers, taken with divisor 20.
   It is right on average and varies by a fifth from panel to panel, and
@@ -93,7 +93,7 @@ Interpretation:
   1.0.2 with `xgboost` set to scikit-learn's defaults (100 trees, depth 3,
   rate 0.1) covers 0.879 on the same 1,000 datasets with our folds and
   0.879 with its own. The same trees in scikit-learn cover 0.882 there
-  (`mechanisms/dml_plr_boosting.py`), and `sp.dml` equals that fit to 1e-15
+  (`../reliability/mechanisms/dml_plr_boosting.py`), and `sp.dml` equals that fit to 1e-15
   on the draws compared. The recorded row is 0.883, and a rerun of its
   loop on 1.67.0 gives 0.883 again. The one draw between them (seed 812)
   comes from the script: it adds the terms of the outcome in another order,

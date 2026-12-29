@@ -1675,7 +1675,7 @@ What the table says:
   panel, and 1.96 is too small for it.
 - It is not the implementation either. R `synthdid` 0.0.9 covers 0.929 on the
   row's 1,000 panels, with the same estimates and the same placebo estimates
-  (`../coverage_monte_carlo/mechanisms/sdid_placebo_reference.py`).
+  (`mechanisms/sdid_placebo_reference.py`).
 - The placebo distribution closes most of the gap with one treated unit. It
   stays a little below the 0.952 its test promises for exchangeable units,
   because SDID's error for the treated unit is not exactly distributed like

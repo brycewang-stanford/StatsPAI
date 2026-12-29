@@ -2,7 +2,7 @@
 
 Gradient boosting with scikit-learn's default 100 trees covers 0.88 on the
 Track B PLR design because the trees overfit the treatment equation
-(``tests/coverage_monte_carlo/mechanisms/dml_plr_boosting.py``). The user
+(``tests/reliability/mechanisms/dml_plr_boosting.py``). The user
 cannot see the bias, but can see that a straight line predicts better out of
 fold. These tests pin the table to its definition and to learners for which
 the answer is known.
@@ -137,7 +137,7 @@ def test_the_former_default_says_what_it_covers():
     fit = sp.dml(df, ml_g="gbm", ml_m="gbm", **KW)
     note = fit.model_info["learner_note"]
     # The note's three figures are those of the stored simulation.
-    path = Path(__file__).parent / "coverage_monte_carlo" / "mechanisms"
+    path = Path(__file__).parent / "reliability" / "mechanisms"
     path /= "results_dml_plr_boosting.json"
     row = json.loads(path.read_text(encoding="utf-8"))["reference"]["statspai"]
     assert f"{row['coverage']:.2f}" == "0.88" and "covered 0.88" in note

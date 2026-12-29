@@ -254,7 +254,7 @@ two confounders that both miss stays invisible. More folds (10) and repeated
 cross-fitting (`n_rep=5`) left the bias as it was, and two folds made it
 worse. Five repetitions did raise the ratio of SE to SD to 0.94, and
 coverage to 0.90. The script is
-`tests/coverage_monte_carlo/mechanisms/dml_plr_boosting.py`.
+`tests/reliability/mechanisms/dml_plr_boosting.py`.
 
 **Rigorous / plug-in lasso (`hdm`).** The DML rate conditions are
 stated for a theory-driven *plug-in* (rigorous) penalty rather than a

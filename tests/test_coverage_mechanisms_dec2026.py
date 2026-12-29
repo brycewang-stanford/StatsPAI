@@ -1,7 +1,7 @@
 """Why two Track B rows miss 95%: what the stored comparisons with R say.
 
-``mechanisms/sdid_placebo_reference.py`` (R ``synthdid`` 0.0.9) and
-``mechanisms/dml_plr_boosting.py`` (R ``DoubleML`` 1.0.2) run both programs on
+``reliability/mechanisms/sdid_placebo_reference.py`` (R ``synthdid`` 0.0.9) and
+``reliability/mechanisms/dml_plr_boosting.py`` (R ``DoubleML`` 1.0.2) run both programs on
 the 1,000 datasets of the recorded rows. The statements of
 ``tests/coverage_monte_carlo/FINDINGS.md`` are held here to the stored numbers
 and their Monte Carlo error; the DML script is also re-run on one dataset.
@@ -20,7 +20,7 @@ from scipy import stats
 
 import statspai as sp
 
-HERE = Path(__file__).resolve().parent / "coverage_monte_carlo" / "mechanisms"
+HERE = Path(__file__).resolve().parent / "reliability" / "mechanisms"
 
 
 def _load(name):
