@@ -35,6 +35,7 @@ from ..core._call_record import records_call
 from ..core._collinear import drop_collinear
 from ..core._label_guard import refuses_label_columns
 from ..core._linalg import lstsq as _lstsq
+from ..core._reframe import reframe
 from ..core._validate import require_bool_flag
 from ..core._vcov_spec import accepts_vce
 from ..core.results import EconometricResults
@@ -226,6 +227,13 @@ def interactive_fe(
         X_mats = [X_mats[j] for j in kept]
         k = len(x)
 
+    # The stopping rule is on the slopes: a regressor in the billions has
+    # slopes of 1e-10 and met it at the first step. Work in units of ordinary
+    # size (nothing is centred, the model has no constant).
+    frame = reframe(np.column_stack([xm.ravel() for xm in X_mats]))
+    if frame.changed:
+        X_mats = [xm / s for xm, s in zip(X_mats, frame.size)]
+
     def _factors(beta_: Any) -> Any:
         E_ = Y_mat.copy()
         for j_ in range(k):
@@ -284,6 +292,7 @@ def interactive_fe(
     else:
         var_cov = sigma2 * ZZ_inv
 
+    beta, var_cov = frame.coef(beta), frame.vcov(var_cov)
     se = np.sqrt(np.diag(var_cov))
 
     params = pd.Series(beta, index=x)

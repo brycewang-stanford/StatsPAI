@@ -42,6 +42,7 @@ from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
 from ..core._linalg import lstsq as _lstsq
+from ..core._reframe import reframe
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._hetero_core import PanelDesign, independent_columns, panel_design
 
@@ -404,7 +405,8 @@ def panel_lm_test(
         )
     design = panel_design(formula, data, id, time, "sp.panel_lm_test")
     keep = independent_columns(design.X)
-    X, y = design.X[:, keep], design.y
+    # every statistic depends on the span of the regressors only
+    X, y = reframe(design.X[:, keep], intercept="find").Z, design.y
     design.X = X
     design.names = [nm for nm, k in zip(design.names, keep) if k]
     n, k = X.shape

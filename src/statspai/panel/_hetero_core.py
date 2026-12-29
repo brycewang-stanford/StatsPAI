@@ -208,16 +208,17 @@ def unit_columns(
     return keep, never
 
 
-def independent_columns(X: np.ndarray, tol: float = 1e-10) -> np.ndarray:
-    """Boolean mask of the columns kept left to right while the rank grows."""
+def independent_columns(X: np.ndarray) -> np.ndarray:
+    """Boolean mask of the columns kept left to right while the rank grows.
+
+    What is left of a column is judged against its own length. Against the
+    largest entry of the design, a regressor in the billions made every other
+    column "dependent".
+    """
     keep = np.zeros(X.shape[1], dtype=bool)
-    scale = max(1.0, float(np.max(np.abs(X)))) if X.size else 1.0
-    for j in range(X.shape[1]):
-        trial = keep.copy()
-        trial[j] = True
-        sub = X[:, trial]
-        if np.linalg.matrix_rank(sub, tol=tol * scale * max(sub.shape)) == trial.sum():
-            keep = trial
+    keep[_collinear.independent_columns(X, [str(j) for j in range(X.shape[1])])[0]] = (
+        True
+    )
     return keep
 
 

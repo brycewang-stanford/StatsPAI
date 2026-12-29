@@ -66,6 +66,7 @@ from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
 from ..core._label_guard import refuses_label_columns
 from ..core._linalg import pinv as _pinv
+from ..core._reframe import reframe
 from ..exceptions import MethodIncompatibility
 
 __all__ = [
@@ -888,7 +889,10 @@ def finegray(
     data = data.dropna(subset=cols)
     time = np.asarray(data[duration], dtype=float)
     ev = np.asarray(data[event], dtype=int)
-    X = np.asarray(data[list(x)], dtype=float)
+    # The partial likelihood takes up a shift of the covariates, and the
+    # stopping rule is on their coefficients.
+    frame = reframe(np.asarray(data[list(x)], dtype=float), "absorbed")
+    X = frame.Z
     n, p = X.shape
     if (ev == cause).sum() == 0:
         raise ValueError(f"No events for cause={cause}.")
@@ -997,6 +1001,7 @@ def finegray(
         cov = inv_info @ (resid.T @ resid) @ inv_info
         if small_sample:
             cov = cov * n / (n - 1.0)
+    beta, cov = frame.coef(beta), frame.vcov(cov)
     bse = np.sqrt(np.clip(np.diag(cov), 0.0, None))
 
     return FineGrayResult(
