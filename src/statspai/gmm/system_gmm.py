@@ -21,7 +21,13 @@ from ..exceptions import (
     IdentificationFailure,
     MethodIncompatibility,
 )
-from ..regression.sur import SURResult, _constrained_gls, _constraint_matrix
+from ..regression.sur import (
+    SURResult,
+    _centre_system,
+    _constrained_gls,
+    _constraint_matrix,
+    _uncentre,
+)
 
 __all__ = ["gmm_system", "GMMSystemResult"]
 
@@ -553,6 +559,10 @@ def gmm_system(
         Z.append(np.column_stack(lead + [frame[v].to_numpy(float) for v in z]))
         x_names.append(prefix + regressors)
         z_names.append(prefix + z)
+    # Columns far from zero (a calendar year) are centred for the fit;
+    # b = T b_fitted and z_fitted = T_z' z take the result back.
+    X, T = _centre_system(X)
+    Z, T_z = _centre_system(Z)
     q_total = sum(z.shape[1] for z in Z)
     k_total = sum(x.shape[1] for x in X)
     if n <= max(z.shape[1] for z in Z):
@@ -595,6 +605,8 @@ def gmm_system(
     if constraints:
         listed = [constraints] if isinstance(constraints, str) else list(constraints)
         R, q_c = _constraint_matrix(listed, labels_b, "gmm_system")
+        if T is not None:
+            R = R @ T
 
     def solve(W: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
         """The minimiser and ``H`` with ``b = b0 + H G'W h``."""
@@ -606,7 +618,11 @@ def gmm_system(
         return _constrained_gls(A, c, R, q_c)
 
     if first_step == "identity":
+        # the identity for the moments of the instruments as given
         W = np.eye(q_total)
+        if T_z is not None:
+            back = np.linalg.inv(T_z)
+            W = back @ back.T
     else:
         W = np.zeros((q_total, q_total))
         for m, name in enumerate(eqs):
@@ -685,9 +701,10 @@ def gmm_system(
         vce=vce,
         n_iter=n_iter,
         converged=converged,
-        weight_matrix=W,
+        weight_matrix=W if T_z is None else T_z @ W @ T_z.T,
         info=info,
     )
     out.alpha = float(alpha)  # type: ignore[attr-defined]
     out.constraints = listed  # type: ignore[attr-defined]
+    _uncentre(out, T)
     return out

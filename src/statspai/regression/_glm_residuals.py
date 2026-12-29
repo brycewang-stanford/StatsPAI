@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 from scipy import special
 
+from ..core._reframe import centred
 from ..core.results import EconometricResults
 from ..exceptions import MethodIncompatibility
 
@@ -118,10 +119,12 @@ def glm_leverage(result: Any) -> np.ndarray:
     trials, user = _case_weights(result)
     W = trials / (family.variance(mu) * link.deriv(mu) ** 2)
     labels = result.model_info.get("constraints")
+    frame = centred(X, far=0.0)
+    X = frame.Z
     if labels:
         from ._glm_extras import restrict
 
-        X = X @ restrict(labels, list(info["var_names"])).N
+        X = X @ restrict(labels, list(info["var_names"]), frame).N
     root = X * np.sqrt(W)[:, None]
     R: np.ndarray = np.asarray(np.linalg.qr(root * np.sqrt(user)[:, None], mode="r"))
     half = np.linalg.solve(R.T, root.T)

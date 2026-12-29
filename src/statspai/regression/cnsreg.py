@@ -28,6 +28,7 @@ from .._input_validation import check_columns
 from ..core._call_record import records_call
 from ..core._joint_wald import is_singular, wald_or_drop
 from ..core._linalg import lstsq as _lstsq
+from ..core._reframe import centred
 from ..core._vcov import sandwich_vcov
 from ..core._vcov_spec import cluster_from_vce
 from ..core.results import EconometricResults
@@ -230,10 +231,17 @@ def cnsreg(
         )
     df_resid = n - free
 
-    V_ols = _robust_cov(X, y - X @ b_ols, vce, clusters, k)
-    gap = R @ b_ols - c
-    V_gap = R @ V_ols @ R.T
-    gap_size = np.abs(R) @ np.abs(b_ols) + np.abs(c)
+    # A column far from zero (a timestamp) takes every digit of X'X once the
+    # null space of the constraints mixes it with the constant: fit on
+    # centred columns, with the constraints rewritten, and map back.
+    frame = centred(X)
+    Z, Rz, bz = frame.Z, R, b_ols
+    if frame.changed:
+        Rz, bz = R @ frame.T, _lstsq(Z, y, rcond=None)[0]
+    V_ols = _robust_cov(Z, y - Z @ bz, vce, clusters, k)
+    gap = Rz @ bz - c
+    V_gap = Rz @ V_ols @ Rz.T
+    gap_size = np.abs(Rz) @ np.abs(bz) + np.abs(c)
     if method != "cls" and is_singular(V_gap, gap_size):
         raise DataInsufficient(
             f"sp.cnsreg: the covariance of the {q} constraints is singular, so "
@@ -246,18 +254,19 @@ def cnsreg(
     )
 
     if method == "cls":
-        T = _null_space(R)
-        b0 = _lstsq(R, c, rcond=None)[0]
-        XT = X @ T
-        g = _lstsq(XT, y - X @ b0, rcond=None)[0]
+        T = _null_space(Rz)
+        b0 = _lstsq(Rz, c, rcond=None)[0]
+        XT = Z @ T
+        g = _lstsq(XT, y - Z @ b0, rcond=None)[0]
         beta = b0 + T @ g
-        resid = y - X @ beta
+        resid = y - Z @ beta
         cov = T @ _robust_cov(XT, resid, vce, clusters, free) @ T.T
     else:
-        beta = b_ols - V_ols @ R.T @ np.linalg.solve(V_gap, gap)
-        resid = y - X @ beta
-        V = _robust_cov(X, resid, vce, clusters, free)
-        cov = V - V @ R.T @ np.linalg.solve(R @ V @ R.T, R @ V)
+        beta = bz - V_ols @ Rz.T @ np.linalg.solve(V_gap, gap)
+        resid = y - Z @ beta
+        V = _robust_cov(Z, resid, vce, clusters, free)
+        cov = V - V @ Rz.T @ np.linalg.solve(Rz @ V @ Rz.T, Rz @ V)
+    beta, cov = frame.coef(beta), frame.vcov(cov)
     cov = (cov + cov.T) / 2.0
     se = np.sqrt(np.clip(np.diag(cov), 0.0, None))
 
@@ -313,7 +322,7 @@ def cnsreg(
         "X": X,
         "y": y,
         "residuals": resid,
-        "fitted_values": X @ beta,
+        "fitted_values": y - resid if frame.changed else X @ beta,
         "rss": rss,
         "tss": tss,
     }

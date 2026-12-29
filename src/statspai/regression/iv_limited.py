@@ -34,6 +34,7 @@ from ..core._call_record import records_call
 from ..core._joint_wald import wald_or_drop
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import matrix_rank as _matrix_rank
+from ..core._reframe import centred, joint_map
 from ..core._term_names import INTERCEPT, RENAMED_IN_SYSTEMS, attach_term_aliases
 from ..core._validate import require_numeric_columns
 from ..core._vcov import ml_vcov
@@ -138,6 +139,9 @@ class _Design:
         self.X = np.column_stack(
             ex + [df[v].to_numpy(dtype=float) for v in self.instruments] + [one]
         )
+        # Columns far from zero are centred for the fit; _assemble maps back.
+        self.fz, self.fx = centred(self.Z), centred(self.X)
+        self.Z, self.X = self.fz.Z, self.fx.Z
         self.z_names = self.endog + self.x + [INTERCEPT]
         self.x_names = self.x + self.instruments + [INTERCEPT]
         self.n, self.p = n, len(self.endog)
@@ -489,7 +493,7 @@ def _fit_twostep(
     V_lam_cf = V_cf[kz : kz + p, kz : kz + p]
 
     # Var(alpha~) picks up the first-stage noise through y2 (lambda - beta).
-    w = d.Y2 @ (lam - beta_t)
+    w = d.Y2 @ (lam - beta_t / d.fz.size[:p])
     XtX_inv = np.linalg.inv(d.X.T @ d.X)
     resid = w - d.X @ (XtX_inv @ (d.X.T @ w))
     omega = J_inv + (resid @ resid / (n - kx)) * XtX_inv
@@ -498,6 +502,8 @@ def _fit_twostep(
     # regressors, a selection of X's own columns for the exogenous ones.
     D = np.zeros((kx, kz))
     D[:, :p] = d.Pi
+    D[kx - 1, :p] -= d.fz.centre[:p]
+    D[:, :p] /= d.fz.size[:p]
     for j in range(len(d.x)):
         D[j, p + j] = 1.0
     D[kx - 1, kz - 1] = 1.0
@@ -548,7 +554,7 @@ def _assemble(
     if method == "twostep":
         fit = _fit_twostep(d, tobit, ll, ul)
         names = list(d.z_names)
-        b, V = fit["b"], fit["V"]
+        b, V = d.fz.coef(fit["b"]), d.fz.vcov(fit["V"])
         chi2_exog, exog_df = fit["chi2_exog"], d.p
         info["normalisation"] = (
             "Var(u | v) = 1 (Newey); the maximum likelihood fit sets "
@@ -562,6 +568,11 @@ def _assemble(
         rf_names = [f"{e}:{v}" for e in d.endog for v in d.x_names]
         names = struct_names + rf_names + fit["anc_names"]
         b, V = fit["b"], fit["V"]
+        T = joint_map(
+            len(b), [(0, d.fz)] + [(d.kz + j * d.kx, d.fx) for j in range(d.p)]
+        )
+        if T is not None:
+            b, V = T @ b, T @ V @ T.T
         # Wald test that every correlation between u and v is zero.
         anc0 = d.kz + d.p * d.kx
         idx = [anc0 + fit["anc_names"].index(f"/athrho{j + 2}_1") for j in range(d.p)]

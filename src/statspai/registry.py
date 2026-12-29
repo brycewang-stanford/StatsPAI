@@ -32643,6 +32643,26 @@ def _build_registry() -> None:
                 ),
                 ParamSpec("alpha", "float", False, 0.05),
                 ParamSpec("random_state", "int", False, 42),
+                ParamSpec(
+                    "se_method",
+                    "str",
+                    False,
+                    "influence",
+                    "'influence': sd of the efficient influence function over "
+                    "sqrt(n); its 95% interval covered 90-92% at n = 300 in "
+                    "simulations, the bootstrap one 94-96%. 'bootstrap': refit "
+                    "both models on n_boot resamples of the rows; SE is the sd "
+                    "of the estimates, CI their percentile interval. Costs "
+                    "n_boot fits.",
+                    ["influence", "bootstrap"],
+                ),
+                ParamSpec(
+                    "n_boot",
+                    "int",
+                    False,
+                    200,
+                    "Bootstrap resamples for se_method='bootstrap' (>= 20)",
+                ),
             ],
             returns="CausalResult",
             example='sp.hal_tmle(df, y="y", treat="d", covariates=["x1","x2","x3"])',

@@ -320,3 +320,34 @@ def test_the_default_penalty_is_searched_and_stable_under_rounding():
         (jittered.se, first.se),
     ):
         assert got == pytest.approx(want, rel=1e-9)
+
+
+def test_hal_tmle_bootstrap_is_the_spread_of_refits():
+    """The reported numbers are those of refits on the same resamples, with
+    the propensity penalty of the original fit."""
+    df = _tmle_data(n=150, p=2, seed=3)
+    cov = ["x0", "x1"]
+    kw = dict(y="y", treat="a", covariates=cov, max_anchors_per_col=6, n_folds=3)
+    plain = sp.hal_tmle(df, **kw)
+    r = sp.hal_tmle(df, se_method="bootstrap", n_boot=20, **kw)
+    rng = np.random.default_rng(42)  # random_state
+    C = plain.model_info["C_propensity"]
+    draws = []
+    for _ in range(20):
+        rows = df.iloc[rng.integers(0, len(df), len(df))].reset_index(drop=True)
+        draws.append(sp.hal_tmle(rows, C_propensity=C, **kw).estimate)
+    assert r.estimate == plain.estimate
+    assert r.model_info["se_influence"] == plain.se
+    np.testing.assert_allclose(r.model_info["bootstrap_estimates"], draws, rtol=1e-10)
+    assert r.se == pytest.approx(np.std(draws, ddof=1), rel=1e-10)
+    np.testing.assert_allclose(r.ci, np.quantile(draws, [0.025, 0.975]), rtol=1e-10)
+    assert r.model_info["se_method"] == "bootstrap"
+
+
+def test_hal_tmle_bootstrap_refuses_an_unknown_method_and_too_few_draws():
+    df = _tmle_data(n=120, p=2, seed=3)
+    kw = dict(y="y", treat="a", covariates=["x0", "x1"], max_anchors_per_col=5)
+    with pytest.raises(MethodIncompatibility, match="se_method"):
+        sp.hal_tmle(df, se_method="jackknife", **kw)
+    with pytest.raises(MethodIncompatibility, match="n_boot"):
+        sp.hal_tmle(df, se_method="bootstrap", n_boot=5, **kw)

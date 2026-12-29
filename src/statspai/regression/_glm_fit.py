@@ -112,7 +112,11 @@ def irls(
     """
     if start is None:
         mu = family.initialize_mu(y)
-        eta = link.link(mu) + offset
+        # the predictor of the starting mean, offset included (R glm.fit).
+        # Adding the offset here made the first step fit without it: beside
+        # an offset of 40 (year times 0.02) the search began far away and
+        # could stop there.
+        eta = link.link(mu)
         params_old: Optional[np.ndarray] = None
     else:
         params_old = np.asarray(start, dtype=float).copy()
@@ -254,13 +258,16 @@ def _intercept_start(
     towards when the first IRLS step leaves the domain."""
     constant = np.flatnonzero(np.all(X == 1.0, axis=0))
     if constant.size:
-        start = np.zeros(X.shape[1])
-        start[constant[0]] = float(
+        level = float(
             np.asarray(link.link(np.array([np.average(y, weights=weights)])))[0]
         )
-        eta = X @ start + offset
-        if link.valid_eta(eta) and _mu_in_support(family, link.inverse(eta), link):
-            return start
+        shift = float(np.average(offset, weights=weights))
+        for value in dict.fromkeys((level - shift, level)):
+            start = np.zeros(X.shape[1])
+            start[constant[0]] = value
+            eta = X @ start + offset
+            if link.valid_eta(eta) and _mu_in_support(family, link.inverse(eta), link):
+                return start
     raise ConvergenceFailure(
         "glm: the first IRLS step leaves the domain of the link and there "
         "is no valid starting point to step back to.",

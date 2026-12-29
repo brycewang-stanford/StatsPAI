@@ -63,6 +63,11 @@ def gamma_path(
     """Fit the path. ``penalty_factor`` multiplies the penalty of each
     column; with ``standardize`` it is further multiplied by the standard
     deviation (divisor ``n``)."""
+    # The constant takes up the level of the offset: beside one of 40 the
+    # search of a logit starts where every probability is 0 or 1.
+    level = 0.0 if offset is None else float(np.mean(offset))
+    if offset is not None:
+        offset = offset - level
     s = Solver(d, y, family, offset=offset, tol=tol, max_iter=max_iter)
     cost = penalty_factor * (d.sd if standardize else 1.0)
     free = cost <= 0.0
@@ -102,4 +107,4 @@ def gamma_path(
             z = start[pen] / cost[pen] * d.n / phi
             shape = d.n * lam / (gamma * phi)
             df[t] += float(gamma_dist.cdf(z, shape, scale=gamma).sum())
-    return GammaPath(np.asarray(lambdas), A, B, dev, df, ok, d.n, family)
+    return GammaPath(np.asarray(lambdas), A - level, B, dev, df, ok, d.n, family)

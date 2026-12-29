@@ -20,6 +20,7 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple, Union
 
 import numpy as np
 
+from ..core._reframe import centred
 from ..exceptions import ConvergenceFailure, MethodIncompatibility
 
 ConstraintSpec = Union[str, Sequence[str], Mapping[str, float]]
@@ -161,6 +162,13 @@ def fit_constrained(
     """
     T, k = Y.shape
     m = X.shape[1]
+    # A series far from zero (a price index) beside the constant takes the
+    # digits of X'X: fit on centred columns, with the constraints rewritten.
+    frame = centred(X)
+    X = frame.Z
+    T_all = np.kron(np.eye(k), frame.T)
+    if frame.changed:
+        C = C @ T_all
     b0, N, rank = _reparametrise(C, q)
     XtX = X.T @ X
     XtY = X.T @ Y
@@ -205,6 +213,8 @@ def fit_constrained(
         sigma = sigma_of(b)
         iterations = 2
     V = N @ np.linalg.solve(A, N.T)
+    if frame.changed:
+        b, V = T_all @ b, T_all @ V @ T_all.T
     return {
         "B": b.reshape((m, k), order="F"),
         "sigma": sigma,

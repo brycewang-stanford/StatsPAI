@@ -38,7 +38,7 @@ from .._default_change import external_stacklevel
 from ..core._call_record import records_call
 from ..core._diag_keys import DiagnosticsDict
 from ..core._linalg import pinv as _pinv
-from ..core._reframe import reframe
+from ..core._reframe import CENTRE_ALL, reframe
 from ..core._term_names import attach_constant_synonyms
 from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
@@ -794,7 +794,9 @@ def mlogit(
     # Everything up to the standard errors works on regressors of ordinary
     # size and origin (X itself when it is). With total assets in yuan the
     # variance of the coefficient, 1e-24, was reported as a floor of 1e-20.
-    frame = reframe(X, intercept=0)
+    # With constraints every column is centred: year = 0.02 in one equation is
+    # a predictor of 40 at the start of the search otherwise.
+    frame = reframe(X, 0) if constraints is None else reframe(X, 0, CENTRE_ALL)
     X = frame.Z
 
     # --- Log-likelihood ---

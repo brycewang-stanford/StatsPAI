@@ -25,6 +25,7 @@ from ..core._call_record import records_call
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import pinv as _pinv
 from ..core._projection import recentre
+from ..core._reframe import reframe
 from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
@@ -1704,8 +1705,10 @@ def poisson(
 
     residuals = y_arr - mu
 
-    # Variance-covariance
+    # Variance-covariance, on centred columns when one is far from zero
     fw_mode, n_obs = _frequency_counts(weights_as, w_arr, n)
+    frame = reframe(X, "find")
+    Z = frame.Z
     if fw_mode and w_arr is not None:
         # Stata [fw=]: the variance of the expanded rows
         from ._optim_helpers import require_two_clusters
@@ -1714,8 +1717,8 @@ def poisson(
         if cluster_arr is not None:
             require_two_clusters(cluster_arr[w_arr > 0], "poisson")
         vcov = _frequency_vcov(
-            _poisson_vcov(X, mu, residuals, "nonrobust", None, weights=w_arr),
-            X * (w_arr * residuals)[:, None],
+            _poisson_vcov(Z, mu, residuals, "nonrobust", None, weights=w_arr),
+            Z * (w_arr * residuals)[:, None],
             w_arr,
             "cluster" if cluster_arr is not None else str(robust).lower(),
             cluster_arr,
@@ -1724,10 +1727,11 @@ def poisson(
     elif want_opg:
         from ._count_vce import opg_vcov
 
-        vcov = opg_vcov(X * residuals[:, None], "poisson")
+        vcov = opg_vcov(Z * residuals[:, None], "poisson")
         robust = "opg"
     else:
-        vcov = _poisson_vcov(X, mu, residuals, robust, cluster_arr, weights=w_arr)
+        vcov = _poisson_vcov(Z, mu, residuals, robust, cluster_arr, weights=w_arr)
+    vcov = frame.vcov(vcov)
     se = np.sqrt(np.diag(vcov))
 
     # Log-likelihood (the weighted sum under weights, as Stata reports)
@@ -2128,6 +2132,9 @@ def nbreg(
             recovery_hint="Drop information= or use dispersion='mean'.",
             diagnostics={"dispersion": dispersion, "robust": robust},
         )
+    # everything below is on centred columns when one is far from zero
+    frame = reframe(X, "find")
+    X_given, X = X, frame.Z
     if is_nb2:
         beta, mu, disp_param, converged, n_iter = _nb2_fit(
             y_arr,
@@ -2294,6 +2301,9 @@ def nbreg(
         if information == "expected" and robust == "hc1" and cluster_arr is None:
             # sandwich::vcovHC on glm.nb counts the coefficients only
             vcov_joint = vcov_joint * ((n - bread.shape[0]) / (n - k))
+    beta, vcov_joint = frame.coef(beta), frame.vcov(vcov_joint)
+    cov_conditional = frame.vcov(cov_conditional)
+    X = X_given
     if at_boundary:
         padded = np.full((k + 1, k + 1), np.nan)
         padded[:k, :k] = vcov_joint
@@ -2963,15 +2973,20 @@ def _xtnbreg_hhg(
     rows, _ = informative_rows(model_key, y_arr, groups)
     _, var_names, omitted, at = drop_collinear(X[rows], var_names, label, stacklevel=5)
     X = X[:, at]
+    # the constant takes up the level of the offset: beside one of 40 the
+    # search began far away and stopped short of the maximum
+    level = float(np.mean(off[rows])) if INTERCEPT in var_names else 0.0
     fit = fit_hhg(
         model_key,
         y_arr,
         X,
         groups,
-        off,
+        off - level,
         maxiter=max(int(maxiter), 1),
         tol=float(tol),
     )
+    if level:
+        fit.params[var_names.index(INTERCEPT)] -= level
     if not fit.converged:
         warnings.warn(
             f"{label}: Newton-Raphson did not converge in {fit.iterations} "
@@ -3996,10 +4011,11 @@ def ppmlhdfe(
                 diagnostics={"offset": offset, "exposure": exposure},
             )
 
-    # Fit
+    # Fit, on centred columns when one is far from zero (a timestamp)
+    frame = reframe(X, "absorbed" if fe_indices_list else "find")
     beta, mu, converged, n_iter, X_dm = _ppml_hdfe_irls(
         y_arr,
-        X,
+        frame.Z,
         fe_indices_list=fe_indices_list if fe_indices_list else None,
         weights=w_arr,
         maxiter=maxiter,
@@ -4016,7 +4032,7 @@ def ppmlhdfe(
     # Using raw X would inflate (X'WX)^{-1} (more apparent regressor
     # variability than is identifying β), yielding HC1 SE 50% larger
     # than fixest::fepois / Stata ppmlhdfe (parity finding #6).
-    X_for_vcov = X_dm if (X_dm is not None) else X
+    X_for_vcov = X_dm if (X_dm is not None) else frame.Z
     ssc_key = str(ssc).lower()
     if ssc_key not in {"stata", "fixest", "none"}:
         raise ValueError("ssc must be one of 'stata', 'fixest', 'none'")
@@ -4045,6 +4061,7 @@ def ppmlhdfe(
         vcov = _poisson_vcov(
             X_for_vcov, mu, residuals, robust, cluster_arr, weights=w_arr
         )
+    beta, vcov = frame.coef(beta), frame.vcov(vcov)
     with np.errstate(invalid="ignore"):
         se = np.sqrt(np.diag(vcov))
     if cluster_pair is not None and np.isnan(se).any():

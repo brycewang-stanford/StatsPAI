@@ -28,6 +28,7 @@ from .._aliases import accepts_aliases
 from ..core._call_record import records_call
 from ..core._label_guard import refuses_label_columns
 from ..core._linalg import lstsq as _lstsq
+from ..core._reframe import centred, joint_map
 from ..core._term_names import INTERCEPT, RENAMED_IN_SYSTEMS, attach_term_aliases
 from ..core._units import column_scales, unit_scale, unscale_matrix
 from ..core._vcov_spec import markout_clusters
@@ -697,7 +698,9 @@ def etregress(
     # Search and finite differences are in fixed units: theta = D * theta_s +
     # shift, with the outcome's residual SD and the covariates near 1.
     s_w, s_z = column_scales(W), column_scales(Z)
-    W, Z = W / s_w, Z / s_z
+    # and centred: neither survives a regressor far from zero (a timestamp)
+    f_w, f_z = centred(W / s_w), centred(Z / s_z)
+    W, Z = f_w.Z, f_z.Z
     resid_ols = y_data - W @ _lstsq(W, y_data, rcond=None)[0]
     c_y = unit_scale(float(np.std(resid_ols)), 2.0**-4, 2.0**4)
     y_data = y_data / c_y
@@ -757,7 +760,7 @@ def etregress(
             @ XtX_inv
         )
         D = c_y * np.append(1.0 / s_w, 1.0)
-        beta, vcov = D * beta, unscale_matrix(vcov, D)
+        beta, vcov = D * f_w.coef(beta), unscale_matrix(f_w.vcov(vcov), D)
         se_all = np.sqrt(np.diag(vcov))
         params = pd.Series(beta, index=out_names + ["hazard:lambda"])
         std_errors = pd.Series(se_all, index=params.index)
@@ -791,6 +794,9 @@ def etregress(
             vcov = _sandwich(
                 hessian, scores, cluster_vals if robust_kind == "cluster" else None
             )
+        T = joint_map(len(theta), [(0, f_w), (k_out, f_z)])
+        if T is not None:
+            theta, vcov = T @ theta, T @ vcov @ T.T
         D = np.concatenate([c_y / s_w, 1.0 / s_z, np.ones(2)])
         theta, vcov = D * theta, unscale_matrix(vcov, D)
         theta[-1] += np.log(c_y)

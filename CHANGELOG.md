@@ -6,6 +6,31 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### ⚠️ Correctness fixes
 
+- **`sp.glm(constraints=)` could return a wrong fit without a warning.** With
+  `constraints="year = 0.02"` and a calendar year, `year * 0.02` is an offset
+  of 40, and the search started far from the solution. A Poisson coefficient
+  came out as 0.220 instead of 0.282, with a standard error of 8e-10. The same
+  happened with an `offset=` whose mean is about 18 or more (logit) or 40
+  (Poisson). `sp.mlogit(constraints=)`, `sp.meologit` and `sp.meglm` did not
+  converge in this case, and `sp.xtnbreg` stopped early, at 0.285 instead of
+  0.267. All now agree with Stata to 1e-6. Offsets such as log population
+  were not affected.
+- **`sp.cnsreg` with a constraint on a regressor far from zero.** Its standard
+  error was off by 0.1% at a mean of 1,000 standard deviations, by 60% at
+  10,000, and zero at 100,000.
+- **Constraints across equations on a regressor far from zero.** `sp.sureg`,
+  `sp.three_sls`, `sp.gmm_system` and `sp.panel_system(model="re")` with
+  `constraints=["[a]x = [b]x"]` were off by 1e-7 for a calendar year, by 0.1%
+  when the mean of `x` is 3,000 standard deviations, and entirely wrong at
+  100,000. They now agree with Stata's `sureg`, `reg3` and `gmm`.
+  `sp.var(constraints=)` stopped without an answer in that case, and so did
+  `sp.gamma_lasso(family="binomial")` with an offset whose mean is about 40.
+- **Standard errors with a regressor far from zero, such as a timestamp.** In
+  `sp.logit`, `sp.probit`, `sp.cloglog`, `sp.glm`, `sp.poisson`, `sp.nbreg`,
+  `sp.ppmlhdfe`, `sp.ivprobit`, `sp.ivtobit`, `sp.ivqreg` and `sp.etregress`
+  they were off by 1e-5 at a mean of 100,000 standard deviations and by 10%
+  or more at 10 million. The coefficients of `sp.etregress` and `sp.ppmlhdfe`
+  without fixed effects moved as well at a mean of a million.
 - **`sp.glarma` had standard errors up to 20% off, without a warning, when a
   regressor has a mean of 10,000 times its spread or more**, and NaN beyond
   30,000 times. At 100 times they were off by 1e-5. The fit now runs on
@@ -46,6 +71,10 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Added
 
+- **`sp.hal_tmle(se_method="bootstrap", n_boot=200)`** refits both models on
+  resampled rows. In two simulated designs with 300 rows its 95% interval
+  covered the effect 96% and 94% of the time, the default one 92% and 90%.
+  Equal to R (`hal9001` and `tmle` on the same resamples) to 5e-7.
 - **`sp.lprobust` and `sp.lprobust_at_point` take `vce=` and `cluster=`**:
   nearest neighbours (default), `hc0` to `hc3`, and the clustered `cr1`. The
   plug-in bandwidth selectors use the same variance. Bandwidths, estimates and

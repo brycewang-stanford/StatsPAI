@@ -106,6 +106,20 @@ def test_mlogit_constraint_and_cutpoints(cross):
     np.testing.assert_array_equal(b._ordinal_state["X"][:, 0], d.x + 2.0**20)
 
 
+@pytest.mark.parametrize("family, y", [("binomial", "b"), ("poisson", "c")])
+def test_glm_constraint(cross, family, y):
+    d = cross.assign(b=(cross.x + cross.z > 0).astype(int) ^ (cross.index % 5 == 0))
+    d["c"] = np.floor(np.exp(0.3 * d.z)).astype(int)
+    big = d.assign(x=d.x * BIG)
+    one = sp.glm(f"{y} ~ x + z", d, family=family, constraints="x = 0.1")
+    two = sp.glm(f"{y} ~ x + z", big, family=family, constraints=f"x = {0.1 / BIG!r}")
+    for part in ("params", "std_errors"):
+        got, want = getattr(two, part), getattr(one, part)
+        np.testing.assert_allclose(
+            got[["Intercept", "z"]], want[["Intercept", "z"]], rtol=1e-7
+        )
+
+
 def test_clogit():
     rng = np.random.default_rng(1)
     n = 250

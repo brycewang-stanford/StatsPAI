@@ -26,6 +26,7 @@ from .._frame_input import accepts_frames
 from .._input_validation import MissingPolicy, checks_input
 from ..core._call_record import records_call
 from ..core._linalg import pinv as _pinv
+from ..core._reframe import CENTRE_ALL, reframe
 from ..core._vcov_spec import markout_clusters
 from ..core.base import BaseEstimator, BaseModel
 from ..core.results import EconometricResults
@@ -1064,6 +1065,23 @@ class GLMEstimator(BaseEstimator):
     """
 
     def estimate(
+        self, y: np.ndarray, X: np.ndarray, *args: Any, **kwargs: Any
+    ) -> Dict[str, Any]:
+        """Fit the model; the arguments are those of :meth:`_estimate`.
+
+        A column far from zero (a timestamp) takes the digits of ``X'WX``.
+        Such a design is fitted on centred columns and mapped back; any other
+        goes through unchanged.
+        """
+        frame = reframe(X, "find")
+        out = self._estimate(y, frame.Z, *args, **kwargs)
+        if frame.changed:
+            out["params"] = frame.coef(out["params"])
+            out["var_cov"] = frame.vcov(out["var_cov"])
+            out["std_errors"] = np.sqrt(np.diag(out["var_cov"]))
+        return out
+
+    def _estimate(
         self,
         y: np.ndarray,
         X: np.ndarray,
@@ -2072,9 +2090,12 @@ class GLMRegression(BaseModel):
         if _constraints is not None:
             from ._glm_extras import restrict
 
-            restriction = restrict(_constraints, list(self.var_names))
-            X_fit = self.X @ restriction.N
-            off_fit = off + self.X @ restriction.b0
+            # Centred always: a constraint such as year = 0.02 puts year * 0.02
+            # into the offset, and the search starts far off with the raw year.
+            frame = reframe(self.X, "find", CENTRE_ALL)
+            restriction = restrict(_constraints, list(self.var_names), frame)
+            X_fit = frame.Z @ restriction.N
+            off_fit = off + frame.Z @ restriction.b0
             kwargs["null_design"] = (self.X, off)
 
         # --- estimate ---
@@ -2094,7 +2115,7 @@ class GLMRegression(BaseModel):
         if restriction is not None:
             from ._glm_extras import unrestrict
 
-            unrestrict(results, restriction)
+            unrestrict(results, restriction, frame)
 
         # --- marginal effects (AME) ---
         marginal_effects = self._compute_marginal_effects(

@@ -18,6 +18,7 @@ from typing import Any, Dict, List, NamedTuple, Optional, Sequence, Tuple
 import numpy as np
 
 from ..core._linalg import lstsq as _lstsq
+from ..core._reframe import Frame
 from ..exceptions import ConvergenceWarning, MethodIncompatibility
 from ._index_ml import IndexFit, fit_index_ml
 from ._nb_loglik import nb_log_pmf
@@ -33,8 +34,11 @@ class Restriction(NamedTuple):
     labels: List[str]
 
 
-def restrict(constraints: Any, names: Sequence[str]) -> Restriction:
-    """Read ``constraints=`` (the grammar of :func:`statspai.test`)."""
+def restrict(constraints: Any, names: Sequence[str], frame: Frame) -> Restriction:
+    """Read ``constraints=`` (the grammar of :func:`statspai.test`).
+
+    The restriction returned is on the coefficients of ``frame.Z``.
+    """
     from ._ml_engine import linear_restrictions
 
     b0, N, labels, _, _ = linear_restrictions(constraints, names, "glm")
@@ -44,15 +48,23 @@ def restrict(constraints: Any, names: Sequence[str]) -> Restriction:
             recovery_hint="Leave at least one coefficient free.",
             diagnostics={"constraints": labels},
         )
+    if frame.changed:
+        # b = T g: the same set of coefficients, with an orthonormal basis and
+        # its shortest member on the centred columns
+        back = np.linalg.inv(frame.T)
+        N = np.linalg.qr(back @ N)[0]
+        b0 = back @ b0
+        b0 = b0 - N @ (N.T @ b0)
     return Restriction(b0, N, labels)
 
 
-def unrestrict(results: Dict[str, Any], c: Restriction) -> None:
+def unrestrict(results: Dict[str, Any], c: Restriction, frame: Frame) -> None:
     """Coefficients and covariance of the full vector, in place. A
     coefficient fixed by the constraints has variance zero."""
     V = c.N @ results["var_cov"] @ c.N.T
     V[np.abs(V) <= 1e-14 * np.max(np.abs(V))] = 0.0
-    results["params"] = c.b0 + c.N @ results["params"]
+    V = frame.vcov(V)
+    results["params"] = frame.coef(c.b0 + c.N @ results["params"])
     results["var_cov"] = V
     results["std_errors"] = np.sqrt(np.clip(np.diag(V), 0.0, None))
 

@@ -211,7 +211,13 @@ def _hal(y, estimand, **options):
 )
 def test_hal_cost_bounds_and_ratios(cost, bound, y):
     ref = R[f"hal_{cost:g}_{bound:g}_{y}"]
-    fit = _hal(y, "EY1", C_propensity=cost, propensity_bounds=(bound, 1 - bound))
+    fit = _hal(
+        y,
+        "EY1",
+        C_propensity=cost,
+        propensity_bounds=(bound, 1 - bound),
+        se_method="influence",
+    )
     table = fit.detail.set_index("parameter")
     for name in set(ref) - {"q_range"}:
         r, row = ref[name], table.loc[name]
@@ -278,3 +284,30 @@ def test_hal_propensity_without_a_basis_function():
 def test_hal_projection_is_refused():
     with pytest.raises(NotImplementedError, match="variant='delta'"):
         _hal("y", "ATE", variant="projection")
+
+
+BOOT = json.loads((FX / "hal_bootstrap_R.json").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("y", ["y", "b"])
+def test_hal_bootstrap(y):
+    """hal9001 and tmle refitted on the same 20 resamples
+    (``_generate_hal_bootstrap.R``)."""
+    rng = np.random.default_rng(42)  # random_state: R got the rows we draw
+    rows = pd.read_csv(FX / "hal_bootstrap_rows.csv", header=None).to_numpy()
+    np.testing.assert_array_equal(
+        rows, [rng.integers(0, len(HAL), len(HAL)) for _ in range(20)]
+    )
+    # EY1, not ATE: the table of all parameters, with tmle's two fluctuations
+    fit = _hal(y, "EY1", C_propensity=1.0, se_method="bootstrap", n_boot=20)
+    ref = BOOT[y]
+    # 1e-6 is inherited from glmnet's early stop (test_hal_tmle_R_parity.py)
+    draws = fit.model_info["bootstrap_estimates"]
+    np.testing.assert_allclose(draws, ref["EY1"]["draws"], rtol=1e-6)
+    table = fit.detail.set_index("parameter")
+    for name, r in ref.items():
+        got = table.loc[name, ["se", "ci_lower", "ci_upper"]].astype(float)
+        np.testing.assert_allclose(got, [r["se"], *r["ci"]], rtol=1e-6)
+    np.testing.assert_allclose(
+        [fit.se, *fit.ci], [ref["EY1"]["se"], *ref["EY1"]["ci"]], rtol=1e-6
+    )

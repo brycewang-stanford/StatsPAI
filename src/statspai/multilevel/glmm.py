@@ -1776,6 +1776,9 @@ def _irls_init(
         beta[0] = np.log(max(np.mean(y), 1e-6))
     elif fam.name == "gamma":
         beta[0] = np.log(max(np.mean(y), 1e-6))
+    if np.any(off) and np.all(X[:, 0] == 1.0):
+        # the constant takes up the level of the offset
+        beta[0] -= float(np.mean(off))
 
     disp_seed = 1.0 if fam.n_disp_params else None
 

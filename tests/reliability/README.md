@@ -1687,3 +1687,28 @@ What the table says:
 Rerun with `python tests/reliability/sdid_placebo_interval.py` (about half
 an hour on two cores). `tests/test_reliability_sdid_placebo_interval.py`
 recomputes the first 40 panels of two designs and checks the statements above.
+
+## The two intervals of HAL-TMLE (`hal_bootstrap.py`)
+
+`sp.hal_tmle` reports the influence-function standard error unless
+`se_method="bootstrap"` is given. 300 rows, three covariates, 300 samples a
+design, 60 bootstrap resamples a sample. The effect is 1 in both designs;
+"curved" has a sine, a square and an effect that varies with a covariate.
+Entries of the last three columns are coverage of the 95% interval.
+
+| design | bias | SD of estimates | mean influence SE | mean bootstrap SE | influence | bootstrap, percentile | bootstrap, normal |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| linear | 0.028 | 0.113 | 0.111 | 0.127 | 0.917 | 0.960 | 0.950 |
+| curved | -0.016 | 0.136 | 0.121 | 0.146 | 0.900 | 0.943 | 0.963 |
+
+The Monte Carlo standard error is 0.011 to 0.017 for the coverages and 4% for
+the SD. What the table says:
+
+- The influence interval covers too little in both designs. In the curved one
+  its standard error is 11% too small. In the linear one it is about right on
+  average, and a bias of a quarter of a standard error takes the rest.
+- The bootstrap intervals are within Monte Carlo error of 95%. The bootstrap
+  standard error is 13% and 8% larger than the SD, so the interval pays for
+  the bias with length.
+- The default is unchanged: it is what R `tmle` reports, and it costs one fit
+  instead of `n_boot`.

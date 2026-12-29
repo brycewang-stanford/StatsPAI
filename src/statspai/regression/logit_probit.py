@@ -39,6 +39,7 @@ from ..core._call_record import records_call
 from ..core._formula_state import FIT_STATE_ATTR
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import pinv as _pinv
+from ..core._reframe import reframe
 from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
 from ..core.utils import create_design_matrices
@@ -1125,19 +1126,23 @@ def _fit_binary(
 
     # ── Estimation ──────────────────────────────────────────────────────
     _nr_info: Dict[str, Any] = {}
+    # Columns far from zero (a timestamp) take the digits of the information
+    # matrix: fit and variance on centred columns, mapped back below.
+    frame = reframe(X_mat, "find")
+    Z_mat = frame.Z
     beta, H, ll, n_iter = _newton_raphson(
-        y_vec, X_mat, link, w, maxiter, tol, info=_nr_info
+        y_vec, Z_mat, link, w, maxiter, tol, info=_nr_info
     )
     if information == "expected":
         # Fisher scoring's information X'WX, W = f^2 / (p (1 - p)): what R's
         # glm() inverts for every link. It equals the observed information
         # for the logit link only.
-        H = _expected_hessian(beta, X_mat, cdf_func, pdf_func, w)
+        H = _expected_hessian(beta, Z_mat, cdf_func, pdf_func, w)
 
     # ── Variance-covariance ─────────────────────────────────────────────
     # Stata conventions (core._vcov.ml_vcov): vce(robust) carries N/(N-1),
     # vce(cluster) carries G/(G-1) only.
-    s_obs = _score_obs(beta, y_vec, X_mat, cdf_func, pdf_func, w)
+    s_obs = _score_obs(beta, y_vec, Z_mat, cdf_func, pdf_func, w)
     svy_df: Optional[float] = None
     if svy is not None:
         from ..survey._regression_design import design_sandwich
@@ -1152,7 +1157,7 @@ def _fit_binary(
         vcov = leverage_vcov(
             beta,
             y_vec,
-            X_mat,
+            Z_mat,
             cdf_func,
             pdf_func,
             w,
@@ -1168,6 +1173,7 @@ def _fit_binary(
         vcov = opg_vcov(s_obs, link)
     else:
         vcov = ml_vcov(_mle_vcov(H), s_obs, kind=se_req.kind, clusters=cluster_arr)
+    beta, vcov = frame.coef(beta), frame.vcov(vcov)
     se_type = {
         "nonrobust": f"MLE ({information} information)",
         "robust": "Robust (sandwich, N/(N-1))",

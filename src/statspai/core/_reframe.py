@@ -30,6 +30,9 @@ _LOW, _HIGH = 2.0**-13, 2.0**17
 #: a column whose mean is beyond this multiple of its spread is centred
 _FAR = 2.0**10
 
+#: every column centred, the units as in the default
+CENTRE_ALL = (_LOW, _HIGH, 0.0)
+
 #: the limits for a search that is not Newton's method
 NARROW = (2.0**-4, 2.0**4, 2.0**4)
 

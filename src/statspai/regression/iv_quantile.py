@@ -70,6 +70,7 @@ from .._aliases import accepts_aliases
 from .._input_validation import check_columns
 from ..core._label_guard import refuses_label_columns
 from ..core._linalg import lstsq as _lstsq
+from ..core._reframe import centred
 from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core._units import binary_scale
 from ..core.results import EconometricResults
@@ -251,6 +252,12 @@ def ivqreg(
     )
     Y, D, X, Z = Y / y_unit, D / d_unit, X / x_unit, Z / z_unit
     alpha_unit = y_unit / d_unit
+    # ... and near zero, the constant taking up the shift
+    kd = D.shape[1]
+    frame = centred(np.column_stack([D, X]))
+    D, X = frame.Z[:, :kd], frame.Z[:, kd:]
+    if add_constant:
+        Z = centred(np.column_stack([Z, np.ones(n)])).Z[:, :-1]
 
     rows_out: List[Dict[str, Any]] = []
 
@@ -274,10 +281,10 @@ def ivqreg(
                 kernel=kernel,
                 bwidth=bwidth if isinstance(bwidth, str) else bwidth / y_unit,
             )
-            V = V * np.outer(theta_unit, theta_unit)
+            V = frame.vcov(V) * np.outer(theta_unit, theta_unit)
             bw = bw * y_unit
-        alpha_hat = alpha_hat * alpha_unit
-        beta_final = beta_final * y_unit / x_unit
+        theta_hat = frame.coef(np.concatenate([alpha_hat, beta_final])) * theta_unit
+        alpha_hat, beta_final = theta_hat[:kd], theta_hat[kd:]
         b_final = b_final * y_unit / z_unit
         if len(grid_vals):
             grid_vals = grid_vals * alpha_unit[0]
@@ -302,7 +309,8 @@ def ivqreg(
                         n_grid=max(21, n_grid // 2),
                         refine=refine,
                     )
-                    boot[b] = np.concatenate([rep.alpha, rep.beta]) * theta_unit
+                    drawn = np.concatenate([rep.alpha, rep.beta])
+                    boot[b] = frame.coef(drawn) * theta_unit
                 except Exception:
                     boot[b] = np.nan
                     n_boot_failed += 1

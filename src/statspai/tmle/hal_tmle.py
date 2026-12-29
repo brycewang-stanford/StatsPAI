@@ -42,7 +42,7 @@ van der Laan, M. J., Benkeser, D. & Cai, W. (2023). Efficient estimation
 from __future__ import annotations
 
 import inspect
-from typing import Any, Dict, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, Literal, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -632,6 +632,8 @@ def hal_tmle(
     alpha: float = 0.05,
     propensity_bounds: Tuple[float, float] = (0.025, 0.975),
     random_state: int = 42,
+    se_method: Literal["influence", "bootstrap"] = "influence",
+    n_boot: int = 200,
 ) -> CausalResult:
     """TMLE with Highly Adaptive Lasso (HAL) nuisance learners.
 
@@ -676,6 +678,18 @@ def hal_tmle(
     propensity_bounds : tuple, default (0.025, 0.975)
         Truncation bounds for the propensity score.
     random_state : int, default 42
+    se_method : {'influence', 'bootstrap'}, default 'influence'
+        ``'influence'`` treats the two fitted models as known. In two
+        simulated designs with 300 rows and three covariates its 95% interval
+        covered the effect 92% and 90% of the time. ``'bootstrap'`` refits
+        both models on ``n_boot`` resamples of the rows, with the propensity
+        penalty held at the one chosen on the data, and reports the standard
+        deviation and the percentile interval of the estimates. It covered
+        96% and 94%, with a standard error about a tenth too large
+        (``tests/reliability/hal_bootstrap.py``). It costs ``n_boot`` fits,
+        about 0.2 seconds each at that size.
+    n_boot : int, default 200
+        Number of bootstrap resamples.
 
     Returns
     -------
@@ -771,6 +785,8 @@ def hal_tmle(
         alpha=alpha,
         propensity_bounds=propensity_bounds,
         random_state=random_state,
+        se_method=se_method,
+        n_boot=n_boot,
     )
     # Record HAL-specific metadata
     result.method = f"HAL-TMLE ({variant} variant)"
@@ -812,6 +828,8 @@ def hal_tmle(
                 "alpha": alpha,
                 "propensity_bounds": list(propensity_bounds),
                 "random_state": random_state,
+                "se_method": se_method,
+                "n_boot": n_boot if se_method == "bootstrap" else None,
             },
             data=data,
             overwrite=False,

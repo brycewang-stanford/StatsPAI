@@ -11,6 +11,10 @@ Ordinary data keep their numbers, up to rounding.
 
 | Call | What changes | For the old numbers |
 | --- | --- | --- |
+| `sp.glm(constraints=)` and `sp.mlogit(constraints=)` when a fixed coefficient times its regressor is large (`year = 0.02`), and `offset=` with a mean of about 18 or more in `sp.glm`, `sp.xtnbreg`, `sp.meologit`, `sp.meglm` | coefficients and standard errors; the search used to stop at a wrong point, for Poisson without a warning | none; Stata gives the new numbers |
+| `sp.sureg`, `sp.three_sls`, `sp.gmm_system`, `sp.panel_system(model="re")` with a constraint across equations on a regressor whose mean is some hundred standard deviations or more | coefficients and standard errors, by 0.1% at 3,000 standard deviations | none; it was rounding error |
+| `sp.cnsreg` with a constraint on a regressor whose mean is some hundred standard deviations or more | its standard error | none; it was rounding error |
+| `sp.logit`, `sp.probit`, `sp.glm`, `sp.poisson`, `sp.nbreg`, `sp.ppmlhdfe`, `sp.ivprobit`, `sp.ivtobit`, `sp.ivqreg`, `sp.etregress` with a regressor whose mean is 100,000 standard deviations or more | standard errors, by 1e-5 at 100,000 and by 10% or more at 10 million; coefficients of the last ones from a million on | none; it was rounding error |
 | `sp.glarma` with a regressor whose mean is some thousand times its spread or more | standard errors, by up to 20% at 10,000 times | none; they were rounding error |
 | `sp.conformal_regression`, `sp.heckman(method="twostep")`, `sp.rolling` with a mean of about a million spreads | intervals, standard errors, values that were NaN | none |
 | `sp.blp` with a characteristic whose mean is some ten thousand standard deviations or more | coefficients and standard errors | none; they were rounding error |

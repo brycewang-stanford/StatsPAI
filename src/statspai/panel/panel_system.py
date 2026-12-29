@@ -18,6 +18,7 @@ from scipy import stats
 from .._input_validation import check_columns
 from ..core._call_record import records_call
 from ..core._linalg import matrix_rank as _matrix_rank
+from ..core._reframe import Frame, centred, joint_map
 from ..core._term_names import INTERCEPT
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 from ..regression.sur import (
@@ -25,6 +26,7 @@ from ..regression.sur import (
     _constrained_gls,
     _constraint_matrix,
     _equation_results,
+    _uncentre,
 )
 from ._ec_instruments import INSTRUMENT_METHODS, between_set, split_exogeneity
 from ._ec_system import (
@@ -425,6 +427,8 @@ def panel_system(
         ident = (tuple(names), tuple(w_only))
         if ident not in cache:
             X = frame[names].to_numpy(dtype=float).reshape(n, len(names))
+            # every set below holds the constant, so the origin is free
+            X = centred(np.column_stack([X, np.ones(n)])).Z[:, :-1]
             Xbar = panel.mean(X)
             double, single = split_exogeneity(names, w_only, _FN)
             if mixed:  # the same columns in both parts
@@ -444,11 +448,14 @@ def panel_system(
 
     eqs: List[Equation] = []
     omitted: Dict[str, List[str]] = {}
+    centring: List[Frame] = []  # of columns far from zero, undone in the result
     for (name, (dep, exog, endog, _)), ivs in zip(eqs_in.items(), lists):
         cols = endog + exog
         Z = np.column_stack(
             [np.ones(n)] + [frame[v].to_numpy(dtype=float) for v in cols]
         )
+        centring.append(centred(Z))
+        Z = centring[-1].Z
         w_eq = w_sets[name]
         if not by_equation:
             w_eq = [v for v in w_eq if v in ivs]
@@ -515,9 +522,14 @@ def panel_system(
     labels = [f"{e.name}:{c}" for e in eqs for c in e.columns]
     k_list = [len(e.columns) for e in eqs]
     cut = np.cumsum(k_list)[:-1]
+    T = None
+    if model == "re":  # the slopes of the within model do not see an origin
+        T = joint_map(sum(k_list), list(zip([0, *cut.tolist()], centring)))
     R = q = None
     if constraints:
         R, q = _constraint_matrix(list(constraints), labels, caller="panel_system")
+        if T is not None:
+            R = R @ T
 
     def fit(Se: np.ndarray, Su: Optional[np.ndarray]) -> Dict[str, Any]:
         system = moment_system(eqs, panel, Se, Su, common, mixed)
@@ -615,4 +627,5 @@ def panel_system(
     result.citation_key = (  # type: ignore[attr-defined]
         "baltagi1981simultaneous" if endogenous else "baltagi1980seemingly"
     )
+    _uncentre(result, T)
     return result

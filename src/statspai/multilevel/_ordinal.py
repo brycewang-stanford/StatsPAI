@@ -499,6 +499,8 @@ def _ordinal_glm_init(
     p = X.shape[1]
     beta = np.zeros(p)
     delta = _initial_delta(y_codes, K)
+    # the cut-points move with the level of the offset
+    delta[0] += float(np.mean(off))
     theta = np.concatenate([beta, delta])
 
     def _nll(th: np.ndarray) -> float:

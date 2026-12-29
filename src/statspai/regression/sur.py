@@ -24,12 +24,14 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 import numpy as np
 import pandas as pd
 from scipy import stats
+from scipy.linalg import block_diag
 
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import matrix_rank as _matrix_rank
 from ..core._linalg import pinv as _pinv
+from ..core._reframe import Frame, centred, joint_map
 from ..core._term_names import INTERCEPT, aliased, aliased_frame
 from ..exceptions import (
     ConvergenceFailure,
@@ -473,6 +475,44 @@ def _constrained_gls(
     return b_p + N @ gamma, V
 
 
+def _centre_system(
+    X_list: Sequence[np.ndarray],
+) -> Tuple[List[np.ndarray], Optional[np.ndarray]]:
+    """Columns far from zero centred, equation by equation.
+
+    A constraint across equations mixes such a column (a calendar year) with
+    the constants, and the normal equations lose its digits. Returns the
+    designs and ``T`` with ``b = T @ b_fitted``, None when nothing changed;
+    ``R b = q`` is then ``(R @ T) b_fitted = q``.
+    """
+    frames = [centred(X) for X in X_list]
+    at = np.cumsum([0] + [X.shape[1] for X in X_list])
+    T = joint_map(int(at[-1]), list(zip(at.tolist(), frames)))
+    return [f.Z for f in frames], T
+
+
+def _uncentre(
+    result: "SURResult", T: Optional[np.ndarray], V: Optional[np.ndarray] = None
+) -> None:
+    """Coefficients and covariance of ``result`` for the columns as given, in
+    place. ``V`` is the covariance when the result does not carry one."""
+    if T is None:
+        return
+    result.params_all = T @ result.params_all
+    if result._var_cov is not None:
+        V = result._var_cov = T @ result._var_cov @ T.T
+    elif V is not None:
+        V = T @ V @ T.T
+    if V is not None:
+        result.se_all = np.sqrt(np.abs(np.diag(V)))
+    at = 0
+    for eq in result.equations.values():
+        span = slice(at, at + len(eq["params"]))
+        eq["params"] = pd.Series(result.params_all[span], index=eq["params"].index)
+        eq["se"] = pd.Series(result.se_all[span], index=eq["se"].index)
+        at = span.stop
+
+
 def _system_info(
     X_list: List[np.ndarray],
     Y_list: List[np.ndarray],
@@ -663,6 +703,7 @@ def sureg(
         var_names_list.append([INTERCEPT] + list(indep))
 
     k_total = sum(k_list)
+    X_list, T = _centre_system(X_list)
     if constraints:
         if isinstance(constraints, str):
             constraints = [constraints]
@@ -672,6 +713,8 @@ def sureg(
             )
         names = [f"{eq}:{v}" for eq, vs in zip(eq_names, var_names_list) for v in vs]
         R_c, q_c = _constraint_matrix(list(constraints), names)
+        if T is not None:
+            R_c = R_c @ T
         fit = _sureg_constrained(
             equations,
             eq_names,
@@ -691,6 +734,7 @@ def sureg(
             n,
         )
         fit.omitted = omitted_all  # type: ignore[attr-defined]
+        _uncentre(fit, T)
         return fit
 
     # Step 1: OLS for each equation
@@ -706,16 +750,17 @@ def sureg(
     Sigma = _resid_cov(E, k_list, dfk)  # M x M
 
     var_cov: Optional[np.ndarray] = None  # equation-by-equation OLS has none
+    var_ols: Optional[np.ndarray] = None
     if method == "ols":
         # Just return OLS results
         beta_all = np.concatenate(beta_ols)
         # SE from OLS
-        se_list = []
+        blocks = []
         for m in range(M):
             sigma2 = np.sum(resid_ols[m] ** 2) / (n - k_list[m])
-            se = np.sqrt(sigma2 * np.diag(np.linalg.inv(X_list[m].T @ X_list[m])))
-            se_list.append(se)
-        se_all = np.concatenate(se_list)
+            blocks.append(sigma2 * np.linalg.inv(X_list[m].T @ X_list[m]))
+        var_ols = block_diag(*blocks)
+        se_all = np.sqrt(np.diag(var_ols))
     else:
         # FGLS / SUR
         try:
@@ -827,6 +872,7 @@ def sureg(
     )
     _out.alpha = alpha  # type: ignore[attr-defined]
     _out.omitted = omitted_all  # type: ignore[attr-defined]
+    _uncentre(_out, T, var_ols)
     return _out
 
 
@@ -1139,6 +1185,7 @@ def three_sls(
     equations = system
 
     Z = np.column_stack([np.ones(n), df[instrument_names].values.astype(float)])
+    Z = centred(Z).Z
     ZtZ = Z.T @ Z
 
     def project(X: np.ndarray) -> np.ndarray:  # onto the instruments
@@ -1149,6 +1196,7 @@ def three_sls(
     Y_list, X_list, k_list, var_names_list = [], [], [], []
     beta_2sls = []
     resid_2sls = []
+    frames: List[Frame] = []  # columns far from zero centred, see _centre_system
 
     for eq_name in eq_names:
         dep, exog, endog = equations[eq_name]
@@ -1159,6 +1207,8 @@ def three_sls(
             + [df[v].values.astype(float) for v in endog]
         )
 
+        frames.append(centred(X_eq))
+        X_eq = frames[-1].Z
         # Instrument endogenous variables
         X_hat = project(X_eq)
         labels = [INTERCEPT] + exog + endog
@@ -1188,12 +1238,16 @@ def three_sls(
         k_list.append(X_eq.shape[1])
         var_names_list.append([INTERCEPT] + exog + endog)
 
+    at = np.cumsum([0] + k_list)
+    T = joint_map(int(at[-1]), list(zip(at.tolist(), frames)))
     if constraints:
         if isinstance(constraints, str):
             constraints = [constraints]
         names = [f"{eq}:{v}" for eq, vs in zip(eq_names, var_names_list) for v in vs]
         R_c, q_c = _constraint_matrix(list(constraints), names, "three_sls")
-        return _sureg_constrained(
+        if T is not None:
+            R_c = R_c @ T
+        _fit = _sureg_constrained(
             equations,
             eq_names,
             X_list,
@@ -1212,6 +1266,8 @@ def three_sls(
             n,
             Z_list=[project(X) for X in X_list],
         )
+        _uncentre(_fit, T)
+        return _fit
 
     # Stage 2: Estimate Sigma from 2SLS residuals
     E = np.column_stack(resid_2sls)
@@ -1255,6 +1311,7 @@ def three_sls(
             df_resid=M * n - k_total,
         )
         _two.alpha = alpha  # type: ignore[attr-defined]
+        _uncentre(_two, T)
         return _two
 
     XtSX = np.zeros((k_total, k_total))
@@ -1344,4 +1401,5 @@ def three_sls(
     )
     _out.alpha = alpha  # type: ignore[attr-defined]
     _out.iteration = iteration  # type: ignore[attr-defined]
+    _uncentre(_out, T)
     return _out

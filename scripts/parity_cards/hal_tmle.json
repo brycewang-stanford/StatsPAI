@@ -1,0 +1,212 @@
+{
+  "programs": {
+    "R": {
+      "status": "compared",
+      "reference": "hal9001::fit_hal (outcome and propensity, penalties given) and tmle::tmle on the fits, on the same 20 resamples; no package has the loop",
+      "version": "tmle 2.1.1, hal9001 0.4.6, glmnet 4.1.10",
+      "evidence": [
+        "tests/reference_parity/test_opt27_tmle_R_parity.py::test_hal_bootstrap",
+        "tests/reference_parity/test_opt27_tmle_R_parity.py::test_hal_cost_bounds_and_ratios"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/hal_bootstrap_R.json",
+        "tests/reference_parity/_fixtures/hal_bootstrap_rows.csv",
+        "tests/reference_parity/_fixtures/hal_tmle_data.csv",
+        "tests/reference_parity/_fixtures/opt27_tmle_R.json"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_hal_bootstrap.R"
+    },
+    "Stata": {
+      "status": "no_reference",
+      "searched": "Stata 18: 'search highly adaptive lasso, all' finds nothing; 'search tmle, all' and 'net search tmle' find eltmle (SSC) only, whose learners are glm steps or R's super learner, without a HAL fit, a penalty or a bootstrap option, 2026-12-29"
+    }
+  },
+  "quantities": {
+    "estimate": "tests/reference_parity/test_opt27_tmle_R_parity.py::test_hal_bootstrap",
+    "std_error": "tests/reference_parity/test_opt27_tmle_R_parity.py::test_hal_bootstrap",
+    "interval": "tests/reference_parity/test_opt27_tmle_R_parity.py::test_hal_bootstrap",
+    "p_value": "none: the normal p-value of estimate / se, both compared"
+  },
+  "options_not_compared": {},
+  "measured": {
+    "tests": {
+      "tests/reference_parity/test_opt27_tmle_R_parity.py::test_hal_bootstrap[b]": {
+        "n": 38,
+        "worst": 5.074988450456389e-07,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_opt27_tmle_R_parity.py::test_hal_bootstrap[y]": {
+        "n": 32,
+        "worst": 2.6526068520641153e-07,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_opt27_tmle_R_parity.py::test_hal_cost_bounds_and_ratios[0.3-0.025-b]": {
+        "n": 10,
+        "worst": 7.697719536788974e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_opt27_tmle_R_parity.py::test_hal_cost_bounds_and_ratios[0.3-0.025-y]": {
+        "n": 6,
+        "worst": 6.341758089949447e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_opt27_tmle_R_parity.py::test_hal_cost_bounds_and_ratios[0.3-0.3-b]": {
+        "n": 10,
+        "worst": 8.032216197205284e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_opt27_tmle_R_parity.py::test_hal_cost_bounds_and_ratios[0.3-0.3-y]": {
+        "n": 6,
+        "worst": 6.371474122391857e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_opt27_tmle_R_parity.py::test_hal_cost_bounds_and_ratios[4-0.025-b]": {
+        "n": 10,
+        "worst": 4.518418285753766e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_opt27_tmle_R_parity.py::test_hal_cost_bounds_and_ratios[4-0.025-y]": {
+        "n": 6,
+        "worst": 1.3009744692048477e-07,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_opt27_tmle_R_parity.py::test_hal_cost_bounds_and_ratios[4-0.3-b]": {
+        "n": 10,
+        "worst": 1.2065237565800281e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_opt27_tmle_R_parity.py::test_hal_cost_bounds_and_ratios[4-0.3-y]": {
+        "n": 6,
+        "worst": 3.091635800561691e-08,
+        "outcome": "passed"
+      }
+    },
+    "calls": [
+      {
+        "data": "<DataFrame>",
+        "y": "'b'",
+        "treat": "'d'",
+        "covariates": "<list>",
+        "lambda_outcome": "0.002",
+        "C_propensity": "0.3",
+        "max_anchors_per_col": "200",
+        "estimand": "'EY1'",
+        "propensity_bounds": "<tuple>",
+        "se_method": "'influence'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'b'",
+        "treat": "'d'",
+        "covariates": "<list>",
+        "lambda_outcome": "0.002",
+        "C_propensity": "0.3",
+        "max_anchors_per_col": "200",
+        "estimand": "'OR'",
+        "propensity_bounds": "<tuple>"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'b'",
+        "treat": "'d'",
+        "covariates": "<list>",
+        "lambda_outcome": "0.002",
+        "C_propensity": "0.3",
+        "max_anchors_per_col": "200",
+        "estimand": "'RR'",
+        "propensity_bounds": "<tuple>"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'b'",
+        "treat": "'d'",
+        "covariates": "<list>",
+        "lambda_outcome": "0.002",
+        "C_propensity": "1.0",
+        "max_anchors_per_col": "200",
+        "estimand": "'EY1'",
+        "se_method": "'bootstrap'",
+        "n_boot": "20"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'b'",
+        "treat": "'d'",
+        "covariates": "<list>",
+        "lambda_outcome": "0.002",
+        "C_propensity": "4",
+        "max_anchors_per_col": "200",
+        "estimand": "'EY1'",
+        "propensity_bounds": "<tuple>",
+        "se_method": "'influence'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'b'",
+        "treat": "'d'",
+        "covariates": "<list>",
+        "lambda_outcome": "0.002",
+        "C_propensity": "4",
+        "max_anchors_per_col": "200",
+        "estimand": "'OR'",
+        "propensity_bounds": "<tuple>"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'b'",
+        "treat": "'d'",
+        "covariates": "<list>",
+        "lambda_outcome": "0.002",
+        "C_propensity": "4",
+        "max_anchors_per_col": "200",
+        "estimand": "'RR'",
+        "propensity_bounds": "<tuple>"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "treat": "'d'",
+        "covariates": "<list>",
+        "lambda_outcome": "0.002",
+        "C_propensity": "0.3",
+        "max_anchors_per_col": "200",
+        "estimand": "'EY1'",
+        "propensity_bounds": "<tuple>",
+        "se_method": "'influence'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "treat": "'d'",
+        "covariates": "<list>",
+        "lambda_outcome": "0.002",
+        "C_propensity": "1.0",
+        "max_anchors_per_col": "200",
+        "estimand": "'EY1'",
+        "se_method": "'bootstrap'",
+        "n_boot": "20"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "treat": "'d'",
+        "covariates": "<list>",
+        "lambda_outcome": "0.002",
+        "C_propensity": "4",
+        "max_anchors_per_col": "200",
+        "estimand": "'EY1'",
+        "propensity_bounds": "<tuple>",
+        "se_method": "'influence'"
+      }
+    ],
+    "unread": [],
+    "inputs": {
+      "tests/reference_parity/_fixtures/_generate_hal_bootstrap.R": "99141c4c585bf2c8a64189317f4895cf2bc45087a6bad146e268e88ea57e021b",
+      "tests/reference_parity/_fixtures/hal_bootstrap_R.json": "9878e50f5ea7983b553eb4d66a1c297e117b0751208ab16dc4371f396f8a3814",
+      "tests/reference_parity/_fixtures/hal_bootstrap_rows.csv": "ec981b35a8424136d4fb6135ecc5c946cba62d72a3766a2d58ea229742c3753c",
+      "tests/reference_parity/_fixtures/hal_tmle_data.csv": "b04f72ce4dfa1b30b99ddf7c707924f0f4dcb1b591215dc44cb767ea09199fef",
+      "tests/reference_parity/_fixtures/opt27_tmle_R.json": "5608ea53b61bfc4f126695ac67ef31331e678042ebc6eac0ef4abe08c4cb1d11",
+      "tests/reference_parity/test_opt27_tmle_R_parity.py": "b114abc34a215e853cfb4521bd8a4266a8f0c02d5fed355609ca7db11257a623"
+    }
+  }
+}
