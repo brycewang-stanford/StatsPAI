@@ -66,6 +66,11 @@ Internal version-to-version migrations are at the top; the long-form
 | `sp.wild_cluster_boot`, Kleibergen-Paap rk, when the two-way variance is not positive | NaN, not p = 0 or a negative statistic | none |
 | `sp.single_index(method="klein-spady")` with heavy-tailed regressors, or with `start=` | coefficients and bandwidth | pass the old ones as `start=` and `bandwidth=` with `n_starts=1` |
 | `inference="analytical"` in `sp.dfl`, `sp.ffl`, `sp.gap_closing` | a `DeprecationWarning`; same numbers | `inference="none"` |
+| any least-squares based function with a regressor in the billions (assets in single yuan, a timestamp) and some hundred rows | coefficients and standard errors | none; the constant or another column had been dropped |
+| `sp.pate(method="ipw" / "aipw")` with a covariate whose mean is about 400 times its spread (calendar year), `method="calibration"` from about 30 times on | the effect | none; the search had not converged |
+| `sp.g_computation` with a bootstrap and such a covariate | standard errors, by up to 9% | none; the replicates that failed were left out |
+| `sp.meologit`, `sp.meoprobit` with a regressor whose mean is some hundred times its spread | coefficients, standard errors, log likelihood | none; the search had stopped at the first step |
+| `sp.sar` and the other spatial likelihood models where a variance is negative | standard error NaN with a warning, not 1e-6 | none |
 
 ## 1.66.0 → 1.67.0: ⚠️ options compared with R and Stata one by one (2026-12-28)
 

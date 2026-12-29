@@ -263,6 +263,35 @@ All notable changes to StatsPAI will be documented in this file.
   identified, is passed over with a warning, and a bandwidth below half the rule
   of thumb gives a warning, because the standard errors are then far too short.
   At a given bandwidth the estimates equal Stata `sml`.
+- **A regressor in the billions no longer pushes the constant out of the
+  model.** numpy's `lstsq`, `pinv` and `matrix_rank` judge rank by the size of
+  a singular value next to the largest one. With total assets in single yuan
+  or a Unix timestamp in the design and some hundred rows, they take the
+  constant, or a ratio, for a collinear column and drop it without a word. The
+  1,030 calls in the package that relied on that rule now go through
+  `statspai.core._linalg`, which returns numpy's answer bit for bit unless the
+  units misled it, and otherwise the answer of the scaled matrix.
+- **`sp.pate` with a covariate far from zero** gave a wrong effect.
+  `method="ipw"` and `"aipw"` stopped before the maximum with a calendar year
+  among the covariates and said nothing (0.613 for 1.238 in one example);
+  `method="calibration"` clipped its weights and gave 0.710 for 1.276, with a
+  warning. The results equal R `glm` and `ebal::ebalance` at every mean.
+- **`sp.mlogit`, `sp.ologit`, `sp.oprobit`, `sp.clogit`, and `sp.sar`,
+  `sp.sdm`, `sp.slx`, `sp.sem`, `sp.sac`, `sp.sdem`, `sp.gns`** are fitted on
+  regressors of ordinary size and origin and reported in the units of the
+  data. Their standard errors had a floor (1e-10 and 1e-6) that was printed as
+  a result when a regressor was in single yuan. The floor is gone, and a
+  negative variance is missing, with a warning.
+- **`sp.finegray`, `sp.interactive_fe`, `sp.panel_lm_test`, `sp.pcdtest` and
+  `sp.pggls`** stop, and count their regressors, by rules free of units.
+  `sp.g_computation` keeps the constant and the treatment beside a covariate
+  in the billions.
+- **`sp.meologit` and `sp.meoprobit` with a regressor far from zero** stopped at
+  the first step and reported convergence. With a mean of 1,000 standard
+  deviations (a calendar year in a short panel) the slope was 7e-5 for 0.706.
+  The result now equals R `ordinal::clmm` to 1e-6. `sp.nlogit`,
+  `sp.peer_effects`, `sp.acd` and `sp.noisy_covariates` are free of the
+  regressors' units too; they were wrong only around 1e12.
 
 ### Changed
 
