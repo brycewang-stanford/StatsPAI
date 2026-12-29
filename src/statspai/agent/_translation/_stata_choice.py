@@ -16,7 +16,7 @@ using the value label of the alternative when it has one.
 from __future__ import annotations
 
 import re
-from typing import TYPE_CHECKING, Any, Dict, List, Optional
+from typing import TYPE_CHECKING, Any, Dict, List, Literal, Optional
 
 import numpy as np
 
@@ -346,8 +346,14 @@ def _cmmprobit(session: "StataSession", line: str) -> bool:
     stddev = (_option(options, "stddev") or "heteroskedastic").strip().lower()
     for name in ("intpoints", "intmethod", "nolog"):
         _option(options, name)
-    structures = {"unstructured": "unstructured", "independent": "independent"}
-    spreads = {"heteroskedastic": "heteroskedastic", "homoskedastic": "homoskedastic"}
+    structures: Dict[str, Literal["unstructured", "independent"]] = {
+        "unstructured": "unstructured",
+        "independent": "independent",
+    }
+    spreads: Dict[str, Literal["heteroskedastic", "homoskedastic"]] = {
+        "heteroskedastic": "heteroskedastic",
+        "homoskedastic": "homoskedastic",
+    }
     kind = [v for k, v in structures.items() if k.startswith(correlation)]
     spread = [v for k, v in spreads.items() if k.startswith(stddev)]
     if options or len(kind) != 1 or len(spread) != 1:
