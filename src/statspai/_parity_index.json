@@ -8383,6 +8383,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_far_offset_Stata_parity.py",
         "tests/reference_parity/test_option_values_models_parity.py",
         "tests/reference_parity/test_side_s3_classic_parity.py",
         "tests/reference_parity/test_singular_joint_tests_Stata_parity.py",
@@ -17160,6 +17161,7 @@
         "tests/reference_parity/test_binary_hc_parity.py",
         "tests/reference_parity/test_binary_information_parity.py",
         "tests/reference_parity/test_dispersiontest_aer_parity.py",
+        "tests/reference_parity/test_far_offset_Stata_parity.py",
         "tests/reference_parity/test_glm_dispersion_stata_r_parity.py",
         "tests/reference_parity/test_glm_gee_b7_parity.py",
         "tests/reference_parity/test_intervals_ldv_parity.py",
@@ -17277,6 +17279,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_far_offset_Stata_parity.py",
         "tests/reference_parity/test_opt27_iv_options.py",
         "tests/reference_parity/test_option_values_panel_parity.py",
         "tests/reference_parity/test_side_s3_moments_parity.py"
@@ -25087,6 +25090,7 @@
         "tests/r_parity/26_glmm_logit.py",
         "tests/r_parity/26_glmm_logit.R",
         "tests/stata_parity/26_glmm_logit.do",
+        "tests/reference_parity/test_far_offset_Stata_parity.py",
         "tests/reference_parity/test_glmm_multilevel_parity.py",
         "tests/reference_parity/test_panel_glmm_parity.py",
         "tests/reference_parity/test_parts_m1_me_parity.py",
@@ -25201,6 +25205,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_far_offset_Stata_parity.py",
         "tests/reference_parity/test_glmm_multilevel_parity.py",
         "tests/reference_parity/test_opt27_me_R_parity.py",
         "tests/reference_parity/test_opt27_me_Stata_parity.py",
@@ -26050,6 +26055,7 @@
       "additional_tests": [
         "tests/external_parity/test_ding_linear_model.py",
         "tests/reference_parity/test_discrete_choice_parity.py",
+        "tests/reference_parity/test_far_offset_Stata_parity.py",
         "tests/reference_parity/test_hausman_mlogit_stata.py",
         "tests/reference_parity/test_inferences_parity.py",
         "tests/reference_parity/test_ldv2_options_parity.py",
@@ -41093,6 +41099,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_far_offset_Stata_parity.py",
         "tests/reference_parity/test_intervals_linear_parity.py",
         "tests/reference_parity/test_ldv2_options_parity.py",
         "tests/reference_parity/test_opt27_linear_R_parity.py",
@@ -42673,6 +42680,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_far_offset_Stata_parity.py",
         "tests/reference_parity/test_i3sls_parity.py",
         "tests/reference_parity/test_opt27_limdep_R_parity.py",
         "tests/reference_parity/test_opt27_limdep_Stata_parity.py",
@@ -45428,6 +45436,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_far_offset_Stata_parity.py",
         "tests/reference_parity/test_opt27_limdep_R_parity.py",
         "tests/reference_parity/test_opt27_limdep_Stata_parity.py",
         "tests/reference_parity/test_option_gaps_st_Stata_parity.py",

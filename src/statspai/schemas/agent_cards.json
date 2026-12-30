@@ -3792,10 +3792,10 @@
     "typical_n_min": 300,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs Stata 18 xtnbreg, fe / re (Hausman-Hall-Griliches); pglm::pglm(family = negbin, model = 'within' / 'random') [R version 4.5.2 (2025-10-31), Stata 18 MP, pglm 0.2.4]; tolerance coefficients / SEs rtol 1e-7 (observed <= 2.7e-8: Stata fe's score at its own estimate is 3e-7, pglm's gradtol), log-likelihood rtol 1e-12 -- tests/reference_parity/test_panel_xtnbreg_parity.py",
+      "tests/reference_parity/test_far_offset_Stata_parity.py",
       "tests/reference_parity/test_opt27_limdep_R_parity.py",
       "tests/reference_parity/test_opt27_limdep_Stata_parity.py",
       "tests/reference_parity/test_option_gaps_st_Stata_parity.py",
-      "tests/reference_parity/test_option_values_models_parity.py",
       "API/unit contract evidence: tests/test_count_panel_nbreg.py"
     ],
     "validation_status": "certified"
@@ -15829,10 +15829,10 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs Stata cnsreg with two linear constraints (default, vce(robust), vce(cluster)) [Stata 18]; tolerance coefficients, standard errors, root MSE and F 1e-9 relative -- tests/reference_parity/test_hansen_methods_stata_parity.py",
+      "tests/reference_parity/test_far_offset_Stata_parity.py",
       "tests/reference_parity/test_option_values_models_parity.py",
       "tests/reference_parity/test_side_s3_classic_parity.py",
-      "tests/reference_parity/test_singular_joint_tests_Stata_parity.py",
-      "tests/reference_parity/test_zero_variance_tests_Stata_parity.py"
+      "tests/reference_parity/test_singular_joint_tests_Stata_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -83323,6 +83323,11 @@
             "description": "Cap on the number of HAL anchor points per covariate. The full cumulative-distribution anchors are used up to this cap; above it quantile anchors are substituted.",
             "type": "integer"
           },
+          "n_boot": {
+            "default": 200,
+            "description": "Bootstrap resamples for se_method='bootstrap' (>= 20)",
+            "type": "integer"
+          },
           "n_folds": {
             "default": 5,
             "description": "Cross-fitting folds passed to :func:`sp.tmle`.",
@@ -83348,6 +83353,15 @@
               "seed"
             ],
             "x-canonical": "seed"
+          },
+          "se_method": {
+            "default": "influence",
+            "description": "'influence': sd of the efficient influence function over sqrt(n); its 95% interval covered 90-92% at n = 300 in simulations, the bootstrap one 94-96%. 'bootstrap': refit both models on n_boot resamples of the rows; SE is the sd of the estimates, CI their percentile interval. Costs n_boot fits.",
+            "enum": [
+              "influence",
+              "bootstrap"
+            ],
+            "type": "string"
           },
           "treat": {
             "description": "Binary treatment",
@@ -122110,6 +122124,7 @@
       "tests/reference_parity/test_system_gmm_parity.py: 15 Stata 18 gmm fits (weights, covariances, cross-equation constraint, iterated)",
       "tests/test_system_gmm.py: equality with sp.three_sls, 2SLS when just identified",
       "Cross-language parity (aligned) vs Stata gmm with equation-specific instruments() [Stata 18]; tolerance 1e-8 rel on coefficients, standard errors and J; 1e-7 on covariances -- tests/reference_parity/test_system_gmm_parity.py",
+      "tests/reference_parity/test_far_offset_Stata_parity.py",
       "tests/reference_parity/test_opt27_iv_options.py",
       "tests/reference_parity/test_option_values_panel_parity.py",
       "tests/reference_parity/test_side_s3_moments_parity.py",
@@ -198685,8 +198700,8 @@
       "Cross-language parity (bit-exact) vs nnet::multinom [R version 4.5.2 (2025-10-31), nnet 7.3.20]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 44_mlogit -- tests/r_parity/44_mlogit.py",
       "tests/external_parity/test_ding_linear_model.py",
       "tests/reference_parity/test_discrete_choice_parity.py",
-      "tests/reference_parity/test_hausman_mlogit_stata.py",
-      "tests/reference_parity/test_inferences_parity.py"
+      "tests/reference_parity/test_far_offset_Stata_parity.py",
+      "tests/reference_parity/test_hausman_mlogit_stata.py"
     ],
     "validation_status": "certified"
   },
@@ -213421,10 +213436,10 @@
       "R parity module 60_sureg",
       "Stata parity module 60_sureg",
       "Cross-language parity (bit-exact) vs systemfit::systemfit(method=\"SUR\", noDfCor) [R version 4.5.2 (2025-10-31), systemfit 1.1.30]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 60_sureg -- tests/r_parity/60_sureg.py",
+      "tests/reference_parity/test_far_offset_Stata_parity.py",
       "tests/reference_parity/test_intervals_linear_parity.py",
       "tests/reference_parity/test_ldv2_options_parity.py",
-      "tests/reference_parity/test_opt27_linear_R_parity.py",
-      "tests/reference_parity/test_stata_default_options_parity.py"
+      "tests/reference_parity/test_opt27_linear_R_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -213627,10 +213642,10 @@
     "typical_n_min": 30,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R systemfit::systemfit(method='3SLS') [R version 4.5.2 (2025-10-31), systemfit 1.1.30]; tolerance coef 1e-9 abs (observed <= 1e-15); SE 1e-12 rel (observed 2.6e-14) with dfk=True -- tests/reference_parity/test_threesls_parity.py",
+      "tests/reference_parity/test_far_offset_Stata_parity.py",
       "tests/reference_parity/test_i3sls_parity.py",
       "tests/reference_parity/test_opt27_limdep_R_parity.py",
-      "tests/reference_parity/test_opt27_limdep_Stata_parity.py",
-      "tests/reference_parity/test_system_gmm_parity.py"
+      "tests/reference_parity/test_opt27_limdep_Stata_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -214919,7 +214934,7 @@
       "tests/r_parity/26_glmm_logit.py",
       "tests/r_parity/26_glmm_logit.R",
       "tests/stata_parity/26_glmm_logit.do",
-      "tests/reference_parity/test_glmm_multilevel_parity.py"
+      "tests/reference_parity/test_far_offset_Stata_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -215662,10 +215677,10 @@
     "typical_n_min": 100,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs Stata 18 meologit intmethod(mcaghermite) intpoints(7) / intmethod(laplace); ordinal::clmm [R version 4.5.2 (2025-10-31), Stata 18 MP, ordinal 2025.12.29]; tolerance 25 points on both sides: estimates, SEs incl. cutpoints and variance component, and the ICC 2e-7 rel (observed 1e-9). AGHQ-7: estimates 1e-6, SEs 2e-6 (Stata's fixed nodes leave that quadrature error); objective identity vs Stata and clmm rtol 1e-11 (observed <= 1.4e-11) -- tests/reference_parity/test_panel_glmm_parity.py",
+      "tests/reference_parity/test_far_offset_Stata_parity.py",
       "tests/reference_parity/test_glmm_multilevel_parity.py",
       "tests/reference_parity/test_opt27_me_R_parity.py",
-      "tests/reference_parity/test_opt27_me_Stata_parity.py",
-      "tests/reference_parity/test_ordinal_hetero_parity.py"
+      "tests/reference_parity/test_opt27_me_Stata_parity.py"
     ],
     "validation_status": "certified"
   },

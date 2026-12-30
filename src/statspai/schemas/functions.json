@@ -36907,6 +36907,11 @@
           "description": "Cap on the number of HAL anchor points per covariate. The full cumulative-distribution anchors are used up to this cap; above it quantile anchors are substituted.",
           "type": "integer"
         },
+        "n_boot": {
+          "default": 200,
+          "description": "Bootstrap resamples for se_method='bootstrap' (>= 20)",
+          "type": "integer"
+        },
         "n_folds": {
           "default": 5,
           "description": "Cross-fitting folds passed to :func:`sp.tmle`.",
@@ -36932,6 +36937,15 @@
             "seed"
           ],
           "x-canonical": "seed"
+        },
+        "se_method": {
+          "default": "influence",
+          "description": "'influence': sd of the efficient influence function over sqrt(n); its 95% interval covered 90-92% at n = 300 in simulations, the bootstrap one 94-96%. 'bootstrap': refit both models on n_boot resamples of the rows; SE is the sd of the estimates, CI their percentile interval. Costs n_boot fits.",
+          "enum": [
+            "influence",
+            "bootstrap"
+          ],
+          "type": "string"
         },
         "treat": {
           "description": "Binary treatment",
