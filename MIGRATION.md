@@ -5,7 +5,7 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
-## 1.67.0 → 1.68.0: ⚠️ order of `sp.rkd`, the Chamberlain model, joint tests with few clusters, and others (2026-12-29)
+## 1.67.0 → 1.68.0: ⚠️ order of `sp.rkd`, the Chamberlain model, joint tests with few clusters, and others (2026-12-30)
 
 | Call | What changes | For the old numbers |
 | --- | --- | --- |

@@ -4,7 +4,7 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
-## [1.68.0] — 2026-12-29
+## [1.68.0] — 2026-12-30
 
 ### ⚠️ Correctness fixes
 
