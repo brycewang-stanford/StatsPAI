@@ -87,17 +87,24 @@ def main() -> None:
             "bootstrap_normal": np.abs(est - TRUTH) < 1.959964 * se_b,
             "bootstrap_percentile": (lo < TRUTH) & (TRUTH < hi),
         }
+        se = {
+            "influence": se_if,
+            "bootstrap_normal": se_b,
+            "bootstrap_percentile": se_b,
+        }
         cells.append(
             {
-                "design": design,
+                "shape": design,
+                "n": N,
                 "B": len(est),
                 "bias": float(est.mean() - TRUTH),
                 "sd_of_estimates": float(est.std(ddof=1)),
-                "mean_se_influence": float(se_if.mean()),
-                "mean_se_bootstrap": float(se_b.mean()),
-                "coverage": {k: float(v.mean()) for k, v in hits.items()},
-                "mc_se": {
-                    k: float(np.sqrt(v.mean() * (1 - v.mean()) / len(v)))
+                **{
+                    k: {
+                        "coverage": float(v.mean()),
+                        "mc_se": float(np.sqrt(v.mean() * (1 - v.mean()) / len(v))),
+                        "mean_se": float(se[k].mean()),
+                    }
                     for k, v in hits.items()
                 },
             }

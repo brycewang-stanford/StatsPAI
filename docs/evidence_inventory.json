@@ -52087,6 +52087,91 @@
         ]
       },
       {
+        "study": "hal_bootstrap",
+        "source": "tests/reliability/hal_bootstrap_results.json",
+        "script": "tests/reliability/hal_bootstrap.py",
+        "rows": [
+          {
+            "study": "hal_bootstrap",
+            "block": "cells",
+            "design": "shape=linear, n=300",
+            "method": "influence",
+            "quantity": "coverage",
+            "B": 300,
+            "refused": 0,
+            "rate": 0.9167,
+            "mc_se": 0.016,
+            "nominal": 0.95,
+            "within_2_mc_se_of_nominal": false
+          },
+          {
+            "study": "hal_bootstrap",
+            "block": "cells",
+            "design": "shape=linear, n=300",
+            "method": "bootstrap_normal",
+            "quantity": "coverage",
+            "B": 300,
+            "refused": 0,
+            "rate": 0.95,
+            "mc_se": 0.0126,
+            "nominal": 0.95,
+            "within_2_mc_se_of_nominal": true
+          },
+          {
+            "study": "hal_bootstrap",
+            "block": "cells",
+            "design": "shape=linear, n=300",
+            "method": "bootstrap_percentile",
+            "quantity": "coverage",
+            "B": 300,
+            "refused": 0,
+            "rate": 0.96,
+            "mc_se": 0.0113,
+            "nominal": 0.95,
+            "within_2_mc_se_of_nominal": true
+          },
+          {
+            "study": "hal_bootstrap",
+            "block": "cells",
+            "design": "shape=curved, n=300",
+            "method": "influence",
+            "quantity": "coverage",
+            "B": 300,
+            "refused": 0,
+            "rate": 0.9,
+            "mc_se": 0.0173,
+            "nominal": 0.95,
+            "within_2_mc_se_of_nominal": false
+          },
+          {
+            "study": "hal_bootstrap",
+            "block": "cells",
+            "design": "shape=curved, n=300",
+            "method": "bootstrap_normal",
+            "quantity": "coverage",
+            "B": 300,
+            "refused": 0,
+            "rate": 0.9633,
+            "mc_se": 0.0109,
+            "nominal": 0.95,
+            "within_2_mc_se_of_nominal": true
+          },
+          {
+            "study": "hal_bootstrap",
+            "block": "cells",
+            "design": "shape=curved, n=300",
+            "method": "bootstrap_percentile",
+            "quantity": "coverage",
+            "B": 300,
+            "refused": 0,
+            "rate": 0.9433,
+            "mc_se": 0.0133,
+            "nominal": 0.95,
+            "within_2_mc_se_of_nominal": true
+          }
+        ]
+      },
+      {
         "study": "rate_cross_section",
         "source": "tests/reliability/rate_cross_section_results.json",
         "script": "tests/reliability/rate_cross_section.py",

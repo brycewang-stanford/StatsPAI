@@ -2359,6 +2359,9 @@ Simulation studies under `tests/reliability/`, each with its design fixed in the
 | `forest_split_evaluation` | split_bjs/QINI | rejection | 400 | 1 | 0 | 0.000 (model=tau = 0.3 + 0.0 z, N=150) |
 | `forest_split_evaluation` | split_forest/QINI | rejection | 400 | 1 | 0 | 0.000 (model=tau = 0.3 + 0.0 z, N=150) |
 | `forest_split_evaluation` | split/gain | rejection | 400 | 1 | 0 | 0.000 (model=tau = 0.3 + 0.0 z, N=200) |
+| `hal_bootstrap` | influence | coverage | 300 | 2 | 0 | 0.900 (shape=curved, n=300) |
+| `hal_bootstrap` | bootstrap_normal | coverage | 300 | 2 | 2 | 0.963 (shape=curved, n=300) |
+| `hal_bootstrap` | bootstrap_percentile | coverage | 300 | 2 | 2 | 0.960 (shape=linear, n=300) |
 | `rate_cross_section` | rate_own_ranking | rejection | 400 | 1 | 0 | 0.360 (n=800) |
 | `rate_cross_section` | rate_split | rejection | 100 | 1 | 0 | 0.000 (n=800) |
 | `rd_mass_points` | adjust | coverage | 1000 | 10 | 6 | 0.021 (n=4000, support_per_side=5, 976 refused) |

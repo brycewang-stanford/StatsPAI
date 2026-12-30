@@ -22,7 +22,7 @@ RESULTS = Path(__file__).parent / "reliability" / "hal_bootstrap_results.json"
 def cells():
     stored = json.loads(RESULTS.read_text(encoding="utf-8"))
     assert (stored["n"], stored["n_boot"], stored["level"]) == (300, 60, 0.95)
-    return {c["design"]: c for c in stored["cells"]}
+    return {c["shape"]: c for c in stored["cells"]}
 
 
 def test_design(cells):
@@ -32,17 +32,18 @@ def test_design(cells):
 
 @pytest.mark.parametrize("design", ["linear", "curved"])
 def test_the_influence_interval_covers_too_little_the_bootstrap_does_not(cells, design):
-    cover, mc = cells[design]["coverage"], cells[design]["mc_se"]
-    assert cover["influence"] < 0.95 - 2 * mc["influence"]
+    influence = cells[design]["influence"]
+    assert influence["coverage"] < 0.95 - 2 * influence["mc_se"]
     for kind in ("bootstrap_percentile", "bootstrap_normal"):
-        assert abs(cover[kind] - 0.95) < 2 * mc[kind]
+        interval = cells[design][kind]
+        assert abs(interval["coverage"] - 0.95) < 2 * interval["mc_se"]
 
 
 def test_the_standard_errors(cells):
     ratio = {
         d: (
-            c["mean_se_influence"] / c["sd_of_estimates"],
-            c["mean_se_bootstrap"] / c["sd_of_estimates"],
+            c["influence"]["mean_se"] / c["sd_of_estimates"],
+            c["bootstrap_normal"]["mean_se"] / c["sd_of_estimates"],
         )
         for d, c in cells.items()
     }  # the SD has a Monte Carlo error of 4%
@@ -56,4 +57,4 @@ def test_the_docstring_quotes_the_study(cells):
     text = re.sub(r"\s+", " ", sp.hal_tmle.__doc__)
     for kind in ("influence", "bootstrap_percentile"):
         for design in ("linear", "curved"):
-            assert f"{100 * cells[design]['coverage'][kind]:.0f}%" in text
+            assert f"{100 * cells[design][kind]['coverage']:.0f}%" in text

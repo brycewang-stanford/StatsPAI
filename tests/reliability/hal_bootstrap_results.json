@@ -6,39 +6,47 @@
  "statspai_version": "1.68.0",
  "cells": [
   {
-   "design": "linear",
+   "shape": "linear",
+   "n": 300,
    "B": 300,
    "bias": 0.027885906426899476,
    "sd_of_estimates": 0.11253615737698945,
-   "mean_se_influence": 0.11054075659146131,
-   "mean_se_bootstrap": 0.12713066801589168,
-   "coverage": {
-    "influence": 0.9166666666666666,
-    "bootstrap_normal": 0.95,
-    "bootstrap_percentile": 0.96
+   "influence": {
+    "coverage": 0.9166666666666666,
+    "mc_se": 0.01595711846260564,
+    "mean_se": 0.11054075659146131
    },
-   "mc_se": {
-    "influence": 0.01595711846260564,
-    "bootstrap_normal": 0.012583057392117921,
-    "bootstrap_percentile": 0.011313708498984765
+   "bootstrap_normal": {
+    "coverage": 0.95,
+    "mc_se": 0.012583057392117921,
+    "mean_se": 0.12713066801589168
+   },
+   "bootstrap_percentile": {
+    "coverage": 0.96,
+    "mc_se": 0.011313708498984765,
+    "mean_se": 0.12713066801589168
    }
   },
   {
-   "design": "curved",
+   "shape": "curved",
+   "n": 300,
    "B": 300,
    "bias": -0.016217088904273314,
    "sd_of_estimates": 0.13561951783665113,
-   "mean_se_influence": 0.12071818148300792,
-   "mean_se_bootstrap": 0.1458573418350379,
-   "coverage": {
-    "influence": 0.9,
-    "bootstrap_normal": 0.9633333333333334,
-    "bootstrap_percentile": 0.9433333333333334
+   "influence": {
+    "coverage": 0.9,
+    "mc_se": 0.01732050807568877,
+    "mean_se": 0.12071818148300792
    },
-   "mc_se": {
-    "influence": 0.01732050807568877,
-    "bootstrap_normal": 0.010850840554571826,
-    "bootstrap_percentile": 0.013348602368232605
+   "bootstrap_normal": {
+    "coverage": 0.9633333333333334,
+    "mc_se": 0.010850840554571826,
+    "mean_se": 0.1458573418350379
+   },
+   "bootstrap_percentile": {
+    "coverage": 0.9433333333333334,
+    "mc_se": 0.013348602368232605,
+    "mean_se": 0.1458573418350379
    }
   }
  ]
