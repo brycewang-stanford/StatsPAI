@@ -588,32 +588,57 @@ def xtmg(
     )
 
 
-def _annihilator(bars: np.ndarray, trend: bool) -> np.ndarray:
-    """``I - H H^+`` with ``H`` a unit's period means, constant (and trend)."""
+def _annihilator(bars: np.ndarray, fine: np.ndarray, trend: bool) -> np.ndarray:
+    """``I - H H^+`` with ``H`` a unit's period means, constant (and trend).
+
+    ``fine`` holds the same means counted from one value of each variable:
+    next to the constant they span the same space, with more digits.
+    """
     T = len(bars)
     H = np.column_stack([bars, np.ones(T)])
     if trend:
         H = np.column_stack([H, np.arange(1.0, T + 1.0)])
     # unit lengths: which direction counts as redundant must not depend on units
     length = np.sqrt(np.einsum("ij,ij->j", H, H))
-    H = H / np.where(length > 0, length, 1.0)
+    unit = H / np.where(length > 0, length, 1.0)
     # A mean that repeats the others leaves a singular value of rounding noise.
     # pinv's own cut (1e-15) can take that noise for one more regressor to
     # project off; 1e-12 is far above it and far below powers of a year.
-    u, s, _ = np.linalg.svd(H, full_matrices=False)
-    u = u[:, s > 1e-12 * s[0]]
-    M: np.ndarray = np.eye(T) - u @ u.T
+    s = np.linalg.svd(unit, compute_uv=False)
+    rank = int(np.sum(s > 1e-12 * s[0]))
+    # The projection itself takes the constant off first. The powers of a
+    # calendar year hardly vary next to their level, and the singular vectors
+    # of the columns as they are lose the digits that the level takes up.
+    H = _off_mean(np.column_stack([fine, H[:, bars.shape[1] :]]))
+    noise = 1e-12 * length
+    shift = np.sqrt(np.einsum("ij,ij->j", bars - fine, bars - fine))
+    noise[: len(shift)] = np.maximum(noise[: len(shift)], 1e-12 * shift)
+    length = np.sqrt(np.einsum("ij,ij->j", H, H))
+    H = np.where(length > noise, H, 0.0) / np.where(length > noise, length, 1.0)
+    u = np.linalg.svd(H, full_matrices=False)[0][:, : rank - 1]
+    M: np.ndarray = np.eye(T) - 1.0 / T - u @ u.T
     return M
 
 
+def _off_mean(A: np.ndarray) -> np.ndarray:
+    """Columns less their mean; a column of one repeated value gives zeros."""
+    first = A - A[0]
+    out: np.ndarray = first - first.mean(axis=0)
+    return out
+
+
 def _off_period_means(
-    design: PanelDesign, slopes: List[int], bars: np.ndarray, trend: bool
+    design: PanelDesign,
+    slopes: List[int],
+    bars: np.ndarray,
+    fine: np.ndarray,
+    trend: bool,
 ) -> np.ndarray:
     """``M_i X_i`` stacked, a column left with rounding noise set to zero."""
     X = design.X[:, slopes]
     out = np.empty_like(X)
     for g in design.groups:
-        out[g] = _annihilator(bars[g], trend) @ X[g]
+        out[g] = _annihilator(bars[g], fine[g], trend) @ _off_mean(X[g])
         noise = np.sqrt(np.einsum("ij,ij->j", X[g], X[g])) * 1e-9
         left = np.sqrt(np.einsum("ij,ij->j", out[g], out[g]))
         out[np.ix_(g, np.flatnonzero(left <= noise))] = 0.0
@@ -634,8 +659,10 @@ def _cce_pooled(
     _require_regressor(design.names, omitted, fn)
     y = design.y
     slopes = [j for j, n in enumerate(design.names) if n != "Intercept"]
-    bars = _period_means(design, np.column_stack([y, design.X[:, slopes]]))
-    projected = _off_period_means(design, slopes, bars, trend)
+    data = np.column_stack([y, design.X[:, slopes]])
+    bars = _period_means(design, data)
+    fine = _period_means(design, data - data[0])
+    projected = _off_period_means(design, slopes, bars, fine, trend)
     kept, late = independent_columns(
         projected,
         [design.names[j] for j in slopes],
@@ -665,7 +692,7 @@ def _cce_pooled(
     MX = projected[:, kept]
     My = np.empty(len(y))
     for g in design.groups:
-        My[g] = _annihilator(bars[g], trend) @ y[g]
+        My[g] = _annihilator(bars[g], fine[g], trend) @ _off_mean(y[g])
     Q, G = scaled_qr(MX)
     XMX = [Q[g].T @ Q[g] for g in design.groups]
     Ti = np.array([len(g) for g in design.groups], dtype=float)

@@ -281,6 +281,38 @@ def test_powers_of_a_calendar_year(ages, name, top):
             assert a.model_info[stat] == pytest.approx(b.model_info[stat], rel=1e-5)
 
 
+def test_pooled_cce_keeps_the_digits_of_a_large_level(ages):
+    """The constant is projected off, so a level added to a variable is nothing.
+
+    Raw cubes of a year lost seven digits of the standard error to that level.
+    """
+    fits = [
+        FITS["xtmg_pooled"](ages, ["x1", "x2", *(f"{v}{p}" for p in (1, 2, 3))])
+        for v in ("yr", "c")
+    ]
+    at = ["x1", "x2"]
+    np.testing.assert_allclose(fits[0].params[at], fits[1].params[at], rtol=1e-8)
+    np.testing.assert_allclose(
+        fits[0].std_errors[at], fits[1].std_errors[at], rtol=1e-8
+    )
+
+
+@pytest.mark.parametrize("level", [0.0, 1.0, 1e6])
+def test_pooled_cce_omits_a_regressor_that_moves_in_one_unit_only(level):
+    """Its period means are the variable itself there; zero or level elsewhere."""
+    rng = np.random.default_rng(5)
+    N, T = 12, 20
+    d = pd.DataFrame({"id": np.repeat(np.arange(N), T), "t": np.tile(np.arange(T), N)})
+    d["x1"] = rng.normal(size=N * T)
+    d["x3"] = level + np.where(d["id"] == 3, np.round(rng.normal(size=N * T), 3), 0.0)
+    d["y"] = d["x1"] + rng.normal(size=N * T)
+    kw = dict(id="id", time="t", method="cce_pooled")
+    with pytest.warns(UserWarning, match="x3 omitted"):
+        fit = sp.xtmg(d, "y ~ x1 + x3", **kw)
+    assert [o["variable"] for o in fit.model_info["omitted"]] == ["x3"]
+    assert list(fit.params.index) == ["x1"]
+
+
 @pytest.mark.parametrize("corr", ["independent", "ar1", "psar1"])
 def test_a_redundant_column_takes_only_itself_out(corr):
     """``dd = 2 x1`` goes with ``x1``; the powers of the year and the constant stay."""

@@ -515,6 +515,12 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Fixed
 
+- **`sp.xtmg(method="cce_pooled")` keeps its precision next to a variable
+  with a large level.** With the square and the cube of a calendar year among
+  the regressors, the standard errors of the other slopes were right to about
+  seven digits (relative error up to 2e-7). The level is now taken off before
+  the projection, and the error is below 1e-9. Which regressors are omitted
+  does not change.
 - Three functions refused valid data. `sp.robreg` with `method="mm"` or `"s"`
   called a design rank deficient when a regressor was in very large or very
   small units (1e12, 1e-9), or had a mean 10,000 times its spread or more. `sp.kitagawa_decompose` failed when the group or
