@@ -69,7 +69,7 @@ def _fit(data, ref, estimand):
         )
 
 
-def test_initial_fits_match_hal9001(ref, data):
+def test_initial_outcome_fit_matches_hal9001(ref, data):
     W = data[COV].to_numpy()
     A = data["d"].to_numpy()
     y = data["y"].to_numpy()
@@ -83,6 +83,10 @@ def test_initial_fits_match_hal9001(ref, data):
     for arm, name in ((1.0, "Q1_scaled"), (0.0, "Q0_scaled")):
         ours = q.predict(np.column_stack([np.full(n, arm), W]))
         np.testing.assert_allclose(ours, ref[name], rtol=0, atol=1e-6)
+
+
+def test_initial_propensity_fit_matches_hal9001(ref, data):
+    W, A, n = data[COV].to_numpy(), data["d"].to_numpy(), len(data)
     g = sp.HALClassifier(C=1.0, max_anchors_per_col=n).fit(W, A)
     np.testing.assert_allclose(g.predict_proba(W)[:, 1], ref["g"], rtol=1e-6)
 

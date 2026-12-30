@@ -528,6 +528,13 @@ def gaps(names: Optional[Iterable[str]] = None) -> Dict[str, List[str]]:
             out[name] = ["has a card but is not registered"]
     for name in sorted(names if names is not None else registered):
         if inspect.isclass(getattr(sp, name, None)):
+            # a class needs no card, but the one it has must hold
+            if name in cards:
+                problems = check_card(
+                    name, cards[name], new_options(name) if name in old else None
+                )
+                if problems:
+                    out[name] = problems
             continue
         if name in old:
             if _stratum(name) != "estimator":
