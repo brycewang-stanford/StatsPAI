@@ -42,8 +42,9 @@ from typing import Any, List, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import integrate, optimize, special, stats
+from scipy import special
 
+from .._deferred import integrate, optimize, stats
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import matrix_rank as _matrix_rank
 from ..core._projection import TallGram, unit_lstsq

@@ -368,7 +368,7 @@ def bands(
     boot: str,
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, Dict[str, Any]]:
     """Standard errors and the ``1 - alpha`` band of ``theta``."""
-    from scipy import stats
+    from .._deferred import stats
 
     if not 0.0 < alpha < 1.0:
         raise MethodIncompatibility("irf: alpha must be in (0, 1).")

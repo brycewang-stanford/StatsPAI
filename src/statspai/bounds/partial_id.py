@@ -39,9 +39,9 @@ from typing import Any, Callable, Dict, List, Literal, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats as sp_stats
 
 from .._aliases import accepts_aliases
+from .._deferred import stats as sp_stats
 from .._input_validation import check_columns, require_choice
 from .._result_serialize import ResultProtocolMixin
 from ..core._linalg import lstsq as _lstsq

@@ -179,7 +179,7 @@ def _log_evidence(
 
 def _dispersion(c: _Counts, theta: np.ndarray, omega: np.ndarray) -> Dict[str, float]:
     """Mean squared adjusted residual (equation 15) and the test of one."""
-    from scipy.stats import chi2
+    from .._deferred import chi2
 
     total, cells = 0.0, 0
     for a in range(0, c.n, 512):

@@ -50,6 +50,16 @@ FORBIDDEN_IMPORT_PREFIXES = (
     "torch",
     "pymc",
     "jax",
+    "polars",
+    # 0.4 s between them: import these from statspai._deferred
+    "scipy.stats",
+    "scipy.optimize",
+    "scipy.sparse",
+    "scipy.interpolate",
+    "scipy.integrate",
+    "scipy.spatial",
+    "scipy.signal",
+    "scipy.ndimage",
 )
 FORBIDDEN_IMPORT_MODULES = (
     "statspai.core._numba_kernels",
@@ -154,13 +164,19 @@ def run_import_budget() -> GateResult:
 import json
 import sys
 
-import statspai  # noqa: F401
+# What the always-needed libraries load by themselves is not ours to budget
+# (scipy.linalg of SciPy 1.15 loads scipy.sparse).
+import numpy, pandas, scipy.linalg, scipy.special  # noqa: E401,F401
+
+before = set(sys.modules)
+
+import statspai  # noqa: E402,F401
 
 prefixes = {FORBIDDEN_IMPORT_PREFIXES!r}
 modules = {FORBIDDEN_IMPORT_MODULES!r}
 loaded_prefixes = {{
     prefix: sorted(
-        name for name in sys.modules
+        name for name in set(sys.modules) - before
         if name == prefix or name.startswith(prefix + ".")
     )
     for prefix in prefixes

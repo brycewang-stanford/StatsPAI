@@ -20,9 +20,9 @@ from typing import Any, Callable, Dict, List, Optional
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
 from .._aliases import accepts_aliases
+from .._deferred import stats
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import MethodIncompatibility
 

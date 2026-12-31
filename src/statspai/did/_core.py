@@ -36,8 +36,8 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, TypeVar
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from ..core._joint_wald import is_singular, wald_or_drop
 from ..core._linalg import pinv as _pinv
 from ..core._validate import (  # noqa: F401  (re-exported for the DiD family)

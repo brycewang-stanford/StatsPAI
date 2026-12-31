@@ -9,8 +9,9 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import optimize, special, stats
+from scipy import optimize, special
 
+from .._deferred import stats
 from ..core._call_record import records_call
 from ..core._term_names import INTERCEPT
 from ..core.results import EconometricResults

@@ -35,8 +35,8 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union, 
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._frame_input import accepts_frames
 from .._input_validation import MissingPolicy, checks_input
 from ..core._call_record import records_call
@@ -5008,9 +5008,9 @@ def ivreg(
             method="2sls",
             **kwargs,
         )
-        from scipy import stats as _stats
-
         from statspai.inference.iv_wild import iv_conley_vcov
+
+        from .._deferred import stats as _stats
 
         cv = iv_conley_vcov(base, data, conley_lat, conley_lon, conley_cutoff)
         se = _replace_vcov(base, cv)

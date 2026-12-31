@@ -32,9 +32,9 @@ from typing import Any, Callable, Dict, List, Literal, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
 from .._aliases import accepts_aliases
+from .._deferred import stats
 from .._input_validation import check_columns
 from ..core._call_record import records_call
 from ..core._collinear import drop_collinear_names, independent_columns

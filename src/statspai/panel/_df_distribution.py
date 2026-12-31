@@ -21,8 +21,9 @@ from functools import lru_cache
 from typing import Any, Dict, Tuple
 
 import numpy as np
-from scipy.interpolate import CubicSpline
 from scipy.special import ndtr
+
+from .._deferred import CubicSpline
 
 __all__ = ["df_tau_pvalue"]
 

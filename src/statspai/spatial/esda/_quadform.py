@@ -22,7 +22,8 @@ from typing import Optional, Tuple
 
 import numpy as np
 from scipy import integrate, optimize
-from scipy import stats as sp_stats
+
+from ..._deferred import stats as sp_stats
 
 
 def saddlepoint_upper(

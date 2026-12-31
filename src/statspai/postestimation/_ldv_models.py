@@ -16,8 +16,9 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import special, stats
+from scipy import special
 
+from .._deferred import stats
 from ..exceptions import MethodIncompatibility
 from ._design import _simple_part, _TermDesign, equation_design, model_formula
 

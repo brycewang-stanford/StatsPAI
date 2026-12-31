@@ -58,8 +58,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._result_serialize import ResultProtocolMixin
 from ..core._bootstrap import bootstrap_se
 from ..core.results import CausalResult

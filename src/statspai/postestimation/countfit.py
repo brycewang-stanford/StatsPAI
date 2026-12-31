@@ -278,7 +278,7 @@ def _evidence(difference: float) -> str:
 
 
 def _tests(models: Dict[str, Any], fit: pd.DataFrame, vuong: bool) -> pd.DataFrame:
-    from scipy import stats
+    from .._deferred import stats
 
     names = list(models)
     rows: List[Dict[str, Any]] = []

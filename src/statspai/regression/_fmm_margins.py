@@ -18,8 +18,8 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from ..exceptions import ColumnNotFound, MethodIncompatibility
 from . import _fmm_core as core
 from ._fmm_inference import _cs_jacobian, design_on, mixture_mean

@@ -300,7 +300,7 @@ def _lambda_fn(
         return (lambda p: np.asarray(p, dtype=float)), "proportional"
     if policy == "index":
         if link == "probit":
-            from scipy.stats import norm
+            from .._deferred import norm
 
             return (lambda p: norm.pdf(norm.ppf(np.asarray(p, dtype=float)))), "index"
         if link == "logit":

@@ -11,7 +11,8 @@ from __future__ import annotations
 from typing import Any, Dict, Tuple
 
 import numpy as np
-from scipy import stats
+
+from .._deferred import stats
 
 
 def yates_one_sample(n: float, phat: float, p0: float, alpha: float) -> Dict[str, Any]:

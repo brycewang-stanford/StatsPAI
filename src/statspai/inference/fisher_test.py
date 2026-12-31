@@ -18,9 +18,9 @@ from typing import Any, Dict, Iterator, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import optimize, stats
 from scipy.special import gammaln
 
+from .._deferred import optimize, stats
 from .._input_validation import check_columns
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from .rank_tests import ClassicTestResult

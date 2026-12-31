@@ -18,8 +18,9 @@ import re
 from typing import Any, Dict, List, Optional, Sequence
 
 import numpy as np
-from scipy import special, stats
+from scipy import special
 
+from .._deferred import stats
 from ..exceptions import MethodIncompatibility
 
 _INF = float("inf")

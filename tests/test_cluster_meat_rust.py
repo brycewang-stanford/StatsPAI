@@ -9,11 +9,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from statspai.core._numba_kernels import (
-    _HAS_RUST_CLUSTER,
-    _cluster_meat_sorted,
-    cluster_meat,
-)
+from statspai.core._numba_jit import _cluster_meat_sorted
+from statspai.core._numba_kernels import _HAS_RUST_CLUSTER, cluster_meat
 
 try:
     import statspai_hdfe  # noqa: F401

@@ -37,8 +37,8 @@ from typing import (
 
 import numpy as np
 import pandas as pd
-from scipy import optimize, stats
 
+from .._deferred import optimize, stats
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import DataInsufficient, IdentificationFailure, MethodIncompatibility
 from .var import VARResult

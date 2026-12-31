@@ -101,9 +101,8 @@ class CopulaDraw:
         self.margins = [(m.dist, m.dist_params(m.theta)) for m in marginals]
 
     def __call__(self, rng: np.random.Generator, n: int) -> np.ndarray:
-        from scipy.stats import norm
-        from scipy.stats import t as student
-
+        from .._deferred import norm
+        from .._deferred import t as student
         from . import _garch_dists as _gd
 
         x = rng.standard_normal((n, self.L.shape[0])) @ self.L.T

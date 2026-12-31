@@ -38,7 +38,7 @@ def _anderson_rubin_set(
     the first stage is significant at level ``alpha``, and otherwise the
     whole line or the complement of an interval.
     """
-    from scipy import stats
+    from .._deferred import stats
 
     n = len(y_resid)
     q = float(stats.chi2.ppf(1.0 - alpha, 1))

@@ -13,8 +13,8 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import MethodIncompatibility
 from ._lmm_general import (

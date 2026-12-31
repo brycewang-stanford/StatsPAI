@@ -41,8 +41,8 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import optimize
 
+from .._deferred import optimize
 from .._input_validation import check_columns
 from ..core._linalg import pinv as _pinv
 from ..core._mvn import cholesky_psd

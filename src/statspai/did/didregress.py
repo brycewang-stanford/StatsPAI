@@ -30,8 +30,8 @@ from typing import Any, Dict, List, Optional, Sequence
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._input_validation import check_columns, require_choice
 from ..core._call_record import records_call
 from ..core._covariates import expands_categorical_covariates as _expands_categorical

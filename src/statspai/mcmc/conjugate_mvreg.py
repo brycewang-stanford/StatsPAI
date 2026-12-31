@@ -28,8 +28,9 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import linalg, special, stats
+from scipy import linalg, special
 
+from .._deferred import stats
 from .._result_serialize import ResultProtocolMixin
 from ..core._linalg import matrix_rank as _matrix_rank
 from ..core.utils import create_design_matrices

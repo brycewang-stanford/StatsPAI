@@ -215,7 +215,7 @@ def _columns(
 
 
 def _wald(b: np.ndarray, se: np.ndarray, df: float) -> Dict[str, np.ndarray]:
-    from scipy import stats
+    from .._deferred import stats
 
     with np.errstate(divide="ignore", invalid="ignore"):
         t = b / se

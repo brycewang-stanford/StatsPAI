@@ -313,7 +313,7 @@ def portfolio_risk(
     if measure == "sd":
         risk, marginal = sd, dsd
     elif method == "normal":
-        from scipy.stats import norm
+        from .._deferred import norm
 
         z = float(norm.ppf(a))
         c = -z if measure == "var" else float(norm.pdf(z)) / a
@@ -363,7 +363,7 @@ def portfolio_risk(
 def _modified(
     X: Any, w: np.ndarray, measure: str, a: float, ddof: int
 ) -> Tuple[float, Any]:
-    from scipy.stats import norm
+    from .._deferred import norm
 
     mu = X.mean(axis=0)
     S = np.atleast_2d(np.cov(X, rowvar=False, ddof=ddof))

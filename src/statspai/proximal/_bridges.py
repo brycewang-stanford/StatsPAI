@@ -25,8 +25,8 @@ from itertools import combinations
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
-from scipy import optimize, stats
 
+from .._deferred import optimize, stats
 from ..core._linalg import lstsq as _lstsq
 from ..exceptions import ConvergenceFailure, IdentificationFailure
 

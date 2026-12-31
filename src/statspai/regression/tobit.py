@@ -23,9 +23,10 @@ from typing import Any, Dict, List, Optional
 
 import numpy as np
 import pandas as pd
-from scipy import special, stats
+from scipy import special
 
 from .._aliases import accepts_aliases, accepts_formula_first
+from .._deferred import stats
 from .._input_validation import MissingPolicy, checks_input, missing_named_columns
 from ..core._call_record import records_call
 from ..core._linalg import lstsq as _lstsq

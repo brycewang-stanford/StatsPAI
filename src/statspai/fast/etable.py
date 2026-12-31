@@ -239,7 +239,7 @@ def etable(
     # Star thresholds. Fall back to Normal-z when df is unavailable; use
     # Student-t two-sided critical values otherwise (matches ``stargazer`` /
     # fixest output by default).
-    from scipy import stats as _stats
+    from .._deferred import stats as _stats
 
     threshold_cache: Dict[Optional[int], Tuple[float, float, float]] = {}
 

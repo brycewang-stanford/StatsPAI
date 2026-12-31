@@ -41,8 +41,7 @@ import sys
 from types import FrameType
 from typing import Any, Dict, Optional, Tuple
 
-from scipy import stats
-
+from .._deferred import stats
 from ..exceptions import MethodIncompatibility
 
 PARITY_VALUES = ("r", "stata")

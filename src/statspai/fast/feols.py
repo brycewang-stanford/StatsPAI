@@ -128,7 +128,7 @@ class FeolsResult(ResultProtocolMixin):
             t = np.where(s > 0, b / s, np.nan)
         # Two-sided t-test on t(df_t): df_resid, or G - 1 under clustering
         # as fixest's pvalue() (until 1.41 clustered fits used df_resid).
-        from scipy.stats import t as _t
+        from .._deferred import t as _t
 
         p = 2.0 * _t.sf(np.abs(t), df=self.df_t)
         return pd.DataFrame(

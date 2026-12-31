@@ -16,9 +16,8 @@ from __future__ import annotations
 import math
 from typing import Any, Dict, Optional, Tuple
 
-from scipy import optimize, stats
-
 from .._aliases import accepts_aliases
+from .._deferred import optimize, stats
 from ..exceptions import MethodIncompatibility
 from .power import PowerResult
 

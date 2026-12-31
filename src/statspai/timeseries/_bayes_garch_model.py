@@ -14,8 +14,9 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
-from scipy import special, stats
+from scipy import special
 
+from .._deferred import stats
 from ..core._linalg import lstsq as _lstsq
 from ..mcmc._ts_common import MarginalModel
 

@@ -16,8 +16,8 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._result_serialize import ResultProtocolMixin
 from ..core._linalg import lstsq as _lstsq
 from ..core._units import column_scales, unit_scale

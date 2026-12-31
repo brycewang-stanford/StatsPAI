@@ -6,8 +6,8 @@ from typing import Any, ClassVar, Dict, List, Mapping, NamedTuple, Optional, Seq
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._dict_result import DictResult
 from ..exceptions import MethodIncompatibility, NumericalInstability
 from ._choice_data import to_cube

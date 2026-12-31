@@ -33,8 +33,8 @@ import warnings
 from typing import Any, Dict, Optional, Sequence, Tuple, Union
 
 import numpy as np
-from scipy import optimize
 
+from .._deferred import optimize
 from ..core._linalg import lstsq as _lstsq
 from ._scpi_qp import _sum_nullspace
 

@@ -74,8 +74,7 @@ def _one_series(
     es_rule: str = "fractional",
     type: int = 7,
 ) -> Dict[str, float]:
-    from scipy.stats import norm
-
+    from .._deferred import norm
     from ..risk.var import sample_quantile
     from .risk import _cornish_fisher, _edgeworth_es, beyond_quantile
 

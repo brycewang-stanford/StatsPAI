@@ -19,10 +19,10 @@ from typing import (
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 from scipy.linalg import solve_triangular
 
 from .._aliases import accepts_aliases
+from .._deferred import stats
 from .._frame_input import accepts_frames
 from .._input_validation import ZERO_DF_COEF_ONLY_HINT, MissingPolicy, checks_input
 from ..core._call_record import records_call
@@ -3278,8 +3278,7 @@ def regress(
             cluster=None,
             collinear=collinear,
         )
-        from scipy import stats as _stats
-
+        from .._deferred import stats as _stats
         from ..inference.conley import ols_conley_vcov
 
         se = ols_conley_vcov(base, data, conley_lat, conley_lon, conley_cutoff)

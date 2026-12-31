@@ -270,7 +270,7 @@ class ARIMAXResult(CoefMixin):
                 f"forecast: alpha must lie between 0 and 1, got {alpha!r}.",
                 recovery_hint="alpha=0.05 gives 95% intervals.",
             )
-        from scipy import stats
+        from .._deferred import stats
 
         q = float(stats.norm.ppf(1.0 - alpha / 2.0))
         return pd.DataFrame(

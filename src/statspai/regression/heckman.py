@@ -23,9 +23,9 @@ from typing import List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
 from .._aliases import accepts_aliases
+from .._deferred import stats
 from .._input_validation import MissingPolicy, check_columns, checks_input, weight_rule
 from ..core._call_record import records_call
 from ..core._joint_wald import wald_or_nan

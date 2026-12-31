@@ -58,8 +58,9 @@ from __future__ import annotations
 from typing import Any, Dict, List, NamedTuple, Optional
 
 import numpy as np
-from scipy import optimize, special
+from scipy import special
 
+from .._deferred import optimize
 from .._result_serialize import attach_result_protocol
 from ..exceptions import ConvergenceFailure, MethodIncompatibility
 

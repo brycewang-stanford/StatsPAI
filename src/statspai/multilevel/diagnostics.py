@@ -11,8 +11,9 @@ from dataclasses import dataclass
 from typing import Any, Dict, Optional
 
 import numpy as np
-from scipy import special, stats
+from scipy import special
 
+from .._deferred import stats
 from .._result_serialize import ResultProtocolMixin
 
 

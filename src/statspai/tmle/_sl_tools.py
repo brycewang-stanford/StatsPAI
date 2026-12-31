@@ -303,7 +303,7 @@ def _correlation(
     X: np.ndarray, y: np.ndarray, w: Optional[np.ndarray]
 ) -> Tuple[np.ndarray, np.ndarray]:
     """|t| of the (weighted) Pearson correlations and their p-values."""
-    from scipy import stats
+    from .._deferred import stats
 
     n = len(y)
     w = np.ones(n) if w is None else w

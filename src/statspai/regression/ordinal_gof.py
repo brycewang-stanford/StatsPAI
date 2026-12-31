@@ -7,8 +7,9 @@ from typing import Any, ClassVar, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import special, stats
+from scipy import special
 
+from .._deferred import stats
 from .._dict_result import DictResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._ml_engine import newton_maximise, warn_not_converged

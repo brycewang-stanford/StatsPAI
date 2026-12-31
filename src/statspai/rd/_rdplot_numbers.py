@@ -30,8 +30,8 @@ import warnings
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
-from scipy import stats
 
+from .._deferred import stats
 from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._core import _kernel_fn

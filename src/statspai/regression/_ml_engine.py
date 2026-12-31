@@ -16,8 +16,8 @@ from typing import Any, Callable, Dict, List, NamedTuple, Optional, Sequence, Tu
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from ..core._linalg import matrix_rank as _matrix_rank
 from ..core._linalg import pinv as _pinv
 from ..core._vcov import ml_vcov

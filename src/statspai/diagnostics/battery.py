@@ -253,7 +253,7 @@ def _battery_ols(result: Any, alpha: float = 0.05) -> Dict[str, Any]:
             rss_r = np.sum((e2 - e2.mean()) ** 2)
             rss_u = np.sum((e2 - e2_hat) ** 2)
             r2 = 1 - rss_u / rss_r if rss_r > 0 else 0
-            from scipy import stats as sp_stats
+            from .._deferred import stats as sp_stats
 
             lm_stat = nobs * r2
             pval = float(sp_stats.chi2.sf(lm_stat, 1))

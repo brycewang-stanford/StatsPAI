@@ -15,8 +15,8 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from ..core._linalg import lstsq as _lstsq
 from ..core.results import EconometricResults
 from ..exceptions import (

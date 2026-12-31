@@ -67,7 +67,7 @@ class FrailtyResult(ResultProtocolMixin):
         The null sits on the boundary, so the p-value is half a chi2(1)
         tail (Stata's ``chibar2(01)``).
         """
-        from scipy import stats
+        from .._deferred import stats
 
         lr = max(2.0 * (self.log_likelihood - self.loglik_cox), 0.0)
         return lr, float(0.5 * stats.chi2.sf(lr, 1)) if lr > 0 else 1.0
@@ -89,7 +89,7 @@ class FrailtyResult(ResultProtocolMixin):
 
     @property
     def pvalues(self) -> pd.Series:
-        from scipy import stats
+        from .._deferred import stats
 
         z = (self.params / self.std_errors).to_numpy(dtype=float)
         return pd.Series(
@@ -123,7 +123,7 @@ class FrailtyResult(ResultProtocolMixin):
             "",
             "Coefficients:",
         ]
-        from scipy import stats
+        from .._deferred import stats
 
         for nm, b, s in zip(self.var_names, self.beta, self.se):
             t = b / s if s > 0 else np.nan

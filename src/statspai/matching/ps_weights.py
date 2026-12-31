@@ -24,8 +24,8 @@ from typing import Any, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._input_validation import require_choice
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core._linalg import lstsq as _lstsq

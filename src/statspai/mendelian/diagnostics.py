@@ -32,8 +32,8 @@ from typing import List, Optional, Sequence, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._result_serialize import ResultProtocolMixin
 from ..core._linalg import pinv as _pinv
 

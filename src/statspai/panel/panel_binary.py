@@ -22,9 +22,10 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import optimize, special, stats
+from scipy import special
 
 from .._aliases import accepts_aliases
+from .._deferred import optimize, stats
 from ..core._call_record import records_call
 from ..core._linalg import pinv as _pinv
 from ..core._vcov_spec import markout_clusters

@@ -44,8 +44,8 @@ from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._input_validation import clean_frame
 from .._result_serialize import ResultProtocolMixin
 from .._result_tidy import with_level

@@ -23,9 +23,9 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 from scipy.linalg import block_diag
 
+from .._deferred import stats
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
 from ..core._linalg import lstsq as _lstsq

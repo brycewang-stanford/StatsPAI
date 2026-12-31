@@ -29,11 +29,11 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 from scipy.special import expit as _expit
 from scipy.special import ndtr as _ndtr
 
 from .._aliases import accepts_aliases
+from .._deferred import stats
 from .._frame_input import accepts_frames
 from .._input_validation import MissingPolicy, checks_input, weight_rule
 from ..core._call_record import records_call
@@ -1640,7 +1640,7 @@ def _bound_result_predict(
                 "predict(what='confidence'): the fit did not keep its "
                 "covariance matrix.",
             )
-        from scipy import stats as _stats
+        from .._deferred import stats as _stats
 
         level = _alpha if alpha is None else float(alpha)
         xb = X_pred @ np.asarray(beta, dtype=float)

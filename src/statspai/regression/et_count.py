@@ -19,9 +19,10 @@ from typing import Any, Dict, List, Optional, Sequence, Union
 
 import numpy as np
 import pandas as pd
-from scipy import optimize, special, stats
+from scipy import special
 
 from .._aliases import accepts_aliases
+from .._deferred import optimize, stats
 from .._input_validation import missing_named_columns
 from ..core._call_record import records_call
 from ..core._linalg import matrix_rank as _matrix_rank

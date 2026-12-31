@@ -85,10 +85,10 @@ from typing import NamedTuple, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 from scipy.linalg import solve_triangular
 
 from .._aliases import accepts_formula_first
+from .._deferred import stats
 from .._input_validation import raise_infinite
 from ..core._call_record import records_call
 from ..core._term_names import INTERCEPT

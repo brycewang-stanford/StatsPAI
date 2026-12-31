@@ -7,8 +7,8 @@ from typing import Any, Dict, List, Optional, Sequence
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import MethodIncompatibility
 from . import _statespace_core as core

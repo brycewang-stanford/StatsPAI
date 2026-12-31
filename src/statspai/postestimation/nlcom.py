@@ -20,8 +20,8 @@ from typing import Any, Dict, List, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats as sp_stats
 
+from .._deferred import stats as sp_stats
 from ..exceptions import MethodIncompatibility
 from ._covariance import coefficient_scale, require_covariance
 from .hypothesis import _params, _resolve_name, _shield_names

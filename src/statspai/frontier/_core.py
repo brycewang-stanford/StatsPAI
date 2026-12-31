@@ -64,9 +64,9 @@ from typing import Callable, Collection, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import special, stats
-from scipy.optimize import minimize
+from scipy import special
 
+from .._deferred import minimize, stats
 from ..core import _units
 from ..core._linalg import lstsq as _lstsq
 from ..core._term_names import INTERCEPT

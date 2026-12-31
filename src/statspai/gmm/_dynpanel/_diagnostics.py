@@ -21,7 +21,8 @@ import warnings
 from typing import Dict, Optional, Sequence
 
 import numpy as np
-from scipy import stats
+
+from ..._deferred import stats
 
 __all__ = [
     "serial_correlation_test",

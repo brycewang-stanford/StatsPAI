@@ -27,9 +27,9 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
 from .._aliases import accepts_aliases
+from .._deferred import stats
 from .._input_validation import missing_named_columns
 from ..core._call_record import records_call
 from ..core._joint_wald import efficient_weight, is_singular

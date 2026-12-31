@@ -12,7 +12,9 @@ from __future__ import annotations
 from typing import Callable, Dict, List, Sequence, Tuple
 
 import numpy as np
-from scipy import optimize, special, stats
+from scipy import optimize, special
+
+from .._deferred import stats
 
 _X, _W = np.polynomial.legendre.leggauss(16)
 

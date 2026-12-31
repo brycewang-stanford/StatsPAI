@@ -11,8 +11,9 @@ from typing import Any, Callable, Optional, Sequence
 
 import numpy as np
 import pandas as pd
-from scipy import special, stats
+from scipy import special
 
+from .._deferred import stats
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 _NAMED = {

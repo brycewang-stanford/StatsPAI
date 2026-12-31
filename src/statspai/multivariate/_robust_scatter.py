@@ -20,7 +20,7 @@ _CUT = 0.975
 def _consistency(p: int, share: float) -> float:
     """Factor that makes the covariance of the innermost ``share`` of a normal
     sample consistent (Croux and Haesbroeck 1999)."""
-    from scipy.stats import chi2
+    from .._deferred import chi2
 
     if share >= 1.0:
         return 1.0
@@ -247,7 +247,7 @@ def _reweight(
     """Classical moments of the rows within the 97.5% ellipsoid of ``(m, V)``,
     made consistent at the normal. ``by_share`` takes the factor of the share
     of rows kept instead of that of 97.5%."""
-    from scipy.stats import chi2
+    from .._deferred import chi2
 
     p = X.shape[1]
     keep = _d2(X, m, V) <= chi2.ppf(_CUT, p)
@@ -403,7 +403,7 @@ def _mve_raw(
 def tau_scale(x: np.ndarray, c1: float = 4.5, c2: float = 3.0) -> Tuple[float, float]:
     """Location and scale of Maronna and Zamar (2002): a weighted mean and a
     truncated second moment around it, consistent at the normal."""
-    from scipy.stats import norm
+    from .._deferred import norm
 
     med = float(np.median(x))
     s0 = float(np.median(np.abs(x - med)))
@@ -636,7 +636,7 @@ def _sde(
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Stahel-Donoho: mean and covariance with the same weights, a function of
     the worst univariate outlyingness (Maronna and Yohai 1995)."""
-    from scipy.stats import chi2
+    from .._deferred import chi2
 
     p = X.shape[1]
     A, _ = _directions(X, n_resample, rng)

@@ -21,8 +21,9 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import optimize, stats
+from scipy import optimize
 
+from .._deferred import stats
 from ..core._linalg import matrix_rank as _matrix_rank
 from ..core._units import unscale_matrix
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility

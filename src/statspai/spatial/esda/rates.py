@@ -9,8 +9,8 @@ from typing import Any, ClassVar, Dict, Literal, Optional, Tuple
 import numpy as np
 import pandas as pd
 from scipy import optimize
-from scipy import stats as sp_stats
 
+from ..._deferred import stats as sp_stats
 from ..._result_serialize import ResultProtocolMixin
 from ...exceptions import ConvergenceFailure, DataInsufficient, MethodIncompatibility
 from ._base import SpatialStatistic, finite_vector, permutation_pvalue

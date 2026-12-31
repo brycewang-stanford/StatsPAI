@@ -809,12 +809,14 @@ def _note_listwise_deletion(
         import numpy as np
         import pandas as pd
 
+        from ..core._missing_cells import has_missing
+
         if function.split(".")[-1] in _MISSING_BY_DESIGN:
             return
         if not isinstance(data, pd.DataFrame) or len(data) == 0:
             return
         used = _referenced_columns(params, data.columns)
-        if not used or not any(data[c].hasnans for c in used):
+        if not used or not any(has_missing(data[c]) for c in used):
             return
         incomplete = data[used].isna()
         n_dropped = int(incomplete.any(axis=1).sum())

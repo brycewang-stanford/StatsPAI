@@ -36,8 +36,8 @@ from dataclasses import dataclass
 from typing import Any, Optional
 
 import numpy as np
-from scipy import stats
 
+from .._deferred import stats
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
 

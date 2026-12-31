@@ -30,9 +30,9 @@ from typing import Any, List, Literal, Optional
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
 from .._aliases import accepts_aliases
+from .._deferred import stats
 from ..core.results import CausalResult
 from ._core import perfect_fit_floor, placebo_rank_pvalue
 from ._core import solve_simplex_weights as _solve_weights

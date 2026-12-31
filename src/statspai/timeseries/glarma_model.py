@@ -14,9 +14,9 @@ from typing import Any, ClassVar, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 from scipy.special import logit
 
+from .._deferred import stats
 from ..core._call_record import records_call
 from ..core._linalg import lstsq as _lstsq
 from ..core._projection import recentre

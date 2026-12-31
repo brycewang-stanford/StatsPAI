@@ -10,13 +10,15 @@ is therefore read off the pivots, not off an error message.
 
 from __future__ import annotations
 
-from typing import Optional, Tuple
+from typing import TYPE_CHECKING, Optional, Tuple
 
 import numpy as np
-from scipy import sparse
-from scipy.sparse.linalg import SuperLU, splu
 
+from .._deferred import sparse, splu
 from ..core._linalg import lstsq as _lstsq
+
+if TYPE_CHECKING:
+    from scipy.sparse.linalg import SuperLU
 
 __all__ = ["identified_rows", "less_level_means", "solve_normal_equations"]
 

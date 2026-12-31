@@ -28,9 +28,9 @@ from __future__ import annotations
 from typing import Callable, Tuple
 
 import numpy as np
-from scipy import integrate, stats
 from scipy.special import gammaln
 
+from .._deferred import integrate, stats
 from ..exceptions import MethodIncompatibility
 
 #: number of parameters each distribution adds at the end of theta

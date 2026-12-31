@@ -650,7 +650,7 @@ def _compute_bins(
     ties: Optional[str] = None,
 ) -> pd.DataFrame:
     """Compute bin means (and optionally CIs)."""
-    from scipy import stats as sp_stats
+    from .._deferred import stats as sp_stats
 
     # Determine bin edges
     right_closed = False

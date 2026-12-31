@@ -21,10 +21,9 @@ from typing import Any, List, Optional
 
 import numpy as np
 import pandas as pd
-from scipy import stats
-from scipy.optimize import minimize
 
 from .._aliases import accepts_aliases
+from .._deferred import minimize, stats
 from ..core._call_record import records_call
 from ..core._label_guard import refuses_label_columns
 from ..core._linalg import lstsq as _lstsq

@@ -32,8 +32,9 @@ from dataclasses import dataclass
 from typing import Any, Callable, Optional, Tuple
 
 import numpy as np
-from scipy import integrate, optimize, stats
+from scipy import integrate, optimize
 
+from ..._deferred import stats
 from ..._result_serialize import ResultProtocolMixin
 from ..._result_tidy import with_level
 from ...exceptions import MethodIncompatibility

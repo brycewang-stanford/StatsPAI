@@ -25,8 +25,8 @@ from dataclasses import dataclass, field
 from typing import Any, Literal, Optional
 
 import numpy as np
-from scipy import stats
 
+from ..._deferred import stats
 from ..._result_serialize import ResultProtocolMixin
 from ...core._critical import level_label
 from ...exceptions import MethodIncompatibility

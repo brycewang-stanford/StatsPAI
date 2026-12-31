@@ -27,9 +27,9 @@ from __future__ import annotations
 from typing import Any, Optional, Tuple
 
 import numpy as np
-from scipy import sparse
 from scipy.linalg import cho_solve, solve_triangular
 
+from .._deferred import sparse
 from ._linalg import lstsq as _lstsq
 
 #: smallest Cholesky pivot of the unit-length cross-product that the

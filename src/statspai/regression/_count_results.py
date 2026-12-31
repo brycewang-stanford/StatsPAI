@@ -6,8 +6,8 @@ from typing import Any, Callable, Dict, List, Optional
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from ..core.results import EconometricResults
 from ..exceptions import MethodIncompatibility
 from ._count_fit import CountFit, CountSample, fit_count

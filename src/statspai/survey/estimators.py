@@ -15,8 +15,8 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats as sp_stats
 
+from .._deferred import stats as sp_stats
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
 from ..core._linalg import lstsq as _lstsq

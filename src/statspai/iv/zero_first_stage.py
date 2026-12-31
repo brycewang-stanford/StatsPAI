@@ -388,7 +388,7 @@ def zero_first_stage(
             diagnostics={"n_main": int(len(main)), "n_zfs": int(len(sub))},
         )
 
-    from scipy import stats
+    from .._deferred import stats
 
     crit = float(stats.norm.ppf(1 - alpha / 2))
     rhs = [instrument] + exog_l

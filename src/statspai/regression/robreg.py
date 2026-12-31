@@ -105,7 +105,7 @@ def _gauss_expect_core(fn: Callable[[np.ndarray], np.ndarray], c: float) -> floa
 
 def _efficiency(kind: str, c: float) -> float:
     """Asymptotic efficiency at the normal: (E psi')^2 / E psi^2."""
-    from scipy.stats import norm
+    from .._deferred import norm
 
     if kind == "huber":
         inside = 2.0 * norm.cdf(c) - 1.0
@@ -128,7 +128,8 @@ def _tuning_for_efficiency(kind: str, eff: float) -> float:
 def _tuning_for_breakdown(bdp: float) -> float:
     """Bisquare constant whose S estimator has breakdown point ``bdp``."""
     from scipy.optimize import brentq
-    from scipy.stats import norm
+
+    from .._deferred import norm
 
     def gap(c: float) -> float:
         p = _Psi("bisquare", c)

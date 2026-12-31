@@ -43,8 +43,8 @@ from typing import Any, Dict, Literal, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats as sp_stats
 
+from .._deferred import stats as sp_stats
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
 from .basic_tests import _check_alpha

@@ -23,8 +23,8 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats as stats_dist
 
+from .._deferred import stats as stats_dist
 from ..exceptions import MethodIncompatibility
 from ._table_exports import TableExports, with_interval
 

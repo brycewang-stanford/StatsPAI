@@ -20,8 +20,9 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import special, stats
+from scipy import special
 
+from .._deferred import stats
 from .._result_serialize import ResultProtocolMixin
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import matrix_rank as _matrix_rank

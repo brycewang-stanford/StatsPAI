@@ -43,8 +43,8 @@ from dataclasses import dataclass
 from typing import List, Optional, Sequence, Tuple
 
 import numpy as np
-from scipy.interpolate import BSpline
 
+from .._deferred import BSpline
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import DataInsufficient, MethodIncompatibility

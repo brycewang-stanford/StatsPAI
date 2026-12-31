@@ -14,8 +14,8 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._input_validation import check_columns
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._np_semi_common import (

@@ -15,8 +15,8 @@ from __future__ import annotations
 from typing import List
 
 import numpy as np
-from scipy import stats
 
+from .._deferred import stats
 from ..exceptions import MethodIncompatibility
 
 __all__ = ["tukey_pvalues", "tukey_critical"]

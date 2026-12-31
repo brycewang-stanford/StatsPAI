@@ -23,8 +23,8 @@ from typing import Optional
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._result_serialize import ResultProtocolMixin
 from ..core._bootstrap import bootstrap_se as _bootstrap_se
 from ..core._critical import level_label

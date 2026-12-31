@@ -135,7 +135,7 @@ def did_bcf(
     ----------
     [@hahn2020bayesian], [@souto2025forests]
     """
-    from scipy import stats
+    from .._deferred import stats
 
     cov = list(covariates or [])
     check_columns(

@@ -17,8 +17,8 @@ import warnings
 from typing import Callable, Optional, Tuple
 
 import numpy as np
-from scipy import stats
-from scipy.optimize import minimize
+
+from .._deferred import minimize, stats
 
 #: relative step of a central second difference (Hessian)
 _H_STEP = 1e-4

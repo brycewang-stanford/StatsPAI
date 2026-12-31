@@ -55,10 +55,11 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import sparse, stats
+from scipy import sparse
 from scipy.sparse.csgraph import connected_components
 from scipy.sparse.linalg import splu
 
+from .._deferred import stats
 from ..core._joint_wald import wald_or_drop
 from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import (

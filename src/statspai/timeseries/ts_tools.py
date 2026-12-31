@@ -11,8 +11,8 @@ from typing import Any, Optional, Sequence, Union
 
 import numpy as np
 import pandas as pd
-from scipy import optimize, stats
 
+from .._deferred import optimize, stats
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._forecast_common import check_period, read_series
 

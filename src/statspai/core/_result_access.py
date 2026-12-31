@@ -84,7 +84,7 @@ def _normal_fill(frame: pd.DataFrame, alpha: float) -> pd.DataFrame:
     etwfe cells are what ``etwfe_emfx`` reports with a normal interval).
     Existing columns are never overwritten.
     """
-    from scipy import stats
+    from .._deferred import stats
 
     att = pd.to_numeric(frame["att"], errors="coerce").to_numpy(dtype=float)
     se = pd.to_numeric(frame["se"], errors="coerce").to_numpy(dtype=float)

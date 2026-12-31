@@ -475,7 +475,7 @@ def _interval_frame(
     """``yhat`` with a delta-method interval: for the mean
     (``'confidence'``) or, adding the error variance, for a new
     observation (``'prediction'``)."""
-    from scipy import stats
+    from .._deferred import stats
 
     cov = np.asarray(result.data_info["var_cov"], dtype=float)
     var = np.maximum(np.einsum("ij,jk,ik->i", gradient, cov, gradient), 0.0)

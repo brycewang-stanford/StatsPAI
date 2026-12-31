@@ -8,8 +8,8 @@ import warnings
 from typing import Any, Optional, Tuple
 
 import numpy as np
-from scipy import stats
 
+from .._deferred import stats
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._arp_sets import rm_confidence_set

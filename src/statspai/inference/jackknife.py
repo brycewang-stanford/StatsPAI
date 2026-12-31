@@ -1002,7 +1002,7 @@ def set_cluster_t_inference(base: Any, se: "pd.Series", n_clusters: int) -> int:
     is what ``conf_int()`` / ``tidy()`` / ``sp.test`` read, so the same
     distribution reaches them. Returns the degrees of freedom used.
     """
-    from scipy import stats as _stats
+    from .._deferred import stats as _stats
 
     df = max(int(n_clusters) - 1, 1)
     t_stat = base.params / se
@@ -1037,8 +1037,7 @@ def replaced_overall_f(
     missing, the covariance of the slopes has not full rank, or there are
     more slopes than ``G - 1``. A fit without an F keeps none.
     """
-    from scipy import stats as _stats
-
+    from .._deferred import stats as _stats
     from ..regression.ols import _detect_constant_column
 
     out = dict(diagnostics or {})

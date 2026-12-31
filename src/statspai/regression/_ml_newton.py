@@ -19,8 +19,9 @@ from __future__ import annotations
 from typing import Callable, Dict, Tuple
 
 import numpy as np
-from scipy import special, stats
+from scipy import special
 
+from .._deferred import stats
 from ..exceptions import NumericalInstability
 
 

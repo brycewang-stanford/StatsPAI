@@ -39,8 +39,8 @@ from typing import Literal, Optional, Tuple, Union, overload
 
 import numpy as np
 import pandas as pd
-from scipy import sparse
 
+from .._deferred import sparse
 from ._normal_equations import solve_normal_equations
 
 __all__ = ["bjs_weight_vector", "bjs_exact_se", "bjs_cluster_scores"]

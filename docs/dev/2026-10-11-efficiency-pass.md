@@ -114,7 +114,7 @@ Before and after, same machine, under load:
 
 | Item | Measured | Why it was not changed |
 | --- | --- | --- |
-| Cold import, 1.0 s | 0.4 s is StatsPAI's own modules | Making `__init__` lazy would save at most 0.4 s and touches the most contended file in the repository, the stub generator and every static analyser. Several functions share a name with their subpackage (`sp.did`, `sp.synth`), which a lazy loader has to guard explicitly. Worth doing only as its own project. |
+| Cold import, 1.0 s | 0.4 s is StatsPAI's own modules | Making `__init__` lazy would save at most 0.4 s and touches the most contended file in the repository, the stub generator and every static analyser. Several functions share a name with their subpackage (`sp.did`, `sp.synth`), which a lazy loader has to guard explicitly. Worth doing only as its own project. **Done on 2026-12-31 in another way**: `__init__` still binds every name, and the heavy third-party modules are deferred (`statspai/_deferred.py`, handbook `api.md`). |
 | `sp.cbps`, 39 s at n = 2,000 | 501 fits, five BFGS runs each | The default standard error is a bootstrap of a non-convex GMM fit. The remedy is an analytic sandwich variance, which is a new feature. |
 | `sp.dose_response`, `sp.tmle`, `sp.dml`, `sp.metalearner`, `sp.bcf_*` | time is inside scikit-learn | The learners are the cost. |
 | `sp.ipw`, `sp.overlap_weights`, `sp.g_computation`, `sp.qte` | linear, 500 bootstrap refits | By definition of the default. `sp.ipw(se_method='sandwich')` is 400 times faster and already exists. |

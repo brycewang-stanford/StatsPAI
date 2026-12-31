@@ -14,8 +14,9 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import special, stats
+from scipy import special
 
+from .._deferred import stats
 from .._frame_input import accepts_frames
 from ..core._term_names import INTERCEPT
 from ..exceptions import MethodIncompatibility, NumericalInstability

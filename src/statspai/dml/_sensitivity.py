@@ -80,9 +80,9 @@ from typing import Any, Dict, List, Optional, Sequence
 
 import numpy as np
 import pandas as pd
-from scipy import optimize as _optimize
-from scipy import stats as _stats
 
+from .._deferred import optimize as _optimize
+from .._deferred import stats as _stats
 from .._result_serialize import ResultProtocolMixin
 from .._result_tidy import check_stored_level
 from ..exceptions import MethodIncompatibility

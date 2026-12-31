@@ -12,8 +12,8 @@ from typing import Any, Dict, List
 
 import numpy as np
 import pandas as pd
-from scipy import stats as sp_stats
 
+from .._deferred import stats as sp_stats
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, StatsPAIError
 

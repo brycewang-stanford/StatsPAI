@@ -58,9 +58,9 @@ from typing import Any, Dict, List, Literal, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
 from .._aliases import accepts_aliases
+from .._deferred import stats
 from ..exceptions import MethodIncompatibility
 from ._core import check_quantile_type, ecdf_at, sample_quantile
 from .qte import QTEResult

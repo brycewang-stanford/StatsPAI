@@ -414,7 +414,7 @@ def zivot_andrews(
             last = abs(coef[2 + k] / se[2 + k]) if k and se[2 + k] > 0 else np.nan
             fits[k] = (rss, yy.size, X.shape[1], last)
         if lags == "ttest":
-            from scipy import stats
+            from .._deferred import stats
 
             for k in range(top, 0, -1):
                 last = fits[k][3]

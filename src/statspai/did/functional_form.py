@@ -929,7 +929,7 @@ class DistributionalDiDResult(ResultProtocolMixin):
             import matplotlib.pyplot as plt
         except ImportError:  # pragma: no cover - optional dependency
             raise ImportError("matplotlib is required for plotting.")
-        from scipy import stats as _stats
+        from .._deferred import stats as _stats
 
         if ax is None:
             _, ax = plt.subplots(figsize=figsize)

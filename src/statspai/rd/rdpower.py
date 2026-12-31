@@ -27,9 +27,9 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, ClassVar, Dict, Optional, Tuple
 
 import numpy as np
-from scipy import stats as sp_stats
-from scipy.optimize import brentq
 
+from .._deferred import brentq
+from .._deferred import stats as sp_stats
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import MethodIncompatibility
 

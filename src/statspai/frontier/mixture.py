@@ -33,9 +33,8 @@ from typing import Callable, Collection, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
-from scipy.optimize import minimize
 
+from .._deferred import minimize, stats
 from ..core._call_record import records_call
 from ..core._collinear import drop_collinear_names
 from ..core._label_guard import refuses_label_columns

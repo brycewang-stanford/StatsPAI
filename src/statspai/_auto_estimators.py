@@ -730,7 +730,7 @@ def auto_iv(
             coef = _coef(r, endog)
             se = _se(r, endog)
             if coef is not None and se is not None and np.isfinite(se):
-                from scipy import stats as _stats
+                from ._deferred import stats as _stats
 
                 crit = _stats.norm.ppf(1 - alpha / 2)
                 ci_lo = coef - crit * se

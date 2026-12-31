@@ -28,9 +28,9 @@ from typing import Optional
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
 from .._default_change import external_stacklevel
+from .._deferred import stats
 from ..core._joint_wald import is_singular
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import pinv as _pinv

@@ -133,7 +133,7 @@ def _search(
 def _consistency(share: float) -> float:
     """Factor that makes the root mean square of the ``share`` smallest
     squared normal residuals consistent for sigma."""
-    from scipy.stats import norm
+    from .._deferred import norm
 
     if share >= 1.0:
         return 1.0
@@ -147,7 +147,7 @@ def _simulated_corrections(
     """Factors that make the raw and the reweighted scale unbiased for
     normal errors on this design (the idea of Pison, Van Aelst and Willems
     2002, who tabulated them for normal designs)."""
-    from scipy.stats import norm
+    from .._deferred import norm
 
     full = X.shape[0]
     if full > _SIM_ROWS:
@@ -282,7 +282,7 @@ def ltsreg(
     ----------
     [@rousseeuw1984least], [@rousseeuw2006computing], [@pison2002small]
     """
-    from scipy.stats import norm
+    from .._deferred import norm
 
     if not 0.5 <= float(coverage) <= 1.0:
         raise MethodIncompatibility(

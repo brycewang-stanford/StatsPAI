@@ -36,8 +36,8 @@ from typing import Any, Optional, Sequence
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from ..core.results import CausalResult
 from ..exceptions import MethodIncompatibility
 

@@ -23,8 +23,9 @@ from decimal import ROUND_HALF_UP, Context, Decimal
 from typing import Any, Callable, Dict, List, Optional
 
 import numpy as np
-from scipy import special, stats
+from scipy import special
 
+from ..._deferred import stats
 from . import _stata_expr as _expr
 from ._stata_expr import StataExprError, _clean, _is_str, _num
 

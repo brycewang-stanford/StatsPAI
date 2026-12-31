@@ -15,8 +15,9 @@ from typing import Any, Callable, Dict, List, NamedTuple, Optional, Sequence, Tu
 
 import numpy as np
 import pandas as pd
-from scipy import optimize, stats
+from scipy import optimize
 
+from .._deferred import stats
 from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 from ._sem_engine import _OP, _columns, _ncp

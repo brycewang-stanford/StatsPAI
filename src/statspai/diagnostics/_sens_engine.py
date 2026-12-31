@@ -35,7 +35,9 @@ from dataclasses import dataclass
 from typing import Callable, Dict, List, Sequence, Tuple
 
 import numpy as np
-from scipy import special, stats
+from scipy import special
+
+from .._deferred import stats
 
 #: Relative tolerance below which two expectations count as tied. Exact
 #: equality would let rounding noise pick the variance when ``Gamma = 1``,

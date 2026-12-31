@@ -18,8 +18,8 @@ from typing import Any, Literal, Optional, Tuple, Union
 import numpy as np
 import pandas as pd
 from scipy import optimize
-from scipy import stats as sp_stats
 
+from ..._deferred import stats as sp_stats
 from ...core._call_record import records_call
 from ...core._linalg import matrix_rank as _matrix_rank
 from ...core.results import EconometricResults

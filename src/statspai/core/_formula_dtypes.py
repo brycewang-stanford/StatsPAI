@@ -136,9 +136,13 @@ def datetime_columns(data: pd.DataFrame) -> List[str]:
     """Names of the ``datetime64`` / ``Period`` columns of ``data``."""
     return [
         str(c)
-        for c in data.columns
-        if pd.api.types.is_datetime64_any_dtype(data[c].dtype)
-        or isinstance(data[c].dtype, pd.PeriodDtype)
+        for c, dtype in zip(data.columns, data.dtypes)
+        if (
+            dtype.kind == "M"
+            if isinstance(dtype, np.dtype)
+            else pd.api.types.is_datetime64_any_dtype(dtype)
+            or isinstance(dtype, pd.PeriodDtype)
+        )
     ]
 
 

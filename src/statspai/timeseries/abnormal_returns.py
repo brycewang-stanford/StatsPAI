@@ -209,7 +209,7 @@ def _car_tests(
     deviation, ``r_bar`` the mean cross-correlation of abnormal returns.
     ``patell_scar`` replaces ``scar`` in the Patell statistic.
     """
-    from scipy import stats
+    from .._deferred import stats
 
     n = len(scar)
     rows: Dict[str, Tuple[float, float]] = {}
@@ -280,7 +280,7 @@ def _grank(standardised: Dict[Any, pd.Series], scar: np.ndarray) -> Tuple[float,
     the daily means, referred to ``t(T - 2)`` after the usual
     transformation.
     """
-    from scipy import stats
+    from .._deferred import stats
 
     frame = pd.DataFrame(standardised)
     cross_sd = float(np.std(scar, ddof=1))
@@ -617,7 +617,7 @@ def abnormal_returns(
     brown1985using, patell1976corporate, boehmer1991event, kolari2010event,
     kolari2011nonparametric, pacicco2018event
     """
-    from scipy import stats
+    from .._deferred import stats
 
     model_key = str(model).lower()
     if model_key not in _MODELS:

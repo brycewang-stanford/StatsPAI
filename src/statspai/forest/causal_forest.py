@@ -78,7 +78,7 @@ def _external_stacklevel() -> int:
 
 def _sp_stats() -> Any:
     """Lazily import ``scipy.stats`` (result-time inference only)."""
-    from scipy import stats as _stats
+    from .._deferred import stats as _stats
 
     return _stats
 
@@ -1929,7 +1929,7 @@ class CausalForest(BaseModel):
                 recovery_hint="Use a small propensity clip such as 0.01.",
                 diagnostics={"clip": clip},
             )
-        from scipy import stats as _stats
+        from .._deferred import stats as _stats
 
         if self._engine is not None:
             from . import _grf_inference as _gi

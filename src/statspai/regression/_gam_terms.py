@@ -25,8 +25,8 @@ from typing import Any, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy.interpolate import BSpline
 
+from .._deferred import BSpline
 from ..core._levels import level_codes
 from ..exceptions import DataInsufficient, MethodIncompatibility
 

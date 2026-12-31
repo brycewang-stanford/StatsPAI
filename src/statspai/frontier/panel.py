@@ -34,9 +34,9 @@ from typing import List, Optional
 
 import numpy as np
 import pandas as pd
-from scipy.optimize import minimize
 from scipy.special import logsumexp
 
+from .._deferred import minimize
 from ..core._call_record import records_call
 from ..core._collinear import drop_collinear_names
 from ..core._label_guard import refuses_label_columns
@@ -1175,7 +1175,7 @@ def _fit_tre(
     E_u_marg = sigma_u * np.sqrt(2.0 / np.pi) if dist == "half-normal" else sigma_u
     TE_jlms_obs = np.full(n, np.exp(-E_u_marg))
     if dist == "half-normal":
-        from scipy import stats as _st
+        from .._deferred import stats as _st
 
         TE_bc_obs = 2.0 * np.exp(sigma_u**2 / 2.0) * _st.norm.cdf(-sigma_u)
     else:

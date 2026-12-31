@@ -253,9 +253,9 @@ def estat_bootstrap_line(session: "StataSession", line: str) -> Optional[bool]:
     ``sum(d^3) / (6 sum(d^2)^1.5)`` with ``d`` the deviations of the
     leave-one-out estimates from their mean.
     """
-    from scipy import stats
-
     import statspai as sp
+
+    from ..._deferred import stats
 
     m = _ESTAT_BOOT.match(line)
     if m is None:

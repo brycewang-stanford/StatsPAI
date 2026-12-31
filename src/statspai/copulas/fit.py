@@ -328,7 +328,7 @@ def copula_fit(
             ConvergenceWarning,
             stacklevel=2,
         )
-    from scipy.stats import norm
+    from .._deferred import norm
 
     se = np.sqrt(np.where(np.diag(vcov) > 0, np.diag(vcov), np.nan))
     z = float(norm.ppf(1.0 - a / 2.0))

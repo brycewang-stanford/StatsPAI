@@ -26,8 +26,8 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from ..core._formula_missing import drop_undecided_rows
 from ..core._linalg import lstsq as _lstsq
 from ..core.utils import formula_eval_env, r_formula_idioms

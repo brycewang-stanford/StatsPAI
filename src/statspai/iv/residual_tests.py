@@ -25,8 +25,8 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._dict_result import DictResult
 from ..core._call_record import records_call
 from ..core._linalg import pinv as _pinv

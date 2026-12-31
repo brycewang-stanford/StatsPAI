@@ -26,7 +26,7 @@ _CRIT_RTOL = 1e-8
 
 def two_sided_p(stat: float, df: float) -> float:
     """Two-sided p-value of ``stat`` under t(df); ``df=inf`` is the normal."""
-    from scipy import stats
+    from .._deferred import stats
 
     if math.isinf(df):
         return float(2 * stats.norm.sf(abs(stat)))
@@ -35,7 +35,7 @@ def two_sided_p(stat: float, df: float) -> float:
 
 def critical_value(alpha: float, df: float) -> float:
     """Two-sided critical value under t(df); ``df=inf`` is the normal."""
-    from scipy import stats
+    from .._deferred import stats
 
     if math.isinf(df):
         return float(stats.norm.ppf(1 - alpha / 2))

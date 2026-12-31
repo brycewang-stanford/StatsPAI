@@ -44,8 +44,8 @@ from typing import (
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._input_validation import check_columns, weight_rule
 from ..core._call_record import records_call
 from ..core._linalg import matrix_rank as _matrix_rank

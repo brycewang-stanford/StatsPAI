@@ -34,9 +34,9 @@ from typing import TYPE_CHECKING, Any, Callable, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats as sp_stats
 from scipy.special import expit, logit
 
+from .._deferred import stats as sp_stats
 from ..core._call_record import records_call
 from ..core._vcov_spec import accepts_vce
 

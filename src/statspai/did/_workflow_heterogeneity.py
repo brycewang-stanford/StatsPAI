@@ -20,8 +20,8 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from ..exceptions import MethodIncompatibility
 from ._validate import normalized_cohort
 

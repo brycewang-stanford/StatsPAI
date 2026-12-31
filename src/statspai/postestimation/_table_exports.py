@@ -29,7 +29,7 @@ def with_interval(
     table: pd.DataFrame, value: str, conf_level: Optional[float], df: float
 ) -> pd.DataFrame:
     """Copy of ``table`` with the Wald interval of the column ``value``."""
-    from scipy import stats
+    from .._deferred import stats
 
     out = table.copy()
     if conf_level is None:

@@ -913,6 +913,7 @@ def check_estimator_input(
             if n_missing:
                 array_missing[name] = n_missing
 
+    from .core._missing_cells import all_missing
     from .core._vcov_spec import _named_clusters, _named_clusters_plain
 
     clusters: list = []
@@ -945,7 +946,8 @@ def check_estimator_input(
     empty = [
         c
         for c in nan_cols
-        if not isinstance(data[c], pd.DataFrame) and bool(data[c].isna().all())
+        for column in [data[c]]
+        if not isinstance(column, pd.DataFrame) and all_missing(column)
     ]
     if empty:
         roles = {c: name for name, cols in reversed(list(used.items())) for c in cols}

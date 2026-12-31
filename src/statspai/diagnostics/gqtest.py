@@ -12,8 +12,8 @@ import math
 from typing import Any, Dict, Optional, Union
 
 import numpy as np
-from scipy import stats
 
+from .._deferred import stats
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._estat_regression import _arrays, _decision, _fit, weights_of
 

@@ -1656,7 +1656,7 @@ def _feols_wild(
         pvals = pd.Series(
             np.asarray(base.pvalues, dtype=float), index=base.params.index
         )
-        from scipy import stats as _st
+        from .._deferred import stats as _st
 
         dfi = base.data_info.get("df_inference") or base.data_info.get("df_resid")
         crit = float(_st.t.ppf(0.975, dfi) if dfi else _st.norm.ppf(0.975))
@@ -1755,8 +1755,7 @@ def _feols_bias_reduced(
     Stata ``vce(hc2 clustvar)``); Conley matches Stata acreg on the FE-demeaned
     data.
     """
-    from scipy import stats as _stats
-
+    from .._deferred import stats as _stats
     from ..inference.jackknife import conley_vcov_ols, cr_vcov_ols
 
     if any("~" in part for part in str(fml).split("|")[1:]):
@@ -1902,8 +1901,7 @@ def _feglm_bias_reduced(
     through fixed-effect absorption, so the dummy design is required to match
     the reference — feasible for modest FE dimensionality only.
     """
-    from scipy import stats as _stats
-
+    from .._deferred import stats as _stats
     from ..inference.jackknife import glm_cr_vcov
 
     who = "fepois" if is_pois else "feglm"
@@ -2179,8 +2177,7 @@ def _feglm_conley(
     kernel="uniform", dist_comp="spherical")`` to ~1e-7. Guarded against
     high-dimensional FE like the CR2/CR3 path.
     """
-    from scipy import stats as _stats
-
+    from .._deferred import stats as _stats
     from ..inference.jackknife import glm_conley_vcov
 
     who = "fepois" if is_pois else "feglm"
@@ -3135,8 +3132,7 @@ def _first_stage_by_rank(
     With fewer clusters than instruments pyfixest divides a pseudo-inverse
     form by the full count, which is the test of no hypothesis.
     """
-    from scipy import stats
-
+    from .._deferred import stats
     from ..core._joint_wald import is_singular, wald_or_drop
     from ._pyfixest_compat import pf_get
 
@@ -3178,7 +3174,7 @@ def _iv_diagnostics_core(
     fixed effects are projected out (and scaled by the square root of the
     weights); ``first`` is the first-stage F and its p-value.
     """
-    from scipy import stats
+    from .._deferred import stats
 
     n = len(Y)
     if not endo or X.shape[0] != n or Z.shape[0] != n:

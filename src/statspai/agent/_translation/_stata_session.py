@@ -1325,7 +1325,7 @@ def _bstat(session: "StataSession", line: str) -> bool:
     bootstrap standard error (the standard deviation of the replications),
     ``z``, the p-value and the normal-approximation interval.
     """
-    from scipy import stats as _stats
+    from ..._deferred import stats as _stats
 
     try:
         cmd = _parse(line)

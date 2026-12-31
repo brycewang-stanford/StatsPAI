@@ -87,7 +87,7 @@ class SemiparResult(EconometricResults):
         DataFrame
             ``z``, ``g``, ``se``, ``ci_lower`` and ``ci_upper``.
         """
-        from scipy.stats import norm
+        from .._deferred import norm
 
         regs = self._smoother.regs
         if newdata is None:

@@ -508,7 +508,7 @@ def _check_power(
     # Two-sample MDE (Cohen): d = (z_{1-alpha/2} + z_{1-beta}) * sqrt(2/n_per_group)
     # Converted to raw units: MDE = d * sigma_pooled
     try:
-        from scipy import stats as sps
+        from .._deferred import stats as sps
     except ImportError:
         return
 

@@ -17,4 +17,6 @@
 
 - 核心依赖精简（见 `pyproject.toml`）。重依赖归入 extras：`dev` / `performance` (jax) / `bayes` (pymc) / `neural` `deepiv` (torch) / `fixest` (pyfixest) / `plotting`。
 - `torch` / `jax` / `pymc` 必须**惰性 import**，用户没装 extra 不应触发 `ImportError`。
+- **SciPy 的重模块从 `statspai._deferred` 取（2026-12-31）**：写 `from .._deferred import stats` / `minimize` / `sparse`，不要写 `from scipy import stats` 或 `from scipy.optimize import minimize`。`scipy.stats` 一个模块就要 0.4 s，比 numpy 和 pandas 加起来还多，而多数拟合只要一个 p 值和一个临界值。`stats.norm` / `t` / `chi2` / `f` 的常用调用直接走 `scipy.special`，与 `scipy.stats` 逐位一致（`tests/test_startup_and_small_fits.py`），其余原样转交。`scipy.special` 与 `scipy.linalg` 照常直接 import。numba 从 `core/_numba_jit.py` 取 `njit`；判断是不是 polars 对象看 `sys.modules`，不要 import polars。模块顶层的常量、默认参数、基类里不要用这些名字，否则 import 时就会加载。`python scripts/quality_gate.py import-budget` 会拦。
+- **`statspai/__init__.py` 没有改成完全惰性**：`core/_design_guardrails._call_site` 靠输入包装层的帧数区分用户调用和包内调用，函数必须一加载就被包装；另有 29 个函数与子包同名。完全惰性大约再省 0.2 s，要做先解决这两点。
 - 禁止引入 GPL / AGPL 依赖（和 MIT 冲突）。

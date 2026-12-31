@@ -30,9 +30,9 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
 from .._aliases import accepts_aliases
+from .._deferred import stats
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
 from ..core._critical import level_label
@@ -1292,7 +1292,7 @@ def shift_share_political_panel(
         se = float(np.sqrt(vcov[1, 1] if fe == "none" else vcov[0, 0]))
         akm_se = None
         cluster_label = cluster
-    from scipy.stats import norm as _norm
+    from .._deferred import norm as _norm
 
     z = _norm.ppf(1 - alpha / 2)
     ci = (beta - z * se, beta + z * se)

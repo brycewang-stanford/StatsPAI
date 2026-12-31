@@ -31,8 +31,8 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import ConvergenceFailure, DataInsufficient, MethodIncompatibility
 from ._po_means import (

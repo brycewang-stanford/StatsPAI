@@ -24,9 +24,10 @@ from typing import Any, Callable, Dict, Optional, Sequence, Union
 
 import numpy as np
 import pandas as pd
-from scipy import optimize, special, stats
+from scipy import optimize, special
 
 from .._aliases import accepts_aliases
+from .._deferred import stats
 from .._input_validation import check_columns
 from ..core._call_record import records_call
 from ..core._collinear import drop_collinear_names

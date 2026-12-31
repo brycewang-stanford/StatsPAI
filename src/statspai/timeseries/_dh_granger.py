@@ -38,8 +38,8 @@ from typing import Any, Dict, List, Optional
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._input_validation import check_columns
 from ..core._collinear import independent_columns
 from ..exceptions import DataInsufficient, MethodIncompatibility

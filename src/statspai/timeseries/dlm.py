@@ -25,8 +25,8 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import optimize
 
+from .._deferred import optimize
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
 from ..core._collinear import drop_collinear
@@ -407,7 +407,7 @@ class DLMResult(ResultProtocolMixin):
                 for c in names
             ]
             Xf = np.column_stack(parts)
-        from scipy import stats
+        from .._deferred import stats
 
         z = stats.norm.ppf(0.5 + self.level / 2.0)
         m, C = st["m_last"], st["C_last"].copy()
@@ -653,7 +653,7 @@ def dlm(
         W_fixed = np.where(free, W_fixed, 0.0)
     if obs_var is not None and not (obs_var > 0 and np.isfinite(obs_var)):
         raise MethodIncompatibility("obs_var must be positive.")
-    from scipy import stats
+    from .._deferred import stats
 
     z = float(stats.norm.ppf(0.5 + level / 2.0))
     notes: List[str] = []

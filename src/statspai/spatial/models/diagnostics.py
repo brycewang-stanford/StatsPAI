@@ -15,8 +15,8 @@ from typing import Any, Dict, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats as sp_stats
 
+from ..._deferred import stats as sp_stats
 from ...exceptions import MethodIncompatibility
 from .ml import _coerce_W, _parse_formula
 

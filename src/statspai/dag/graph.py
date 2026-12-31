@@ -1180,8 +1180,8 @@ class DAG:
         import numpy as np
         import pandas as pd
         from pandas.api.types import is_bool_dtype, is_numeric_dtype
-        from scipy import stats
 
+        from .._deferred import stats
         from ..exceptions import ColumnNotFound, MethodIncompatibility
         from ._ci_tests import discrete_ci_test
 

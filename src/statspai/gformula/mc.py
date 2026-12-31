@@ -47,9 +47,9 @@ from typing import Callable, List, Optional, Sequence, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats as _stats
 
 from .._aliases import accepts_aliases
+from .._deferred import stats as _stats
 from .._input_validation import check_columns, weight_rule
 from .._result_serialize import ResultProtocolMixin
 from ..core._critical import level_label

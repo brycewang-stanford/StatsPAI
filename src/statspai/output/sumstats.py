@@ -766,8 +766,7 @@ def balance_table(
     ...     df, treat='union', covariates=cov, output='balance.docx'
     ... )
     """
-    from scipy import stats as sp_stats
-
+    from .._deferred import stats as sp_stats
     from ..core._validate import require_binary_treatment
 
     named = missing_named_columns(

@@ -196,8 +196,7 @@ def robust_cov(
     [@davies1987asymptotic], [@tatsuoka2000uniqueness],
     [@rocke1996robustness], [@maronna1995behavior], [@pison2002small]
     """
-    from scipy.stats import chi2
-
+    from .._deferred import chi2
     from ..portfolio._inputs import return_matrix
 
     fn = "robust_cov"

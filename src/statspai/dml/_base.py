@@ -13,8 +13,8 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from ..core._learners import learner_class_name, positive_class_proba
 from ..core._validate import treatment_as_float as _treatment_as_float
 from ..core.results import CausalResult

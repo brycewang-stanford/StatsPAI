@@ -71,8 +71,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._input_validation import check_columns, require_choice
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import pinv as _pinv

@@ -44,8 +44,8 @@ from __future__ import annotations
 from typing import Any, Callable, Dict, Iterator, Optional, Tuple
 
 import numpy as np
-from scipy.spatial import cKDTree
-from scipy.spatial.distance import cdist
+
+from .._deferred import cdist, cKDTree
 
 #: Most covariates for which the tree is used.
 _MAX_DIM = 16

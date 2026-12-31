@@ -7,8 +7,8 @@ placebo lags or dynamic horizons is the bootstrap covariance.
 from typing import Any, Dict, List, Optional
 
 import numpy as np
-from scipy import stats
 
+from .._deferred import stats
 from ._core import joint_wald
 
 

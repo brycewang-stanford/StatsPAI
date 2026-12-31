@@ -21,8 +21,8 @@ from typing import Any, Dict, List, Literal, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._result_serialize import ResultProtocolMixin
 from ..core._tidy_option import MARGINS_TIDY, tidy_option
 from ..exceptions import ColumnNotFound, MethodIncompatibility, StatsPAIWarning

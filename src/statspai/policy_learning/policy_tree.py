@@ -948,7 +948,7 @@ class PolicyTree:
         v_se = (
             float(np.std(contrib_pol, ddof=1) / np.sqrt(n)) if n > 1 else float("nan")
         )
-        from scipy import stats as _stats
+        from .._deferred import stats as _stats
 
         z = float(_stats.norm.ppf(1 - self.alpha / 2))
         v_ci = (value_policy - z * v_se, value_policy + z * v_se)

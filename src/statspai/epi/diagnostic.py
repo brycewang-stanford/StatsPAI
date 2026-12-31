@@ -37,8 +37,8 @@ from typing import Any, Optional
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._input_validation import weight_rule
 from .._result_serialize import ResultProtocolMixin
 from ..core._critical import level_label

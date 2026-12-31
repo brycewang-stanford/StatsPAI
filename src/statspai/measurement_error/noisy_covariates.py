@@ -41,8 +41,8 @@ from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple, cast
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._input_validation import check_columns, weight_rule
 from ..core._label_guard import refuses_label_columns
 from ..core._units import unit_scale

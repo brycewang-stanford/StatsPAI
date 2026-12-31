@@ -299,7 +299,7 @@ def sensitivity_dashboard(
         baseline_se = result.std_errors.iloc[0]
         baseline_key = str(result.params.index[0])
 
-    from scipy import stats as _stats
+    from .._deferred import stats as _stats
 
     z_crit = float(_stats.norm.ppf(1 - alpha / 2))
     baseline = {

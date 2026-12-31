@@ -185,8 +185,7 @@ def hansen_supf_pvalue(stat: float, k: int, lam: float) -> float:
     Stata ``estat sbsingle`` (black-box outputs), whose own coefficients
     are Hansen's and agree with these to Monte Carlo accuracy.
     """
-    from scipy import stats
-
+    from .._deferred import stats
     from ._hansen_supf_table import HANSEN_SUP_BETA
 
     if int(k) != k or not 1 <= int(k) <= 40:
@@ -606,7 +605,7 @@ def structural_break(
             # strucchange::Fstats / sctest: lambda from the integer range
             lam = ((n - t_from) * t_to) / (t_from * (n - t_to))
             if lam == 1:  # a single candidate date: an ordinary Chow test
-                from scipy import stats as _st
+                from .._deferred import stats as _st
 
                 p_value = float(_st.f.sf(best_f, k, n - 2 * k))
             else:
@@ -697,7 +696,7 @@ def _sup_wald_break(
     if pvalue_method == "hansen":
         lam = ((n - t_from) * t_to) / (t_from * (n - t_to))
         if lam == 1:
-            from scipy import stats as _st
+            from .._deferred import stats as _st
 
             p_value = float(_st.f.sf(best_f, q, n - kk))
         else:
@@ -1038,7 +1037,7 @@ def _bm_linear_crossing_pvalue(x: float) -> float:
     motion, max functional; that function also switches to ``1 - 0.1465 x``
     below x = 0.3, reproduced here).
     """
-    from scipy.stats import norm
+    from .._deferred import norm
 
     if x < 0.3:
         return float(1.0 - 0.1465 * x)

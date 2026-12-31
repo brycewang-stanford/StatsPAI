@@ -21,8 +21,9 @@ from typing import Any, Dict, List, Optional
 
 import numpy as np
 import pandas as pd
-from scipy import optimize, special, stats
+from scipy import optimize, special
 
+from .._deferred import stats
 from ..core._term_names import INTERCEPT
 from ..core._vcov import ml_vcov
 from ..exceptions import MethodIncompatibility

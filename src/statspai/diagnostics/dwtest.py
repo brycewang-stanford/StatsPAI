@@ -19,8 +19,8 @@ import math
 from typing import Any, Dict, Optional, Tuple
 
 import numpy as np
-from scipy import integrate, stats
 
+from .._deferred import integrate, stats
 from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._estat_regression import _arrays, _decision, weights_of

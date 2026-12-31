@@ -30,7 +30,8 @@ from __future__ import annotations
 from typing import Callable, List, Optional, Sequence
 
 import numpy as np
-from scipy.optimize import linprog, minimize
+
+from .._deferred import linprog, minimize
 
 #: target moduli of the root moved across the unit circle
 _TARGETS = (1.005, 1.0075, 1.01, 1.0125, 1.015, 1.02)

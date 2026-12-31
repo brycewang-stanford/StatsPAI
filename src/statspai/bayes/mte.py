@@ -170,7 +170,7 @@ def integrated_mte_powers(
     p = np.asarray(p, dtype=float)
     if selection != "normal":
         return np.column_stack([p ** (k + 1) / (k + 1.0) for k in range(poly_u + 1)])
-    from scipy.stats import norm as _norm_dist
+    from .._deferred import norm as _norm_dist
 
     p_c = np.clip(p, PROBIT_CLIP, 1 - PROBIT_CLIP)
     v = _norm_dist.ppf(p_c)
@@ -462,7 +462,7 @@ def bayes_mte(
     # convenience (propensity is the natural scale) but the underlying
     # powers sent to PyMC are built on v-space.
     if selection == "normal":
-        from scipy.stats import norm as _norm_dist
+        from .._deferred import norm as _norm_dist
 
         v_grid = _norm_dist.ppf(u_grid)  # shape (n_grid,)
         u_grid_powers = np.column_stack([v_grid**k for k in range(poly_u + 1)])
@@ -548,7 +548,7 @@ def bayes_mte(
             if selection != "normal":
                 return a_expr
             if is_numpy:
-                from scipy.stats import norm as _norm_dist
+                from .._deferred import norm as _norm_dist
 
                 return _norm_dist.ppf(np.clip(a_expr, PROBIT_CLIP, 1 - PROBIT_CLIP))
             import pytensor.tensor as pt
@@ -692,7 +692,7 @@ def bayes_mte(
     # can plot their posterior on the scale it was fit on, without
     # having to recompute the transform themselves.
     if selection == "normal":
-        from scipy.stats import norm as _norm_dist
+        from .._deferred import norm as _norm_dist
 
         v_grid_out = _norm_dist.ppf(np.clip(u_grid, PROBIT_CLIP, 1 - PROBIT_CLIP))
     else:

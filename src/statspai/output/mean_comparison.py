@@ -19,8 +19,8 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats as sp_stats
 
+from .._deferred import stats as sp_stats
 from .._export_path import checks_export_path
 from .._input_validation import require_choice
 from .._result_serialize import attach_result_protocol

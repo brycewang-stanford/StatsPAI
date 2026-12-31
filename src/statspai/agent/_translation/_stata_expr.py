@@ -26,7 +26,9 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import special, stats
+from scipy import special
+
+from ..._deferred import stats
 
 __all__ = [
     "StataExprError",

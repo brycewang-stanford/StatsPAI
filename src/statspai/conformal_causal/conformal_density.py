@@ -21,8 +21,8 @@ from typing import List, Optional
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._result_serialize import ResultProtocolMixin
 from ..core._covariates import expands_categorical_covariates
 

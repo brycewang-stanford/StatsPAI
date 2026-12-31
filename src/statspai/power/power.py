@@ -17,10 +17,10 @@ from __future__ import annotations
 from typing import Any, Callable, Dict, Optional, Sequence, Union
 
 import numpy as np
-from scipy.stats import f as f_dist
-from scipy.stats import ncf, norm
-from scipy.stats import t as student_t
 
+from .._deferred import f as f_dist
+from .._deferred import ncf, norm
+from .._deferred import t as student_t
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import ConvergenceFailure, MethodIncompatibility
 

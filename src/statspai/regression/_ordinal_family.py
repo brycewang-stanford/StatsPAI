@@ -18,8 +18,9 @@ import functools
 from typing import Any, Callable, Dict, List, NamedTuple, Sequence, Tuple
 
 import numpy as np
-from scipy import special, stats
+from scipy import special
 
+from .._deferred import stats
 from ._ml_engine import Derivatives, restricted_derivatives
 from ._ml_newton import mlogit_derivatives
 

@@ -51,9 +51,8 @@ from typing import (
 
 import numpy as np
 import pandas as pd
-from scipy import stats
-from scipy.spatial.distance import cdist
 
+from .._deferred import cdist, stats
 from .._input_validation import check_columns, weight_rule
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core._linalg import lstsq as _lstsq
@@ -1120,7 +1119,7 @@ def _probit_propensity_fit(
     Returns the same pieces as ``MatchEstimator._logit_propensity_fit``.
     The fit itself is :func:`._binary_fit.fit_binary_index`.
     """
-    from scipy.stats import norm
+    from .._deferred import norm
 
     fit = fit_binary_index(X_poly, T, "probit")
     beta = fit["beta"]

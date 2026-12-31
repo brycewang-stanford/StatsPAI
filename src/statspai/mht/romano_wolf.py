@@ -45,9 +45,9 @@ from typing import Any, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats as sp_stats
 
 from .._aliases import accepts_aliases
+from .._deferred import stats as sp_stats
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
 from ..core._vcov_spec import accepts_vce

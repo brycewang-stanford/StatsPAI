@@ -13,8 +13,8 @@ from typing import Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from ..core.results import EconometricResults
 
 __all__ = ["RatioResults"]

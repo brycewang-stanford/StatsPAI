@@ -26,8 +26,8 @@ from typing import ClassVar, Literal, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats as sp_stats
 
+from .._deferred import stats as sp_stats
 from .._result_serialize import ResultProtocolMixin
 from ..core._linalg import lstsq as _lstsq
 from ._common import influence_function as _influence_function

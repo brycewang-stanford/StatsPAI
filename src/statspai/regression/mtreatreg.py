@@ -7,8 +7,8 @@ from typing import Any, List, Optional, Sequence, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._input_validation import weight_rule
 from ..core._call_record import records_call
 from ..core._units import column_scales, unscale_matrix

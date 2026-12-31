@@ -56,6 +56,15 @@ All notable changes to StatsPAI will be documented in this file.
   are the same, and the results differ from 1.69.0 by rounding only. Clustered
   standard errors of the other likelihood models (`sp.poisson`, `sp.ologit` and
   others) use the same faster sums.
+- **`import statspai` takes about half the time**, and the first regression
+  no longer waits for `scipy.stats`. SciPy's statistics, optimisation and
+  sparse modules, numba and polars are now loaded by the first computation
+  that needs them. Every public name is available as before, and p-values and
+  critical values are the same to the last bit.
+- **Small regressions take about a quarter less time.** This matters in loops
+  over many subsamples or outcomes. HC0 and HC1 standard errors of small
+  designs now use the same routine as large ones and can differ from 1.69.0 by
+  rounding.
 
 ### Fixed
 

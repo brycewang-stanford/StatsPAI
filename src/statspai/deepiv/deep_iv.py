@@ -89,9 +89,9 @@ from typing import Any, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats as sp_stats
 
 from .._aliases import accepts_aliases
+from .._deferred import stats as sp_stats
 from .._input_validation import check_columns
 from ..core.results import CausalResult
 from ..exceptions import AssumptionWarning

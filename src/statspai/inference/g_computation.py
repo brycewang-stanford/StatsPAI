@@ -37,8 +37,8 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core._reframe import reframe
 from ..core._validate import treatment_as_float as _treatment_as_float

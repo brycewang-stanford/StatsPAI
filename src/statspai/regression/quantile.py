@@ -24,10 +24,9 @@ from typing import Any, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
-from scipy.optimize import linprog
 
 from .._aliases import accepts_formula_first
+from .._deferred import linprog, stats
 from .._frame_input import accepts_frames
 from .._input_validation import (
     MissingPolicy,

@@ -29,8 +29,8 @@ from typing import Any, Dict
 
 import numpy as np
 from scipy.special import expit
-from scipy.stats import norm
 
+from .._deferred import norm
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import pinv as _pinv
 from ..exceptions import ConvergenceWarning

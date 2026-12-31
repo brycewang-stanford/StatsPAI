@@ -14,9 +14,10 @@ from typing import Any, Dict, List, Literal, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import optimize, stats
+from scipy import optimize
 
 from .._aliases import accepts_aliases
+from .._deferred import stats
 from .._input_validation import weight_rule
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call

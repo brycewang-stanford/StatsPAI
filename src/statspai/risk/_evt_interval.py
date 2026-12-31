@@ -89,7 +89,7 @@ def likelihood_interval(
     level. The boundary is followed from the maximum outwards in small steps
     by Newton's method. An end that cannot be reached is infinite.
     """
-    from scipy.stats import chi2
+    from .._deferred import chi2
 
     theta = np.asarray(theta, dtype=float)
     size = np.maximum(np.abs(theta), 0.1 * np.abs(theta).max())
@@ -203,7 +203,7 @@ def delta_interval(
 ) -> Tuple[float, float, float]:
     """Delta-method ``(lower, upper, se)``; ``extra`` is a variance added for
     quantities estimated apart from ``theta``."""
-    from scipy.stats import norm
+    from .._deferred import norm
 
     theta = np.asarray(theta, dtype=float)
     size = np.maximum(np.abs(theta), 0.1 * np.abs(theta).max())

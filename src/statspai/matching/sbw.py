@@ -48,8 +48,8 @@ from typing import List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import optimize
 
+from .._deferred import optimize
 from ..core._call_record import records_call
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core._linalg import lstsq as _lstsq
@@ -677,7 +677,7 @@ def _weighted_treatment_effect(
     variance around each arm's weighted mean, which also counts the
     outcome variation that balancing removed. See ``vce`` in :func:`sbw`.
     """
-    from scipy import stats as _stats
+    from .._deferred import stats as _stats
 
     w = np.asarray(w, dtype=float)
     t = T == 1

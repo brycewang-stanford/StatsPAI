@@ -13,8 +13,8 @@ from dataclasses import dataclass
 from typing import Callable, Dict, List, Optional, Tuple
 
 import numpy as np
-from scipy import stats
 
+from .._deferred import stats
 from ..core._linalg import lstsq as _lstsq
 from ..exceptions import IdentificationFailure
 

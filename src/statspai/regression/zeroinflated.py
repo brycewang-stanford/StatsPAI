@@ -36,10 +36,11 @@ from typing import Any, Callable, Dict, List, Literal, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import optimize, special, stats
+from scipy import special
 
 from .._aliases import accepts_aliases
 from .._default_change import external_stacklevel
+from .._deferred import optimize, stats
 from ..core._call_record import records_call
 from ..core._linalg import lstsq as _lstsq
 from ..core._units import column_scales

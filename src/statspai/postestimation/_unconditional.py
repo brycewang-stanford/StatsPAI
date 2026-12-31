@@ -30,8 +30,9 @@ from typing import Any, Optional
 
 import numpy as np
 import pandas as pd
-from scipy import special, stats
+from scipy import special
 
+from .._deferred import stats
 from ..core._linalg import matrix_rank as _matrix_rank
 from ..core._linalg import pinv as _pinv
 from ..exceptions import MethodIncompatibility

@@ -27,8 +27,8 @@ from typing import Any, Dict, List, Optional, Sequence
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core._units import column_scales
 from ..core.results import CausalResult

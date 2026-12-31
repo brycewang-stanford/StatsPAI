@@ -60,9 +60,9 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 from scipy.special import expit, logit
 
+from .._deferred import stats
 from .._input_validation import missing_named_columns, require_complete, weight_rule
 from .._result_serialize import ResultProtocolMixin
 from ..core._critical import level_label

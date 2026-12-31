@@ -41,8 +41,8 @@ papers (spec: ``docs/dev/cleanroom/evalue.md``).
 from typing import Any, Dict, Optional, Tuple
 
 import numpy as np
-from scipy import stats as sp_stats
 
+from .._deferred import stats as sp_stats
 from .._dict_result import DictResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
 

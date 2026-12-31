@@ -117,7 +117,7 @@ def itcv(
     ----------
     frank2000impact, frank2013what, larcker2010use
     """
-    from scipy import stats
+    from .._deferred import stats
 
     params = getattr(result, "params", None)
     ses = getattr(result, "std_errors", None)

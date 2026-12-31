@@ -46,8 +46,9 @@ import math
 from typing import List, Optional, Tuple
 
 import numpy as np
-from scipy import optimize, special, stats
+from scipy import special
 
+from .._deferred import optimize, stats
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import matrix_rank as _matrix_rank
 from ..core._mvn import draw_mvn

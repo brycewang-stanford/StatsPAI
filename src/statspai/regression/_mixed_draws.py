@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import numpy as np
-from scipy import stats
+
+from .._deferred import stats
 
 # fmt: off
 _PRIMES = [

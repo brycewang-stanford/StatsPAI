@@ -19,7 +19,9 @@ from __future__ import annotations
 from typing import Callable, List, Tuple
 
 import numpy as np
-from scipy import special, stats
+from scipy import special
+
+from .._deferred import stats
 
 Event = Callable[[float, float], float]
 _ROOT_TOL = 1e-5

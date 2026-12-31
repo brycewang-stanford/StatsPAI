@@ -9,9 +9,10 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, cast
 
 import numpy as np
 import pandas as pd
-from scipy import optimize, stats
+from scipy import optimize
 from scipy.special import expit, gammaln, xlogy
 
+from .._deferred import stats
 from ..exceptions import (
     ConvergenceWarning,
     DataInsufficient,

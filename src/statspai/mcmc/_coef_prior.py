@@ -14,8 +14,9 @@ import re
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 import numpy as np
-from scipy import linalg, special, stats
+from scipy import linalg, special
 
+from .._deferred import stats
 from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import MethodIncompatibility
 from ._core import log_mvnorm, normal_prior

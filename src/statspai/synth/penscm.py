@@ -29,8 +29,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import optimize, stats
 
+from .._deferred import optimize, stats
 from .._input_validation import check_columns
 from ..core.results import CausalResult
 from ._cite import bib_citation

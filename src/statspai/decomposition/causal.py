@@ -569,7 +569,7 @@ def mediation_decompose(
     se = None
     ci = None
     if inference == "analytical":
-        from scipy import stats as _st
+        from .._deferred import stats as _st
 
         def _ols_vcov(X: np.ndarray, r: np.ndarray) -> np.ndarray:
             s2 = float(r @ r) / (X.shape[0] - X.shape[1])

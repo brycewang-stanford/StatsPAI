@@ -22,9 +22,10 @@ from typing import Any, Dict, List, Optional
 
 import numpy as np
 import pandas as pd
-from scipy import optimize, special, stats
+from scipy import special
 
 from .._aliases import accepts_aliases
+from .._deferred import optimize, stats
 from .._input_validation import weight_rule
 from ..core._call_record import records_call
 from ..core._term_names import INTERCEPT, RENAMED_IN_SYSTEMS, attach_term_aliases

@@ -33,9 +33,9 @@ from typing import Any, Dict, Optional, Sequence
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 from scipy.linalg import solveh_banded
 
+from .._deferred import stats
 from .._result_serialize import ResultProtocolMixin
 from . import _lpx_common as C
 from ._lpx_linear import lead_outcome, shifted

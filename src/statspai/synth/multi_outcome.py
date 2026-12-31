@@ -27,9 +27,9 @@ from typing import Any, Dict, List
 
 import numpy as np
 import pandas as pd
-from scipy import stats as sp_stats
 
 from .._aliases import accepts_aliases
+from .._deferred import stats as sp_stats
 from .._input_validation import check_columns, require_complete_panel
 from ..core.results import CausalResult
 from ._core import placebo_rank_pvalue

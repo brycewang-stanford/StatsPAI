@@ -25,8 +25,8 @@ from typing import Any, ClassVar, Dict, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from ..exceptions import ConvergenceFailure, MethodIncompatibility
 from ._common import add_constant, logit_fit, logit_predict, prepare_frame
 from ._results import DecompResultMixin

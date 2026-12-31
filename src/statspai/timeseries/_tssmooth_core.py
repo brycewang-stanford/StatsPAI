@@ -12,8 +12,8 @@ import itertools
 from typing import Callable, Dict, Optional, Sequence, Tuple
 
 import numpy as np
-from scipy import optimize
 
+from .._deferred import optimize
 from ..core._linalg import lstsq as _lstsq
 
 # ---------------------------------------------------------------------------

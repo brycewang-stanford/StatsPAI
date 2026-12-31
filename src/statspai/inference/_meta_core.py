@@ -18,8 +18,8 @@ from __future__ import annotations
 from typing import Tuple
 
 import numpy as np
-from scipy import optimize as _optimize
 
+from .._deferred import optimize as _optimize
 from ..exceptions import MethodIncompatibility
 
 #: Between-study variance estimators accepted by the meta-regression core.

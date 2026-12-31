@@ -38,8 +38,8 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from ..exceptions import MethodIncompatibility
 from ..regression._choice_design import _same
 from ..regression._mprobit_predict import repeat_cases, wide_frame

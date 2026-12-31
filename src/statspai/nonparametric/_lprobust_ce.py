@@ -36,8 +36,8 @@ from typing import Any, Callable, Dict, Literal, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import optimize
 
+from .._deferred import optimize
 from ..core._call_record import records_call
 from ..core._linalg import lstsq as _lstsq
 from ..exceptions import (

@@ -60,8 +60,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy.stats import norm
 
+from .._deferred import norm
 from ..core._linalg import lstsq as _any_lstsq
 from ..core._linalg import pinv as _pinv
 from ..exceptions import AssumptionWarning, DataInsufficient

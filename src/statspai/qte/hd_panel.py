@@ -48,9 +48,9 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
 from .._aliases import accepts_aliases
+from .._deferred import stats
 from .._result_serialize import ResultProtocolMixin
 from ..core._critical import level_label
 from ..core._linalg import lstsq as _lstsq

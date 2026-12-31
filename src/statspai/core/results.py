@@ -37,8 +37,8 @@ else:
 
 
 def _scipy_stats() -> Any:
-    """Lazily import ``scipy.stats`` for result-time inference only."""
-    from scipy import stats as _stats
+    """``scipy.stats``, loaded only for what ``scipy.special`` lacks."""
+    from .._deferred import stats as _stats
 
     return _stats
 
@@ -1418,7 +1418,7 @@ class EconometricResults:
         >>> list(fit.predict(new, what="prediction").columns)
         ['yhat', 'se', 'lower', 'upper']
         """
-        from scipy import stats as _stats
+        from .._deferred import stats as _stats
 
         valid = ("mean", "link", "confidence", "prediction")
         if what not in valid:
@@ -1600,7 +1600,8 @@ class EconometricResults:
         if name in ("identity", "none", ""):
             return None
         from scipy import special as _special
-        from scipy import stats as _stats
+
+        from .._deferred import stats as _stats
 
         known = {
             "log": np.exp,

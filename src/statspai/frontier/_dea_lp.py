@@ -25,8 +25,8 @@ from dataclasses import dataclass
 from typing import List, Optional, Tuple
 
 import numpy as np
-from scipy.optimize import linprog
 
+from .._deferred import linprog
 from ..exceptions import MethodIncompatibility, NumericalInstability
 
 RTS = ("vrs", "crs", "drs", "irs", "fdh", "fdh+", "add", "irs2")

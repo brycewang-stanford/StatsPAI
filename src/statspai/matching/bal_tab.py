@@ -28,8 +28,8 @@ from typing import Any, ClassVar, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy.stats import rankdata
 
+from .._deferred import rankdata
 from .._input_validation import refuse_weights, require_choice
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import MethodIncompatibility

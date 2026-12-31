@@ -16,9 +16,9 @@ from typing import Any, Dict, Literal, Optional, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 from scipy.special import xlogy
 
+from .._deferred import stats
 from .._dict_result import DictResult
 from .._input_validation import require_choice
 from ..exceptions import DataInsufficient, MethodIncompatibility

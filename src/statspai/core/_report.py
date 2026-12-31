@@ -213,7 +213,7 @@ def _iv_report(result: Any) -> Optional[Dict[str, Any]]:
             if tf_alpha is not None
             else None
         )
-        from scipy import stats
+        from .._deferred import stats
 
         z = float(stats.norm.ppf(1 - (1 - level) / 2))
         rep["basis"].append(
@@ -351,7 +351,7 @@ def _did_report(result: Any) -> Optional[Dict[str, Any]]:
     if coef is None or est is None or se is None or se <= 0:
         return None
     alpha = float(getattr(result, "alpha", 0.05) or 0.05)
-    from scipy import stats
+    from .._deferred import stats
 
     z = float(stats.norm.ppf(1 - alpha / 2))
     ci = getattr(result, "ci", None)

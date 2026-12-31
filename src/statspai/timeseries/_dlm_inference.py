@@ -18,8 +18,8 @@ from typing import Any, Callable, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from . import _smooth_derivs as _sd
 from ._statespace_core import hessian_steps, num_hessian
 

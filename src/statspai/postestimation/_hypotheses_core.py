@@ -12,8 +12,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from ..core._joint_wald import testable_restrictions
 from ..exceptions import MethodIncompatibility
 from ._covariance import AttrArray

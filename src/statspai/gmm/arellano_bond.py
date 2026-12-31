@@ -54,8 +54,8 @@ from typing import Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from ..core._call_record import records_call
 from ..core._validate import require_bool_flag as _require_bool
 from ..core._vcov_spec import accepts_vce

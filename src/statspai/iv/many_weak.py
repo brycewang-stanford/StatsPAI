@@ -46,8 +46,8 @@ from typing import Any, Dict, Optional, Sequence
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._result_serialize import ResultProtocolMixin
 from ..core._critical import level_label, normal_crit
 from ..core._linalg import lstsq as _lstsq

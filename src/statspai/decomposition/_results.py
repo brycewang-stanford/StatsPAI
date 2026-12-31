@@ -41,8 +41,8 @@ from typing import Any, ClassVar, Dict, Mapping, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._export_path import checks_export_path
 from .._result_serialize import ResultProtocolMixin, result_export_rows, result_to_dict
 

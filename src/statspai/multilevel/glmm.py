@@ -65,9 +65,10 @@ from typing import Any, Callable, Dict, List, Literal, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import special, stats
+from scipy import special
 from scipy.optimize import minimize
 
+from .._deferred import stats
 from .._frame_input import accepts_frames
 from .._input_validation import offset_rule
 from .._result_serialize import ResultProtocolMixin

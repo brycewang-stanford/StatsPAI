@@ -14,8 +14,8 @@ from typing import Any, Dict, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
 from ..core._linalg import lstsq as _lstsq

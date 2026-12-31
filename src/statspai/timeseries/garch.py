@@ -27,8 +27,8 @@ from typing import Any, List, Literal, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy.optimize import minimize
 
+from .._deferred import minimize
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
 from ..core._linalg import lstsq as _lstsq
@@ -168,7 +168,7 @@ class GARCHResult(ResultProtocolMixin):
 
     @property
     def pvalues(self) -> pd.Series:
-        from scipy import stats
+        from .._deferred import stats
 
         z = (self.params / self.std_errors).to_numpy(float)
         return pd.Series(2.0 * stats.norm.sf(np.abs(z)), index=self.params.index)

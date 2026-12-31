@@ -19,9 +19,9 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
 from .._aliases import accepts_aliases
+from .._deferred import stats
 from .._frame_input import accepts_frames
 from ..core._call_record import records_call
 from ..core._joint_wald import wald_or_nan

@@ -23,8 +23,9 @@ from typing import Any, List, Optional, Sequence
 
 import numpy as np
 import pandas as pd
-from scipy import optimize, special, stats
+from scipy import optimize, special
 
+from .._deferred import stats
 from .._input_validation import offset_rule
 from ..core._collinear import drop_collinear, scaled_qr
 from ..exceptions import DataInsufficient, MethodIncompatibility

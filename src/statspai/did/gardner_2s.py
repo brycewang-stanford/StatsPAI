@@ -52,9 +52,9 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import sparse
 
 from .._aliases import accepts_aliases
+from .._deferred import sparse
 from .._input_validation import check_columns, weight_rule
 from ..core._bootstrap import bootstrap_se as _bootstrap_se
 from ..core._call_record import records_call

@@ -43,9 +43,9 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
 from .._aliases import accepts_aliases, accepts_formula_first
+from .._deferred import stats
 from .._input_validation import missing_named_columns
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call

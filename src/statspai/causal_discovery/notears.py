@@ -23,9 +23,9 @@ from typing import Any, Dict, List, Optional
 import numpy as np
 import pandas as pd
 from scipy.linalg import expm
-from scipy.optimize import minimize
 
 from .._aliases import accepts_aliases
+from .._deferred import minimize
 from .._input_validation import check_columns
 from ..exceptions import DataInsufficient
 from ..utils._rng import preserve_global_rng

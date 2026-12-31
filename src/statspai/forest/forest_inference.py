@@ -51,9 +51,9 @@ from typing import TYPE_CHECKING, Any, Dict, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
 from .._aliases import accepts_aliases
+from .._deferred import stats
 from .._input_validation import require_choice, weight_rule
 from ..core._call_record import records_call
 from ..core._linalg import matrix_rank as _matrix_rank

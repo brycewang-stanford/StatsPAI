@@ -295,8 +295,7 @@ def _with_adapter(
     ``ln alpha``; it is differentiated in those three scalars (five-point
     stencil, step 5e-3) and the rest is the chain rule.
     """
-    from scipy import stats
-
+    from .._deferred import stats
     from ..postestimation._ldv_twopart import twopart_model
 
     model: Any = twopart_model(result)

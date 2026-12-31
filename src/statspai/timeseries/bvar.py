@@ -143,7 +143,7 @@ class BVARResult(ResultProtocolMixin):
         (exact); under the independent normal-Wishart prior the interval
         is the equal-tailed quantile interval of the Gibbs draws.
         """
-        from scipy import stats
+        from .._deferred import stats
 
         if self.coef_draws is not None:
             lo = (1.0 - level) / 2.0

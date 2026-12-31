@@ -19,7 +19,8 @@ from __future__ import annotations
 from typing import Any, Optional, Tuple
 
 import numpy as np
-from scipy import stats
+
+from ..._deferred import stats
 
 N_MARKERS_MRLAP = 1_150_000
 

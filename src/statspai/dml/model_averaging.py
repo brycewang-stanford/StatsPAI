@@ -626,7 +626,7 @@ def _aggregate_reps(
     """Median over repeated cross-fitting, as ``sp.dml(n_rep=)`` reports it:
     ``theta = median_r theta_r`` and
     ``se^2 = median_r (se_r^2 + (theta_r - theta)^2)``."""
-    from scipy import stats as sp_stats
+    from .._deferred import stats as sp_stats
 
     thetas = np.array([float(r.estimate) for r in reps])
     ses = np.array([float(r.se) for r in reps])
@@ -792,7 +792,7 @@ def dml_model_averaging(
     ['lasso', 'ridge']
     >>> print(r.summary())  # doctest: +SKIP
     """
-    from scipy import stats as sp_stats
+    from .._deferred import stats as sp_stats
 
     context = "dml_model_averaging"
     data = _require_dataframe(data, "data", context)

@@ -165,8 +165,7 @@ def apply_bias_correction(
     """Replace the estimate, gaps, placebo distribution, p-value and interval
     of a fitted classic synthetic control by their bias-corrected versions;
     the uncorrected ones go to ``model_info['uncorrected']``."""
-    from scipy import stats
-
+    from .._deferred import stats
     from ._core import (
         perfect_fit_floor,
         placebo_inversion_ci,

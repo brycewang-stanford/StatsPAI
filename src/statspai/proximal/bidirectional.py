@@ -22,8 +22,8 @@ from typing import Any, Dict, List, Literal, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._input_validation import clean_frame
 from ..core._bootstrap import bootstrap_se as _bootstrap_se
 from ..core.results import CausalResult

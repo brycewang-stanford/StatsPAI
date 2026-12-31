@@ -14,8 +14,8 @@ from typing import Any, Callable, ClassVar, List, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._result_serialize import ResultProtocolMixin
 from ..core.results import EconometricResults
 from ..exceptions import (

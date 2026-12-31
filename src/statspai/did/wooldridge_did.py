@@ -41,9 +41,9 @@ from typing import Any, Dict, List, Literal, Optional, Tuple, Union, cast
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
 from .._aliases import accepts_aliases
+from .._deferred import stats
 from .._deprecated_keywords import deprecated_keywords as _deprecated_keywords
 from .._input_validation import check_columns, missing_named_columns, weight_rule
 from ..core._call_record import records_call

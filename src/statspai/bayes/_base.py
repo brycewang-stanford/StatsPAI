@@ -1240,7 +1240,7 @@ class BayesianMTEResult(BayesianCausalResult):
         # weight_fn is still passed u (the natural scale for users)
         # but we transform internally before dotting with b_mte.
         if self.selection == "normal":
-            from scipy.stats import norm as _norm_dist
+            from .._deferred import norm as _norm_dist
 
             abscissa = _norm_dist.ppf(np.clip(u, PROBIT_CLIP, 1 - PROBIT_CLIP))
         else:

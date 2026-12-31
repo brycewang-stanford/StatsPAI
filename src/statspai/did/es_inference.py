@@ -34,8 +34,8 @@ from typing import Any, NamedTuple, Optional, Sequence
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from ..exceptions import MethodIncompatibility
 
 __all__ = ["EventStudyVcov", "event_study_vcov", "uniform_bands"]

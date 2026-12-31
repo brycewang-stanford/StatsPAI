@@ -49,9 +49,9 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy.optimize import linprog
 
 from .._aliases import accepts_aliases
+from .._deferred import linprog
 from ..core._linalg import lstsq as _lstsq
 from ..core._units import binary_scale
 

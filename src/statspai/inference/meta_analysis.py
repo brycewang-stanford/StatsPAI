@@ -30,8 +30,8 @@ from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Sequence, cast
 
 import numpy as np
-from scipy import stats
 
+from .._deferred import stats
 from .._result_serialize import ResultProtocolMixin
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import matrix_rank as _matrix_rank

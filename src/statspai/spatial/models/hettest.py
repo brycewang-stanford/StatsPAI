@@ -6,8 +6,8 @@ from typing import Any, List, Optional, Sequence, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats as sp_stats
 
+from ..._deferred import stats as sp_stats
 from ..._dict_result import DictResult
 from ...core._call_record import get_call_record
 from ...core._linalg import matrix_rank as _matrix_rank

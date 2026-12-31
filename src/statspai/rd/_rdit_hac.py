@@ -17,8 +17,8 @@ from __future__ import annotations
 from typing import NamedTuple
 
 import numpy as np
-from scipy import optimize, stats
 
+from .._deferred import optimize, stats
 from ..core._linalg import pinv as _pinv
 
 #: the reference needs products of n x n matrices

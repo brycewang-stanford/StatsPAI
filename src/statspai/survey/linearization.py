@@ -26,8 +26,8 @@ from typing import TYPE_CHECKING, Any, Callable, Dict, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats as sp_stats
 
+from .._deferred import stats as sp_stats
 from ..exceptions import MethodIncompatibility
 from .estimators import _design_dof, _design_vcov
 

@@ -18,9 +18,8 @@ import math
 from typing import Any, Optional
 
 import numpy as np
-from scipy.optimize import brentq
-from scipy.stats import norm
 
+from .._deferred import brentq, norm
 from ..exceptions import ConvergenceFailure, MethodIncompatibility
 from .power import PowerResult
 

@@ -45,8 +45,9 @@ import warnings
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
-from scipy import linalg, optimize
+from scipy import linalg
 
+from .._deferred import optimize
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import ConvergenceFailure, DataInsufficient, MethodIncompatibility

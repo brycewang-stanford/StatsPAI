@@ -17,8 +17,8 @@ from typing import List, Optional
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from ..core._bootstrap import bootstrap_se as _bootstrap_se
 from ..core._linalg import pinv as _pinv
 from ..core.results import CausalResult

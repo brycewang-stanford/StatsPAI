@@ -24,10 +24,9 @@ from typing import Callable, Dict, List, Optional
 
 import numpy as np
 import pandas as pd
-from scipy import stats
-from scipy.optimize import minimize
 
 from .._aliases import accepts_aliases
+from .._deferred import minimize, stats
 from ..core._call_record import records_call
 from ..core._term_names import INTERCEPT, RENAMED_IN_SYSTEMS, attach_term_aliases
 from ..core._units import column_scales, unscale_matrix

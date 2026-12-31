@@ -29,9 +29,9 @@ from typing import Any, Callable, Dict, List, Optional, Tuple, Union, cast
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
 from .._aliases import accepts_aliases
+from .._deferred import stats
 from .._result_serialize import ResultProtocolMixin, attach_result_protocol
 from ..core._covariates import expands_categorical_covariates
 from ..core._linalg import lstsq as _lstsq

@@ -28,8 +28,8 @@ from __future__ import annotations
 from typing import Any, Dict, Optional, Tuple
 
 import numpy as np
-from scipy import optimize
 
+from .._deferred import optimize
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import ConvergenceFailure, MethodIncompatibility

@@ -6,8 +6,8 @@ from typing import Any, List, Optional, Tuple, cast
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from ..core.utils import create_design_matrices
 from ..exceptions import (
     ColumnNotFound,

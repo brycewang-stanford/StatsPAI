@@ -37,8 +37,9 @@ from math import factorial
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
-from scipy import special, stats
+from scipy import special
 
+from .._deferred import stats
 from ..exceptions import MethodIncompatibility
 
 __all__ = ["cmtest"]

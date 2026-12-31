@@ -16,8 +16,8 @@ from dataclasses import dataclass
 from typing import Sequence
 
 import numpy as np
-from scipy import stats
 
+from .._deferred import stats
 from .._result_serialize import ResultProtocolMixin
 from ..core._critical import level_label
 from ..exceptions import DataInsufficient, MethodIncompatibility

@@ -850,7 +850,7 @@ def _inference(
     df_t: int,
     normal: bool,
 ) -> Tuple[pd.Series, pd.Series, pd.Series]:
-    from scipy import stats
+    from .._deferred import stats
 
     se = pd.Series(np.sqrt(np.clip(np.diag(V), 0.0, None)), index=params.index)
     with np.errstate(divide="ignore", invalid="ignore"):
@@ -1148,8 +1148,7 @@ def fit_feols_iv(p: Plan, fml: str, *, lean: bool = False) -> EconometricResults
     clusters its first stage on the first dimension only and refits it
     with singletons dropped, so its robust value can differ).
     """
-    from scipy import stats
-
+    from .._deferred import stats
     from ..fast.feols import _feols_fit
 
     k_ex, k_en = len(p.rhs), len(p.endog)

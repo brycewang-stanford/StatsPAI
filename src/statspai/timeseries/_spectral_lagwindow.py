@@ -17,8 +17,8 @@ import warnings
 from typing import Any, Dict, Tuple
 
 import numpy as np
-from scipy import stats
 
+from .._deferred import stats
 from ..exceptions import AssumptionWarning, DataInsufficient, MethodIncompatibility
 from .lrvar import _kernel_weights
 

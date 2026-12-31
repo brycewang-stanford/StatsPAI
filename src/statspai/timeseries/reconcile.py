@@ -308,7 +308,7 @@ class ReconcileResult(ResultProtocolMixin):
                 recovery_hint="Pass sd= (the base forecasts' standard "
                 "deviations) to sp.reconcile.",
             )
-        from scipy import stats
+        from .._deferred import stats
 
         if not np.isscalar(level) or isinstance(level, (str, bool)):
             raise MethodIncompatibility(

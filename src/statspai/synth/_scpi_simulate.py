@@ -13,8 +13,8 @@ import warnings
 from typing import Any, Dict, List, Optional, Union
 
 import numpy as np
-from scipy import optimize
 
+from .._deferred import optimize
 from ..exceptions import ConvergenceFailure, MethodIncompatibility
 from ._core import pow2_scale
 from ._scpi_insample import (

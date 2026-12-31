@@ -41,8 +41,8 @@ from typing import Any, Dict, List
 
 import numpy as np
 import pandas as pd
-from scipy.optimize import linprog
 
+from .._deferred import linprog
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
 from ..core._term_names import INTERCEPT

@@ -88,7 +88,7 @@ class NetworkHTEResult(ResultProtocolMixin):
         return result_to_dict(self)
 
     def summary(self) -> str:
-        from scipy.stats import norm
+        from .._deferred import norm
 
         z = norm.ppf(1 - self.ci_alpha / 2)
         d_ci = (

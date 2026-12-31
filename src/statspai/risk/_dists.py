@@ -26,7 +26,9 @@ from __future__ import annotations
 from typing import Any, Callable, Dict, Tuple
 
 import numpy as np
-from scipy import integrate, special, stats
+from scipy import integrate, special
+
+from .._deferred import stats
 
 _LOG2PI = float(np.log(2.0 * np.pi))
 

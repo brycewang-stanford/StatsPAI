@@ -6,8 +6,8 @@ import warnings
 from typing import Any, Dict, Optional, Tuple
 
 import numpy as np
-from scipy import stats as sp_stats
 
+from ..._deferred import stats as sp_stats
 from ...exceptions import MethodIncompatibility
 from ..weights.core import W
 from ._base import SpatialStatistic, permutation_pvalue

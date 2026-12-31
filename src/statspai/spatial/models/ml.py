@@ -21,11 +21,9 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 import numpy as np
 import pandas as pd
 from scipy import sparse
-from scipy import (  # noqa: F401  (sp_stats reserved for future SE work)
-    stats as sp_stats,
-)
 from scipy.optimize import minimize_scalar
 
+from ..._deferred import stats as sp_stats
 from ...core._call_record import records_call
 from ...core._collinear import drop_collinear, independent_columns
 from ...core._linalg import matrix_rank as _matrix_rank

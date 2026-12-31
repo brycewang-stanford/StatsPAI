@@ -14,8 +14,8 @@ from typing import Any, Dict
 
 import numpy as np
 from scipy.special import expit
-from scipy.stats import norm
 
+from .._deferred import norm
 from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import ConvergenceWarning, MethodIncompatibility
 

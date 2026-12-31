@@ -30,8 +30,9 @@ def _t_logcdf(z: np.ndarray, nu: float) -> np.ndarray:
 def _log_cdf(z: Any, dof: Any) -> Any:
     """Log distribution function of Student's t (normal for infinite ``dof``).
     Imaginary parts are complex steps and enter to first order."""
-    from scipy import stats
     from scipy.special import gammaln
+
+    from .._deferred import stats
 
     zr, nu = np.real(z), float(np.real(dof))
     if np.isinf(nu):
@@ -208,7 +209,7 @@ class SkewTModel:
         1)``-variate t (normal) probability. By quadrature in one and two
         dimensions (absolute error below 1e-12), by quasi-Monte Carlo (about
         1e-5) in more."""
-        from scipy import stats
+        from .._deferred import stats
 
         rows, single = self._rows(x)
         d, w, delta = self.dim, self._omega(), self._delta()
@@ -256,7 +257,7 @@ class SkewTModel:
     def _t_cdf(self, z: np.ndarray, corr: np.ndarray) -> float:
         """Multivariate t probability below ``z`` by scipy's quasi-Monte Carlo
         rule."""
-        from scipy import stats
+        from .._deferred import stats
 
         law = stats.multivariate_t(np.zeros(z.size), corr, df=self.dof, seed=0)
         return float(law.cdf(z, maxpts=60000 * z.size))

@@ -6,8 +6,8 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from ..exceptions import MethodIncompatibility
 from ._workflow_common import AGG_TYPE, ESTIMAND_TEXT, ESTIMATOR_LABEL, facts_of, fmt
 from ._workflow_spec import DiDStep

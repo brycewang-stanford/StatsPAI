@@ -53,7 +53,7 @@ def _probit_fit(
     y: np.ndarray, X: np.ndarray, max_iter: int = 100, tol: float = 1e-8
 ) -> Tuple[np.ndarray, np.ndarray]:
     """Probit MLE via Newton-Raphson."""
-    from scipy.stats import norm
+    from .._deferred import norm
 
     n, k = X.shape
     beta = np.zeros(k)
@@ -124,14 +124,14 @@ def _probit_fit(
 
 
 def _probit_predict(beta: np.ndarray, X: np.ndarray) -> np.ndarray:
-    from scipy.stats import norm
+    from .._deferred import norm
 
     return np.asarray(norm.cdf(np.clip(X @ beta, -8, 8)))
 
 
 def _probit_oim_vcov(y: np.ndarray, X: np.ndarray, beta: np.ndarray) -> np.ndarray:
     """Inverse observed information of the probit log likelihood (Stata e(V))."""
-    from scipy.stats import norm
+    from .._deferred import norm
 
     eta = X @ beta
     q = 2.0 * y - 1.0
@@ -335,7 +335,7 @@ def fairlie(
         if model == "logit":
             pr = 1.0 / (1.0 + np.exp(-eta))
             return np.asarray(pr * (1.0 - pr))
-        from scipy.stats import norm
+        from .._deferred import norm
 
         return np.asarray(norm.pdf(eta))
 
@@ -502,7 +502,7 @@ def bauer_sinning(
         if model == "logit":
             p = logit_predict(bm, Xm)
             return np.asarray(p * (1.0 - p))
-        from scipy.stats import norm
+        from .._deferred import norm
 
         return np.asarray(norm.pdf(Xm @ bm))
 

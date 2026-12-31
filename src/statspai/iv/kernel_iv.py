@@ -534,7 +534,7 @@ def kernel_iv(
             else np.nan
         )
     if not np.isfinite(sup_band):
-        from scipy import stats
+        from .._deferred import stats
 
         sup_band = stats.norm.ppf(1 - alpha / 2)
     ci_low = h_hat - sup_band * sd

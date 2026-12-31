@@ -327,7 +327,7 @@ def bcf_factor_exposure(
         total_var += se_k**2
 
     per_factor = pd.DataFrame(records).set_index("factor")
-    from scipy.stats import norm as _norm
+    from .._deferred import norm as _norm
 
     z = _norm.ppf(1 - alpha / 2)
     total_se = float(np.sqrt(max(total_var, 0.0)))

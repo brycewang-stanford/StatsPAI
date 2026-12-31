@@ -23,6 +23,7 @@ References
 
 from __future__ import annotations
 
+import functools
 import inspect
 import warnings
 from dataclasses import dataclass
@@ -30,8 +31,8 @@ from typing import Any, Dict, List, Literal, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats as sp_stats
 
+from .._deferred import stats as sp_stats
 from .._result_serialize import ResultProtocolMixin
 from ..core._joint_wald import is_singular, wald_or_drop
 from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
@@ -332,7 +333,11 @@ _RECTANGLE_LOOSE_TOL = 1e-5
 #: process still differ around the eighth digit, and nothing here can
 #: change that.
 _RECTANGLE_SEED = 20221115
-_CDF_TAKES_RNG = "rng" in inspect.signature(sp_stats.multivariate_normal.cdf).parameters
+
+
+@functools.lru_cache(maxsize=1)
+def _cdf_takes_rng() -> bool:
+    return "rng" in inspect.signature(sp_stats.multivariate_normal.cdf).parameters
 
 
 def _rectangle_tol(k: int) -> float:
@@ -370,7 +375,7 @@ def _normal_rectangle_probability(
         # to five pre-periods; beyond that see ``_rectangle_tol``.
         tol = _rectangle_tol(len(mean))
         extra: Dict[str, Any] = (
-            {"rng": np.random.default_rng(_RECTANGLE_SEED)} if _CDF_TAKES_RNG else {}
+            {"rng": np.random.default_rng(_RECTANGLE_SEED)} if _cdf_takes_rng() else {}
         )
         prob = float(
             mvn.cdf(

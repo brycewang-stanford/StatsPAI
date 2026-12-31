@@ -43,8 +43,8 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._input_validation import check_columns, require_choice, weight_rule
 from ..core._binned_kde import binned_gaussian_kde
 from ..core._call_record import records_call

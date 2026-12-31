@@ -18,7 +18,9 @@ from __future__ import annotations
 from typing import Any
 
 import numpy as np
-from scipy import optimize, special
+from scipy import special
+
+from .._deferred import optimize
 
 
 def _derivative(fun: Any, mu: np.ndarray, room: np.ndarray) -> np.ndarray:

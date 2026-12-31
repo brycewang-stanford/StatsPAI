@@ -180,7 +180,7 @@ FAMILIES: Dict[str, _Family] = {
 
 def frozen(dist: str, params: Mapping[str, float]) -> Any:
     """The scipy distribution with these parameters."""
-    from scipy import stats
+    from .._deferred import stats
 
     p = {k: float(v) for k, v in params.items()}
     if dist == "gamma":
@@ -210,7 +210,7 @@ def frozen(dist: str, params: Mapping[str, float]) -> Any:
 
 def frozen_returns(dist: str, params: Mapping[str, float]) -> Any:
     """The scipy distribution of a ``normal`` / ``t`` / ``std`` / ``ged`` fit."""
-    from scipy import stats
+    from .._deferred import stats
 
     v = [float(params[k]) for k in params.keys()]
     if dist == "normal":

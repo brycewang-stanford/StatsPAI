@@ -12,8 +12,8 @@ from typing import Any, Callable, List, Optional, Sequence, Tuple, cast
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import MethodIncompatibility
 from . import _smooth_derivs as _sd

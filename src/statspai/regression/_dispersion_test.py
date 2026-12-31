@@ -12,8 +12,8 @@ from __future__ import annotations
 from typing import Any, Callable, Dict, Optional, Union
 
 import numpy as np
-from scipy import stats
 
+from .._deferred import stats
 from ..exceptions import MethodIncompatibility
 
 __all__ = ["dispersiontest"]

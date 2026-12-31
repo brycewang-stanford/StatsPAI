@@ -62,10 +62,9 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats
-from scipy.optimize import minimize
 
 from .._aliases import accepts_aliases
+from .._deferred import minimize, stats
 from ..core._call_record import records_call
 from ..core._joint_wald import efficient_weight
 from ..core._linalg import matrix_rank as _matrix_rank

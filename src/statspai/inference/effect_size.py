@@ -24,8 +24,9 @@ from typing import Any, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import optimize, special, stats
+from scipy import special
 
+from .._deferred import optimize, stats
 from ..core._linalg import lstsq as _lstsq
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from .rank_tests import ClassicTestResult, _column, _frame, _groups

@@ -341,7 +341,7 @@ def sequential_sdid(
     agg_var = float(np.sum((w**2) * (valid["se"].to_numpy() ** 2)))
     agg_se = float(np.sqrt(agg_var))
     # Normal-approx CI
-    from scipy import stats as _stats
+    from .._deferred import stats as _stats
 
     z = _stats.norm.ppf(1 - alpha / 2)
     agg_ci = (agg_att - z * agg_se, agg_att + z * agg_se)

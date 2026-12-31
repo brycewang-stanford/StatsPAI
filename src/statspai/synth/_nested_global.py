@@ -32,7 +32,7 @@ from typing import Any, Dict, List, Tuple
 import numpy as np
 from scipy import optimize
 
-from ..core._numba_kernels import _NUMBA_CACHE, njit
+from ..core._numba_jit import _NUMBA_CACHE, njit
 
 __all__ = ["solve_nested_global"]
 

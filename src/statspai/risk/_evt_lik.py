@@ -213,7 +213,9 @@ def gev_return_level_profile_ci(
     maxima: np.ndarray, theta: np.ndarray, ll_max: float, k: float, conf: float
 ) -> Tuple[float, float]:
     """Profile-likelihood interval of the ``k``-block return level."""
-    from scipy import optimize, stats
+    from scipy import optimize
+
+    from .._deferred import stats
 
     yp = -np.log(1.0 - 1.0 / k)
     crit = 0.5 * float(stats.chi2.ppf(conf, 1))

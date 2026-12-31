@@ -17,8 +17,8 @@ References
 from typing import Any, Dict, Literal, Optional, Tuple
 
 import numpy as np
-from scipy import stats
 
+from .._deferred import stats
 from ..exceptions import MethodIncompatibility
 
 __all__ = ["vuong"]

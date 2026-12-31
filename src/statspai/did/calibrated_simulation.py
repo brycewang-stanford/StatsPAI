@@ -1132,7 +1132,7 @@ def _assemble(
     alpha: float,
     n_sims: int,
 ) -> DidSimulationStudy:
-    from scipy import stats
+    from .._deferred import stats
 
     crit = float(stats.norm.ppf(1.0 - alpha / 2.0))
     rows: List[Dict[str, Any]] = []

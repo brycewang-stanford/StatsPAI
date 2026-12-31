@@ -8,8 +8,9 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import linalg, special, stats
+from scipy import linalg, special
 
+from .._deferred import stats
 from .._frame_input import accepts_frames
 from ..exceptions import ConvergenceFailure, ConvergenceWarning, MethodIncompatibility
 from ..output._lineage import records_provenance

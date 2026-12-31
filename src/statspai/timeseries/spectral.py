@@ -17,8 +17,9 @@ from typing import Any, ClassVar, Dict, Literal, Optional, Sequence, Tuple, Unio
 
 import numpy as np
 import pandas as pd
-from scipy import special, stats
+from scipy import special
 
+from .._deferred import stats
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import DataInsufficient, MethodIncompatibility

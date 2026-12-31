@@ -21,8 +21,8 @@ from dataclasses import dataclass, field
 from typing import List, Optional
 
 import numpy as np
-from scipy import stats
 
+from .._deferred import stats
 from .._result_serialize import ResultProtocolMixin
 
 __all__ = ["MRPressoResult", "mr_presso"]

@@ -19,9 +19,10 @@ from typing import Any, Dict, List, Optional, Sequence, Type, Union
 
 import numpy as np
 import pandas as pd
-from scipy import optimize, special, stats
+from scipy import special
 
 from .._aliases import accepts_aliases
+from .._deferred import optimize, stats
 from .._frame_input import accepts_frames
 from .._input_validation import MissingPolicy, checks_input
 from ..core._call_record import records_call

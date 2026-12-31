@@ -35,8 +35,8 @@ from typing import Any, Optional
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._result_serialize import ResultProtocolMixin
 from ..core._linalg import lstsq as _lstsq
 from ..core._units import column_scales

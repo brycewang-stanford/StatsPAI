@@ -26,9 +26,9 @@ from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats as sp_stats
 
 from .._default_change import external_stacklevel
+from .._deferred import stats as sp_stats
 from ..core._joint_wald import ROUNDING, testable_restrictions
 from ..core._linalg import matrix_rank as _matrix_rank
 from ..exceptions import MethodIncompatibility

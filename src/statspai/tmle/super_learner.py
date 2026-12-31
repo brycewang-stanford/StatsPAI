@@ -25,9 +25,9 @@ Statistical Applications in Genetics and Molecular Biology, 6(1). [@vanderlaan20
 from typing import TYPE_CHECKING, Any, List, Optional
 
 import numpy as np
-from scipy.optimize import minimize
 
 from .._aliases import accepts_aliases
+from .._deferred import minimize
 from ..core._learners import positive_class_proba
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._sl_tools import fit_one, learner_name, resolve_folds, takes_weights

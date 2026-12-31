@@ -26,9 +26,9 @@ from typing import Any, Callable, Dict, List, Literal, Optional, Sequence, Tuple
 import numpy as np
 import pandas as pd
 from scipy import special as sp_special
-from scipy import stats as sp_stats
 
 from .._aliases import accepts_aliases
+from .._deferred import stats as sp_stats
 from .._input_validation import require_choice
 from ..core._call_record import records_call
 from ..core._linalg import lstsq as _lstsq

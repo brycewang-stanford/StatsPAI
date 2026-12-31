@@ -31,10 +31,10 @@ from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import optimize, stats
 
 from .._aliases import accepts_aliases
 from .._default_change import external_stacklevel
+from .._deferred import optimize, stats
 from ..core._call_record import records_call
 from ..core._diag_keys import DiagnosticsDict
 from ..core._linalg import pinv as _pinv

@@ -13,8 +13,9 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Union
 
 import numpy as np
 import pandas as pd
-from scipy import optimize, special, stats
+from scipy import optimize, special
 
+from .._deferred import stats
 from .._frame_input import accepts_frames
 from .._input_validation import check_columns
 from ..exceptions import DataInsufficient, MethodIncompatibility

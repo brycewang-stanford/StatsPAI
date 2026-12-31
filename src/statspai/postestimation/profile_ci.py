@@ -166,7 +166,7 @@ def profile_ci(
             f"profile_ci: expects a fitted model, not {type(result).__name__}.",
             recovery_hint="Pass the result of sp.logit, sp.poisson, sp.glm, ...",
         )
-    from scipy import stats
+    from .._deferred import stats
 
     level = float(getattr(result, "alpha", 0.05) if alpha is None else alpha)
     if not 0.0 < level < 1.0:

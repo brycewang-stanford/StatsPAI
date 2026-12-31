@@ -42,8 +42,8 @@ import warnings
 from typing import Any, Dict, List, Sequence, Union
 
 import numpy as np
-from scipy import stats
 
+from .._deferred import stats
 from ..core._joint_wald import is_singular
 from ..exceptions import AssumptionWarning, MethodIncompatibility
 

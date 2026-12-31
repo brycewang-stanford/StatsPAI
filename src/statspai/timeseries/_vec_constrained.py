@@ -290,8 +290,7 @@ def finish_restricted(
     small-sample one that Stata's ``vec`` uses for every standard error."""
     import warnings
 
-    from scipy import stats
-
+    from .._deferred import stats
     from ..exceptions import AssumptionWarning
 
     sw = cns_fit["sw"]

@@ -222,7 +222,7 @@ def _cohort_codes(values: pd.Series) -> np.ndarray:
 
 
 def _normal_row(estimate: float, var: float, alpha: float) -> Dict[str, float]:
-    from scipy import stats
+    from .._deferred import stats
 
     se = float(np.sqrt(max(var, 0.0)))
     z = float(stats.norm.ppf(1 - alpha / 2))
@@ -393,8 +393,7 @@ def did_forest(
     [@gavrilova2025difference], [@callaway2021difference],
     [@athey2019generalized], [@aytug2026fixed]
     """
-    from scipy import stats
-
+    from .._deferred import stats
     from ..forest.causal_forest import CausalForest
 
     if not isinstance(data, pd.DataFrame):

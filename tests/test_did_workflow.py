@@ -183,7 +183,7 @@ def test_pretrend_test_and_power_are_the_public_ones(wf, reference):
     # (SciPy >= 1.16). Earlier SciPy integrates with a routine whose
     # generator cannot be seeded: two calls differ around the eighth digit.
     pre = importlib.import_module("statspai.did.pretrends")
-    if pre._CDF_TAKES_RNG:
+    if pre._cdf_takes_rng():
         assert ev["slope_power_80"] == slope
     else:
         assert ev["slope_power_80"] == pytest.approx(slope, rel=1e-5)

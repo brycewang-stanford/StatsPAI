@@ -22,8 +22,8 @@ from typing import Any, Dict, List, Optional
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._input_validation import require_choice
 from .._result_serialize import ResultProtocolMixin
 from ..core._collinear import independent_columns
@@ -308,8 +308,7 @@ class VARResult(ResultProtocolMixin):
         shares = fevd_shares(theta)
         extra: Dict[str, np.ndarray] = {}
         if ci is not None:
-            from scipy import stats
-
+            from .._deferred import stats
             from . import irf_bands
             from ._var_constrained import refuse_constrained
 

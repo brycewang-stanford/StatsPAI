@@ -176,7 +176,7 @@ def fitstat(result: Any, *, mz_divisor: Literal["n-1", "n"] = "n-1") -> pd.Serie
     >>> bool(0 < fs["r2_mcfadden"] < 1)
     True
     """
-    from scipy import stats
+    from .._deferred import stats
 
     if mz_divisor not in ("n-1", "n"):
         raise MethodIncompatibility(

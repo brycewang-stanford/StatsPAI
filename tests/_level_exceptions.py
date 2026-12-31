@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from typing import Dict, List, Tuple
 
-from statspai.did.pretrends import _CDF_TAKES_RNG
+from statspai.did.pretrends import _cdf_takes_rng
 
 # ------------------------------------------------- limits of another kind
 INVERTED = "the end of the set of null values the test does not reject"
@@ -257,7 +257,7 @@ EXCEPTIONS: Dict[str, Reasons] = {
     ],
 }
 
-if not _CDF_TAKES_RNG:  # SciPy before 1.16 integrates with draws nothing can seed
+if not _cdf_takes_rng():  # SciPy before 1.16 integrates with draws nothing can seed
     EXCEPTIONS["pretrends_slope_for_power"].append(
         (r"unseeded result\.achieved_power", "the integral moves in the eighth digit")
     )

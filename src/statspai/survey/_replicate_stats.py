@@ -10,8 +10,8 @@ from typing import TYPE_CHECKING, Any, List, Optional, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats as sp_stats
 
+from .._deferred import stats as sp_stats
 from ..exceptions import MethodIncompatibility
 
 if TYPE_CHECKING:

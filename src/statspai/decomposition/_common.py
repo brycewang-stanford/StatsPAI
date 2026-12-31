@@ -12,9 +12,9 @@ from typing import Callable, Optional, Sequence, Tuple, Union, cast
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
 from .._default_change import external_stacklevel
+from .._deferred import stats
 from .._input_validation import require_choice
 from ..core._binned_kde import binned_density_at, silverman_bandwidth
 from ..core._linalg import lstsq as _lstsq

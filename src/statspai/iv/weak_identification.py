@@ -42,9 +42,9 @@ from typing import Callable, Dict, List, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
 from .._default_change import external_stacklevel
+from .._deferred import stats
 from .._result_serialize import ResultProtocolMixin
 from ..core._joint_wald import JointWald, wald_or_drop, wald_or_nan
 from ..core._linalg import lstsq as _lstsq

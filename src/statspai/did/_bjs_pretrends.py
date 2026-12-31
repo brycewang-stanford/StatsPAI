@@ -63,9 +63,8 @@ from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import sparse, stats
-from scipy.sparse.linalg import lsqr
 
+from .._deferred import lsqr, sparse, stats
 from ..core._joint_wald import wald_or_drop
 from ..exceptions import MethodIncompatibility
 

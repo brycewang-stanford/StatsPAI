@@ -104,7 +104,7 @@ class DistributionFitResult(DictResult):
         if self["dist"] in FAMILIES:
             return frozen(self["dist"], self["params"])
         if self["dist"] in ("ghyp", "hyp", "nig"):
-            from scipy import stats
+            from .._deferred import stats
 
             p = dict(self["params"])
             lam = _ghyp.fixed_order(self["dist"], p)
@@ -143,7 +143,7 @@ class DistributionFitResult(DictResult):
             ``statistic``, ``pvalue`` (fully specified null), and with
             ``n_boot > 0`` ``pvalue_bootstrap`` and ``n_boot``.
         """
-        from scipy import stats
+        from .._deferred import stats
 
         if self["dist"] in ("poisson", "negative binomial", "geometric"):
             raise MethodIncompatibility(
@@ -251,7 +251,7 @@ class DistributionFitResult(DictResult):
             gamma or normal fit lies on the boundary of the generalised
             hyperbolic family, where this approximation fails, and raises.
         """
-        from scipy.stats import chi2
+        from .._deferred import chi2
 
         fn = "DistributionFitResult.lr_test"
         big, small = self["dist"], restricted["dist"]

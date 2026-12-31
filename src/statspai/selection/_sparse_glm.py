@@ -21,9 +21,9 @@ from typing import Any, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import sparse
 from scipy.special import expit, xlogy
 
+from .._deferred import sparse
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 FAMILIES = ("gaussian", "binomial", "poisson")

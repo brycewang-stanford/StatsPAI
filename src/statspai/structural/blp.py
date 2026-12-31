@@ -53,8 +53,9 @@ from typing import Any, Optional
 
 import numpy as np
 import pandas as pd
-from scipy import optimize, stats
+from scipy import optimize
 
+from .._deferred import stats
 from .._input_validation import check_columns
 from ..core._collinear import independent_columns
 from ..core._linalg import pinv as _pinv

@@ -225,7 +225,7 @@ def xtrc(
     d = Bfill - b_star
     chi2 = float(np.einsum("ij,ijk,ik->", d, Vinv, d))
     df_c = int(keep.sum() - k)
-    from scipy import stats
+    from .._deferred import stats
 
     p_c = float(stats.chi2.sf(chi2, df_c))
 

@@ -20,8 +20,8 @@ from typing import Any, Callable, Dict, List, Literal, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._input_validation import check_columns, require_finite
 from ..core._validate import require_binary_treatment
 from ..core.results import CausalResult

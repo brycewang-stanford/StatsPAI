@@ -119,7 +119,7 @@ class FePoisResult(ResultProtocolMixin):
         with np.errstate(divide="ignore", invalid="ignore"):
             t = np.where(s > 0, b / s, np.nan)
         # Two-sided z-test; large-sample for fepois.
-        from scipy.stats import norm
+        from .._deferred import norm
 
         p = 2.0 * norm.sf(np.abs(t))
         return pd.DataFrame(

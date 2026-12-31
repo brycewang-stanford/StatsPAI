@@ -13,8 +13,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._input_validation import check_columns, require_complete
 from ..core._call_record import records_call
 from ..core._joint_wald import wald_or_drop
@@ -574,8 +574,7 @@ def blp_test(
     >>> blp["proxy_source"]
     'cross_fit'
     """
-    from scipy import stats as _st
-
+    from .._deferred import stats as _st
     from . import _cddf
 
     Y, D, p, B, S, p_source, s_source = _cddf_inputs(
@@ -716,8 +715,7 @@ def gate_test(
     if y is None or treat is None or covariates is None:
         return _gate_descriptive(result, data, by, n_groups, alpha)
 
-    from scipy import stats as _st
-
+    from .._deferred import stats as _st
     from . import _cddf
 
     data = _align_rows(result, data, len(_extract_cate(result)), "gate_test()")

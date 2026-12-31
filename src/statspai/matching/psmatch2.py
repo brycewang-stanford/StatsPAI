@@ -539,7 +539,8 @@ class PSMatch2Result(ResultProtocolMixin):
         """
         try:
             import matplotlib.pyplot as plt
-            from scipy import stats as _stats
+
+            from .._deferred import stats as _stats
         except ImportError as exc:  # pragma: no cover
             raise ImportError("matplotlib + scipy required for psplot().") from exc
 
@@ -878,7 +879,7 @@ class PSMatch2Result(ResultProtocolMixin):
         se_s = fres.se if hasattr(fres, "se") else fres.std_errors
         beta = float(coef[did_col])
         se = float(se_s[did_col])
-        from scipy import stats as _stats
+        from .._deferred import stats as _stats
 
         z = _stats.norm.ppf(1 - alpha / 2)
         # An undefined standard error has no test (it used to be given
@@ -1048,8 +1049,7 @@ def _apply_ties_ate(
     ``refit`` maps a vector of row positions (a bootstrap sample) to the
     score of those rows; it is what ``se='bootstrap'`` resamples with.
     """
-    from scipy import stats as _stats
-
+    from .._deferred import stats as _stats
     from ._psmatch2_nn import psmatch2_nn
 
     if method not in ("neighbor", "nearest", "nn") or distance != "propensity":
@@ -1727,8 +1727,7 @@ def psmatch2(
             alpha=alpha,
         )
     if pairs:
-        from scipy import stats as _stats
-
+        from .._deferred import stats as _stats
         from ._radius_pairs import radius_pairs
 
         pooled = radius_pairs(

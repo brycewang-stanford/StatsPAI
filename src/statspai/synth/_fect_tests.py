@@ -35,8 +35,8 @@ from __future__ import annotations
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
-from scipy import stats
 
+from .._deferred import stats
 from ..core._joint_wald import wald_or_nan
 from ..exceptions import DataInsufficient, MethodIncompatibility
 

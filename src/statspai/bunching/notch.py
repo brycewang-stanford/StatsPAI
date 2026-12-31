@@ -29,9 +29,9 @@ from typing import Any, Dict, List, NamedTuple, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import optimize
-from scipy import stats as sp_stats
 
+from .._deferred import optimize
+from .._deferred import stats as sp_stats
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
 from ..core.results import CausalResult

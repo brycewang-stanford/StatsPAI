@@ -10,7 +10,9 @@ maximiser and the quadrature sensitivity check.
 from typing import Any, Dict, Optional, Tuple
 
 import numpy as np
-from scipy import special, stats
+from scipy import special
+
+from .._deferred import stats
 
 # The panel likelihood is
 #

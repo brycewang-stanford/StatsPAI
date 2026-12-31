@@ -15,8 +15,8 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy.stats import chi2, norm
 
+from .._deferred import chi2, norm
 from .._frame_input import accepts_frames
 from .._result_serialize import ResultProtocolMixin
 from ..core._joint_wald import wald_or_drop

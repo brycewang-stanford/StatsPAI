@@ -395,7 +395,7 @@ def decision_summary(
             warn_wald_instead(float(eff_alpha), float(native_alpha))
     if ci is None and est is not None and se is not None and se > 0:
         # Normal-approximation interval at eff_alpha.
-        from scipy.stats import norm
+        from .._deferred import norm
 
         z = float(norm.ppf(1 - eff_alpha / 2))
         ci = (est - z * se, est + z * se)

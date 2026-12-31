@@ -161,7 +161,7 @@ class ARIMAResult(ResultProtocolMixin):
     @property
     def pvalues(self) -> pd.Series:
         """Two-sided p-values from the normal reference distribution."""
-        from scipy import stats
+        from .._deferred import stats
 
         z = (self.params / self.se).to_numpy()
         return pd.Series(
@@ -182,7 +182,7 @@ class ARIMAResult(ResultProtocolMixin):
         pd.DataFrame
             Indexed by parameter name with ``lower`` / ``upper`` columns.
         """
-        from scipy import stats
+        from .._deferred import stats
 
         z = stats.norm.ppf(1.0 - alpha / 2.0)
         lower = self.params - z * self.se
@@ -363,7 +363,7 @@ class ARIMAResult(ResultProtocolMixin):
             if self.boxcox is not None:
                 out = back_transform_frame(out, self.boxcox, self.biasadj)
             return out
-        from scipy import stats
+        from .._deferred import stats
 
         z = float(stats.norm.ppf(1.0 - alpha / 2.0))
         out = pd.DataFrame(

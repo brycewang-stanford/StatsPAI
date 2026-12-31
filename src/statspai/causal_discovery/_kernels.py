@@ -11,9 +11,10 @@ from __future__ import annotations
 from typing import Callable, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
-from scipy import linalg, stats
+from scipy import linalg
 from scipy.spatial.distance import pdist, squareform
 
+from .._deferred import stats
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 Width = Union[str, float]

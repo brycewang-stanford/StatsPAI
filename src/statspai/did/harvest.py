@@ -431,7 +431,7 @@ def harvest_did(
     # units enters the standard error. For ``n_treated`` the weights are
     # estimated cohort shares and their influence function is added
     # (did::aggte(type = "dynamic")).
-    from scipy.stats import norm as _norm
+    from .._deferred import norm as _norm
 
     event_rows = []
     horizon_if_cols: List[np.ndarray] = []
@@ -484,7 +484,7 @@ def harvest_did(
     # base period g-1 and the control units, so they are not independent.
     pre_idx = np.flatnonzero(event_study["relative_time"].to_numpy() < 0)
     if len(pre_idx) > 0 and (event_study["se"].iloc[pre_idx] > 0).all():
-        from scipy.stats import chi2 as _chi2
+        from .._deferred import chi2 as _chi2
 
         b_pre = event_study["att"].to_numpy()[pre_idx]
         if_pre = horizon_if[:, pre_idx]
@@ -519,7 +519,7 @@ def harvest_did(
         }
 
     # --- CI / p-value -----------------------------------------------------
-    from scipy.stats import norm
+    from .._deferred import norm
 
     z = norm.ppf(1 - alpha / 2)
     ci = (agg - z * agg_se, agg + z * agg_se)

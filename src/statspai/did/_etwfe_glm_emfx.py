@@ -8,8 +8,8 @@ from typing import Any, Dict, Optional
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._etwfe_glm_design import normalise_scale

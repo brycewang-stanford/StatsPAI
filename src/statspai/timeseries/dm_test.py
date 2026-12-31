@@ -13,8 +13,8 @@ from typing import Any, Dict, Optional
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from ..core._call_record import records_call
 from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
 

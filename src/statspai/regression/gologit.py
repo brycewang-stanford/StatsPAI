@@ -24,9 +24,10 @@ from typing import Any, Dict, List, Optional, Sequence, Union
 
 import numpy as np
 import pandas as pd
-from scipy import optimize, special, stats
+from scipy import special
 
 from .._aliases import accepts_aliases
+from .._deferred import optimize, stats
 from ..core._call_record import records_call
 from ..core._term_names import attach_constant_synonyms
 from ..core._vcov import ml_vcov

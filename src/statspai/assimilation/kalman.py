@@ -175,7 +175,7 @@ def _kalman_filter(
 
     z = 1.959963984540054  # Φ^{-1}(1 - α/2) with α = 0.05
     if alpha != 0.05:
-        from scipy.stats import norm as _norm
+        from .._deferred import norm as _norm
 
         z = float(_norm.ppf(1 - alpha / 2))
     sd = np.sqrt(np.maximum(P, 0.0))

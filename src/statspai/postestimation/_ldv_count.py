@@ -30,8 +30,8 @@ import re
 from typing import Any, List, Optional, Tuple, cast
 
 import numpy as np
-from scipy import stats
 
+from .._deferred import stats
 from ..exceptions import MethodIncompatibility
 from ._ldv_models import _LDVModel, _Option
 

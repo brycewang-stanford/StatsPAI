@@ -45,6 +45,7 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 import numpy as np
 import pandas as pd
 
+from ._missing_cells import complete_rows
 from ._spec_counter import (
     first_search_warning,
     is_resample,
@@ -783,7 +784,7 @@ def _run(
     used = [y] + spec["regressors"] + fe + (cluster_cols or [])
     used = [c for i, c in enumerate(used) if c not in used[:i]]
     frame = data
-    mask = data[used].notna().all(axis=1).to_numpy()
+    mask = complete_rows(data, used)
     if not mask.all():
         frame = data.loc[mask]
     if len(frame) < 4:

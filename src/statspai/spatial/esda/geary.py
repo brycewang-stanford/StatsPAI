@@ -5,8 +5,8 @@ from __future__ import annotations
 from typing import Any, Optional
 
 import numpy as np
-from scipy import stats as sp_stats
 
+from ..._deferred import stats as sp_stats
 from ..weights.core import W
 from ._base import SpatialStatistic, permutation_pvalue
 

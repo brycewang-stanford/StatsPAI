@@ -23,8 +23,8 @@ from typing import Any, Dict, List, Optional, Sequence, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._input_validation import check_columns
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 from ._prtest_cc import yates_one_sample, yates_two_sample

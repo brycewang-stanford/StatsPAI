@@ -53,11 +53,10 @@ from typing import Any, Callable, List, Optional
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 from scipy.linalg import solve_triangular
-from scipy.optimize import minimize
 
 from .._aliases import accepts_aliases
+from .._deferred import minimize, stats
 from ..core._call_record import records_call
 from ..core._joint_wald import efficient_weight, is_singular
 from ..core._linalg import pinv as _pinv

@@ -12,8 +12,8 @@ import warnings
 from typing import Any, Dict, Literal, Optional, get_args
 
 import numpy as np
-from scipy import stats
 
+from .._deferred import stats
 from .._dict_result import DictResult
 from ..exceptions import AssumptionWarning, DataInsufficient, MethodIncompatibility
 from ._common import as_returns, check_alpha, portfolio_returns

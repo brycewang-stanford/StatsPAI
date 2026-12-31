@@ -373,7 +373,7 @@ def bcf_ordinal(
         step_se = float(step.se)
         cum_ate_var = cum_ate_var + (step_se**2 if np.isfinite(step_se) else np.nan)
         ate_ses[k] = float(np.sqrt(cum_ate_var))
-        from scipy.stats import norm as _norm
+        from .._deferred import norm as _norm
 
         z = _norm.ppf(1 - alpha / 2)
         ate_lower[k] = ate_values[k] - z * ate_ses[k]

@@ -1,10 +1,8 @@
 """
-Numba-accelerated computational kernels for StatsPAI.
+Least-squares fit and sandwich covariance kernels shared by the package.
 
-Provides JIT-compiled hot-path routines for OLS estimation, sandwich
-covariance matrices, and clustered standard errors.  When Numba is not
-installed the module exposes pure-NumPy fallbacks so the rest of the
-package never breaks.
+Plain NumPy: numba takes 0.1 s to import, more than a regression, and none
+of these needs it any more. What is still compiled is in ``_numba_jit``.
 
 Usage inside StatsPAI
 ---------------------
@@ -13,49 +11,9 @@ Usage inside StatsPAI
 
 from __future__ import annotations
 
-from pathlib import Path
-from typing import Any, Callable, TypeVar, cast
+from typing import cast
 
 import numpy as np
-
-from ._linalg import lstsq as _lstsq
-from ._projection import _LARGE, weighted_gram
-
-_DecoratedFn = TypeVar("_DecoratedFn", bound=Callable[..., Any])
-
-# --------------------------------------------------------------------------- #
-#  Numba availability detection
-# --------------------------------------------------------------------------- #
-
-try:
-    from numba import njit, prange  # type: ignore[import-untyped]
-
-    HAS_NUMBA = True
-except ImportError:  # pragma: no cover
-    HAS_NUMBA = False
-
-    # Transparent no-op decorator so the pure-Python definitions below
-    # compile without any change in call signature.
-    def njit(
-        *args: Any,
-        **kwargs: Any,
-    ) -> Callable[[_DecoratedFn], _DecoratedFn] | _DecoratedFn:
-        """Identity decorator when numba is absent."""
-
-        def _wrap(fn: _DecoratedFn) -> _DecoratedFn:
-            return fn
-
-        if args and callable(args[0]):
-            return cast(_DecoratedFn, args[0])
-        return _wrap
-
-    def prange(*args: Any, **kwargs: Any) -> range:
-        """Mimic ``numba.prange`` as a plain ``range``."""
-        return range(*args, **kwargs)
-
-
-_NUMBA_CACHE = HAS_NUMBA and Path(__file__).exists()
-
 
 # --------------------------------------------------------------------------- #
 #  Optional Rust backend: ``statspai_hdfe.cluster_meat`` sums the meat over
@@ -64,6 +22,8 @@ _NUMBA_CACHE = HAS_NUMBA and Path(__file__).exists()
 #  sorted-block kernels stay for callers that already hold sorted data.
 # --------------------------------------------------------------------------- #
 from .._rust_backend import rust as _rust_hdfe  # noqa: E402
+from ._linalg import lstsq as _lstsq
+from ._projection import _LARGE, weighted_gram
 
 _HAS_RUST_CLUSTER = _rust_hdfe is not None
 
@@ -115,23 +75,6 @@ def ols_fit(
 # --------------------------------------------------------------------------- #
 
 
-@njit(cache=_NUMBA_CACHE)
-def _sandwich_meat_hc0(X: np.ndarray, residuals: np.ndarray) -> np.ndarray:
-    """Meat of HC0 sandwich: X' diag(e^2) X."""
-    n, k = X.shape
-    out = np.zeros((k, k))
-    for i in range(n):
-        e2 = residuals[i] * residuals[i]
-        for j in range(k):
-            xj = X[i, j] * e2
-            for m in range(j, k):
-                out[j, m] += xj * X[i, m]
-    for j in range(k):
-        for m in range(j + 1, k):
-            out[m, j] = out[j, m]
-    return out
-
-
 def sandwich_hc(
     X: np.ndarray,
     residuals: np.ndarray,
@@ -157,12 +100,9 @@ def sandwich_hc(
     hc_type = hc_type.lower()
 
     if hc_type in ("hc0", "hc1"):
-        if n * k * k >= _LARGE:
-            # one BLAS product per block of rows: ten times the compiled
-            # triple loop on a design with sixty columns
-            meat = weighted_gram(X, residuals**2)
-        else:
-            meat = _sandwich_meat_hc0(X, residuals)
+        # one BLAS product per block of rows: ten times a compiled triple
+        # loop on a design with sixty columns, and no compiler to import
+        meat = weighted_gram(X, residuals**2)
         if hc_type == "hc1":
             meat = meat * (n / (n - k))
     elif hc_type in ("hc2", "hc3"):
@@ -184,44 +124,6 @@ def sandwich_hc(
 # --------------------------------------------------------------------------- #
 #  Clustered standard errors (fast path)
 # --------------------------------------------------------------------------- #
-
-
-@njit(cache=_NUMBA_CACHE)
-def _cluster_meat_sorted(
-    X: np.ndarray,
-    residuals: np.ndarray,
-    cluster_starts: np.ndarray,
-    cluster_ends: np.ndarray,
-) -> np.ndarray:
-    """
-    Compute cluster-robust meat matrix when data is pre-sorted by cluster.
-
-    Parameters
-    ----------
-    cluster_starts, cluster_ends : 1-d int arrays of length G
-        cluster_starts[g] is the first row of cluster g;
-        cluster_ends[g] is one-past-the-last row.
-    """
-    k = X.shape[1]
-    G = cluster_starts.shape[0]
-    meat = np.zeros((k, k))
-    score_g = np.zeros(k)
-
-    for g in range(G):
-        # zero out
-        for j in range(k):
-            score_g[j] = 0.0
-        for i in range(cluster_starts[g], cluster_ends[g]):
-            for j in range(k):
-                score_g[j] += X[i, j] * residuals[i]
-        for j in range(k):
-            for m in range(j, k):
-                meat[j, m] += score_g[j] * score_g[m]
-    # symmetrise
-    for j in range(k):
-        for m in range(j + 1, k):
-            meat[m, j] = meat[j, m]
-    return meat
 
 
 def cluster_meat(

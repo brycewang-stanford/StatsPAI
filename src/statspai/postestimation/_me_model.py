@@ -18,8 +18,8 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union, 
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._input_validation import refuse_weights
 from ..exceptions import AssumptionWarning, MethodIncompatibility
 from ._contrast_specs import (

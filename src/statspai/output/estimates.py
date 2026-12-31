@@ -28,9 +28,9 @@ from typing import Any, Dict, List, NoReturn, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats as sp_stats
 
 from .._aliases import accepts_aliases
+from .._deferred import stats as sp_stats
 from .._result_serialize import attach_result_protocol, result_to_dict
 from . import _format as _format_module
 

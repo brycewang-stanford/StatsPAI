@@ -31,8 +31,8 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, Sequence, Tuple
 
 import numpy as np
-from scipy import stats
 
+from .._deferred import stats
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import DataInsufficient
 

@@ -15,8 +15,9 @@ import warnings
 from typing import List, Optional
 
 import numpy as np
-from scipy import optimize, stats
+from scipy import optimize
 
+from .._deferred import stats
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import MethodIncompatibility
 

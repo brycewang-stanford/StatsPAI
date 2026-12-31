@@ -30,8 +30,8 @@ from dataclasses import dataclass
 from typing import Any, List, Optional, Tuple
 
 import numpy as np
-from scipy import stats
 
+from .._deferred import stats
 from .._result_serialize import ResultProtocolMixin
 from ..core._binned_kde import binned_gaussian_kde
 from ..core._critical import level_label

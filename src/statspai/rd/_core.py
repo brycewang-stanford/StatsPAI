@@ -34,8 +34,8 @@ from typing import Optional, Sequence, Tuple, Union, cast
 
 import numpy as np
 from scipy import linalg as _sp_linalg
-from scipy import stats as _sp_stats
 
+from .._deferred import stats as _sp_stats
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import pinv as _pinv
 

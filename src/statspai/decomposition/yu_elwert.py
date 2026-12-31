@@ -152,7 +152,7 @@ class YuElwertResult(DecompResultMixin):
             if self.se and se_key in self.se and self.se[se_key] > 0:
                 se = self.se[se_key]
                 z = abs(val) / se if se > 0 else 0.0
-                from scipy.stats import norm
+                from .._deferred import norm
 
                 pval = 2 * norm.sf(z)
                 line += f"   SE={se:.4f}{sig_stars(pval):<3s}"
@@ -208,7 +208,7 @@ class YuElwertResult(DecompResultMixin):
             return super().confint(alpha=alpha, which="detailed")
         if not self.se:
             return None
-        from scipy.stats import norm
+        from .._deferred import norm
 
         z = float(norm.ppf(1 - alpha / 2))
         out: Dict[str, Tuple[float, float]] = {}
@@ -650,7 +650,7 @@ def yu_elwert_decompose(
     ci: Optional[Dict[str, Tuple[float, float]]] = None
     boot_failures = 0
     if inference == "analytic":
-        from scipy import stats as _st
+        from .._deferred import stats as _st
 
         m_coef, _ = _fit_within_cell_outcome(y_arr, X, t_arr, r_arr)
         p_coef = _fit_within_group_propensity(t_arr, X, r_arr)

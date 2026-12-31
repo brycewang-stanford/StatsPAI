@@ -56,8 +56,8 @@ from typing import Any, ClassVar, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._frame_input import accepts_frames
 from .._result_serialize import ResultProtocolMixin
 from ..core._linalg import lstsq as _lstsq

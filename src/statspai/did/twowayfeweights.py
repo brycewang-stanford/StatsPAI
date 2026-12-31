@@ -36,9 +36,9 @@ from typing import Any, Dict, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import sparse, stats
 
 from .._aliases import accepts_aliases
+from .._deferred import sparse, stats
 from .._input_validation import missing_named_columns, weight_rule
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core._linalg import lstsq as _lstsq

@@ -32,8 +32,9 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import optimize, stats
+from scipy import optimize
 
+from .._deferred import stats
 from ..exceptions import (
     AssumptionWarning,
     DataInsufficient,

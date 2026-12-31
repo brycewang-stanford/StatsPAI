@@ -27,11 +27,11 @@ from typing import Dict, List, Optional
 
 import numpy as np
 import pandas as pd
-from scipy import stats as sp_stats
 from sklearn.base import BaseEstimator, clone
 from sklearn.ensemble import GradientBoostingRegressor
 
 from .._aliases import accepts_aliases
+from .._deferred import stats as sp_stats
 from .._frame_input import accepts_frames
 from .._input_validation import check_columns
 from ..core._covariates import expands_categorical_covariates as _expands_categorical

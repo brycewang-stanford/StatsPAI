@@ -1699,7 +1699,7 @@ def _dispatch_estimator(
         summary = cf.average_treatment_effect(target_sample="all")
         ate = float(summary["estimate"])
         se = float(summary["se"])
-        from scipy import stats as _st
+        from .._deferred import stats as _st
 
         z = float(_st.norm.ppf(1 - alpha / 2))
         ci = (ate - z * se, ate + z * se)

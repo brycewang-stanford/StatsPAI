@@ -42,7 +42,8 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional
 
 import numpy as np
-from scipy import stats
+
+from .._deferred import stats
 
 
 def sw_first_stage(

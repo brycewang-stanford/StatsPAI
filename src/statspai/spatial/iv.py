@@ -371,7 +371,7 @@ def spatial_iv(
     vcov = G @ ((Q * (resid**2)[:, None]).T @ Q) @ G.T
     se = np.sqrt(np.diag(vcov))
 
-    from scipy.stats import norm
+    from .._deferred import norm
 
     with np.errstate(divide="ignore", invalid="ignore"):
         zstat = beta / se

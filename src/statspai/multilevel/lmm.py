@@ -44,9 +44,9 @@ from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple, cast
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 from scipy.optimize import minimize
 
+from .._deferred import stats
 from .._frame_input import accepts_frames
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call

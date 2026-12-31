@@ -20,8 +20,9 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import linalg, special, stats
+from scipy import linalg, special
 
+from .._deferred import stats
 from .._frame_input import accepts_frames
 from .._input_validation import check_columns, offset_rule, weight_rule
 from .._result_serialize import ResultProtocolMixin

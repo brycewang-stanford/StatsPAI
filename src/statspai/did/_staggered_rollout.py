@@ -914,8 +914,7 @@ def staggered_rollout(
     ----------
     roth2023efficient
     """
-    from scipy import stats as _stats
-
+    from .._deferred import stats as _stats
     from ..core.results import CausalResult
 
     grid, is_scalar = _event_time_grid(event_time)

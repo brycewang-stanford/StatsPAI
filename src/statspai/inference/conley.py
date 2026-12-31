@@ -47,10 +47,9 @@ from typing import Any, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
-from scipy.spatial import cKDTree
 
 from .._aliases import accepts_aliases
+from .._deferred import cKDTree, stats
 from .._input_validation import require_complete
 from ..core._fit_rows import fit_rows
 from ..core._projection import recentre

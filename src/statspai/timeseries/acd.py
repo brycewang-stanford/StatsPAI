@@ -21,10 +21,9 @@ from typing import Any, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
-from scipy.optimize import minimize
 from scipy.special import gammaln, loggamma
 
+from .._deferred import minimize, stats
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
 from ..core._units import unit_scale

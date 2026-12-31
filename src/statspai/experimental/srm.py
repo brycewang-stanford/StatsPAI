@@ -20,8 +20,8 @@ from typing import Any, Dict, Hashable, List, Mapping, Optional, Sequence, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats as _stats
 
+from .._deferred import stats as _stats
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import (
     AssumptionWarning,

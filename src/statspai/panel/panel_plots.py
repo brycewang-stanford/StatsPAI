@@ -80,7 +80,7 @@ def plot_coef(
     (fig, ax)
     """
     plt = _get_plt()
-    from scipy import stats as sp_stats
+    from .._deferred import stats as sp_stats
 
     params = result.params
     se = result.std_errors
@@ -580,7 +580,7 @@ def plot_compare(
     (fig, ax)
     """
     plt = _get_plt()
-    from scipy import stats as sp_stats
+    from .._deferred import stats as sp_stats
 
     names = list(results.keys())
     n_models = len(names)

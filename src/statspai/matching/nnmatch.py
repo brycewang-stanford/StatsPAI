@@ -54,8 +54,8 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._input_validation import check_columns
 from ..core._collinear import drop_collinear, independent_columns
 from ..core._linalg import lstsq as _lstsq

@@ -1140,7 +1140,7 @@ def iv_diag(
     se_2sls = _se_2sls_robust(
         _Yt, _Dt, _Zt, W, beta_2sls, cluster=cluster_arr, vcov=vcov, n_absorbed=fe_dof
     )
-    from scipy import stats
+    from .._deferred import stats
 
     t_2sls = beta_2sls / se_2sls if se_2sls > 0 else np.nan
     p_2sls = float(2 * stats.norm.sf(abs(t_2sls))) if np.isfinite(t_2sls) else np.nan
@@ -1530,8 +1530,7 @@ def iv_compare(
     >>> [round(b, 2) for b in tab['estimate']]  # true beta 1.5
     [1.41, 1.41, 1.42, 1.39]
     """
-    from scipy import stats
-
+    from .._deferred import stats
     from . import _dispatch  # late import to avoid circulars
 
     z_crit = float(stats.norm.ppf(1 - alpha / 2))

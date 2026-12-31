@@ -18,8 +18,8 @@ from typing import Any, Dict, List, Optional, Sequence
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from ..core._joint_wald import wald_or_nan
 from ..core._linalg import lstsq as _lstsq
 from ..exceptions import IdentificationFailure, MethodIncompatibility

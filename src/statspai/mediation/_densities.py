@@ -11,9 +11,9 @@ from __future__ import annotations
 from typing import Optional, Tuple
 
 import numpy as np
-from scipy import stats
 from scipy.special import gammaln
 
+from .._deferred import stats
 from ..exceptions import ConvergenceFailure, MethodIncompatibility
 from . import _med_core as mc
 

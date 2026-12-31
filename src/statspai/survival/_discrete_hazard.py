@@ -22,10 +22,10 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 from scipy.special import expit
 
 from .._aliases import accepts_aliases
+from .._deferred import stats
 from ..core._call_record import records_call
 from ..exceptions import (
     AssumptionWarning,

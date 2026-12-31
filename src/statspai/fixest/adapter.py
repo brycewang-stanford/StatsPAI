@@ -328,7 +328,7 @@ def _tail_pvalues(tstat: pd.Series, pval: pd.Series, df_t: Any, kind: str) -> pd
     """
     if not isinstance(df_t, (int, float, np.integer, np.floating)) or not df_t > 0:
         return pval
-    from scipy import stats
+    from .._deferred import stats
 
     t = np.abs(np.asarray(tstat, dtype=float))
     least_squares = kind in ("Feols", "Feiv", "FeolsCompressed")

@@ -26,8 +26,8 @@ from __future__ import annotations
 from typing import Any, Dict, List, Sequence, Union
 
 import numpy as np
-from scipy import stats
 
+from .._deferred import stats
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import pinv as _pinv
 from ..exceptions import MethodIncompatibility

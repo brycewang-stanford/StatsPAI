@@ -28,8 +28,8 @@ Liang, K.-Y. and Zeger, S.L. (1986).
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from ..core._fit_rows import fit_rows
 from ..core.results import EconometricResults
 from ..exceptions import MethodIncompatibility

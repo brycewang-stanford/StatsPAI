@@ -2175,8 +2175,7 @@ class StataSession:
         coefficient may be a plain column, an ``i.`` indicator or a product
         of those; with absorbed effects the line is refused.
         """
-        from scipy import stats as _stats
-
+        from ..._deferred import stats as _stats
         from ._stata_lexer import StataParseError
         from ._stata_lexer import parse as _parse
 

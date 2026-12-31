@@ -752,8 +752,7 @@ def _interval_fn(
     the rule ``sp.regtable(se_type='ci')`` prints. Models the table cannot
     read fall back to the normal.
     """
-    from scipy import stats as sp_stats
-
+    from .._deferred import stats as sp_stats
     from .estimates import _ci_bounds, _extract_model_data
 
     try:

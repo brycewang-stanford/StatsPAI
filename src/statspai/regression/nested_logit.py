@@ -24,9 +24,9 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Union
 
 import numpy as np
 import pandas as pd
-from scipy import optimize, stats
 
 from .._aliases import accepts_aliases
+from .._deferred import optimize, stats
 from .._input_validation import missing_named_columns
 from ..core._call_record import records_call
 from ..core._reframe import reframe

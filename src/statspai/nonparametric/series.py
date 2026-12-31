@@ -18,8 +18,8 @@ from typing import Any, Dict, List, Optional, Sequence
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._input_validation import check_columns
 from ..core._call_record import records_call
 from ..core._validate import require_numeric_columns

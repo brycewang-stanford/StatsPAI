@@ -19,8 +19,9 @@ import re
 from typing import Any, Callable, List, Optional, Tuple, Union
 
 import numpy as np
-from scipy import special, stats
+from scipy import special
 
+from .._deferred import stats
 from ..exceptions import MethodIncompatibility
 
 __all__ = ["MarginsExpression"]

@@ -28,8 +28,8 @@ from typing import Any, Optional, Sequence, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._input_validation import refuse_weights, require_columns
 from ..exceptions import AssumptionWarning, DataInsufficient, MethodIncompatibility
 from ._sens_engine import fnch_moments

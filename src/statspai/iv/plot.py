@@ -203,8 +203,7 @@ def _draw_ar_from_diag(result: Any, ax: Any, beta_grid: np.ndarray) -> None:
     freedom and same critical value, so the curve crosses the critical value
     at the ends of ``result.ar_ci``.
     """
-    from scipy import stats as sstats
-
+    from .._deferred import stats as sstats
     from ..diagnostics.weak_iv import _ar_statistic
     from .iv_diag import _VARIANCE_NAMES
     from .weak_iv_ci import _residualize
@@ -255,7 +254,7 @@ def plot_ar_confidence_set(
     under arbitrarily weak instruments.
     """
     plt = _mpl()
-    from scipy import stats as sstats
+    from .._deferred import stats as sstats
 
     def grab(v: Any, cols: bool = False) -> np.ndarray:
         if isinstance(v, str):

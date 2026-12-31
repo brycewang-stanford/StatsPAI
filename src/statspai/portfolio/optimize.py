@@ -477,7 +477,7 @@ def portfolio_optimize(
 def _es_parity(
     assets: Assets, budgets: np.ndarray, total: float, alpha: float, fn: str
 ) -> np.ndarray:
-    from scipy.stats import norm
+    from .._deferred import norm
 
     if assets.mean is None:
         raise MethodIncompatibility(

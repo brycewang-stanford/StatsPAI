@@ -371,7 +371,7 @@ def check_reward_matrix(
 
 
 def value_summary(R: np.ndarray, actions: np.ndarray, alpha: float) -> Dict[str, Any]:
-    from scipy import stats
+    from .._deferred import stats
 
     n = R.shape[0]
     contrib = R[np.arange(n), actions]
@@ -487,8 +487,9 @@ def honest_value_summary(
     """
     import warnings
 
-    from scipy import stats
     from sklearn.model_selection import KFold
+
+    from .._deferred import stats
 
     n = R.shape[0]
     actions = np.empty(n, dtype=int)

@@ -8,8 +8,8 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple, Union, cast
 import numpy as np
 import pandas as pd
 from scipy.optimize import nnls
-from scipy.stats import norm
 
+from .._deferred import norm
 from .._frame_input import accepts_frames
 from .._input_validation import check_columns, weight_rule
 from .._result_serialize import ResultProtocolMixin

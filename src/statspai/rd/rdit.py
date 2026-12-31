@@ -19,8 +19,8 @@ from typing import Any, Optional
 
 import numpy as np
 import pandas as pd
-from scipy import stats as sp_stats
 
+from .._deferred import stats as sp_stats
 from .._input_validation import check_columns
 from ..core._call_record import records_call
 from ..core._linalg import lstsq as _lstsq

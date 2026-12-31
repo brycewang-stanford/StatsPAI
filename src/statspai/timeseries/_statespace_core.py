@@ -17,8 +17,8 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
-from scipy import optimize
 
+from .._deferred import optimize
 from ..core._linalg import pinv as _pinv
 from ..exceptions import MethodIncompatibility
 from . import _smooth_derivs as _sd

@@ -1538,7 +1538,7 @@ def cluster_wald_htz(
     if Q == 0.0:
         p_value = 1.0
     else:
-        from scipy import stats as _stats
+        from .._deferred import stats as _stats
 
         p_value = float(_stats.f.sf(F_stat, q, df2))
     return WaldTestResult(

@@ -19,10 +19,9 @@ from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import sparse, stats
-from scipy.sparse.linalg import lsqr
 
 from .._aliases import accepts_aliases
+from .._deferred import lsqr, sparse, stats
 from .._input_validation import (
     MissingPolicy,
     check_columns,
@@ -1635,7 +1634,7 @@ def _fit_untreated_twfe_sparse(
     time_covariates: Optional[List[str]] = None,
     fe: Optional[Sequence[str]] = None,
     weights: Optional[np.ndarray] = None,
-) -> Tuple[np.ndarray, np.ndarray, sparse.csr_matrix, sparse.csr_matrix]:
+) -> Tuple[np.ndarray, np.ndarray, "sparse.csr_matrix", "sparse.csr_matrix"]:
     """Fit untreated-only TWFE by sparse least squares and predict all rows.
 
     ``weights`` (estimation weights on the untreated rows) turn the solve

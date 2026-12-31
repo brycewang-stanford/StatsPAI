@@ -72,11 +72,10 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats as sp_stats
-from scipy.optimize import linprog
-from scipy.stats import rankdata
 
 from .._aliases import accepts_aliases
+from .._deferred import linprog, rankdata
+from .._deferred import stats as sp_stats
 from .._input_validation import check_columns
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability

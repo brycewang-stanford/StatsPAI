@@ -26,30 +26,29 @@ the demean into Polars' query plan.
 
 from __future__ import annotations
 
+import sys
 from typing import Any, List, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
 
-try:
-    import polars as pl  # type: ignore
-
-    _HAS_POLARS = True
-except ImportError:  # pragma: no cover
-    pl = None  # type: ignore
-    _HAS_POLARS = False
-
-try:
-    import pyarrow as pa  # type: ignore
-
-    _HAS_ARROW = True
-except ImportError:  # pragma: no cover
-    pa = None  # type: ignore
-    _HAS_ARROW = False
-
 from ..exceptions import MethodIncompatibility
-from .demean import demean as _fast_demean, DemeanInfo
-from .fepois import fepois as _fast_fepois, FePoisResult
+from .demean import DemeanInfo
+from .demean import demean as _fast_demean
+from .fepois import FePoisResult
+from .fepois import fepois as _fast_fepois
+
+
+def _is(obj: Any, library: str, kind: str) -> bool:
+    """Whether ``obj`` is a ``library.kind``, without importing the library.
+
+    An object of polars or pyarrow cannot exist before that library is loaded,
+    and loading polars takes longer than most fits.
+    """
+    module = sys.modules.get(library)
+    cls = getattr(module, kind, None) if module is not None else None
+    return cls is not None and isinstance(obj, cls)
+
 
 # ---------------------------------------------------------------------------
 # Conversion helpers
@@ -83,11 +82,11 @@ def _ensure_columnar_eager(obj: Any) -> Any:
     Polars LazyFrames are collected. Polars DataFrames and PyArrow Tables
     already expose eager column access and are returned unchanged.
     """
-    if _HAS_POLARS and isinstance(obj, pl.LazyFrame):
+    if _is(obj, "polars", "LazyFrame"):
         return obj.collect()
-    if _HAS_POLARS and isinstance(obj, pl.DataFrame):
+    if _is(obj, "polars", "DataFrame"):
         return obj
-    if _HAS_ARROW and isinstance(obj, pa.Table):
+    if _is(obj, "pyarrow", "Table"):
         return obj
     raise MethodIncompatibility(
         "expected polars DataFrame/LazyFrame or pyarrow Table, "
@@ -114,6 +113,8 @@ def _polars_to_numpy_zero_copy(series: Any) -> np.ndarray:
 
 def _arrow_to_numpy_zero_copy(column: Any) -> np.ndarray:
     """Best-effort conversion of a PyArrow ChunkedArray to NumPy."""
+    import pyarrow as pa
+
     try:
         return np.asarray(column.to_numpy(zero_copy_only=True))
     except (pa.ArrowInvalid, ValueError, TypeError):
@@ -121,9 +122,9 @@ def _arrow_to_numpy_zero_copy(column: Any) -> np.ndarray:
 
 
 def _column_names(df: Any) -> List[str]:
-    if _HAS_POLARS and isinstance(df, pl.DataFrame):
+    if _is(df, "polars", "DataFrame"):
         return list(df.columns)
-    if _HAS_ARROW and isinstance(df, pa.Table):
+    if _is(df, "pyarrow", "Table"):
         return list(df.column_names)
     raise MethodIncompatibility(
         f"unsupported columnar object type: {type(df).__name__}"
@@ -131,15 +132,15 @@ def _column_names(df: Any) -> List[str]:
 
 
 def _n_rows(df: Any) -> int:
-    if _HAS_ARROW and isinstance(df, pa.Table):
+    if _is(df, "pyarrow", "Table"):
         return int(df.num_rows)
     return len(df)
 
 
 def _column_to_numpy(df: Any, column: str) -> np.ndarray:
-    if _HAS_POLARS and isinstance(df, pl.DataFrame):
+    if _is(df, "polars", "DataFrame"):
         return _polars_to_numpy_zero_copy(df[column])
-    if _HAS_ARROW and isinstance(df, pa.Table):
+    if _is(df, "pyarrow", "Table"):
         return _arrow_to_numpy_zero_copy(df[column])
     raise MethodIncompatibility(
         f"unsupported columnar object type: {type(df).__name__}"
@@ -147,9 +148,9 @@ def _column_to_numpy(df: Any, column: str) -> np.ndarray:
 
 
 def _select_to_pandas(df: Any, cols: Sequence[str]) -> pd.DataFrame:
-    if _HAS_POLARS and isinstance(df, pl.DataFrame):
+    if _is(df, "polars", "DataFrame"):
         return df.select(cols).to_pandas()
-    if _HAS_ARROW and isinstance(df, pa.Table):
+    if _is(df, "pyarrow", "Table"):
         return df.select(cols).to_pandas()
     raise MethodIncompatibility(
         f"unsupported columnar object type: {type(df).__name__}"

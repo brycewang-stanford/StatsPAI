@@ -17,9 +17,10 @@ from typing import Any, Dict, List, NamedTuple, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import optimize, special, stats
+from scipy import special
 
 from .._aliases import accepts_aliases
+from .._deferred import optimize, stats
 from .._input_validation import MissingPolicy, checks_input, offset_rule, weight_rule
 from ..core._call_record import records_call
 from ..core._linalg import lstsq as _lstsq
@@ -3421,8 +3422,8 @@ def _ppmlhdfe_cr(
     ``sp.fepois`` on the same model.
     """
     import statsmodels.api as sm
-    from scipy import stats as _stats
 
+    from .._deferred import stats as _stats
     from ..inference.jackknife import glm_cr_vcov
 
     base = ppmlhdfe(
@@ -3509,8 +3510,8 @@ def _ppmlhdfe_conley(
     CR2/CR3 path (conleyreg's construction is dummy-based).
     """
     import statsmodels.api as sm
-    from scipy import stats as _stats
 
+    from .._deferred import stats as _stats
     from ..inference.jackknife import glm_conley_vcov
 
     if conley_lat is None or conley_lon is None or conley_cutoff is None:

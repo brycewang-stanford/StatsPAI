@@ -575,7 +575,7 @@ def threshold(
     lr = n * (sse - s_min) / s_min
     critical = float(-2.0 * np.log(1.0 - np.sqrt(1.0 - alpha)))
     if kink:
-        from scipy import stats
+        from .._deferred import stats
 
         z = float(stats.norm.ppf(1.0 - alpha / 2.0))
         interval: Tuple[float, float] = (

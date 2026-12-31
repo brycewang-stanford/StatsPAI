@@ -26,8 +26,8 @@ from typing import Any, Dict
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from ..core.results import CausalResult
 from ..exceptions import ConvergenceWarning, MethodIncompatibility, NumericalInstability
 from ..exceptions import warn as _sp_warn

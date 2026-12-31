@@ -21,9 +21,9 @@ from typing import Any, Dict, Literal, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
 from .._aliases import accepts_aliases
+from .._deferred import stats
 from ..core._call_record import records_call
 from ..core._linalg import pinv as _pinv
 from ..core._vcov_spec import accepts_vce

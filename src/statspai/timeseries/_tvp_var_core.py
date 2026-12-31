@@ -18,8 +18,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import optimize
 
+from .._deferred import optimize
 from .dlm import _kernels, dlm
 
 _LOG_2PI = float(np.log(2.0 * np.pi))

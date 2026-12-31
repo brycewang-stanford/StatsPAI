@@ -28,8 +28,8 @@ from typing import Any, Dict, List, Literal, Mapping, Optional
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._input_validation import check_columns, weight_rule
 from ..core._linalg import matrix_rank as _matrix_rank
 from ..core.results import EconometricResults

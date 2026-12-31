@@ -54,9 +54,9 @@ from typing import Any, Dict, List, Literal, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import optimize
-from scipy import stats as sp_stats
 
+from .._deferred import optimize
+from .._deferred import stats as sp_stats
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core._validate import require_binary_treatment
 from ..core._validate import treatment_as_float as _treatment_as_float

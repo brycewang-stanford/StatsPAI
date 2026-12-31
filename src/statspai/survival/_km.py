@@ -207,7 +207,7 @@ def km_table_weighted(
     conf_type: str,
 ) -> pd.DataFrame:
     """Life table of the weighted / delayed-entry Kaplan-Meier."""
-    from scipy import stats
+    from .._deferred import stats
 
     T = np.asarray(T, dtype=float)
     w = np.ones(len(T)) if w is None else np.asarray(w, dtype=float)

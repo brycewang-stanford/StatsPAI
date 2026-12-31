@@ -49,7 +49,8 @@ from typing import Any, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats as _sp_stats
+
+from .._deferred import stats as _sp_stats
 
 # Reuse the same star/format helpers that drive the table renderer so the
 # inline output and the in-table cell never disagree.

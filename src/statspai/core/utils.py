@@ -531,11 +531,12 @@ def _try_simple_numeric_design_matrices(
             return None
         if not _BARE_NAME_RE.match(term) or term not in data.columns:
             return None
+        if term in seen:
+            continue
         if not pd.api.types.is_numeric_dtype(data[term]):
             return None
-        if term not in seen:
-            x_names.append(term)
-            seen.add(term)
+        x_names.append(term)
+        seen.add(term)
 
     if not x_names and not intercept:
         return None
@@ -1250,7 +1251,11 @@ def _refuse_infinite_design(y: Any, X: Any, formula: str) -> None:
     counts: Dict[str, int] = {}
     for label, block in (("y", y), ("X", X)):
         try:
-            arr = np.asarray(block, dtype=float)
+            arr = (
+                block.to_numpy(dtype=float, copy=False)
+                if isinstance(block, pd.DataFrame)
+                else np.asarray(block, dtype=float)
+            )
         except (TypeError, ValueError):
             continue  # object columns: the estimator's own checks apply
         if arr.size == 0 or not np.isinf(arr).any():

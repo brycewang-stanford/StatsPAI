@@ -10,9 +10,9 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
 from .._aliases import accepts_aliases
+from .._deferred import stats
 from ..core._call_record import records_call
 from ..core._joint_wald import wald_or_nan
 from ..exceptions import (

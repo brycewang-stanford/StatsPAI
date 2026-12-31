@@ -14,7 +14,8 @@ from typing import Dict
 
 import numpy as np
 import pandas as pd
-from scipy import stats
+
+from .._deferred import stats
 
 
 def ancillary_table(

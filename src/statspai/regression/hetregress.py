@@ -18,9 +18,10 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import special, stats
+from scipy import special
 
 from .._aliases import accepts_formula_first
+from .._deferred import stats
 from ..core._call_record import records_call
 from ..core._joint_wald import wald_or_drop, wald_or_nan
 from ..core._linalg import lstsq as _lstsq

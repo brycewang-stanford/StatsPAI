@@ -27,7 +27,9 @@ from typing import Any, List, Optional, Tuple
 import numpy as np
 from scipy import fft
 from scipy.optimize import minimize
-from scipy.stats import norm, qmc
+from scipy.stats import qmc
+
+from .._deferred import norm
 
 __all__ = ["screen_klein_spady"]
 

@@ -21,8 +21,9 @@ import warnings
 from typing import Any, Callable, Dict, List, Sequence, Tuple, Union
 
 import numpy as np
-from scipy import optimize, stats
+from scipy import optimize
 
+from ..._deferred import stats
 from ...exceptions import AssumptionWarning, MethodIncompatibility
 
 __all__ = ["beta_search", "objective"]

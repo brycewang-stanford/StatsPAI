@@ -319,7 +319,7 @@ def pooltest(
     number of coefficients the unit regressions estimate together, ``N k``
     unless a regressor is collinear in some of them.
     """
-    from scipy import stats
+    from .._deferred import stats
 
     X, y = design.X, design.y
     n, k = X.shape

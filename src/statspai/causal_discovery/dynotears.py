@@ -30,8 +30,9 @@ from typing import List, Optional, Sequence
 
 import numpy as np
 import pandas as pd
-from scipy import linalg, optimize
+from scipy import linalg
 
+from .._deferred import optimize
 from .._result_serialize import ResultProtocolMixin
 
 __all__ = ["dynotears", "DYNOTEARSResult"]

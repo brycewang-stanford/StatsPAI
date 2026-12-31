@@ -260,7 +260,7 @@ def fit_index_ml(
 
 def likelihood_tests(ll: float, ll0: float, df: int) -> Dict[str, Any]:
     """LR chi2 against a nested model, its p-value and the pseudo R2."""
-    from scipy import stats
+    from .._deferred import stats
 
     lr = 2.0 * (ll - ll0)
     return {

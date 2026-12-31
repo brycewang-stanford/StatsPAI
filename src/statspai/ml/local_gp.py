@@ -284,7 +284,7 @@ class LocalGPResult(PredictionModel):
         and ``df`` of its Student t distribution, the standard deviation
         ``sd``, the bounds ``lower`` and ``upper`` of the interval for a new
         outcome, and the local ``lengthscale`` and ``nugget``."""
-        from scipy.stats import t as student
+        from .._deferred import t as student
 
         if not 0 < level < 1:
             raise MethodIncompatibility("local_gp: level must lie between 0 and 1.")

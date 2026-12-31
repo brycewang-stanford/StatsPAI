@@ -403,7 +403,7 @@ class StataAdapter(EngineAdapter):
         tstat = coef / se if se else None
         # Normal-approx inference so the report has CI/p even from a bare
         # coef/se dump; flagged via vcov label.
-        from scipy import stats as _st
+        from .._deferred import stats as _st
 
         crit = float(_st.norm.ppf(1.0 - spec.alpha / 2.0))
         ci_lower = coef - crit * se if se else None

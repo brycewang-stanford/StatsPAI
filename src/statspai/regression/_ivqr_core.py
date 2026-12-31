@@ -16,8 +16,8 @@ import warnings
 from typing import Callable, List, NamedTuple, Optional, Tuple, Union
 
 import numpy as np
-from scipy import optimize, stats
 
+from .._deferred import optimize, stats
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import pinv as _pinv
 from ..exceptions import MethodIncompatibility

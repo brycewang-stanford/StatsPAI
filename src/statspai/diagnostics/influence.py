@@ -20,8 +20,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 __all__ = ["influence_measures", "logit_influence", "logit_gof", "roc_area"]

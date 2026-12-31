@@ -52,8 +52,8 @@ from typing import Any, Dict, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import optimize, stats
 
+from .._deferred import optimize, stats
 from .._input_validation import check_columns
 from ..core._units import binary_scale
 from ..core.results import CausalResult

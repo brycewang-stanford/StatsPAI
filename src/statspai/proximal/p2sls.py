@@ -58,8 +58,8 @@ from typing import Any, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._input_validation import check_columns
 from ..core._linalg import pinv as _pinv
 from ..core.results import CausalResult

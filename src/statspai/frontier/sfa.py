@@ -35,9 +35,8 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 import pandas as pd
 from pandas import Series
-from scipy import stats
-from scipy.optimize import minimize
 
+from .._deferred import minimize, stats
 from .._frame_input import accepts_frames
 from ..core._call_record import records_call
 from ..core._label_guard import refuses_label_columns

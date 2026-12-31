@@ -22,8 +22,9 @@ from __future__ import annotations
 from typing import Callable, Tuple
 
 import numpy as np
-from scipy import optimize, special, stats
+from scipy import optimize, special
 
+from .._deferred import stats
 from ..core._linalg import lstsq as _lstsq
 from ..exceptions import ConvergenceFailure, MethodIncompatibility
 

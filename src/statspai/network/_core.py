@@ -31,12 +31,7 @@ from typing import Any, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-try:  # SciPy is a core dependency; the import guard is defensive only.
-    from scipy.sparse import csgraph, issparse
-
-    _HAVE_SCIPY = True
-except Exception:  # pragma: no cover - scipy is required at runtime
-    _HAVE_SCIPY = False
+from .._deferred import csgraph, issparse
 
 GraphLike = Any  # Graph | np.ndarray | scipy.sparse | W-like
 
@@ -46,7 +41,7 @@ __all__ = ["Graph", "as_graph", "shortest_path_lengths"]
 
 def _to_dense(adjacency: GraphLike) -> np.ndarray:
     """Coerce an adjacency-like object to a dense ``float`` ndarray."""
-    if _HAVE_SCIPY and issparse(adjacency):
+    if issparse(adjacency):
         return np.asarray(adjacency.toarray(), dtype=float)
     if hasattr(adjacency, "full"):  # W-like object
         full = adjacency.full()
@@ -398,8 +393,6 @@ def shortest_path_lengths(
     """
     use_w = g.is_weighted if weighted is None else weighted
     A = g.adjacency_matrix() if use_w else g.binary()
-    if not _HAVE_SCIPY:  # pragma: no cover - scipy always present at runtime
-        raise RuntimeError("scipy is required for shortest-path computations")
     D = csgraph.shortest_path(
         csgraph.csgraph_from_dense(A, null_value=0),
         method="D",

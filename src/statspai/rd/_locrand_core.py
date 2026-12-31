@@ -21,8 +21,8 @@ kernel, polynomial order, evaluation point and HC variance tried. See
 from typing import Iterator, List, Optional, Tuple
 
 import numpy as np
-from scipy import stats as sp_stats
 
+from .._deferred import stats as sp_stats
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 KERNELS = ("uniform", "triangular", "epanechnikov")

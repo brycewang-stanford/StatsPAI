@@ -55,8 +55,8 @@ from __future__ import annotations
 from typing import Any, NamedTuple, Optional
 
 import numpy as np
-from scipy import stats
 
+from .._deferred import stats
 from .._result_serialize import attach_result_protocol
 from ..core._joint_wald import is_singular
 from ..exceptions import DataInsufficient, MethodIncompatibility

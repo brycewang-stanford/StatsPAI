@@ -109,8 +109,8 @@ class Marginal:
 
     def uniform(self, theta: np.ndarray) -> np.ndarray:
         """Probability integral transform of the standardised residuals."""
-        from scipy.stats import norm
-        from scipy.stats import t as student
+        from .._deferred import norm
+        from .._deferred import t as student
 
         z = self.standardized(theta)
         if self.dist == "normal":

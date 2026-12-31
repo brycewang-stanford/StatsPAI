@@ -34,8 +34,8 @@ from typing import (
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from .._input_validation import check_columns, require_finite
 from .._result_serialize import ResultProtocolMixin
 from ..core.results import CausalResult

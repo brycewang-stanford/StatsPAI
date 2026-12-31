@@ -49,10 +49,10 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 from scipy.special import expit, logit
 
 from .._aliases import accepts_aliases
+from .._deferred import stats
 from ..core._learners import clone_learner, positive_class_proba
 from ..core._linalg import lstsq as _lstsq
 from ..core.results import CausalResult

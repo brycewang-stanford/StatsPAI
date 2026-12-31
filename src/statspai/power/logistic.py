@@ -6,9 +6,10 @@ import math
 from typing import Any, Callable, Dict, Optional, Sequence, Tuple, Union
 
 import numpy as np
-from scipy import integrate, optimize, special, stats
+from scipy import integrate, optimize, special
 
 from .._aliases import accepts_aliases
+from .._deferred import stats
 from ..exceptions import ConvergenceFailure, MethodIncompatibility
 from .power import PowerResult
 from .ttest_power import _SIDES

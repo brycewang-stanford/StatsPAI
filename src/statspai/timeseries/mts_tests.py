@@ -11,8 +11,8 @@ from typing import Any, Literal
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .._deferred import stats
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 __all__ = ["mq", "march_test"]

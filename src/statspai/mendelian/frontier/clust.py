@@ -22,9 +22,9 @@ from typing import Any, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 from scipy.special import logsumexp
 
+from ..._deferred import stats
 from ..._result_serialize import ResultProtocolMixin
 from ...exceptions import MethodIncompatibility
 from ._common import as_float_arrays, harmonize_signs, require_valid_summary
