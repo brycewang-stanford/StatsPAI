@@ -1353,6 +1353,14 @@ def absorb_ols(
             weights=w,
             n_absorbed=dof_fe_cluster + p,
             cluster_df=cluster_df,
+            # areg and xtreg, fe have one absorbed effect; with more, only
+            # fixest scales the terms separately, and it repairs the slopes
+            # in the units of the data (X_raw=None)
+            X_raw=(
+                X[ab.keep_mask][:, kept_cols]
+                if cluster_df == "min" or (len(ab.n_fe) == 1 and not ab.slope_ops)
+                else None
+            ),
         )
     if cluster is None:
         dof_fe_cluster = dof_fe
@@ -1644,12 +1652,22 @@ def _cluster_sandwich(
     weights: Optional[np.ndarray] = None,
     n_absorbed: int = 0,
     cluster_df: str = "per_term",
+    X_raw: Optional[np.ndarray] = None,
 ) -> np.ndarray:
     """Cluster-robust variance (one-way or multi-way, PSD-corrected).
 
     ``cluster_df='min'`` applies ``G_min/(G_min − 1)`` to every
     inclusion-exclusion term (reghdfe); ``'per_term'`` each term's own
     ``G/(G − 1)``.
+
+    A multi-way variance can have negative eigenvalues, which are set to
+    zero. The result depends on the units and on the coefficients in the
+    matrix, so with ``X_raw`` (the regressors before the fixed effects are
+    swept out) the repair is that of the program whose factor is asked for:
+    ``reghdfe`` works on regressors divided by their standard deviation,
+    Stata's ``areg`` and ``xtreg, fe`` on the original units with ``_cons``
+    in the matrix. Without ``X_raw`` the slopes are repaired in the original
+    units, as R ``fixest`` does.
     """
     if not isinstance(cluster, list):
         clusters_list = [np.asarray(cluster)]
@@ -1663,39 +1681,62 @@ def _cluster_sandwich(
     if cluster_df == "min" and len(clusters_list) > 1:
         g_min = min(int(_factorize(c)[0].max()) + 1 for c in clusters_list)
 
-    def _one_way(c: np.ndarray) -> np.ndarray:
+    def _one_way(
+        c: np.ndarray, scores: np.ndarray = scores, bread: np.ndarray = XtX_inv
+    ) -> np.ndarray:
         codes, _ = _factorize(c)
         G = int(codes.max()) + 1
         # Aggregate scores by cluster
-        agg = np.zeros((G, k))
+        agg = np.zeros((G, scores.shape[1]))
         np.add.at(agg, codes, scores)
         meat = agg.T @ agg
         G_adj = G if g_min is None else g_min
         scale = (G_adj / max(G_adj - 1, 1)) * ((n - 1) / max(n - n_absorbed, 1))
-        return np.asarray(scale * XtX_inv @ meat @ XtX_inv)
+        return np.asarray(scale * bread @ meat @ bread)
 
     if len(clusters_list) == 1:
         V = _one_way(clusters_list[0])
     else:
         # N-way CGM via inclusion-exclusion over all non-empty subsets.
+        # Intersection cluster: one group per distinct label tuple.
+        # ⚠ correctness fix — this previously joined the labels with
+        # "\0" and factorized the resulting strings, but pandas
+        # truncates object strings at a NUL byte, so every
+        # intersection collapsed back onto its first cluster
+        # variable and the inclusion-exclusion terms were wrong.
         from itertools import combinations
 
-        V = np.zeros((k, k))
         M = len(clusters_list)
-        for r in range(1, M + 1):
-            for combo in combinations(range(M), r):
-                # Intersection cluster: one group per distinct label tuple.
-                # ⚠ correctness fix — this previously joined the labels with
-                # "\0" and factorized the resulting strings, but pandas
-                # truncates object strings at a NUL byte, so every
-                # intersection collapsed back onto its first cluster
-                # variable and the inclusion-exclusion terms were wrong.
-                inter_codes, _ = _factorize_multi([clusters_list[i] for i in combo])
-                V += ((-1) ** (r + 1)) * _one_way(inter_codes)
-        # PSD correction
-        from ..inference.multiway_cluster import _project_psd, _warn_if_lost
+        terms = [
+            ((-1) ** (r + 1), _factorize_multi([clusters_list[i] for i in combo])[0])
+            for r in range(1, M + 1)
+            for combo in combinations(range(M), r)
+        ]
 
-        V = _project_psd(V)
+        def _multi_way(scores: np.ndarray, bread: np.ndarray) -> np.ndarray:
+            return np.asarray(sum(s * _one_way(c, scores, bread) for s, c in terms))
+
+        from ..inference.multiway_cluster import (
+            _project_psd,
+            _project_psd_reghdfe,
+            _project_psd_with_cons,
+            _warn_if_lost,
+        )
+
+        if X_raw is None:
+            V = _project_psd(_multi_way(scores, XtX_inv))
+        elif cluster_df == "min":
+            V = _project_psd_reghdfe(_multi_way(scores, XtX_inv), X_raw)
+        else:
+            w = np.ones(n) if weights is None else np.asarray(weights, dtype=float)
+            # the swept regressors have mean zero, so the bread is diagonal
+            # in the constant
+            bread = np.zeros((k + 1, k + 1))
+            bread[:k, :k], bread[k, k] = XtX_inv, 1.0 / w.sum()
+            V = _project_psd_with_cons(
+                _multi_way(np.column_stack([scores, resid * w]), bread),
+                np.average(X_raw, axis=0, weights=w),
+            )
         _warn_if_lost("hdfe_ols", V)
     return V
 

@@ -126,6 +126,48 @@ def _project_psd(V: np.ndarray) -> np.ndarray:
     return np.asarray(V_sym)
 
 
+def _project_psd_reghdfe(V: np.ndarray, X_raw: np.ndarray) -> np.ndarray:
+    """:func:`_project_psd` in the units ``reghdfe`` uses.
+
+    Setting negative eigenvalues to zero depends on the units of the
+    regressors. ``reghdfe`` divides each one by its standard deviation (over
+    the sample, without weights, before the fixed effects are swept out) and
+    repairs the variance of those coefficients, so the units of the data do
+    not matter.
+    """
+    from .jackknife import psd_adjust
+
+    sd = X_raw.std(axis=0, ddof=1)
+    sd = np.where(sd > 0, sd, 1.0)
+    fixed, n_negative = psd_adjust(V * np.outer(sd, sd))
+    return np.asarray(fixed / np.outer(sd, sd)) if n_negative else _project_psd(V)
+
+
+def _project_psd_with_cons(
+    V_centred: np.ndarray, means: np.ndarray, sd: Optional[np.ndarray] = None
+) -> np.ndarray:
+    """Repair with ``_cons`` in the matrix; returns the block of the slopes.
+
+    ``V_centred`` is the variance of the coefficients on ``[X, 1]`` with ``X``
+    centred, the constant last. The constant of the original regressors is
+    ``c - means'b``. Stata's ``areg`` and ``xtreg, fe`` repair the variance of
+    ``(b, _cons)`` in the units of the data (``sd=None``); ``ppmlhdfe`` that of
+    ``(b * sd, _cons)``.
+    """
+    from .jackknife import psd_adjust
+
+    k = len(means)
+    T = np.eye(k + 1)
+    T[k, :k] = -np.asarray(means, dtype=float)
+    unit = np.ones(k + 1)
+    if sd is not None:
+        unit[:k] = np.where(sd > 0, sd, 1.0)
+    fixed, n_negative = psd_adjust(T @ V_centred @ T.T * np.outer(unit, unit))
+    if not n_negative:
+        return _project_psd(V_centred[:k, :k])
+    return np.asarray((fixed / np.outer(unit, unit))[:k, :k])
+
+
 def _warn_if_lost(who: str, V: np.ndarray) -> None:
     """Warn when :func:`_project_psd` left a coefficient without a variance."""
     lost = int(np.isnan(np.diag(V)).sum())

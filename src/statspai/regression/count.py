@@ -4061,7 +4061,24 @@ def ppmlhdfe(
     fe_levels = [int(len(pd.unique(codes))) for codes in fe_indices_list]
     k_fe_fixest = (sum(fe_levels) - (len(fe_levels) - 1)) if fe_levels else 0
     ssc_factor = 1.0
-    if cluster_pair is not None:
+    if cluster_pair is not None and fe_indices_list and ssc_key == "stata":
+        # ppmlhdfe repairs a variance with a negative eigenvalue on
+        # standardized regressors, with _cons in the matrix
+        from ..inference.multiway_cluster import _project_psd_with_cons
+
+        vcov = _project_psd_with_cons(
+            _twoway_cluster_vcov(
+                np.column_stack([X_for_vcov, np.ones(len(mu))]),
+                mu,
+                residuals,
+                cluster_pair[0],
+                cluster_pair[1],
+                weights=w_arr,
+            ),
+            np.average(X, axis=0, weights=_obs_weighted(mu, w_arr)) / frame.size,
+            X.std(axis=0, ddof=1) / frame.size,
+        )
+    elif cluster_pair is not None:
         vcov = _twoway_cluster_vcov(
             X_for_vcov, mu, residuals, cluster_pair[0], cluster_pair[1], weights=w_arr
         )

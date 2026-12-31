@@ -135,15 +135,17 @@ def test_translated_command_matches_stata(castle, tag):
     [
         (
             "xtreg y x ib2003.year, fe",
-            "sp.feols('y ~ x + C(year, Treatment(2003)) | <panel_id>', data=df)",
+            "sp.feols('y ~ x + C(year, Treatment(2003)) | <panel_id>', data=df, "
+            "fixef_rm='none')",
         ),
         (
             "xtreg y x i.year#c.w, fe",
-            "sp.feols('y ~ x + C(year):w | <panel_id>', data=df)",
+            "sp.feols('y ~ x + C(year):w | <panel_id>', data=df, " "fixef_rm='none')",
         ),
         (
             "xtreg y c.x##i.year, fe",
-            "sp.feols('y ~ x + C(year) + x:C(year) | <panel_id>', data=df)",
+            "sp.feols('y ~ x + C(year) + x:C(year) | <panel_id>', data=df, "
+            "fixef_rm='none')",
         ),
     ],
 )

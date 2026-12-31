@@ -4,6 +4,47 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+### ⚠️ Correctness fixes
+
+- **`sp.stata` and `sp.from_stata` clustered on the first variable only when a
+  command named several.** `regress`, `areg` and `xtreg, fe` with
+  `vce(cluster a b)`, and `ppmlhdfe` with `cluster(a b)`, gave the one-way
+  standard errors of `a`, without a note. They now give the multiway standard
+  errors, tests and intervals of Stata 18 (relative error below 1e-9, 1e-7 for
+  `ppmlhdfe`). `regress` and `ppmlhdfe` take two variables here and refuse
+  three. Commands that Stata itself limits to one cluster variable, such as
+  `logit`, `poisson`, `tobit` and `stcox`, dropped the second name in the same
+  way and are now refused, and so is a community command whose StatsPAI
+  counterpart clusters on one variable (`jwdid`, `did_imputation`).
+  `ivregress` still clusters on the first name, as Stata 18 does. Calls of
+  `sp.regress`, `sp.hdfe_ols` and `sp.ppmlhdfe` from Python were not affected.
+  Reported by @JuanTorres29 in #63.
+- **Clustering on two or more variables when one has few clusters.** The
+  multiway variance then often has a negative eigenvalue, which is set to
+  zero, and the result depends on how. `sp.hdfe_ols` now does it as `reghdfe`
+  does (in standard deviations of the regressors, so the units of the data no
+  longer matter). With `cluster_df="per_term"` it follows `areg` and
+  `xtreg, fe` for one absorbed effect; with several it is that of R `fixest`,
+  as before.
+  `sp.ppmlhdfe` did no repair and now follows `ppmlhdfe`, which has the
+  constant in the matrix and so repairs more often than R `fixest`
+  (`sp.fepois` still gives the numbers of `fixest`). In the test data,
+  with six periods as one dimension, standard errors of `sp.ppmlhdfe` were off
+  by up to 47% or missing, and those of `sp.hdfe_ols` by up to 4% by default
+  and 66% with `cluster_df="per_term"`. They now agree with Stata 18 to 1e-9.
+  Where `reghdfe` itself reports a missing standard error after the repair,
+  `sp.hdfe_ols` still gives a number, and there is nothing to compare it with.
+  A variance without a negative eigenvalue is unchanged.
+- **`xtreg, fe` through `sp.stata` when some panels have one observation.**
+  Stata keeps such a panel in the sample; the translation dropped it, so `N`
+  was too small and the robust and clustered standard errors were off (0.2% in
+  the test data, where 10 of 60 panels have one row). It now passes
+  `fixef_rm="none"` and agrees with Stata 18 to 1e-9. The slopes do not
+  change, nor does the default of `sp.feols`.
+- `sp.from_stata` wrote a regressor twice for `areg`, `reghdfe` and `xtreg, fe`
+  when a command named it twice (`x i.g##c.x`), and the second copy came back
+  as a row of missing values.
+
 ### Changed
 
 - **`sp.logit`, `sp.probit`, `sp.cloglog` and `sp.ppmlhdfe` take less than

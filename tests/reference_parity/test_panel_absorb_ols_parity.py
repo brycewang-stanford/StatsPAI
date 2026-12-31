@@ -131,6 +131,19 @@ def test_default_multiway_factor_is_min():
     np.testing.assert_allclose(rel, [1.76e-4, 1.229e-2], rtol=2e-2)
 
 
+@pytest.mark.parametrize("weighted", [0, 1])
+def test_per_term_with_two_effects_matches_fixest(weighted):
+    # the variance has a negative eigenvalue here; Stata 18 has no command with
+    # two absorbed effects and this factor, fixest's G.df="conventional" is it
+    ref = pd.read_csv(_FIX / "per_term_fixest_R.csv").query("weighted == @weighted")
+    out = _fit(
+        weights=D["w"].to_numpy() if weighted else None,
+        cluster=[D["firm"].to_numpy(), D["year"].to_numpy()],
+        cluster_df="per_term",
+    )
+    np.testing.assert_allclose(out["se"], ref["se"], rtol=1e-10)
+
+
 def test_one_way_is_invariant_to_cluster_df():
     a = _fit(cluster=D["firm"].to_numpy())
     b = _fit(cluster=D["firm"].to_numpy(), cluster_df="min")

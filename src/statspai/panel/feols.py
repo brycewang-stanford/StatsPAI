@@ -989,7 +989,11 @@ def feols(
         ``sandwich::vcovCL`` does (the default before 1.41). The two
         differ by a few percent with few clusters in one dimension;
         one-way clustering is the same either way. The choice is recorded
-        in ``cluster_info['cluster_df']``. Explicit values apply to OLS
+        in ``cluster_info['cluster_df']``. A variance with a negative
+        eigenvalue (common when one dimension has few clusters) is repaired
+        as ``reghdfe`` does it with ``'min'``. With ``'per_term'`` it is
+        repaired as Stata's ``areg`` and ``xtreg, fe`` do with one absorbed
+        effect, and as R ``fixest`` does with several. Explicit values apply to OLS
         with fixed effects only; without absorbed effects or with
         instruments the multi-way factor is per term.
 

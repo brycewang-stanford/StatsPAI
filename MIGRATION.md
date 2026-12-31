@@ -5,6 +5,16 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.69.0 → next: ⚠️ several cluster variables (unreleased)
+
+| Call | What changes | For the old numbers |
+| --- | --- | --- |
+| `sp.stata` / `sp.from_stata` of `regress`, `areg`, `xtreg, fe` with `vce(cluster a b)` and of `ppmlhdfe` with `cluster(a b)` | standard errors, tests and intervals are clustered on both variables; they were clustered on `a` alone | write `vce(cluster a)` |
+| the same option on a command that clusters on one variable (`logit`, `poisson`, `glm`, `tobit`, `heckman`, `stcox`, `xtreg, re`, `jwdid`, `did_imputation` and others) | the command is refused; it used to cluster on `a` alone | write `vce(cluster a)` |
+| `sp.hdfe_ols` with two or more cluster variables, when the variance has a negative eigenvalue (common with few clusters in one dimension); not with `cluster_df="per_term"` and several absorbed effects | standard errors, tests and intervals; now those of `reghdfe`, or of `areg` with `cluster_df="per_term"` | none; Stata gives the new numbers |
+| `sp.ppmlhdfe` with two cluster variables, when the variance of the slopes and the constant has a negative eigenvalue | the same, now those of `ppmlhdfe` | `sp.fepois` gives those of R `fixest` |
+| `sp.stata` / `sp.from_stata` of `xtreg, fe` when a panel has one observation | that panel stays in the sample, so `N` and the robust and clustered standard errors change | `sp.feols(..., fixef_rm="singleton")` |
+
 ## 1.68.0 → 1.69.0: ⚠️ regressors far from zero or in very small units in some more models (2026-12-31)
 
 Ordinary data keep their numbers, up to rounding.

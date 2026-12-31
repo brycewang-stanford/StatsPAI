@@ -182,7 +182,12 @@ def test_xtreg_needs_fe_and_robust_means_clustering_on_the_panel():
     out = sp.from_stata("xtreg y x")
     assert any("<panel_id>" in note for note in out["notes"])
     out = sp.from_stata("xtreg y x, fe r i(id)")
-    assert out["arguments"] == {"fml": "y ~ x | id", "cluster": "id"}
+    # Stata keeps panels with one observation, sp.feols drops them by default
+    assert out["arguments"] == {
+        "fml": "y ~ x | id",
+        "cluster": "id",
+        "fixef_rm": "none",
+    }
     # an explicit cluster variable is kept
     out = sp.from_stata("xtreg y x, fe vce(cl firm) i(id)")
     assert out["arguments"]["cluster"] == "firm"

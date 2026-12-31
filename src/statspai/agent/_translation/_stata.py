@@ -30,7 +30,7 @@ from __future__ import annotations
 
 import itertools
 import re
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple, Union
 
 from . import _stata_nocons as _nocons
 from . import _stata_options as _opts
@@ -200,7 +200,18 @@ def _h_regress(cmd: StataCommand) -> Dict[str, Any]:
     else:
         if robust != "nonrobust":
             args["robust"] = robust
-        if cluster:
+        several = _several_clusters(cmd)
+        if len(several) > 2:
+            return _emit_error(
+                f"regress: vce(cluster {' '.join(several)}) is not translated; "
+                "sp.regress clusters on one or two variables.",
+                command="regress",
+                suggestions=[],
+            )
+        if several:
+            args["cluster"], args["cluster_df"] = several, "per_term"
+            semantics.append(_MULTIWAY_NOTE)
+        elif cluster:
             args["cluster"] = cluster
     code_kwargs = ", ".join(
         [f"{k}={v!r}" for k, v in args.items() if k != "formula"] + ["data=df"]
@@ -512,11 +523,15 @@ def _pyfixest_fml(
     return " | ".join(parts)
 
 
-def _feols_code(fml: str, cluster: Optional[str] = None) -> str:
+def _feols_code(
+    fml: str, cluster: Optional[str] = None, fixef_rm: Optional[str] = None
+) -> str:
     """Runnable ``sp.feols(...)`` snippet for the translated payload."""
     pairs = [repr(fml), "data=df"]
     if cluster:
         pairs.append(f"cluster={cluster!r}")
+    if fixef_rm:
+        pairs.append(f"fixef_rm={fixef_rm!r}")
     return f"sp.feols({', '.join(pairs)})"
 
 
@@ -566,8 +581,11 @@ def _h_xtreg(cmd: StataCommand) -> Dict[str, Any]:
     # Keep the placeholder IN the formula: dropping it would print a pooled
     # OLS call (``y ~ x``) that runs and silently is not the fixed-effects model.
     fml = _pyfixest_fml(main, [panel_id])
-    args: Dict[str, Any] = {"fml": fml}
-    if cluster:
+    # Stata keeps a panel with one observation: it does not move the slopes but
+    # counts in N and in the clusters, and sp.feols drops it by default
+    args: Dict[str, Any] = {"fml": fml, "fixef_rm": "none"}
+    several = _several_clusters(cmd)
+    if cluster and not several:
         args["cluster"] = cluster
     if panel_id == "<panel_id>":
         notes.append(
@@ -579,7 +597,41 @@ def _h_xtreg(cmd: StataCommand) -> Dict[str, Any]:
         "xtreg, fe also prints _cons, the average of the fixed effects; "
         "sp.feols absorbs it, so the result has slope coefficients only."
     ]
-    return _emit("feols", args, _feols_code(fml, cluster), notes, semantics=semantics)
+    if several:
+        problem, terms = _hdfe_terms(list(xs), "xtreg")
+        if problem is not None or not xs:
+            return _emit_error(
+                f"xtreg, fe vce(cluster {' '.join(several)}): "
+                f"{problem or 'at least one regressor is needed'}",
+                command="xtreg",
+                suggestions=[],
+            )
+        formula = f"{_build_formula(y, terms)} | {panel_id}"
+        args = {
+            "formula": formula,
+            "drop_singletons": False,
+            "cluster": several,
+            "cluster_df": "per_term",
+        }
+        kw = ", ".join(f"{k}={v!r}" for k, v in args.items() if k != "formula")
+        semantics = [
+            semantics[0].replace("sp.feols", "sp.hdfe_ols"),
+            _MULTIWAY_NOTE,
+            "Stata stops with r(498) unless the panels are nested within "
+            "every cluster variable; this call does not check that.",
+        ]
+        if cmd.weight and cmd.weight[0] == "pw":
+            semantics.append(
+                "With pweights and several cluster variables Stata 18 leaves "
+                "the constant out of the parameter count, so its standard "
+                "errors are smaller by the factor sqrt((N-K)/(N-K+1)), K "
+                "counting the constant. This call gives those of [aw=], which "
+                "are also Stata's with one cluster variable."
+            )
+        code = f"sp.hdfe_ols({formula!r}, data=df, {kw})"
+        return _emit("hdfe_ols", args, code, notes, semantics=semantics)
+    code = _feols_code(fml, cluster, fixef_rm="none")
+    return _emit("feols", args, code, notes, semantics=semantics)
 
 
 _ABSORB_NAME = r"[^\W\d]\w*"
@@ -618,15 +670,67 @@ def _absorb_terms(absorb: str) -> Tuple[List[str], Optional[str]]:
     return out, None
 
 
+def _cluster_words(options: Mapping[str, Any]) -> List[str]:
+    parts = str(options.get("vce") or "").split()
+    if len(parts) >= 2 and parts[0].lower().startswith("cl"):
+        return parts[1:]
+    return str(options.get("cluster") or "").split()
+
+
 def _cluster_vars(cmd: StataCommand) -> List[str]:
     """All cluster variables of ``vce(cluster a b)`` / ``cluster(a b)``."""
-    vce = cmd.options.get("vce")
-    if vce:
-        parts = vce.split()
-        if parts and parts[0].lower().startswith("cl") and len(parts) >= 2:
-            return parts[1:]
-    cl = cmd.options.get("cluster")
-    return cl.split() if cl else []
+    return _cluster_words(cmd.options)
+
+
+def _several_clusters(cmd: StataCommand) -> List[str]:
+    """The cluster variables when there are two or more, otherwise ``[]``."""
+    names = list(dict.fromkeys(_cluster_vars(cmd)))
+    return names if len(names) > 1 else []
+
+
+_MULTIWAY_NOTE = (
+    "vce(cluster a b) in regress, areg and xtreg, fe (Stata 18): each term of "
+    "the multiway variance has its own G/(G-1), which is "
+    "cluster_df='per_term'; the tests use t(min(G) - 1)."
+)
+
+#: Commands that read only the first name of ``vce(cluster a b)`` in Stata
+#: itself (18.0: e(clustvar) is ``a``), so that the first name is right.
+_STATA_READS_FIRST_CLUSTER = frozenset({"ivregress"})
+#: Commands with multiway clustering in ``vce()`` and one name in ``cluster()``.
+_MULTIWAY_IN_VCE_ONLY = frozenset({"regress", "areg", "xtreg"})
+
+
+def _lost_clusters(
+    command: str, options: Mapping[str, Any], payload: Dict[str, Any]
+) -> Optional[Dict[str, Any]]:
+    """Refuse a call that clusters on the first of several names only.
+
+    The standard errors would be those of another variance, with nothing in
+    the result to show it. Handlers that carry every name, or report the
+    option as untranslated, pass.
+    """
+    names = list(dict.fromkeys(_cluster_words(options)))
+    if len(names) < 2 or command in _STATA_READS_FIRST_CLUSTER:
+        return None
+    listed = " ".join(names)
+    if command in _MULTIWAY_IN_VCE_ONLY and not options.get("vce"):
+        return _emit_error(
+            f"{command}: Stata takes one variable in cluster(); several go in "
+            f"vce(cluster {listed}).",
+            command=command,
+            suggestions=[],
+        )
+    if names[0] not in [
+        v for k, v in payload["arguments"].items() if "cluster" in k.lower()
+    ]:
+        return None
+    return _emit_error(
+        f"{command}: clustering on several variables ({listed}) is not "
+        "translated; the call would cluster on the first one only.",
+        command=command,
+        suggestions=[],
+    )
 
 
 _PATSY_FACTOR = re.compile(r"^C\(([^\W\d]\w*)\)$")
@@ -666,8 +770,9 @@ def _hdfe_terms(terms: List[str], command: str) -> Tuple[Optional[str], List[str
     that cannot run.
     """
     out: List[str] = []
-    # a##b arrives as one string, "C(a) + C(b) + C(a):C(b)"
-    flat = [t for joined in terms for t in joined.split(" + ")]
+    # a##b arrives as one string, "C(a) + C(b) + C(a):C(b)"; a name written
+    # twice (`x i.g##c.x`) is one regressor in Stata
+    flat = list(dict.fromkeys(t for joined in terms for t in joined.split(" + ")))
     present = {frozenset(t.split(":")) for t in flat}
     for term in flat:
         m = _PATSY_FACTOR.match(term)
@@ -900,6 +1005,17 @@ def _h_areg(cmd: StataCommand) -> Dict[str, Any]:
         err_terms, hdfe_xs = _hdfe_terms(list(xs), "areg")
         absorbing = err_terms is None
     notes: List[str] = []
+    semantics: List[str] = []
+    several = _several_clusters(cmd)
+    if several and not absorbing:
+        # Stata repairs a covariance matrix with a negative eigenvalue, and
+        # with the dummies in the matrix the repair gives other numbers
+        return _emit_error(
+            f"areg: vce(cluster {' '.join(several)}) is translated only for "
+            "regressors that sp.hdfe_ols can write.",
+            command="areg",
+            suggestions=[],
+        )
     if absorbing:
         formula = f"{_build_formula(y, hdfe_xs)} | {group}"
         args: Dict[str, Any] = {
@@ -907,7 +1023,10 @@ def _h_areg(cmd: StataCommand) -> Dict[str, Any]:
             "drop_singletons": False,
             "absorb_dof": "areg",
         }
-        if cluster:
+        if several:
+            args["cluster"], args["cluster_df"] = several, "per_term"
+            semantics.append(_MULTIWAY_NOTE)
+        elif cluster:
             args["cluster"] = cluster
         elif robust == "hc1":
             args["vce"] = "robust"
@@ -946,7 +1065,7 @@ def _h_areg(cmd: StataCommand) -> Dict[str, Any]:
             f"Stata `if {cmd.if_cond}` dropped — pre-filter df via "
             f"`df = df.query({cmd.if_cond!r})` before calling."
         )
-    return _emit(tool, args, python, notes)
+    return _emit(tool, args, python, notes, semantics=semantics)
 
 
 _SUM_STATS = {
@@ -4209,9 +4328,14 @@ def _h_ppmlhdfe(cmd: StataCommand) -> Dict[str, Any]:
     # `name=var` saves the effect; the column is `var`. Suboptions after
     # the comma (`, savefe`) are not fixed effects.
     fe_list = [v.split("=", 1)[-1] for v in absorb.split(",", 1)[0].split() if v]
-    cluster = _vce_cluster(cmd) or cmd.options.get("cluster")
-    if cluster:
-        cluster = cluster.split()[0]
+    cluster: Any = _several_clusters(cmd) or _vce_cluster(cmd)
+    if isinstance(cluster, list) and len(cluster) > 2:
+        return _emit_error(
+            f"ppmlhdfe: cluster({' '.join(cluster)}) is not translated; "
+            "sp.ppmlhdfe clusters on one or two variables.",
+            command="ppmlhdfe",
+            suggestions=[],
+        )
     formula = _build_formula(y, xs)
     # sp.ppmlhdfe's fixed-effects argument is ``absorb`` — a "+"-joined STRING
     # ("orig + dest + year"), not a list under the name ``fe``. The old ``fe``
@@ -6134,6 +6258,9 @@ def from_stata(line: str, columns: Optional[Sequence[str]] = None) -> Dict[str, 
     payload = handler(parsed)
     if not payload.get("ok"):
         return payload
+    lost = _lost_clusters(parsed.command, canonical, payload)
+    if lost is not None:
+        return lost
     payload.setdefault("semantics", [])
     payload["semantics"] = list(info["semantics"]) + payload["semantics"]
     if "noconstant" in canonical:

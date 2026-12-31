@@ -15109,6 +15109,7 @@
         "tests/reference_parity/test_two_step_bootstrap_replay_parity.py",
         "tests/reference_parity/test_twoway_negative_variance_parity.py",
         "tests/reference_parity/test_wild_cluster_boot_dispatch_parity.py",
+        "tests/reference_parity/test_xtreg_singletons_stata_parity.py",
         "tests/reference_parity/test_zero_weights_parity.py"
       ],
       "also_in_modules": [
@@ -15175,6 +15176,7 @@
         "tests/reference_parity/test_feglm_wild_boottest_parity.py",
         "tests/reference_parity/test_gaps_econ_parity.py",
         "tests/reference_parity/test_large_mean_control_parity.py",
+        "tests/reference_parity/test_multiway_repair_stata_parity.py",
         "tests/reference_parity/test_opt27_fixest_R_parity.py",
         "tests/reference_parity/test_opt27_linear_R_parity.py",
         "tests/reference_parity/test_option_gaps_effects_R_parity.py",
@@ -15990,6 +15992,7 @@
         "tests/reference_parity/test_stata_did_commands_parity.py",
         "tests/reference_parity/test_stata_factor_variables_parity.py",
         "tests/reference_parity/test_stata_more_commands_parity.py",
+        "tests/reference_parity/test_stata_multiway_cluster_parity.py",
         "tests/reference_parity/test_stata_translation_p28_parity.py",
         "tests/reference_parity/test_survreg_streg_stata_parity.py",
         "tests/reference_parity/test_textbook_syllabus_stata_parity.py",
@@ -18149,6 +18152,7 @@
         "tests/reference_parity/test_hdfe_wild_boottest_parity.py",
         "tests/reference_parity/test_iv_sw_first_stage_parity.py",
         "tests/reference_parity/test_ivreport_stata_parity.py",
+        "tests/reference_parity/test_multiway_repair_stata_parity.py",
         "tests/reference_parity/test_opt27_level_R_parity.py",
         "tests/reference_parity/test_opt27_panel_absorb_R_parity.py",
         "tests/reference_parity/test_opt27_panel_absorb_Stata_parity.py",
@@ -20287,6 +20291,7 @@
         "tests/reference_parity/test_iv_gmm_twoway_parity.py",
         "tests/reference_parity/test_iv_hdfe_stata_parity.py",
         "tests/reference_parity/test_iv_large_mean_control_parity.py",
+        "tests/reference_parity/test_iv_multiway_raw_stata_parity.py",
         "tests/reference_parity/test_iv_small_Stata_parity.py",
         "tests/reference_parity/test_iv_stata_commands_parity.py",
         "tests/reference_parity/test_iv_sw_first_stage_parity.py",
@@ -31954,6 +31959,7 @@
         "tests/r_parity/47_ppmlhdfe_3fe.R",
         "tests/stata_parity/47_ppmlhdfe_3fe.do",
         "tests/reference_parity/test_count_weights_stata_parity.py",
+        "tests/reference_parity/test_multiway_repair_stata_parity.py",
         "tests/reference_parity/test_opt27_limdep_R_parity.py",
         "tests/reference_parity/test_opt27_limdep_Stata_parity.py",
         "tests/reference_parity/test_opt27_limdep_review_parity.py",
@@ -40460,6 +40466,7 @@
         "tests/reference_parity/test_stata_factor_variables_parity.py",
         "tests/reference_parity/test_stata_five_commands_parity.py",
         "tests/reference_parity/test_stata_more_commands_parity.py",
+        "tests/reference_parity/test_stata_multiway_cluster_parity.py",
         "tests/reference_parity/test_stata_panel_gls_parity.py",
         "tests/reference_parity/test_stata_translation_p28_parity.py",
         "tests/reference_parity/test_survival_weighted_parity.py",
@@ -40467,7 +40474,8 @@
         "tests/reference_parity/test_textbook_syllabus_stata_parity.py",
         "tests/reference_parity/test_twfe_decomposition_known_truth.py",
         "tests/reference_parity/test_w5_causes_parity.py",
-        "tests/reference_parity/test_westfall_young_wyoung_parity.py"
+        "tests/reference_parity/test_westfall_young_wyoung_parity.py",
+        "tests/reference_parity/test_xtreg_singletons_stata_parity.py"
       ],
       "tolerance": ""
     },

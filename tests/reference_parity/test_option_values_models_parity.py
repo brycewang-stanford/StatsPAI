@@ -357,7 +357,9 @@ def test_small_sample_switches(model, vcov):
         ({"ssc": "fixest"}, "hetero TRUE full TRUE min"),
         ({"robust": "nonrobust"}, "iid FALSE nonnested FALSE min"),
         ({"cluster": "h"}, "one FALSE nonnested TRUE min"),
-        ({"cluster": ["h", "week"]}, "two FALSE nonnested TRUE min"),
+        # two clusters: the variance of (b, _cons) has a negative eigenvalue
+        # here, which ppmlhdfe repairs and fixest does not; compared with Stata
+        # in test_multiway_repair_stata_parity.py
     ],
     ids=str,
 )
