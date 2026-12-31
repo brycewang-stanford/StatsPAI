@@ -37,6 +37,15 @@ gh workflow run windows.yml --ref main      # 夜间没有的 Windows 3.10
 - **收紧容差前先扰动数据。** 只在 Mac 上量出来的「观测差距」不能直接当门槛：把传给估计器的浮点数据乘以 `1 + 3e-16 z`（z 标准正态）跑五六个种子，差距的最大值才是平台之间的真实幅度，门槛至少留 3 倍余量。2026-12-24 上午按 Mac 的数收紧了一批自检，当天的全套 CI 在 Linux / Windows 上红了 12 条，这个办法在本机几分钟就重现了大半。含并列值的数据排序必须写 `kind="stable"`：numpy 的默认排序在 x86 与 ARM 上次序不同。
 - **改了行为之后，按「谁会调用它」找测试，不要按文件名挑。** `grep -rlE '<参数名>|<函数名>' tests` 得到的清单才是该跑的；2026-10-10 给 `callaway_santanna` 加聚类检查后跑了凭文件名挑的 188 个 DiD 文件，漏掉 `tests/reference_parity/test_cs_rcs_parity.py`，CI 的 Parity guards 红了一轮。现在全部 `reference_parity` 只在夜间跑，漏掉的测试第二天才会红。
 
+### 提速之前先比新旧数字（2027-01-01）
+
+改动只为省时间时，结果不能动。`python scripts/compare_numbers.py --base origin/main` 随机生成几百个拟合（九个家族：OLS、二元、PPML、固定效应、计数、有序、IV、交错 DiD、断点），在旧版本和当前代码上各跑一遍，逐项比较系数、标准误、p 值、诊断量、警告和报错。约一分钟，`--only ppml fixed_effects` 可只跑相关的家族。
+
+- 报 `different` 就先查清楚：`--case 17 --only binary --seed 0` 打印两边的数。理论上为零的统计量没有有效数字可比，系数有。
+- `--against threads`：一个线程对四个线程，要求逐位相同。改了并行代码必须跑。
+- `--against rust`：有无 Rust 内核，两个求解器各自按容差停止，默认门槛 1e-6。
+- 它只说两个版本一致，不说哪个对，不能代替 parity 测试。写它的当天就查出 `sp.hdfe_ols` 在时间戳回归元上最多错 49%。
+
 ### 常用命令（原 §5）
 
 ```bash
