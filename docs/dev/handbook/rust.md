@@ -17,6 +17,17 @@ PYO3_PYTHON=python cargo test --release                                         
 - **Parity 一律在无 Rust 路径上生成与复现**：`verify_reproduce_py.py` 与 `trace_parity_provenance.py` 给子进程设 `STATSPAI_SKIP_RUST=1`（`setdefault`）。装了扩展的环境里 `sp.hdfe_ols` 等的末位会变（容差内），已提交的 `*_py.json` 只对无扩展路径成立。
 - **共线检测不能靠 `np.linalg.inv` 抛错**：被 FE 吸收的列从任何迭代 demean 回来都是舍入噪声，不是精确的 0。`fast/_validation.py::require_identified_regressors` 是共用检查，新的 `sp.fast` 估计器在解正规方程前调用它。
 - **安全**：所有 PyO3 入口在进入 Rust 前校验长度 / 连续性 / 编码范围并抛 `ValueError`；`panic = "unwind"`（以前是 `abort`，任何越界都会直接杀掉解释器）。线程池是 crate 自己的（`sp.fast.set_num_threads` / `STATSPAI_NUM_THREADS`），fork 后在子进程里重建。
+- **Ctrl-C（`interrupt.rs`，2027-01-01，随 0.9.2 发布）**：Python 的信号处理函数只在主线程回到解释器时执行，内核不返回就停不下来，实测要等 10 到 20 秒。现在迭代内核一律用 `interrupt::run(py, |cancel| ...)` 启动：内核在自己的线程池里跑，调用线程每 50 毫秒让 Python 检查一次信号；处理函数抛异常时置取消标志，结果丢弃，异常原样抛出，等待约 0.05 秒。新内核照此写：循环每轮看一次 `cancel.requested()` / `problem.cancelled()`，提前退出即可，不用设计返回值。单次扫描的入口（`cluster_meat`、`singleton_mask`、`separation_mask`、`group_demean`）没有接。数值与 0.9.1 逐位相同，所以 `API_VERSION` 不变；Python 侧要判断时看 `INTERRUPTIBLE`。被打断的就地去均值会留下写了一半的数组，调用方必须传副本。
+- **哪些运算与线程数无关，凭什么（2027-01-01 用 `scripts/compare_numbers.py --against threads` 对九个家族实测，逐位相同）**：
+
+  | 运算 | 并行方式 | 为什么逐位相同 |
+  | --- | --- | --- |
+  | `demean_2d` / `demean_2d_weighted` | 每列一个任务 | 一列从头到尾由一个线程算，列之间不相加 |
+  | IRLS 里按行的权重、残差、`X'WX`、`X'Wz` | `par.rs` 按问题规模（不按线程数）切块 | 每块各算各的和，再按块号顺序相加 |
+  | `cluster_meat` 的聚类得分 | 同上，固定分块 | 同上 |
+
+  新的并行循环只能用这两种写法。`rayon` 的 `par_iter().sum()` 和 `reduce()` 的结合次序随线程数变，不能用在浮点求和上（取最大值可以，`par.rs` 里就有一处）。
+
 - **CI**：`.github/workflows/rust-hdfe.yml` 在三个平台跑 `cargo test` 和带 `STATSPAI_REQUIRE_RUST=1` 的 Rust 路径测试；wheels（8 个平台 + sdist；musllinux aarch64 与 Windows ARM64 从 0.9.1 起）在手动触发或 `hdfe-v*` tag 时构建。**工作流从不上传。**
 - **发布 `statspai-hdfe`（2026-10-18 用户定的规矩）：只用 `~/.pypirc` 里的 token + 本地 twine，不用浏览器登录 PyPI，不配 trusted publishing / CI 发布任务。** 步骤：升 `Cargo.toml` 版本（入口语义变了同步 `API_VERSION` / `MIN_API_VERSION`）并推送 → `gh workflow run rust-hdfe.yml --ref main` → `gh run download <id>` 收齐 8 个 wheel + sdist → `twine check` + 干净 venv 冒烟 → `twine upload -r testpypi` 并从 TestPyPI 装回验证 → `twine upload -r pypi`。上传属于 §9 需要当次授权的操作；同一版本号不能重传。0.8.0、0.9.0（API 3）均按此于 2026-10-18 发布，0.9.1（同一代码，补 musllinux aarch64 与 Windows ARM64 wheel；后者在原生 `windows-11-arm` runner 上构建，x64 上交叉编译会因缺 ARM64 解释器失败）于 2026-10-20 发布（均未打 tag）；StatsPAI 的依赖下限随之升到 0.9.1。
 - **Track C**：`run_when_idle.sh` 把 `STATSPAI_NUM_THREADS` / `RAYON_NUM_THREADS` 钉为 1；`trace_perf_path.py` 只在计时时加载了 Rust 的记录里绑定 crate 源码哈希（`rust_loaded`），所以没装 Rust 时改 crate 不会让计时过期。

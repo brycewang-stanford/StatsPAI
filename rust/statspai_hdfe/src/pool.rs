@@ -77,6 +77,12 @@ pub fn install<R: Send>(f: impl FnOnce() -> R + Send) -> R {
     pool().install(f)
 }
 
+/// Run ``f`` on the calling thread with a scope whose tasks run on the
+/// crate's pool; returns when they are done.
+pub fn in_place_scope<'scope, R>(f: impl FnOnce(&rayon::Scope<'scope>) -> R) -> R {
+    pool().in_place_scope(f)
+}
+
 /// Rebuild the pool with ``n`` threads (0 = Rayon's default).
 pub fn set_num_threads(n: usize) -> Result<(), String> {
     let p = build(n)?;

@@ -17,6 +17,7 @@
 use rayon::prelude::*;
 
 use crate::coef::{demean_column, Problem, Workspace};
+use crate::interrupt::Cancel;
 use crate::par;
 
 /// The GLM family of the IRLS loop.
@@ -280,10 +281,20 @@ pub fn fepois_loop(
     g_per_fe: &[usize],
     cfg: &FePoisIRLSConfig,
 ) -> FePoisIRLSResult {
-    glm_loop(Family::Poisson, y, x, obs_weights, fe_codes, g_per_fe, cfg)
+    glm_loop(
+        Family::Poisson,
+        y,
+        x,
+        obs_weights,
+        fe_codes,
+        g_per_fe,
+        cfg,
+        None,
+    )
 }
 
 /// IRLS (Fisher scoring) for a GLM with absorbed fixed effects.
+#[allow(clippy::too_many_arguments)]
 pub fn glm_loop(
     fam: Family,
     y: &[f64],
@@ -292,6 +303,7 @@ pub fn glm_loop(
     fe_codes: &[&[i64]],
     g_per_fe: &[usize],
     cfg: &FePoisIRLSConfig,
+    cancel: Option<&Cancel>,
 ) -> FePoisIRLSResult {
     let n = y.len();
     let p = if n == 0 { 0 } else { x.len() / n };
@@ -329,6 +341,7 @@ pub fn glm_loop(
     working(&eta, &mut mu, &mut dmu, &mut w, &mut z);
 
     let mut problem = Problem::new(fe_codes.to_vec(), g_per_fe.to_vec(), Some(w.clone()));
+    problem.cancel = cancel;
     let mut workspaces: Vec<Workspace> = (0..=p).map(|_| Workspace::new(&problem, n)).collect();
     let mut buf = vec![0.0_f64; n * (p + 1)];
 
@@ -366,6 +379,9 @@ pub fn glm_loop(
             .zip(workspaces.par_iter_mut())
             .map(|(col, ws)| demean_column(pr, ws, col, cfg.fe_maxiter, 0.0, cfg.fe_tol))
             .collect();
+        if pr.cancelled() {
+            break; // the caller drops this result
+        }
         fe_converged = infos.iter().all(|d| d.converged);
         for d in &infos {
             if d.max_dx > max_inner_dx {
@@ -549,7 +565,10 @@ mod tests {
                     .num_threads(threads)
                     .build()
                     .unwrap();
-                pool.install(|| glm_loop(fam, &y, &x, &ones, &[&codes0, &codes1], &[g0, g1], &cfg))
+                pool.install(|| {
+                    let fe: [&[i64]; 2] = [&codes0, &codes1];
+                    glm_loop(fam, &y, &x, &ones, &fe, &[g0, g1], &cfg, None)
+                })
             };
             let one = run(1);
             let eight = run(8);

@@ -40,6 +40,8 @@
 
 use rayon::prelude::*;
 
+use crate::interrupt::Cancel;
+
 /// Outcome of a single column's AP loop.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct DemeanInfo {
@@ -557,6 +559,7 @@ pub fn weighted_demean_matrix_fortran_inplace_sorted(
     tol_rel: f64,
     accelerate: bool,
     accel_period: u32,
+    cancel: &Cancel,
 ) -> Vec<DemeanInfo> {
     debug_assert_eq!(mat.len(), n * p);
     debug_assert_eq!(weights_sorted.len(), n);
@@ -608,6 +611,9 @@ pub fn weighted_demean_matrix_fortran_inplace_sorted(
             let mut before: Vec<f64> = vec![0.0; col.len()];
 
             for it in 0..max_iter {
+                if cancel.requested() {
+                    break;
+                }
                 before.copy_from_slice(col);
                 // Primary (sequential) first.
                 weighted_group_sweep_sorted(col, weights_sorted, primary_starts, primary_wsum);

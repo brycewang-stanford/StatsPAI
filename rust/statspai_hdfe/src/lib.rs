@@ -21,6 +21,9 @@
 //! so an unexpected panic surfaces as ``pyo3_runtime.PanicException``
 //! rather than aborting the interpreter.
 //!
+//! Ctrl-C stops the iterative kernels within a sweep (``interrupt.rs``);
+//! a matrix that was being residualised in place is then left unfinished.
+//!
 //! The Python side (``statspai._rust_backend``) checks ``API_VERSION``
 //! before using the module and falls back to NumPy / Numba otherwise.
 
@@ -28,6 +31,7 @@ mod cholesky;
 mod cluster;
 mod coef;
 mod demean;
+mod interrupt;
 mod irls;
 mod par;
 mod pool;
@@ -258,13 +262,12 @@ fn demean_coef<'py>(
     if codes.is_empty() || n == 0 || p == 0 {
         return infos_to_list(py, &vec![done; p]);
     }
-    let infos = py.allow_threads(|| {
-        pool::install(|| {
-            let mut problem = coef::Problem::new(codes, n_groups, w);
-            problem.accelerate = accelerate;
-            coef::demean_matrix(&problem, mat, n, p, max_iter, tol_abs, tol_rel)
-        })
-    });
+    let infos = interrupt::run(py, |cancel| {
+        let mut problem = coef::Problem::new(codes, n_groups, w);
+        problem.accelerate = accelerate;
+        problem.cancel = Some(cancel);
+        coef::demean_matrix(&problem, mat, n, p, max_iter, tol_abs, tol_rel)
+    })?;
     infos_to_list(py, &infos)
 }
 
@@ -448,26 +451,25 @@ fn demean_2d_weighted_sorted<'py>(
         return infos_to_list(py, &vec![done; p]);
     }
     let starts_usize: Vec<usize> = starts.iter().map(|&v| v as usize).collect();
-    let infos = py.allow_threads(|| {
-        pool::install(|| {
-            demean::weighted_demean_matrix_fortran_inplace_sorted(
-                mat,
-                n,
-                p,
-                &starts_usize,
-                pw,
-                &sec_codes,
-                &sec_w,
-                &sec_lens,
-                wts,
-                max_iter,
-                tol_abs,
-                tol_rel,
-                accelerate,
-                accel_period,
-            )
-        })
-    });
+    let infos = interrupt::run(py, |cancel| {
+        demean::weighted_demean_matrix_fortran_inplace_sorted(
+            mat,
+            n,
+            p,
+            &starts_usize,
+            pw,
+            &sec_codes,
+            &sec_w,
+            &sec_lens,
+            wts,
+            max_iter,
+            tol_abs,
+            tol_rel,
+            accelerate,
+            accel_period,
+            cancel,
+        )
+    })?;
     infos_to_list(py, &infos)
 }
 
@@ -642,11 +644,18 @@ fn glm_irls<'py>(
         }
     }
 
-    let result = py.allow_threads(|| {
-        pool::install(|| {
-            irls::glm_loop(fam, y_view, x_view, obs_w_view, &codes, &g_per_fe_vec, &cfg)
-        })
-    });
+    let result = interrupt::run(py, |cancel| {
+        irls::glm_loop(
+            fam,
+            y_view,
+            x_view,
+            obs_w_view,
+            &codes,
+            &g_per_fe_vec,
+            &cfg,
+            Some(cancel),
+        )
+    })?;
 
     let out = PyDict::new_bound(py);
     out.set_item("beta", PyArray1::from_vec_bound(py, result.beta))?;
@@ -829,5 +838,7 @@ fn statspai_hdfe(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(get_num_threads, m)?)?;
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
     m.add("API_VERSION", API_VERSION)?;
+    // Ctrl-C stops a running kernel (since 0.9.2).
+    m.add("INTERRUPTIBLE", true)?;
     Ok(())
 }

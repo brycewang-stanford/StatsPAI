@@ -37,6 +37,7 @@
 //! the threshold in every other FE.
 
 use crate::demean::DemeanInfo;
+use crate::interrupt::Cancel;
 use crate::par;
 
 /// Sparse cross-tabulation of two FE dimensions, stored both row-wise
@@ -231,6 +232,8 @@ pub struct Problem<'a> {
     pub rest_w: Vec<Vec<f64>>,
     /// Irons-Tuck acceleration (on by default).
     pub accelerate: bool,
+    /// Checked once per sweep; a cancelled solve stops where it is.
+    pub cancel: Option<&'a Cancel>,
 }
 
 fn group_weights(codes: &[i64], g: usize, weights: Option<&[f64]>, out: &mut Vec<f64>) {
@@ -287,6 +290,7 @@ impl<'a> Problem<'a> {
             rest,
             rest_w,
             accelerate: true,
+            cancel: None,
         }
     }
 
@@ -303,6 +307,11 @@ impl<'a> Problem<'a> {
         for (r, &q) in self.rest.iter().enumerate() {
             group_weights(self.codes[q], self.n_groups[q], w, &mut self.rest_w[r]);
         }
+    }
+
+    #[inline]
+    pub fn cancelled(&self) -> bool {
+        self.cancel.is_some_and(Cancel::requested)
     }
 
     #[inline]
@@ -470,11 +479,11 @@ fn irons_tuck(x: &mut [f64], gx: &[f64], ggx: &[f64]) {
 /// ``ws.alpha_b``. On return ``ws.alpha_a`` / ``ws.alpha_b`` hold the
 /// solution (``alpha_b = B(alpha_a)`` exactly).
 fn solve_pair(
+    p: &Problem,
     pair: &Pair,
     ws: &mut Workspace,
     stop: f64,
     max_iter: u32,
-    accelerate: bool,
 ) -> DemeanInfo {
     let ct = &pair.cross;
     let v = &pair.vals;
@@ -482,7 +491,7 @@ fn solve_pair(
     let mut iters: u32 = 0;
     let mut max_dx = f64::INFINITY;
     let mut converged = false;
-    while iters < max_iter {
+    while iters < max_iter && !p.cancelled() {
         pair_map(ct, v, &ws.ba, &ws.bb, &ws.x, &mut ws.a1, &mut ws.gx);
         iters += 1;
         let d0 = max_abs_diff(&ws.gx, &ws.x);
@@ -512,7 +521,7 @@ fn solve_pair(
             converged = true;
             break;
         }
-        if accelerate {
+        if p.accelerate {
             irons_tuck(&mut ws.x, &ws.gx, &ws.ggx);
         } else {
             ws.x.copy_from_slice(&ws.ggx);
@@ -652,7 +661,7 @@ fn demean_column_pair(
     }
     ws.ba.copy_from_slice(&sums[..ga]);
     ws.bb.copy_from_slice(&sums[ga..]);
-    let info = solve_pair(pair, ws, stop, max_iter, p.accelerate);
+    let info = solve_pair(p, pair, ws, stop, max_iter);
     let (aa, ab) = (&ws.alpha_a, &ws.alpha_b);
     par::for_each_mut(x, |i, v| *v -= aa[ca[i] as usize] + ab[cb[i] as usize]);
     info
@@ -696,7 +705,7 @@ fn outer_map(
         ws_pair.ba[ca[i] as usize] += wz;
         ws_pair.bb[cb[i] as usize] += wz;
     }
-    let info = solve_pair(pair, ws_pair, stop_inner, max_iter, p.accelerate);
+    let info = solve_pair(p, pair, ws_pair, stop_inner, max_iter);
     for i in 0..n {
         resid[i] -= ws_pair.alpha_a[ca[i] as usize] + ws_pair.alpha_b[cb[i] as usize];
     }
@@ -769,7 +778,7 @@ fn demean_column_block(
     let mut inner_ok = true;
     let mut final_in_resid2 = false;
 
-    while iters < max_iter {
+    while iters < max_iter && !p.cancelled() {
         let cap = inner_left.min(max_iter as u64) as u32;
         let i1 = outer_map(
             p, pair, ws, x, &rx, &mut rgx, &mut resid, &mut sums, &rest_off, tol_now, cap,
@@ -896,6 +905,29 @@ mod tests {
         }
         fn int(&mut self, m: usize) -> i64 {
             (self.next() % m as u64) as i64
+        }
+    }
+
+    /// Every solver leaves its loop on the first look at the request.
+    #[test]
+    fn a_cancelled_solve_stops_at_once() {
+        let mut rng = Lcg(5);
+        let n = 400;
+        for groups in [vec![40, 30], vec![40, 30, 7]] {
+            let codes: Vec<Vec<i64>> = groups
+                .iter()
+                .map(|&g| (0..n).map(|_| rng.int(g)).collect())
+                .collect();
+            let refs: Vec<&[i64]> = codes.iter().map(|v| v.as_slice()).collect();
+            let mut mat: Vec<f64> = (0..n * 2).map(|_| rng.unif()).collect();
+            let cancel = Cancel::default();
+            let mut p = Problem::new(refs, groups.clone(), None);
+            p.cancel = Some(&cancel);
+            let ok = demean_matrix(&p, &mut mat.clone(), n, 2, 10_000, 0.0, 1e-10);
+            assert!(ok.iter().all(|d| d.converged));
+            cancel.request();
+            let stopped = demean_matrix(&p, &mut mat, n, 2, 10_000, 0.0, 0.0);
+            assert!(stopped.iter().all(|d| d.iters == 0 && !d.converged));
         }
     }
 

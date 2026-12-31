@@ -446,6 +446,63 @@ with mp.get_context("fork").Pool(2) as p:
     assert out.stdout.strip().endswith("True")
 
 
+# A chain of groups that overlap in one row each: the sweeps move the means
+# along it one group at a time, so the solve below runs for minutes.
+_INTERRUPT = """
+import signal, threading, time
+import numpy as np, statspai as sp
+from statspai import _rust_backend
+n = 200_000
+i = np.arange(n)
+fe = [i // 2, (i + 1) // 2]
+x = np.asfortranarray(np.random.default_rng(0).standard_normal((n, 2)))
+x[:, 0] += np.sqrt(i)
+kept = x.copy()
+{setup}
+threading.Timer(1.0, signal.raise_signal, [signal.SIGINT]).start()
+start = time.perf_counter()
+try:
+    {call}
+    print("finished")
+except KeyboardInterrupt:
+    print("stopped", time.perf_counter() - start < 6.0, np.array_equal(x, kept))
+"""
+
+
+@needs_rust
+@pytest.mark.skipif(
+    not getattr(_rust_backend.rust, "INTERRUPTIBLE", False),
+    reason="statspai-hdfe before 0.9.2 finishes the kernel before Ctrl-C acts",
+)
+@pytest.mark.parametrize(
+    "setup, call",
+    [
+        (
+            "",
+            "sp.fast.demean(x, fe, backend='rust', max_iter=10**8, tol=0.0,"
+            " drop_singletons=False)",
+        ),
+        (
+            "y = np.maximum(np.random.default_rng(1).poisson(2.0, n), 1).astype(float)",
+            "_rust_backend.rust.fepois_irls(y, x, [f.astype(np.int64) for f in fe],"
+            " np.array([f.max() + 1 for f in fe], dtype=np.int64), np.ones(n),"
+            " dict(fe_tol=0.0, fe_maxiter=10**8))",
+        ),
+    ],
+    ids=["demean", "fepois_irls"],
+)
+def test_ctrl_c_stops_a_running_kernel(setup, call):
+    """The kernel stops within a sweep and the caller's array is as it was."""
+    out = subprocess.run(
+        [sys.executable, "-c", _INTERRUPT.format(setup=setup, call=call)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=300,
+    )
+    assert out.stdout.strip() == "stopped True True", out.stdout + out.stderr
+
+
 def test_identification_check_has_no_false_positives():
     rng = np.random.default_rng(31)
     n = 4000
