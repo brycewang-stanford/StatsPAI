@@ -30,6 +30,7 @@ A float ``dof_adjust`` overrides the named factor for any non-standard site.
 from __future__ import annotations
 
 import numpy as np
+import pandas as pd
 
 from ..exceptions import MethodIncompatibility
 
@@ -156,13 +157,9 @@ def sandwich_vcov(
         return np.asarray(c * (bread @ meat @ bread))
 
     labels = _cluster_labels_array(np.asarray(clusters), n)
-    uniq = np.unique(labels)
-    G = int(uniq.shape[0])
+    cluster_scores = _cluster_score_sums(scores, labels)
+    G = int(cluster_scores.shape[0])
     # Cluster meat: sum over clusters of the summed-score outer product.
-    cluster_scores = np.zeros((G, k))
-    # np.unique returns sorted labels; map each row to its cluster index.
-    inv = np.searchsorted(uniq, labels)
-    np.add.at(cluster_scores, inv, scores)
     meat = cluster_scores.T @ cluster_scores
 
     if dof_adjust is not None:
@@ -172,21 +169,22 @@ def sandwich_vcov(
     return np.asarray(c * (bread @ meat @ bread))
 
 
+def _cluster_score_sums(scores: np.ndarray, labels: np.ndarray) -> np.ndarray:
+    """``(G, k)`` sums of the score rows within each cluster.
+
+    The labels are hashed and the rows of a cluster added in row order, one
+    ``bincount`` per column: O(n), where sorting the labels cost more than
+    the whole fit once they were strings.
+    """
+    codes, levels = pd.factorize(labels, sort=False)
+    out = np.empty((len(levels), scores.shape[1]))
+    for j in range(scores.shape[1]):
+        out[:, j] = np.bincount(codes, weights=scores[:, j], minlength=len(levels))
+    return out
+
+
 def _cluster_labels_array(clusters: np.ndarray, n_obs: int) -> np.ndarray:
     """Return validated one-dimensional cluster labels."""
-
-    def _object_label_is_missing(value: object) -> bool:
-        if value is None:
-            return True
-        try:
-            missing = value != value
-        except (TypeError, ValueError):
-            return False
-        try:
-            return bool(missing)
-        except TypeError:
-            return True
-
     labels = np.asarray(clusters)
     if labels.ndim != 1:
         raise MethodIncompatibility("clusters must be a one-dimensional array")
@@ -194,14 +192,8 @@ def _cluster_labels_array(clusters: np.ndarray, n_obs: int) -> np.ndarray:
         raise MethodIncompatibility(
             "clusters length must match the number of observations"
         )
-
-    if labels.dtype.kind in "fc":
-        has_missing = bool(np.isnan(labels).any())
-    elif labels.dtype.kind in "mM":
-        has_missing = bool(np.isnat(labels).any())
-    else:
-        has_missing = any(_object_label_is_missing(x) for x in labels)
-    if has_missing:
+    # integers, booleans and fixed-width strings have no missing value
+    if labels.dtype.kind not in "iubSU" and bool(pd.isna(labels).any()):
         raise MethodIncompatibility("clusters must not contain missing values")
     return labels
 

@@ -31,6 +31,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 from scipy.special import expit as _expit
+from scipy.special import ndtr as _ndtr
 
 from .._aliases import accepts_aliases
 from .._frame_input import accepts_frames
@@ -39,6 +40,7 @@ from ..core._call_record import records_call
 from ..core._formula_state import FIT_STATE_ATTR
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import pinv as _pinv
+from ..core._projection import _certified_cholesky, weighted_gram
 from ..core._reframe import reframe
 from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
@@ -78,19 +80,23 @@ def _logit_pdf_deriv(z: np.ndarray) -> np.ndarray:
     return _as_float_array(p * (1.0 - p) * (1.0 - 2.0 * p))
 
 
+_SQRT_2PI = np.sqrt(2.0 * np.pi)
+
+
 def _probit_cdf(z: np.ndarray) -> np.ndarray:
     """Standard normal CDF  Φ(z)."""
-    return _as_float_array(stats.norm.cdf(z))
+    return _as_float_array(_ndtr(np.asarray(z, dtype=float)))
 
 
 def _probit_pdf(z: np.ndarray) -> np.ndarray:
     """Standard normal PDF  φ(z)."""
-    return _as_float_array(stats.norm.pdf(z))
+    z = np.asarray(z, dtype=float)
+    return _as_float_array(np.exp(-(z**2) / 2.0) / _SQRT_2PI)
 
 
 def _probit_pdf_deriv(z: np.ndarray) -> np.ndarray:
     """d/dz of normal PDF:  φ'(z) = -z φ(z)."""
-    return _as_float_array(-z * stats.norm.pdf(z))
+    return _as_float_array(-z * _probit_pdf(z))
 
 
 def _cloglog_cdf(z: np.ndarray) -> np.ndarray:
@@ -125,69 +131,87 @@ _LINKS: Dict[str, LinkTriplet] = {
 # =========================================================================
 
 
-def _log_likelihood(
+# Rows evaluated together: a block of the design and its working vectors stay
+# in the processor's cache, so one pass costs less than whole-array steps.
+_BLOCK_ROWS = 8192
+_CLIP = 1e-15
+
+
+def _evaluate(
     beta: np.ndarray,
     y: np.ndarray,
     X: np.ndarray,
-    cdf_func: LinkFunc,
+    link: str,
     weights: Optional[np.ndarray] = None,
-) -> float:
-    """Bernoulli log-likelihood  Σ w_i [y_i log F(Xβ) + (1-y_i) log(1-F(Xβ))]."""
-    z = X @ beta
-    p = cdf_func(z)
-    # Clip probabilities for numerical safety
-    eps = 1e-15
-    p = np.clip(p, eps, 1.0 - eps)
-    ll = y * np.log(p) + (1.0 - y) * np.log(1.0 - p)
-    if weights is not None:
-        ll = ll * weights
-    return float(np.sum(ll))
+) -> Tuple[float, np.ndarray, np.ndarray]:
+    """Log-likelihood, score and Hessian at ``beta``, in one pass.
+
+    ``sum_i w_i [y_i log F(x_i'b) + (1 - y_i) log(1 - F(x_i'b))]`` and its
+    first two derivatives, for a 0/1 outcome. The index and ``F`` are
+    computed once per row and shared by the three. Probabilities are clipped
+    to ``[1e-15, 1 - 1e-15]``. The blocks are fixed and added in order, so
+    the result does not depend on the number of threads.
+    """
+    cdf_func, pdf_func, pdf_deriv_func = _LINKS[link]
+    n, k = X.shape
+    ll = 0.0
+    g = np.zeros(k)
+    H = np.zeros((k, k))
+    for start in range(0, n, _BLOCK_ROWS):
+        rows = slice(start, start + _BLOCK_ROWS)
+        Xb, yb = X[rows], y[rows]
+        z = Xb @ beta
+        F = cdf_func(z)
+        p = np.clip(F, _CLIP, 1.0 - _CLIP)
+        ll_i = np.log(np.where(yb == 1, p, 1.0 - p))
+        if link == "logit" and np.array_equal(p, F):
+            # f = p (1 - p) and f' = f (1 - 2p): everything else cancels
+            resid = yb - p
+            d2 = -p * (1.0 - p)
+        else:
+            f, fp = pdf_func(z), pdf_deriv_func(z)
+            pq = p * (1.0 - p)
+            resid = (yb - p) * f / pq
+            # second derivative of each contribution in the index
+            d2 = (yb - p) * (fp * pq - f**2 * (1.0 - 2.0 * p)) / pq**2 - f**2 / pq
+        if weights is not None:
+            wb = weights[rows]
+            ll_i, resid, d2 = ll_i * wb, resid * wb, d2 * wb
+        ll += float(np.sum(ll_i))
+        g += Xb.T @ resid
+        if np.all(d2 <= 0):
+            H -= weighted_gram(Xb, -d2)
+        else:
+            H += Xb.T @ (d2[:, np.newaxis] * Xb)
+    return ll, g, H
 
 
-def _score(
-    beta: np.ndarray,
-    y: np.ndarray,
-    X: np.ndarray,
-    cdf_func: LinkFunc,
-    pdf_func: LinkFunc,
-    weights: Optional[np.ndarray] = None,
-) -> np.ndarray:
-    """Gradient (score) vector  ∂ℓ/∂β."""
-    z = X @ beta
-    p = cdf_func(z)
-    f = pdf_func(z)
-    eps = 1e-15
-    p = np.clip(p, eps, 1.0 - eps)
-    # generalized residual
-    gen_resid = (y - p) * f / (p * (1.0 - p))
-    if weights is not None:
-        gen_resid = gen_resid * weights
-    return _as_float_array(X.T @ gen_resid)
+def _start_values(y: np.ndarray, X: np.ndarray) -> np.ndarray:
+    """Least squares of the outcome, clipped to 0.01-0.99, on the design.
+
+    From the cross-product when its Cholesky factor certifies full rank,
+    from the singular values of the whole design otherwise. It is only where
+    the search starts.
+    """
+    y_star = np.clip(y, 0.01, 0.99)
+    with np.errstate(all="ignore"):
+        gram = X.T @ X
+    if _certified_cholesky(gram) is not None:
+        size = np.sqrt(np.diag(gram))
+        scaled = np.linalg.solve(gram / np.outer(size, size), (X.T @ y_star) / size)
+        return _as_float_array(scaled / size)
+    try:
+        return _as_float_array(_lstsq(X, y_star, rcond=None)[0])
+    except np.linalg.LinAlgError:
+        return np.zeros(X.shape[1])
 
 
-def _hessian(
-    beta: np.ndarray,
-    y: np.ndarray,
-    X: np.ndarray,
-    cdf_func: LinkFunc,
-    pdf_func: LinkFunc,
-    pdf_deriv_func: LinkFunc,
-    weights: Optional[np.ndarray] = None,
-) -> np.ndarray:
-    """Analytical Hessian  ∂²ℓ/∂β∂β'."""
-    z = X @ beta
-    p = cdf_func(z)
-    f = pdf_func(z)
-    fp = pdf_deriv_func(z)
-    eps = 1e-15
-    p = np.clip(p, eps, 1.0 - eps)
-
-    pq = p * (1.0 - p)
-    # d²ℓ/dz² for each obs
-    d2 = (y - p) * (fp * pq - f**2 * (1.0 - 2.0 * p)) / pq**2 - f**2 / pq
-    if weights is not None:
-        d2 = d2 * weights
-    return _as_float_array(X.T @ (d2[:, np.newaxis] * X))
+def _null_loglik(y: np.ndarray, weights: Optional[np.ndarray] = None) -> float:
+    """Log-likelihood of the constant alone: ``F`` is the share of ones."""
+    w1 = float(np.sum(y)) if weights is None else float(np.sum(y * weights))
+    total = float(len(y)) if weights is None else float(np.sum(weights))
+    p = min(max(w1 / total, _CLIP), 1.0 - _CLIP)
+    return float(w1 * np.log(p) + (total - w1) * np.log(1.0 - p))
 
 
 def _expected_hessian(
@@ -451,28 +475,17 @@ def _newton_raphson(
     ``info``, when given, receives ``converged`` (the log-likelihood
     change fell below ``tol`` within ``maxiter`` iterations).
     """
-    cdf_func, pdf_func, pdf_deriv_func = _LINKS[link]
-    n, k = X.shape
-
-    # Starting values via OLS on y (clipped to 0.01–0.99)
-    y_star = np.clip(y, 0.01, 0.99)
-    try:
-        beta = _lstsq(X, y_star, rcond=None)[0]
-    except np.linalg.LinAlgError:
-        beta = np.zeros(k)
-
+    beta = _start_values(y, X)
+    here = _evaluate(beta, y, X, link, weights)
     ll_old = -np.inf
     converged = False
 
     for iteration in range(maxiter):
-        ll_val = _log_likelihood(beta, y, X, cdf_func, weights)
+        ll_val, g, H = here
         if np.abs(ll_val - ll_old) < tol:
             converged = True
             break
         ll_old = ll_val
-
-        g = _score(beta, y, X, cdf_func, pdf_func, weights)
-        H = _hessian(beta, y, X, cdf_func, pdf_func, pdf_deriv_func, weights)
 
         try:
             step = np.linalg.solve(H, g)
@@ -483,8 +496,8 @@ def _newton_raphson(
         step_size = 1.0
         for _ in range(20):
             beta_new = beta - step_size * step
-            ll_new = _log_likelihood(beta_new, y, X, cdf_func, weights)
-            if ll_new > ll_val - 1e-4:
+            here = _evaluate(beta_new, y, X, link, weights)
+            if here[0] > ll_val - 1e-4:
                 break
             step_size *= 0.5
         beta = beta_new
@@ -498,10 +511,8 @@ def _newton_raphson(
             stacklevel=3,
         )
 
-    # Final Hessian for variance estimation
-    H = _hessian(beta, y, X, cdf_func, pdf_func, pdf_deriv_func, weights)
-    ll_val = _log_likelihood(beta, y, X, cdf_func, weights)
-
+    # ``here`` belongs to the last ``beta``: its Hessian gives the variance
+    ll_val, _, H = here
     return beta, H, ll_val, iteration + 1
 
 
@@ -682,8 +693,14 @@ def _hosmer_lemeshow(
         reps = np.rint(np.asarray(counts, dtype=float)).astype(np.int64)
         y, p_hat = np.repeat(y, reps), np.repeat(p_hat, reps)
     n = len(y)
-    ordered = np.sort(p_hat)
     cuts = []
+    # only the order statistics next to the cut points are read
+    near = {
+        min(max(int(np.floor(n * q / n_groups + 1e-12)) + shift, 0), n - 1)
+        for q in range(1, n_groups)
+        for shift in (-1, 0)
+    }
+    ordered = np.partition(p_hat, sorted(near))
     for q in range(1, n_groups):
         h = n * q / n_groups
         i = int(np.floor(h + 1e-12))
@@ -693,17 +710,15 @@ def _hosmer_lemeshow(
             cuts.append(ordered[min(i + 1, n) - 1])
     group = np.searchsorted(np.asarray(cuts), p_hat, side="left")
 
-    chi2 = 0.0
-    formed = 0
-    for g in np.unique(group):
-        sel = group == g
-        n_g = int(sel.sum())
-        formed += 1
-        o_g = y[sel].sum()
-        e_g = p_hat[sel].sum()
-        denom = e_g * (1.0 - e_g / n_g)
-        if denom > 1e-15:
-            chi2 += (o_g - e_g) ** 2 / denom
+    n_g = np.bincount(group)
+    held = n_g > 0
+    n_g = n_g[held]
+    o_g = np.bincount(group, weights=y)[held]
+    e_g = np.bincount(group, weights=p_hat)[held]
+    formed = len(n_g)
+    denom = e_g * (1.0 - e_g / n_g)
+    used = denom > 1e-15
+    chi2 = float(np.sum((o_g[used] - e_g[used]) ** 2 / denom[used]))
 
     df = formed - 2
     p_value = stats.chi2.sf(chi2, df) if df > 0 else np.nan
@@ -732,17 +747,12 @@ def _roc_auc(
     # a rank is not defined for a NaN score
     if not (np.isfinite(pos).all() and np.isfinite(neg).all()):
         return np.nan
-    # Efficient computation via rank sums
-    n1 = len(pos)
-    n0 = len(neg)
-    all_scores = np.concatenate([pos, neg])
-    labels = np.concatenate([np.ones(n1), np.zeros(n0)])
-    # mid-ranks: tied scores share the mean of the ranks they span
-    ranks = stats.rankdata(all_scores, method="average")
-
-    rank_sum = ranks[labels == 1].sum()
-    u = rank_sum - n1 * (n1 + 1) / 2
-    return float(u / (n1 * n0))
+    # each success scores the failures below it and half of those it ties with
+    n1, n0 = len(pos), len(neg)
+    pos, neg = np.sort(pos), np.sort(neg)
+    below = int(np.searchsorted(neg, pos, side="left").sum())
+    upto = int(np.searchsorted(neg, pos, side="right").sum())
+    return float((below + upto) / 2.0 / (n1 * n0))
 
 
 def _weighted_roc_auc(y: np.ndarray, p_hat: np.ndarray, w: np.ndarray) -> float:
@@ -1122,7 +1132,7 @@ def _fit_binary(
             cluster_arr[w > 0] if fw_mode and w is not None else cluster_arr, link
         )
 
-    cdf_func, pdf_func, pdf_deriv_func = _LINKS[link]
+    cdf_func, pdf_func, _ = _LINKS[link]
 
     # ── Estimation ──────────────────────────────────────────────────────
     _nr_info: Dict[str, Any] = {}
@@ -1142,7 +1152,15 @@ def _fit_binary(
     # ── Variance-covariance ─────────────────────────────────────────────
     # Stata conventions (core._vcov.ml_vcov): vce(robust) carries N/(N-1),
     # vce(cluster) carries G/(G-1) only.
-    s_obs = _score_obs(beta, y_vec, Z_mat, cdf_func, pdf_func, w)
+    # The model-based variance needs no scores.
+    s_obs = np.empty((0, k))
+    if (
+        svy is not None
+        or fw_mode
+        or opg
+        or se_req.kind not in ("nonrobust", "hc2", "hc3")
+    ):
+        s_obs = _score_obs(beta, y_vec, Z_mat, cdf_func, pdf_func, w)
     svy_df: Optional[float] = None
     if svy is not None:
         from ..survey._regression_design import design_sandwich
@@ -1192,11 +1210,12 @@ def _fit_binary(
     std_errors = np.sqrt(np.maximum(np.diag(vcov), 0.0))
 
     # ── Null model log-likelihood ───────────────────────────────────────
-    X_null = np.ones((n, 1))
-    _, _, ll_null, _ = _newton_raphson(y_vec, X_null, link, w, maxiter=50, tol=1e-8)
+    # a model of the constant alone is its own null model
+    ll_null = ll if k == 1 and np.ptp(X_mat) == 0 else _null_loglik(y_vec, w)
 
     # ── Diagnostics ─────────────────────────────────────────────────────
-    p_hat = cdf_func(X_mat @ beta)
+    xb = X_mat @ beta
+    p_hat = cdf_func(xb)
     separation = _warn_if_separated(y_vec, p_hat, X_mat, w)
     lr_chi2 = 2.0 * (ll - ll_null)
     lr_df = k - 1
@@ -1251,9 +1270,7 @@ def _fit_binary(
         "model_type": link_label[link],
         "method": "Maximum Likelihood (Newton-Raphson)",
         "r2": (
-            _binary_r2(y_vec, p_hat, X_mat @ beta, ll, ll_null, link)
-            if weights is None
-            else None
+            _binary_r2(y_vec, p_hat, xb, ll, ll_null, link) if weights is None else None
         ),
         "family": "binomial",
         "link": link,
@@ -1332,7 +1349,7 @@ def _fit_binary(
     if cluster_arr is not None:
         model_info["n_clusters"] = int(
             len(
-                np.unique(
+                pd.unique(
                     cluster_arr[w > 0] if fw_mode and w is not None else cluster_arr
                 )
             )

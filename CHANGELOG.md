@@ -4,6 +4,23 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- **`sp.logit`, `sp.probit`, `sp.cloglog` and `sp.ppmlhdfe` take less than
+  half the time on large data.** On a million rows with one thread, a logit
+  with eight regressors goes from 0.95 to 0.37 seconds, and `sp.ppmlhdfe` with
+  two sets of fixed effects and clustered standard errors from 0.85 to 0.43.
+  When the cluster variable is text the gain is larger: 2.2 to 0.5 seconds for
+  the logit and 2.0 to 0.5 for `sp.ppmlhdfe`. The method and the stopping rules
+  are the same, and the results differ from 1.69.0 by rounding only. Clustered
+  standard errors of the other likelihood models (`sp.poisson`, `sp.ologit` and
+  others) use the same faster sums.
+
+### Fixed
+
+- `sp.logit`, `sp.probit`, `sp.cloglog` and `sp.ppmlhdfe` accept a cluster
+  variable that mixes numbers and text. They stopped with a `TypeError`.
+
 ## [1.69.0] — 2026-12-31
 
 ### ⚠️ Correctness fixes

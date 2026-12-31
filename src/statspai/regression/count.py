@@ -13,7 +13,7 @@ References
 """
 
 import warnings
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, List, NamedTuple, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -552,26 +552,21 @@ def _twoway_cluster_vcov(
         bread = _pinv(XtWX)
 
     scores = X * _obs_weighted(residuals, weights)[:, None]
-    k = X.shape[1]
-
-    def _meat(codes: np.ndarray) -> np.ndarray:
-        m = np.zeros((k, k))
-        for c in np.unique(codes):
-            s = scores[codes == c].sum(axis=0)
-            m += np.outer(s, s)
-        return m
-
+    from ..core._vcov import _cluster_score_sums
     from ._optim_helpers import require_two_clusters
 
-    require_two_clusters(c1_arr, "ppmlhdfe")
-    require_two_clusters(c2_arr, "ppmlhdfe")
+    def _meat(codes: np.ndarray) -> np.ndarray:
+        sums = _cluster_score_sums(scores, codes)
+        return np.asarray(sums.T @ sums)
+
+    g1 = require_two_clusters(c1_arr, "ppmlhdfe")
+    g2 = require_two_clusters(c2_arr, "ppmlhdfe")
     a_codes = pd.factorize(c1_arr)[0]
     b_codes = pd.factorize(c2_arr)[0]
     c12 = a_codes * (int(b_codes.max()) + 1) + b_codes
-    g_min = min(len(np.unique(c1_arr)), len(np.unique(c2_arr)))
-    meat = _meat(c1_arr) + _meat(c2_arr) - _meat(c12)
-    vcov = bread @ meat @ bread * (g_min / (g_min - 1.0))
-    return vcov
+    g_min = min(g1, g2)
+    meat = _meat(a_codes) + _meat(b_codes) - _meat(c12)
+    return np.asarray(bread @ meat @ bread * (g_min / (g_min - 1.0)))
 
 
 def _poisson_vcov(
@@ -644,15 +639,25 @@ def _frequency_counts(
 
 
 def _poisson_loglik(
-    y: np.ndarray, mu: np.ndarray, weights: Optional[np.ndarray] = None
+    y: np.ndarray,
+    mu: np.ndarray,
+    weights: Optional[np.ndarray] = None,
+    log_factorial: Optional[np.ndarray] = None,
 ) -> float:
     """Poisson log-likelihood; the weighted sum when ``weights`` is given."""
-    return float(np.sum(_obs_weighted(_poisson_llobs(y, mu), weights)))
+    return float(np.sum(_obs_weighted(_poisson_llobs(y, mu, log_factorial), weights)))
 
 
-def _poisson_llobs(y: np.ndarray, mu: np.ndarray) -> np.ndarray:
-    """Per-observation Poisson log-likelihood ``y log(mu) - mu - log(y!)``."""
-    return np.asarray(y * np.log(np.maximum(mu, 1e-300)) - mu - special.gammaln(y + 1))
+def _poisson_llobs(
+    y: np.ndarray, mu: np.ndarray, log_factorial: Optional[np.ndarray] = None
+) -> np.ndarray:
+    """Per-observation Poisson log-likelihood ``y log(mu) - mu - log(y!)``.
+
+    ``log_factorial`` is ``log(y!)`` when the caller has it already.
+    """
+    if log_factorial is None:
+        log_factorial = special.gammaln(y + 1)
+    return np.asarray(y * np.log(np.maximum(mu, 1e-300)) - mu - log_factorial)
 
 
 # ---------------------------------------------------------------------------
@@ -998,14 +1003,11 @@ def _fe_codes(fe_idx: np.ndarray) -> Tuple[np.ndarray, int]:
     return codes, int(codes.max()) + 1 if codes.size else 0
 
 
-def _fe_weighted_demean(
-    M: np.ndarray,
-    fe_indices_list: Sequence[np.ndarray],
-    w: np.ndarray,
-    maxiter: int = 500,
-    tol: float = 1e-10,
-) -> np.ndarray:
-    """``w``-weighted within-transform of ``M`` by alternating projections.
+class _Absorber:
+    """The ``w``-weighted within-transform for one set of fixed effects.
+
+    The group codes and sizes are worked out once, so that the iterations of
+    a fit, which only change the weights, do not hash the columns again.
 
     Each sweep subtracts the ``w``-weighted group mean of every column, one
     fixed-effect dimension at a time, until the largest group mean removed
@@ -1016,56 +1018,75 @@ def _fe_weighted_demean(
     times slower than ``sp.fepois`` on panels with tens of thousands of
     units.  With one dimension a single sweep is exact.
     """
-    Md = np.array(M, dtype=float, copy=True)
-    squeeze = Md.ndim == 1
-    if squeeze:
-        Md = Md[:, None]
-    w = np.asarray(w, dtype=float)
-    if len(fe_indices_list) >= 2 and Md.shape[1] and np.all(w > 0):
-        # Several dimensions: the plain sweep converges linearly and, with
-        # five crossed effects on 10^5 rows, still had not reached ``tol``
-        # after 500 sweeps (seconds per call, and the result stopped short
-        # of the projection).  Reuse the shared accelerated kernel of
-        # ``sp.fast.fepois`` -- fused numba (or Rust) sweeps with
-        # Irons-Tuck extrapolation, stopping when a sweep moves no entry by
-        # more than ``tol`` times the column's scale.
-        from ..fast.fepois import _weighted_ap_demean
 
-        codes_list, counts_list = [], []
-        for fe_idx in fe_indices_list:
-            codes, G = _fe_codes(fe_idx)
-            codes_list.append(np.ascontiguousarray(codes, dtype=np.int64))
-            counts_list.append(np.bincount(codes, minlength=G))
-        out, _iters, _conv = _weighted_ap_demean(
-            np.asfortranarray(Md),
-            codes_list,
-            counts_list,
-            np.ascontiguousarray(w),
-            max_iter=max(int(maxiter), 10_000),
-            tol=float(tol),
-        )
-        out = np.asarray(out, dtype=float)
-        return out[:, 0] if squeeze else out
-    blocks = []
-    for fe_idx in fe_indices_list:
-        codes, G = _fe_codes(fe_idx)
-        wsum = np.bincount(codes, weights=w, minlength=G)
-        ok = wsum >= 1e-300
-        inv = np.zeros(G)
-        inv[ok] = 1.0 / wsum[ok]
-        blocks.append((codes, G, inv))
-    n_sweeps = 1 if len(blocks) == 1 else maxiter
-    for _ in range(n_sweeps):
-        max_change = 0.0
-        for codes, G, inv in blocks:
-            for c in range(Md.shape[1]):
-                means = np.bincount(codes, weights=w * Md[:, c], minlength=G) * inv
-                Md[:, c] -= means[codes]
-                if means.size:
-                    max_change = max(max_change, float(np.max(np.abs(means))))
-        if max_change < tol:
-            break
-    return Md[:, 0] if squeeze else Md
+    def __init__(self, fe_indices_list: Sequence[np.ndarray]):
+        found = [_fe_codes(fe) for fe in fe_indices_list]
+        self.codes = [np.ascontiguousarray(c, dtype=np.int64) for c, _ in found]
+        self.sizes = [G for _, G in found]
+        self.counts = [
+            np.bincount(c, minlength=G) for c, G in zip(self.codes, self.sizes)
+        ]
+
+    def __len__(self) -> int:
+        return len(self.codes)
+
+    def demean(
+        self, M: np.ndarray, w: np.ndarray, maxiter: int = 500, tol: float = 1e-10
+    ) -> np.ndarray:
+        M = np.asarray(M, dtype=float)
+        if M.ndim == 1:
+            out: np.ndarray = self.demean(M[:, None], w, maxiter, tol)[:, 0]
+            return out
+        w = np.asarray(w, dtype=float)
+        if len(self) >= 2 and M.shape[1] and np.all(w > 0):
+            # Several dimensions: the plain sweep converges linearly and, with
+            # five crossed effects on 10^5 rows, still had not reached ``tol``
+            # after 500 sweeps (seconds per call, and the result stopped short
+            # of the projection).  Reuse the shared accelerated kernel of
+            # ``sp.fast.fepois`` -- fused numba (or Rust) sweeps with
+            # Irons-Tuck extrapolation, stopping when a sweep moves no entry by
+            # more than ``tol`` times the column's scale.
+            from ..fast.fepois import _weighted_ap_demean
+
+            fast, _iters, _conv = _weighted_ap_demean(
+                np.asfortranarray(M),
+                self.codes,
+                self.counts,
+                np.ascontiguousarray(w),
+                max_iter=max(int(maxiter), 10_000),
+                tol=float(tol),
+            )
+            return np.asarray(fast, dtype=float)
+        Md = np.array(M, copy=True)
+        inverse = []
+        for codes, G in zip(self.codes, self.sizes):
+            wsum = np.bincount(codes, weights=w, minlength=G)
+            ok = wsum >= 1e-300
+            inv = np.zeros(G)
+            inv[ok] = 1.0 / wsum[ok]
+            inverse.append(inv)
+        for _ in range(1 if len(self) == 1 else maxiter):
+            max_change = 0.0
+            for codes, G, inv in zip(self.codes, self.sizes, inverse):
+                for c in range(Md.shape[1]):
+                    means = np.bincount(codes, weights=w * Md[:, c], minlength=G) * inv
+                    Md[:, c] -= means[codes]
+                    if means.size:
+                        max_change = max(max_change, float(np.max(np.abs(means))))
+            if max_change < tol:
+                break
+        return Md
+
+
+def _fe_weighted_demean(
+    M: np.ndarray,
+    fe_indices_list: Sequence[np.ndarray],
+    w: np.ndarray,
+    maxiter: int = 500,
+    tol: float = 1e-10,
+) -> np.ndarray:
+    """``w``-weighted within-transform of ``M``; see :class:`_Absorber`."""
+    return _Absorber(fe_indices_list).demean(M, w, maxiter=maxiter, tol=tol)
 
 
 def _drop_nested_fe(fe_indices_list: Sequence[np.ndarray]) -> List[np.ndarray]:
@@ -1085,9 +1106,13 @@ def _drop_nested_fe(fe_indices_list: Sequence[np.ndarray]) -> List[np.ndarray]:
         for b in range(len(codes)):
             if a == b or not keep[b] or not keep[a]:
                 continue
-            # A nested in B: each B level maps to a single A level.
-            pairs = np.unique(codes[b].astype(np.int64) * max(counts[a], 1) + codes[a])
-            if pairs.size == counts[b] and (counts[a] < counts[b] or a > b):
+            if not (counts[a] < counts[b] or a > b):
+                continue
+            # A nested in B: each B level maps to a single A level, so the
+            # level of A seen last in a B level is the one of all its rows.
+            seen = np.zeros(max(counts[b], 1), dtype=codes[a].dtype)
+            seen[codes[b]] = codes[a]
+            if np.array_equal(seen[codes[b]], codes[a]):
                 keep[a] = False
                 break
     return [fe for fe, k in zip(fe_indices_list, keep) if k]
@@ -1302,9 +1327,14 @@ def _ppml_hdfe_irls(
     n, k = X.shape
     fe_list = _drop_nested_fe(list(fe_indices_list or []))
     has_fe = len(fe_list) > 0
-    if weights is None:
-        weights = np.ones(n)
+    absorber = _Absorber(fe_list)
     off = np.zeros(n) if offset is None else np.asarray(offset, dtype=float)
+    positive = y > 0
+
+    def _deviance(mu: np.ndarray) -> float:
+        # y log(y / mu) is 0 at y = 0
+        unit = y * np.log(np.where(positive, y / mu, 1.0)) - (y - mu)
+        return float(2.0 * np.sum(_obs_weighted(unit, weights)))
 
     # Initialize
     y_init = np.where(y > 0, y, 0.5)
@@ -1314,8 +1344,7 @@ def _ppml_hdfe_irls(
         # when there is an offset)
         eta = off.copy()
         base = np.ones(n) if offset is None else _safe_exp(off)
-        for fe_idx in fe_list:
-            codes, G = _fe_codes(fe_idx)
+        for codes, G in zip(absorber.codes, absorber.sizes):
             gm = np.bincount(codes, weights=y_init, minlength=G) / np.maximum(
                 np.bincount(codes, weights=base, minlength=G), 1e-300
             )
@@ -1339,11 +1368,15 @@ def _ppml_hdfe_irls(
     # ``Zd_prev + (Z - Z_prev)`` gives the same answer as projecting ``Z``
     # but starts next to it.  On a 7-way stacked PPML this cut the tight
     # final projections from thousands of sweeps to a few dozen.
-    Z_prev: Optional[np.ndarray] = None
-    Zd_prev: Optional[np.ndarray] = None
+    # The regressors do not change, so only the working variable moves.
+    Z = np.empty((n, k + 1), order="F") if has_fe else np.empty((0, 0))
+    if has_fe:
+        Z[:, 1:] = X
+    z_prev: Optional[np.ndarray] = None
+    dev_old = _deviance(mu) if has_fe else 0.0
     for it in range(maxiter):
         # Working variable and weights
-        w = weights * mu
+        w = _obs_weighted(mu, weights)
         z = (y - mu) / mu  # working residual (without eta, for demeaning)
 
         if has_fe:
@@ -1354,18 +1387,17 @@ def _ppml_hdfe_irls(
             z_full = eta - off + z
 
             # Demean z_full and X
-            Z = np.column_stack([z_full.reshape(-1, 1), X])
-            Z_start = Z if Z_prev is None else Zd_prev + (Z - Z_prev)
-            Z_dm = _fe_weighted_demean(Z_start, fe_list, w, maxiter=500, tol=demean_tol)
-            Z_prev, Zd_prev = Z, Z_dm
+            Z[:, 0] = z_full if z_prev is None else Z[:, 0] + (z_full - z_prev)
+            Z = absorber.demean(Z, w, maxiter=500, tol=demean_tol)
+            z_prev = z_full
 
-            z_dm = Z_dm[:, 0]
-            X_dm = Z_dm[:, 1:]
+            z_dm = Z[:, 0]
+            X_dm = Z[:, 1:]
 
             # WLS on demeaned data
-            XtW = X_dm.T * w[None, :]
-            XtWX = XtW @ X_dm
-            XtWz = XtW @ z_dm
+            WX = X_dm * w[:, None]
+            XtWX = WX.T @ X_dm
+            XtWz = WX.T @ z_dm
         else:
             eta = X @ beta
             z = eta + (y - mu) / mu
@@ -1396,27 +1428,9 @@ def _ppml_hdfe_irls(
         if has_fe:
             # The effects move too: also require the deviance to settle
             # (ppmlhdfe's criterion), so beta cannot stop while mu drifts.
-            dev_new = float(
-                2.0
-                * np.sum(
-                    weights
-                    * (
-                        np.where(y > 0, y * np.log(np.maximum(y, 1e-300) / mu_new), 0.0)
-                        - (y - mu_new)
-                    )
-                )
-            )
-            dev_old = float(
-                2.0
-                * np.sum(
-                    weights
-                    * (
-                        np.where(y > 0, y * np.log(np.maximum(y, 1e-300) / mu), 0.0)
-                        - (y - mu)
-                    )
-                )
-            )
+            dev_new = _deviance(mu_new)
             delta = max(delta, abs(dev_new - dev_old) / max(abs(dev_new), 0.1))
+            dev_old = dev_new
         beta = beta_new
         mu = mu_new
 
@@ -1434,10 +1448,8 @@ def _ppml_hdfe_irls(
     # absorbed variability and the HC1 SE is inflated relative to
     # ppmlhdfe / fixest::fepois (parity finding #6, 2026-05-28).
     if has_fe:
-        w_final = weights * mu
-        X_start = X if Zd_prev is None else Zd_prev[:, 1:]
-        X_dm_final = _fe_weighted_demean(
-            X_start, fe_list, w_final, maxiter=500, tol=1e-10
+        X_dm_final = absorber.demean(
+            Z[:, 1:], _obs_weighted(mu, weights), maxiter=500, tol=1e-10
         )
         return beta, mu, converged, it + 1, X_dm_final
 
@@ -3223,20 +3235,44 @@ def _ppmlhdfe_design(
     already dropped when fixed effects absorb it — the shared front end for
     the extended ``vce=`` paths.
     """
-    y_arr, X, var_names, _dep, formula_fe, data = _parse_formula_or_xy(
+    design = _parse_ppmlhdfe(formula, data, y, x, absorb)
+    return design.y, design.X, list(design.var_names), design.fe_codes, design.data
+
+
+class _PPMLDesign(NamedTuple):
+    """The arrays of one PPML sample."""
+
+    y: np.ndarray
+    X: np.ndarray
+    var_names: List[str]
+    dep_var: str
+    fe_names: List[str]
+    fe_codes: List[np.ndarray]
+    data: pd.DataFrame
+
+
+def _parse_ppmlhdfe(
+    formula: Optional[str],
+    data: pd.DataFrame,
+    y: Optional[str],
+    x: Optional[List[str]],
+    absorb: Optional[str],
+) -> _PPMLDesign:
+    """Outcome, regressors and fixed-effect codes of a PPML regression."""
+    y_arr, X, var_names, dep_var, formula_fe, data = _parse_formula_or_xy(
         formula, data, y, x, add_constant=True
     )
+    # Absorb parameter takes priority over formula-parsed FE
     if absorb is not None:
         fe_names = [v.strip() for v in absorb.split("+")]
-    elif formula_fe:
-        fe_names = list(formula_fe)
     else:
-        fe_names = []
-    fe_indices_list = [pd.factorize(data[fv].values)[0] for fv in fe_names]
-    if fe_indices_list and var_names[0] == INTERCEPT:
-        X = X[:, 1:]
+        fe_names = list(formula_fe or [])
+    fe_codes = [pd.factorize(data[fv].values)[0] for fv in fe_names]
+    # The fixed effects absorb the constant
+    if fe_codes and var_names[0] == INTERCEPT:
+        X = np.ascontiguousarray(X[:, 1:])
         var_names = var_names[1:]
-    return y_arr, X, list(var_names), fe_indices_list, data
+    return _PPMLDesign(y_arr, X, var_names, dep_var, fe_names, fe_codes, data)
 
 
 def _wfe_demean(
@@ -3794,8 +3830,10 @@ def ppmlhdfe(
     sep_mode = _normalise_ppml_separation(separation)
     sep_counts = {"singleton": 0, "fe": 0, "simplex": 0}
     n_before_sep = None
+    design: Optional[_PPMLDesign] = None
     if sep_mode == "drop" or (drop_singletons and absorb):
-        _y0, _X0, _vn0, _fe0, _data0 = _ppmlhdfe_design(formula, data, y, x, absorb)
+        design = _parse_ppmlhdfe(formula, data, y, x, absorb)
+        _y0, _X0, _fe0, _data0 = design.y, design.X, design.fe_codes, design.data
         # before a singleton with a negative outcome is dropped unseen
         _refuse_negative_outcome(
             _y0, "ppmlhdfe", y or str(formula).split("~", 1)[0].strip()
@@ -3838,6 +3876,7 @@ def ppmlhdfe(
                 stacklevel=2,
             )
             data = _data0.iloc[np.flatnonzero(_keep)]
+            design = None
         if sep_mode == "drop":
             # The extended paths re-enter ppmlhdfe; the data is already clean.
             separation = False
@@ -3918,30 +3957,10 @@ def ppmlhdfe(
             recovery_hint="See the SE menu in docs/guides/grammar.md.",
         )
 
-    y_arr, X, var_names, dep_var, formula_fe, data = _parse_formula_or_xy(
-        formula, data, y, x, add_constant=True
-    )
+    if design is None:
+        design = _parse_ppmlhdfe(formula, data, y, x, absorb)
+    y_arr, X, var_names, dep_var, fe_names, fe_indices_list, data = design
     n, k = X.shape
-
-    # Parse fixed effects
-    fe_indices_list = []
-    fe_names = []
-
-    # Absorb parameter takes priority over formula-parsed FE
-    if absorb is not None:
-        fe_names = [v.strip() for v in absorb.split("+")]
-    elif formula_fe:
-        fe_names = formula_fe
-
-    for fe_var in fe_names:
-        codes, _ = pd.factorize(data[fe_var].values)
-        fe_indices_list.append(codes)
-
-    # If we have FE, drop the constant from X (absorbed by FE)
-    if fe_indices_list and var_names[0] == INTERCEPT:
-        X = X[:, 1:]
-        var_names = var_names[1:]
-        k = X.shape[1]
 
     # A regressor that is identically zero once separated rows are gone, or
     # that the fixed effects absorb (a time-invariant variable under a unit
@@ -4039,7 +4058,7 @@ def ppmlhdfe(
     # K under the fixest convention: slopes + absorbed FE levels, minus
     # one level per additional FE dimension (the collinear level fixest
     # removes; fixest ssc() documentation, fixef.K = "full").
-    fe_levels = [int(len(np.unique(codes))) for codes in fe_indices_list]
+    fe_levels = [int(len(pd.unique(codes))) for codes in fe_indices_list]
     k_fe_fixest = (sum(fe_levels) - (len(fe_levels) - 1)) if fe_levels else 0
     ssc_factor = 1.0
     if cluster_pair is not None:
@@ -4071,12 +4090,13 @@ def ppmlhdfe(
         warn_multiway("ppmlhdfe", int(np.isnan(se).sum()), np.diag(se))
 
     # Log-likelihood (Poisson quasi-likelihood; weighted under weights)
-    ll = _poisson_loglik(y_arr, mu, w_arr)
+    log_factorial = special.gammaln(y_arr + 1)
+    ll = _poisson_loglik(y_arr, mu, w_arr, log_factorial)
 
     # Null model: the constant alone, also with an offset (Stata
     # ppmlhdfe's e(ll_0); sp.poisson keeps the offset, as Stata poisson)
     mu_null = np.full(n, np.average(y_arr, weights=w_arr))
-    ll_null = _poisson_loglik(y_arr, mu_null, w_arr)
+    ll_null = _poisson_loglik(y_arr, mu_null, w_arr, log_factorial)
 
     lr_chi2 = 2 * (ll - ll_null)
     lr_pvalue = stats.chi2.sf(lr_chi2, max(k - 1, 1)) if k > 1 else np.nan
@@ -4097,7 +4117,7 @@ def ppmlhdfe(
     bic = -2 * ll + np.log(n) * k
 
     # Number of FE levels absorbed
-    n_fe = sum(len(np.unique(idx)) for idx in fe_indices_list) if fe_indices_list else 0
+    n_fe = sum(fe_levels)
 
     params_series = pd.Series(beta, index=var_names)
     se_series = pd.Series(se, index=var_names)
@@ -4137,11 +4157,11 @@ def ppmlhdfe(
     }
 
     if cluster_arr is not None:
-        n_cluster = len(np.unique(cluster_arr))
+        n_cluster = len(pd.unique(cluster_arr))
     elif cluster_pair is not None:
         # Two-way CGM inference binds on the smaller cluster dimension.
         n_cluster = min(
-            len(np.unique(cluster_pair[0])), len(np.unique(cluster_pair[1]))
+            len(pd.unique(cluster_pair[0])), len(pd.unique(cluster_pair[1]))
         )
     else:
         n_cluster = None

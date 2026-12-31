@@ -84,8 +84,10 @@ class _Columns:
         self.X, self.names = X, names
         self.idx = np.asarray(idx, dtype=int)
 
-    def ranges(self, rows: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
-        part = self.X[np.ix_(rows, self.idx)]
+    def ranges(
+        self, rows: np.ndarray, only: Any = slice(None)
+    ) -> Tuple[np.ndarray, np.ndarray]:
+        part = self.X[np.ix_(rows, self.idx[only])]
         return part.min(axis=0), part.max(axis=0)
 
     def value(self, c: int) -> np.ndarray:
@@ -113,7 +115,9 @@ class _Cells:
         self.X, self.names, self.own, self.span = X, names, own, list(span)
         self.codes, self.labels, self.num = codes, labels, num
 
-    def ranges(self, rows: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+    def ranges(
+        self, rows: np.ndarray, only: Any = slice(None)
+    ) -> Tuple[np.ndarray, np.ndarray]:
         size = len(self.labels)
         codes, num = self.codes[rows], self.num[rows]
         lo, hi = np.full(size, np.inf), np.full(size, -np.inf)
@@ -123,7 +127,7 @@ class _Cells:
         others = np.bincount(codes, minlength=size) < len(codes)
         lo[others] = np.minimum(lo[others], 0.0)
         hi[others] = np.maximum(hi[others], 0.0)
-        return lo, hi
+        return lo[only], hi[only]
 
     def value(self, c: int) -> np.ndarray:
         return np.where(self.codes == c, self.num, 0.0)
@@ -300,10 +304,20 @@ def _flagged(group: Any, y: np.ndarray, active: np.ndarray) -> np.ndarray:
     ones = np.flatnonzero(active & (y == 1))
     if not len(zeros) or not len(ones):
         return np.empty(0, dtype=int)
-    lo0, hi0 = group.ranges(zeros)
-    lo1, hi1 = group.ranges(ones)
+    # Ranges only widen with more rows: a regressor whose ranges overlap in
+    # more than a point on the first rows cannot be flagged on all of them.
+    # One that is constant on the first rows (a rare indicator) does not
+    # overlap in this sense, and all of its rows are read.
+    lo0, hi0 = group.ranges(zeros[:1000])
+    lo1, hi1 = group.ranges(ones[:1000])
+    open_ = np.flatnonzero(~((lo1 < hi0) & (lo0 < hi1)))
+    if not len(open_):
+        return open_
+    lo0, hi0 = group.ranges(zeros, open_)
+    lo1, hi1 = group.ranges(ones, open_)
     varies = np.minimum(lo0, lo1) < np.maximum(hi0, hi1)
-    return np.flatnonzero(varies & ((hi0 <= lo1) | (hi1 <= lo0)))
+    out: np.ndarray = open_[varies & ((hi0 <= lo1) | (hi1 <= lo0))]
+    return out
 
 
 def _split(x: np.ndarray, y: np.ndarray) -> Optional[Tuple[float, str]]:
