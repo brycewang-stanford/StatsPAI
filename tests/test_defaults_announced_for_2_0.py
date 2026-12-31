@@ -35,7 +35,12 @@ def _announced(fn, *args, **kw):
     with warnings.catch_warnings(record=True) as record:
         warnings.simplefilter("always")
         result = fn(*args, **kw)
-    hits = [w for w in record if issubclass(w.category, FutureWarning)]
+    # matplotlib and pandas send FutureWarnings of their own.
+    hits = [
+        w
+        for w in record
+        if issubclass(w.category, FutureWarning) and "site-packages" not in w.filename
+    ]
     assert all("StatsPAI 2.0" in str(w.message) for w in hits)
     assert all(w.filename == __file__ for w in hits)
     return result, [str(w.message) for w in hits]

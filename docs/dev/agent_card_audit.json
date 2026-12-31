@@ -4,8 +4,8 @@
   "n_functions": 93,
   "n_with_defects": 0,
   "enum_values": {
-    "ok": 759,
-    "precondition": 114,
+    "ok": 786,
+    "precondition": 116,
     "rejected": 0
   },
   "functions": [
@@ -599,7 +599,8 @@
       ],
       "provenance": {
         "family": 6,
-        "docstring": 2
+        "docstring": 2,
+        "curated": 1
       }
     },
     {
@@ -899,6 +900,15 @@
           "imle": {
             "status": "precondition",
             "error": "MethodIncompatibility: sp.panel: random_method=, effect='twoways' and iterate=True choose the random-effects variance components; method='fe' has none.\n  -> recove"
+          }
+        },
+        "cre_estimator": {
+          "gls": {
+            "status": "ok"
+          },
+          "minimum_distance": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: sp.panel: cre_estimator= chooses the estimator of method='chamberlain'; method='fe' does not use it.\n  -> recovery: Use method='chamberlain'"
           }
         }
       },
@@ -1445,6 +1455,14 @@
           "symmetric": {
             "status": "ok"
           }
+        },
+        "parity": {
+          "r": {
+            "status": "ok"
+          },
+          "stata": {
+            "status": "ok"
+          }
         }
       },
       "alternatives": [
@@ -1605,6 +1623,9 @@
             "status": "ok"
           },
           "unit": {
+            "status": "ok"
+          },
+          "jwdid": {
             "status": "ok"
           }
         },
@@ -2274,6 +2295,15 @@
           "ridge": {
             "status": "ok"
           }
+        },
+        "v_search": {
+          "global": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: v_search='global' needs a nested fit: covariates or special_predictors (or v_method='nested'), and no custom_v.\n  -> recovery: Drop v_search"
+          },
+          "multistart": {
+            "status": "ok"
+          }
         }
       },
       "alternatives": [
@@ -2361,6 +2391,18 @@
           "optimized": {
             "status": "precondition",
             "error": "MethodIncompatibility: sdid: covariate_method= was given without covariates=.\n  -> recovery: Pass covariates=[...] or drop covariate_method."
+          },
+          "optimized_standardized": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: sdid: covariate_method= was given without covariates=.\n  -> recovery: Pass covariates=[...] or drop covariate_method."
+          }
+        },
+        "ci_method": {
+          "normal": {
+            "status": "ok"
+          },
+          "placebo": {
+            "status": "ok"
           }
         }
       },
@@ -3097,6 +3139,10 @@
           },
           "per_arm": {
             "status": "ok"
+          },
+          "universal": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: tmle: fluctuation='universal' is implemented for estimand='ATT' and 'ATC', without weights=, cluster= or design=.\n  -> recovery: Use fluctua"
           }
         },
         "se_method": {
@@ -3248,19 +3294,16 @@
             "status": "ok"
           },
           "probit": {
-            "status": "precondition",
-            "error": "ConvergenceFailure: glm: IRLS cannot find a step that is not outside the domain, even after 30 halvings.\n  -> recovery: Try another link (link='log' keeps the m"
+            "status": "ok"
           },
           "inverse": {
             "status": "ok"
           },
           "cloglog": {
-            "status": "precondition",
-            "error": "ConvergenceFailure: glm: IRLS cannot find a step that is not outside the domain, even after 30 halvings.\n  -> recovery: Try another link (link='log' keeps the m"
+            "status": "ok"
           },
           "loglog": {
-            "status": "precondition",
-            "error": "ConvergenceFailure: glm: IRLS cannot find a step that is not outside the domain, even after 30 halvings.\n  -> recovery: Try another link (link='log' keeps the m"
+            "status": "ok"
           }
         },
         "information": {
@@ -3677,7 +3720,8 @@
       ],
       "provenance": {
         "family": 6,
-        "docstring": 2
+        "docstring": 2,
+        "curated": 1
       }
     },
     {
@@ -4003,6 +4047,9 @@
           "robust": {
             "status": "ok"
           },
+          "suest": {
+            "status": "ok"
+          },
           "analytic": {
             "status": "ok"
           }
@@ -4258,6 +4305,14 @@
           "tsls": {
             "status": "ok"
           }
+        },
+        "pvalue": {
+          "abs": {
+            "status": "ok"
+          },
+          "doubled": {
+            "status": "ok"
+          }
         }
       },
       "alternatives": [
@@ -4398,6 +4453,14 @@
             "status": "ok"
           },
           "residual": {
+            "status": "ok"
+          }
+        },
+        "cohort_weighting": {
+          "cohort": {
+            "status": "ok"
+          },
+          "treated": {
             "status": "ok"
           }
         }
@@ -5139,6 +5202,9 @@
             "status": "ok"
           },
           "4.1.1": {
+            "status": "ok"
+          },
+          "4.1.4": {
             "status": "ok"
           }
         }
@@ -6120,6 +6186,14 @@
           "classic": {
             "status": "ok"
           }
+        },
+        "test_vcov": {
+          "classic": {
+            "status": "ok"
+          },
+          "vcov": {
+            "status": "ok"
+          }
         }
       },
       "alternatives": [
@@ -6339,6 +6413,10 @@
           },
           "bootstrap": {
             "status": "ok"
+          },
+          "ivqte": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: sp.qte: se='ivqte' is the variance formula of Stata ivqte; it goes with parity='stata' and controls=.\n  -> recovery: Pass parity='stata' and"
           }
         },
         "trim_method": {
@@ -6467,6 +6545,9 @@
             "status": "ok"
           },
           "exact": {
+            "status": "ok"
+          },
+          "exactm": {
             "status": "ok"
           }
         },
@@ -6936,6 +7017,34 @@
             "status": "ok"
           },
           "robust": {
+            "status": "ok"
+          }
+        },
+        "rdrobust_version": {
+          "4.0.0": {
+            "status": "ok"
+          },
+          "4.1.1": {
+            "status": "ok"
+          },
+          "4.1.4": {
+            "status": "ok"
+          }
+        },
+        "vce": {
+          "nn": {
+            "status": "ok"
+          },
+          "hc0": {
+            "status": "ok"
+          },
+          "hc1": {
+            "status": "ok"
+          },
+          "hc2": {
+            "status": "ok"
+          },
+          "hc3": {
             "status": "ok"
           }
         }
