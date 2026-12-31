@@ -61,6 +61,7 @@ import numpy as np
 import pandas as pd
 
 from .._aliases import accepts_aliases
+from .._default_change import announce_default_change
 from .._export_path import checks_export_path
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
@@ -963,8 +964,9 @@ def iv_diag(
 
         - ``None`` (default): cluster-robust with ``cluster``; otherwise the
           tests assume homoskedastic errors whatever ``vcov`` says, as R
-          ``ivmodel`` does. The next major version may change this default
-          to ``'vcov'``; name a value to be independent of that.
+          ``ivmodel`` does. StatsPAI 2.0 changes this default to
+          ``'vcov'``. Until then a call without ``cluster`` whose ``vcov``
+          is not ``'classic'`` warns; naming a value silences it.
         - ``'vcov'``: the tests use the variance of the standard error. With
           ``'HC0'`` / ``'HC1'`` the Anderson-Rubin test is the robust Wald F
           test of the instruments in the regression of ``y - b * endog`` (R
@@ -1050,6 +1052,17 @@ def iv_diag(
             "test_vcov='classic' and cluster are alternatives: with cluster the "
             "Anderson-Rubin / CLR / K tests are cluster-robust.",
             recovery_hint="Drop test_vcov, or drop cluster.",
+        )
+    if test_vcov is None and cluster is None and str(vcov).lower() != "classic":
+        announce_default_change(
+            "iv_diag",
+            "test_vcov",
+            today="'classic'",
+            later="'vcov'",
+            why="The Anderson-Rubin, CLR and K tests then use the variance "
+            f"named in vcov ({vcov!r}) instead of assuming homoskedastic "
+            "errors. The estimate, its standard error and the first-stage F "
+            "do not change.",
         )
     df_clean, Y, D, Z, W, cluster_arr = _prep_inputs(
         data, y, endog, instruments, exog_l, cluster, absorb_l

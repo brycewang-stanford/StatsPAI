@@ -49,6 +49,7 @@ import numpy as np
 import pandas as pd
 
 from .._aliases import accepts_aliases
+from .._default_change import external_stacklevel
 from .._deferred import stats
 from .._input_validation import MissingPolicy, checks_input
 from ..core.results import CausalResult
@@ -1087,6 +1088,17 @@ def _dispatch_synth_impl(
     if method in ("discos", "distributional"):
         from .discos import discos
 
+        if not data.duplicated([unit, time]).any():
+            warnings.warn(
+                f"synth(method={method!r}): this panel has one value per unit "
+                "and period. StatsPAI 2.0 refuses it, as sp.geolift does since "
+                "1.68: a distributional synthetic control compares the "
+                "individual outcomes within each unit and period. Use "
+                "method='classic', 'augmented' or 'sdid' for the average "
+                "effect, or call sp.discos() directly.",
+                FutureWarning,
+                stacklevel=external_stacklevel(),
+            )
         return discos(
             data=data,
             outcome=outcome,

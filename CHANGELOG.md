@@ -57,6 +57,25 @@ All notable changes to StatsPAI will be documented in this file.
   when a command named it twice (`x i.g##c.x`), and the second copy came back
   as a row of missing values.
 
+### Announced for 2.0
+
+StatsPAI 2.0 follows this release and changes four defaults. 1.70 keeps all
+numbers; a call that relies on one of these defaults gives a `FutureWarning`,
+and naming either value silences it.
+
+- **`rdrobust_version`** of `sp.rdrobust`, `sp.rdbwselect` and `sp.rkd` becomes
+  `'4.1.4'`, the current release of `rdrobust` (Stata 11.1.3), instead of
+  `'4.0.0'`. Without repeated values of the running variable the numbers agree
+  to about 1e-7 and nothing is said. With repeated values they can move by
+  about 0.1% to 1%. The other RD functions, which call `sp.rdrobust`, follow.
+- **`sp.rkd(vce=)`** becomes `'nn'`, the default of R and Stata `rdrobust`,
+  instead of `'hc1'`. Calls with `cluster=` do not change.
+- **`sp.iv_diag(test_vcov=)`** becomes `'vcov'`: the Anderson-Rubin, CLR and K
+  tests use the variance named in `vcov=` and no longer assume homoskedastic
+  errors.
+- **`sp.synth(method="discos")`** refuses a panel with one value per unit and
+  period, as `sp.geolift` does since 1.68.
+
 ### Changed
 
 - **`sp.logit`, `sp.probit`, `sp.cloglog` and `sp.ppmlhdfe` take less than
@@ -92,6 +111,10 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Added
 
+- **`sp.rkd(vce=)`** takes `'nn'`, `'hc0'`, `'hc1'`, `'hc2'` and `'hc3'`, each
+  equal to R `rdrobust` 4.0.0 and 4.1.4 and Stata `rdrobust` 11.1.3 to 1e-6.
+  Before, only HC1 and clustered errors could be had.
+- `rdrobust_version='11.1.3'`, the Stata number of release 4.1.4, is accepted.
 - **`sp.parity_summary()["claim"]`**: the sentence StatsPAI may say about its
   alignment with R and Stata, in English and Chinese, counted from the
   ledgers and dated. While an estimator has neither a comparison nor a

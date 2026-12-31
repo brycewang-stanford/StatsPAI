@@ -23,12 +23,17 @@ import numpy as np
 import pandas as pd
 
 from .._aliases import accepts_aliases
+from .._default_change import announce_default_change, called_directly
 from .._deferred import stats
 from ..core._call_record import records_call
 from ..core._linalg import pinv as _pinv
-from ..core._vcov_spec import accepts_vce
+from ..core._vcov_spec import parse_se_request
 from ..core.results import CausalResult
+from ..exceptions import MethodIncompatibility
+from ._cct_bandwidth import _split_rd_vce, announce_release_change
 from ._core import _kernel_fn
+
+_RKD_VCE = ("nn", "hc0", "hc1", "hc2", "hc3")
 
 
 class RKDResult(CausalResult):
@@ -46,8 +51,6 @@ class RKDResult(CausalResult):
     def plot(self, type: str = "main", **kwargs: Any) -> Any:
         if type not in ("main", "auto"):
             # ``type`` used to be ignored, so any value drew the main plot.
-            from ..exceptions import MethodIncompatibility
-
             raise MethodIncompatibility(
                 f"plot(type={type!r}) is not a plot an RKD result can draw.",
                 recovery_hint="Use type='main' (or 'auto').",
@@ -63,7 +66,6 @@ class RKDResult(CausalResult):
 
 @records_call("rkd")
 @accepts_aliases(treat="treatment", _strict=True, running="x", cutoff="c")
-@accepts_vce(default=("hc1", "robust"))
 def rkd(
     data: pd.DataFrame,
     y: str,
@@ -76,7 +78,8 @@ def rkd(
     cluster: Optional[str] = None,
     alpha: float = 0.05,
     headline: Optional[Literal["conventional", "robust"]] = None,
-    rdrobust_version: Literal["4.0.0", "4.1.1", "4.1.4"] = "4.0.0",
+    rdrobust_version: Optional[Literal["4.0.0", "4.1.1", "4.1.4"]] = None,
+    vce: Optional[Literal["nn", "hc0", "hc1", "hc2", "hc3"]] = None,
 ) -> CausalResult:
     """
     Regression Kink Design estimator (Card et al., 2015).
@@ -135,13 +138,25 @@ def rkd(
            The default is ``'robust'``; it was ``'conventional'``. Pass
            ``headline='conventional'`` for the earlier ``estimate``,
            ``se``, ``pvalue`` and ``ci``.
-    rdrobust_version : {'4.0.0', '4.1.1', '4.1.4'}, default '4.0.0'
+    rdrobust_version : {'4.0.0', '4.1.1', '4.1.4'}, optional
         R release of rdrobust whose numerical conventions are followed, as
-        in ``sp.rdrobust``. ``'4.1.1'`` is also Stata 11.1.1, and
+        in ``sp.rdrobust``. Not given, it is ``'4.0.0'``, and ``'4.1.4'``
+        from StatsPAI 2.0. ``'4.1.1'`` is also Stata 11.1.1, and
         ``'4.1.4'`` is also Stata 11.1.3 (December 2026). See the notes for
         the size of the difference.
 
         .. versionadded:: 1.68
+    vce : {'nn', 'hc0', 'hc1', 'hc2', 'hc3'}, optional
+        Residuals behind the standard errors and the selected bandwidth, as
+        in ``sp.rdrobust(vce=)``. Not given, it is ``'hc1'``; StatsPAI 2.0
+        changes that to ``'nn'`` (nearest neighbours), the default of R and
+        Stata ``rdrobust``, and until then such a call warns. With
+        ``cluster=`` the variance is cluster-robust: CR2 and CR3 for
+        ``'hc2'`` and ``'hc3'``, CR1 otherwise, so the change does not reach
+        a clustered call. Stata's ``'robust'`` is ``'hc1'``, and
+        ``'cluster firm'`` is ``cluster='firm'``.
+
+        .. versionadded:: 1.70
 
     Returns
     -------
@@ -162,10 +177,10 @@ def rkd(
     side of the kink and computes the difference in estimated slopes
     (first derivatives) at the kink point.
 
-    It is ``sp.rdrobust(..., deriv=1, vce='hc1')``, the kink estimator of
+    It is ``sp.rdrobust(..., deriv=1, vce=vce)``, the kink estimator of
     Calonico, Cattaneo & Titiunik in R / Stata ``rdrobust(deriv=1)``, with
     their default order. They use nearest-neighbour residuals (``vce='nn'``)
-    when no variance is named; ``sp.rdrobust(..., deriv=1)`` gives that one.
+    when no variance is named; here that is ``'hc1'`` until 2.0.
     With ``headline='robust'`` (the default) the headline is the
     bias-corrected estimate with the robust standard error and interval, as
     in ``sp.rdrobust``, and the *conventional* estimate with its HC1 (or
@@ -173,7 +188,7 @@ def rkd(
     ``model_info['conventional']``; ``headline='conventional'`` reports
     the latter.
 
-    The numbers follow release 4.0.0 of rdrobust. Release 4.1.1 (Stata
+    By default the numbers follow release 4.0.0 of rdrobust. Release 4.1.1 (Stata
     11.1.1) widens a pilot bandwidth by ``1.5e-8`` of itself, and a selected
     bandwidth can be sensitive to that. In 150 samples of 400 rows the two
     R releases differed by more than ``1e-6`` in a third of the sharp and of
@@ -219,6 +234,17 @@ def rkd(
     """
     # --- Validate inputs ---
     h_given = h is not None
+    vce, cluster = _split_rd_vce(vce, cluster, "rkd")
+    if vce is not None and vce not in _RKD_VCE:
+        # Stata's spellings: 'robust', 'cluster g', upper case.
+        request = parse_se_request(
+            vce,
+            cluster,
+            function="rkd",
+            supported={*_RKD_VCE, "robust", "cluster"},
+        )
+        cluster = request.cluster
+        vce = request.kind if request.kind in _RKD_VCE else "hc1"
     if kernel not in ("triangular", "epanechnikov", "uniform"):
         raise ValueError(
             f"kernel must be 'triangular', 'epanechnikov', or "
@@ -227,8 +253,6 @@ def rkd(
     if p < 1:
         raise ValueError(f"p must be >= 1 for RKD (need slope), got {p}")
     if headline is not None and headline not in ("conventional", "robust"):
-        from ..exceptions import MethodIncompatibility
-
         raise MethodIncompatibility(
             f"rkd: headline={headline!r} is not recognised.",
             recovery_hint=(
@@ -257,6 +281,20 @@ def rkd(
     from .rdrobust import rdrobust as _rdrobust
 
     p = _require_int_at_least(p, "p", 1)
+    if vce is None:
+        vce = "hc1"
+        if cluster is None and called_directly("rkd"):
+            announce_default_change(
+                "rkd",
+                "vce",
+                today="'hc1'",
+                later="'nn'",
+                why="R and Stata rdrobust use nearest-neighbour residuals by "
+                "default. The standard error changes, and so do a selected "
+                "bandwidth and the estimate at it.",
+            )
+    if rdrobust_version is None and h is None and called_directly("rkd"):
+        announce_release_change("rkd", df[x].to_numpy(dtype=float) - c)
     fit = _rdrobust(
         df,
         y=y,
@@ -268,7 +306,7 @@ def rkd(
         kernel=kernel,
         h=h,
         cluster=cluster,
-        vce="hc1",
+        vce=vce,
         alpha=alpha,
         manipulation_test=False,
         rdrobust_version=rdrobust_version,
@@ -354,7 +392,7 @@ def rkd(
         "n_left": n_left,
         "n_right": n_right,
         "n_effective": n_left + n_right,
-        "vce": "cluster" if cluster is not None else "hc1",
+        "vce": "cluster" if cluster is not None else vce,
         "headline": headline,
         "rdrobust_version": fmi["rdrobust_version"],
         "conventional": dict(conv),
@@ -408,6 +446,7 @@ def rkd(
             "alpha": alpha,
             "headline": headline,
             "rdrobust_version": fmi["rdrobust_version"],
+            "vce": vce,
         }
         _attach_prov(
             result,

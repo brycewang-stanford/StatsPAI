@@ -205,21 +205,50 @@ _RELEASE_ALIASES = {
     "11.1.1": "4.1.1",
     "2.1.1": "4.1.1",
     "2.1.3": "4.1.4",
+    "11.1.3": "4.1.4",
     "2.1.4": "4.1.4",
 }
+
+
+#: The release followed when ``rdrobust_version`` is not given, and the one
+#: StatsPAI 2.0 follows.
+DEFAULT_RELEASE = "4.0.0"
+_NEXT_DEFAULT_RELEASE = "4.1.4"
+
+
+def announce_release_change(function: str, score: np.ndarray) -> None:
+    """Say that ``rdrobust_version`` gets another default, where it matters.
+
+    Without repeated values of the score the two releases agree to about
+    1e-7, so only a score with ties is worth a warning.
+    """
+    score = np.asarray(score, dtype=float)
+    if np.unique(score).size == score.size:
+        return
+    from .._default_change import announce_default_change
+
+    announce_default_change(
+        function,
+        "rdrobust_version",
+        today=repr(DEFAULT_RELEASE),
+        later=repr(_NEXT_DEFAULT_RELEASE),
+        why="That is the current release of rdrobust in R (Stata 11.1.3). "
+        "The running variable has repeated values, and there the two releases "
+        "can differ by about 0.1% to 1%.",
+    )
 
 
 def release_conventions(release: Any) -> Dict[str, Any]:
     """Conventions of an rdrobust release (``'4.0.0'``, ``'4.1.1'`` or
     ``'4.1.4'``; the Stata and Python numbers of the same releases are
-    accepted)."""
-    key = str(release).strip()
+    accepted). ``None`` is the default release."""
+    key = DEFAULT_RELEASE if release is None else str(release).strip()
     key = _RELEASE_ALIASES.get(key, key)
     if key not in _RELEASES:
         raise MethodIncompatibility(
             f"rdrobust_version={release!r} is not a release StatsPAI reproduces; "
             "use '4.0.0' (default; Stata 10.0.0, Python 2.0.0), '4.1.1' "
-            "(Stata 11.1.1, Python 2.1.1) or '4.1.4' (Python 2.1.3).",
+            "(Stata 11.1.1, Python 2.1.1) or '4.1.4' (Stata 11.1.3, Python 2.1.3).",
             recovery_hint="Pass rdrobust_version='4.0.0', '4.1.1' or '4.1.4'.",
             diagnostics={"rdrobust_version": release},
         )

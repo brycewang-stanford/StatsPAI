@@ -42,6 +42,7 @@ import pandas as pd
 from .._deferred import stats
 from .._input_validation import require_choice
 from .._result_serialize import ResultProtocolMixin
+from ..core._call_record import records_call
 from ..core._linalg import pinv as _pinv
 from ..core._units import column_sizes, unscale_matrix
 from ..exceptions import MethodIncompatibility
@@ -533,6 +534,7 @@ def _multiway_meat(
     return np.asarray(meat)
 
 
+@records_call("dyadic_regression")
 def dyadic_regression(
     data: pd.DataFrame,
     y: str,

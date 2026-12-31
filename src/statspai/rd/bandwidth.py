@@ -40,7 +40,12 @@ import pandas as pd
 
 from .._aliases import accepts_aliases
 from ..core._call_record import records_call
-from ._cct_bandwidth import BW_SELECTORS, cct_bandwidth, masspoint_shares
+from ._cct_bandwidth import (
+    BW_SELECTORS,
+    announce_release_change,
+    cct_bandwidth,
+    masspoint_shares,
+)
 from ._core import _check_covariate_rank
 
 # ======================================================================
@@ -80,7 +85,7 @@ def rdbwselect(
     bwcheck: Optional[int] = None,
     bwrestrict: bool = True,
     stdvars: bool = False,
-    rdrobust_version: str = "4.0.0",
+    rdrobust_version: Optional[str] = None,
 ) -> pd.DataFrame:
     """
     Bandwidth selection for local polynomial RD estimation.
@@ -202,9 +207,10 @@ def rdbwselect(
         as R does, which can change the bandwidths. Mass-point counts stay
         on the original score. ``False`` is R ``rdrobust`` 4.0.0's
         default; 4.1.1 / Stata 11.1.1 default to on.
-    rdrobust_version : {'4.0.0', '4.1.1', '4.1.4'}, default '4.0.0'
+    rdrobust_version : {'4.0.0', '4.1.1', '4.1.4'}, optional
         Release of the reference package whose numerical conventions are
-        followed; see ``sp.rdrobust``. ``'4.1.1'`` (Stata ``'11.1.1'``,
+        followed; see ``sp.rdrobust``. Not given, it is ``'4.0.0'``, and
+        ``'4.1.4'`` from StatsPAI 2.0. ``'4.1.1'`` (Stata ``'11.1.1'``,
         Python ``'2.1.1'``) reproduces the October 2026 releases, whose
         bandwidths differ from 4.0.0's by about 1e-7 to 1e-5 on a continuous
         score and by up to about 1e-3 on a score with mass points (see
@@ -370,6 +376,11 @@ def rdbwselect(
     n = len(Y)
     if n < 20:
         raise ValueError(f"Need at least 20 observations, got {n}.")  # pragma: no cover
+    if rdrobust_version is None:
+        from .._default_change import called_directly
+
+        if called_directly("rdbwselect"):
+            announce_release_change("rdbwselect", X_raw)
 
     left = X_c < 0
     right = X_c >= 0
