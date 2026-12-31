@@ -44,6 +44,7 @@ from .._result_serialize import ResultProtocolMixin
 # IRLS); ``statspai._rust_backend`` decides whether they are usable.
 from .._rust_backend import HAS_RUST as _HAS_RUST_HDFE
 from .._rust_backend import rust as _rust_hdfe
+from ..core._projection import origin_shift as _origin_shift
 from ..core._projection import recentre as _recentre
 from ..exceptions import (
     ConvergenceWarning,
@@ -868,6 +869,8 @@ def _fepois_fit(
     basis: Optional[np.ndarray] = None
     if not fe_codes:
         X, basis = _recentre(X)
+    elif (shift := _origin_shift(X)) is not None:
+        X = X - shift  # the fixed effects absorb it
 
     # ----- IRLS / PPML-HDFE main loop -----
     # n, p already computed and guarded above; reassign in case X was masked

@@ -31,6 +31,7 @@ import numpy as np
 import pandas as pd
 from scipy import special
 
+from ..core._projection import origin_shift as _origin_shift
 from ..core._projection import recentre as _recentre
 from ..exceptions import (
     ConvergenceWarning,
@@ -165,6 +166,8 @@ def feglm_fit(
     basis: Optional[np.ndarray] = None
     if not fe:
         X, basis = _recentre(X)
+    elif (shift := _origin_shift(X)) is not None:
+        X = X - shift  # the fixed effects absorb it
 
     from ._fe_cg import suits
 

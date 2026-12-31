@@ -10989,6 +10989,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_fixed_effects_far_regressor_parity.py",
         "tests/reference_parity/test_opt27_panel_absorb_R_parity.py",
         "tests/reference_parity/test_option_values_panel_parity.py",
         "tests/reference_parity/test_sasp_within_parity.py"
@@ -15128,6 +15129,7 @@
         "tests/reference_parity/test_feols_multiref_R_parity.py",
         "tests/reference_parity/test_feols_varying_slopes_parity.py",
         "tests/reference_parity/test_feols_wild_boottest_parity.py",
+        "tests/reference_parity/test_fixed_effects_far_regressor_parity.py",
         "tests/reference_parity/test_fixest_postestimation_parity.py",
         "tests/reference_parity/test_gaps_econ_parity.py",
         "tests/reference_parity/test_intervals_linear_parity.py",
@@ -15216,6 +15218,7 @@
         "tests/reference_parity/test_fast_fepois_fixest_parity.py",
         "tests/reference_parity/test_feglm_native_fixest_parity.py",
         "tests/reference_parity/test_feglm_wild_boottest_parity.py",
+        "tests/reference_parity/test_fixed_effects_far_regressor_parity.py",
         "tests/reference_parity/test_gaps_econ_parity.py",
         "tests/reference_parity/test_large_mean_control_parity.py",
         "tests/reference_parity/test_multiway_repair_stata_parity.py",
@@ -16036,6 +16039,7 @@
         "tests/reference_parity/test_linear_engine_stata_parity.py",
         "tests/reference_parity/test_linear_model_extensions_parity.py",
         "tests/reference_parity/test_native_factor_terms_stata.py",
+        "tests/reference_parity/test_rd_translated_options_parity.py",
         "tests/reference_parity/test_sdid_optimized_covariates.py",
         "tests/reference_parity/test_stata_did_commands_parity.py",
         "tests/reference_parity/test_stata_factor_variables_parity.py",
@@ -18196,6 +18200,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_fixed_effects_far_regressor_parity.py",
         "tests/reference_parity/test_gelbach_absorb_cluster_b1x2.py",
         "tests/reference_parity/test_hdfe_conley_panel_acreg_parity.py",
         "tests/reference_parity/test_hdfe_fit_stats_reghdfe.py",
@@ -29940,6 +29945,7 @@
         "tests/reference_parity/test_chamberlain_parity.py",
         "tests/reference_parity/test_design2_postest_parity.py",
         "tests/reference_parity/test_few_cluster_joint_test_Stata_parity.py",
+        "tests/reference_parity/test_fixed_effects_far_regressor_parity.py",
         "tests/reference_parity/test_hansen_methods_stata_parity.py",
         "tests/reference_parity/test_hausman_generic_parity.py",
         "tests/reference_parity/test_hausman_stata_parity.py",
@@ -40565,6 +40571,7 @@
         "tests/reference_parity/test_linear_model_extensions_parity.py",
         "tests/reference_parity/test_mediate_potential_outcomes.py",
         "tests/reference_parity/test_native_factor_terms_stata.py",
+        "tests/reference_parity/test_rd_translated_options_parity.py",
         "tests/reference_parity/test_stata_did_commands_parity.py",
         "tests/reference_parity/test_stata_factor_variables_parity.py",
         "tests/reference_parity/test_stata_five_commands_parity.py",

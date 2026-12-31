@@ -74,6 +74,7 @@ import pandas as pd
 from .._input_validation import refuse_weights
 from .._rust_backend import rust as _rust
 from ..core._linalg import lstsq as _lstsq
+from ..core._projection import origin_shift
 from ..exceptions import MethodIncompatibility
 
 _VALID_SOLVERS = ("map", "lsmr", "lsqr")
@@ -278,6 +279,22 @@ class _SlopeOp(NamedTuple):
     n_levels: int
     n_degenerate: int
     name: str
+
+
+def _level_effects_absorbed(
+    codes: np.ndarray, n_levels: int, fe_codes: Sequence[np.ndarray]
+) -> bool:
+    """Whether some fixed effect spans the intercepts of these levels.
+
+    It does when every level of the effect lies within one level of
+    ``codes``: the same factor (``a + a#c.x``) or a finer one.
+    """
+    for fe in fe_codes:
+        n_fe = int(fe.max()) + 1
+        pairs = np.unique(np.asarray(fe, dtype=np.int64) * n_levels + codes)
+        if len(pairs) == np.count_nonzero(np.bincount(fe, minlength=n_fe)):
+            return True
+    return False
 
 
 def _slope_stats(
@@ -625,6 +642,13 @@ class Absorber:
                     f"HDFE: slope term {spec.name!r} has non-finite values in "
                     "its continuous variable; drop or impute them first."
                 )
+            moved = origin_shift(x_kept[:, None])
+            if moved is not None and (
+                spec.with_intercept or _level_effects_absorbed(dense, G, fe_codes)
+            ):
+                # the level intercepts absorb the mean of the variable, and
+                # its spread is lost in rounding when that mean is huge
+                x_kept = x_kept - moved[0]
             gsum, xsum, inv_denom, n_deg = _slope_stats(
                 dense, x_kept, G, spec.with_intercept, self.weights
             )
@@ -733,6 +757,11 @@ class Absorber:
         # intercept-bearing slope term still counts as ONE dimension because
         # the [1, x] within-level fit is done jointly (see _hdfe_kernels).
         n_dims = K + len(slope_ops)
+
+        if K or any(op.with_intercept for op in slope_ops):
+            shift = origin_shift(x)
+            if shift is not None:
+                x -= shift  # absorbed with the effects
 
         # Single absorbed dimension: closed-form, no iteration needed.
         if n_dims == 1:
@@ -1257,6 +1286,11 @@ def absorb_ols(
         slopes=slopes,
         n_obs=len(y),
     )
+    if ab.fe_codes or any(op.with_intercept for op in ab.slope_ops):
+        shift = origin_shift(X)
+        if shift is not None:
+            # the screens below measure the columns in their own units
+            X = X - shift
     # One call, so that when the direct solve has to finish any column it
     # finishes y and X alike (see Absorber._finish_unconverged).
     yX = ab.demean(np.column_stack([y, X]))

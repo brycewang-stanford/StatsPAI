@@ -11978,7 +11978,7 @@
       "tests/reference_parity/test_chamberlain_parity.py",
       "tests/reference_parity/test_design2_postest_parity.py",
       "tests/reference_parity/test_few_cluster_joint_test_Stata_parity.py",
-      "tests/reference_parity/test_hansen_methods_stata_parity.py"
+      "tests/reference_parity/test_fixed_effects_far_regressor_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -174761,6 +174761,7 @@
       "R parity module 68_demean_within",
       "Stata parity module 68_demean_within",
       "Cross-language parity (bit-exact) vs textbook mean-within (algorithmic) [R version 4.5.2 (2025-10-31)]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 68_demean_within -- tests/r_parity/68_demean_within.py",
+      "tests/reference_parity/test_fixed_effects_far_regressor_parity.py",
       "tests/reference_parity/test_opt27_panel_absorb_R_parity.py",
       "tests/reference_parity/test_option_values_panel_parity.py",
       "tests/reference_parity/test_sasp_within_parity.py"
@@ -175267,10 +175268,10 @@
     "typical_n_min": 500,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs fixest::feols [R version 4.5.2 (2025-10-31), fixest 0.14.0]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 03_hdfe -- tests/r_parity/03_hdfe.py",
+      "tests/reference_parity/test_fixed_effects_far_regressor_parity.py",
       "tests/reference_parity/test_gelbach_absorb_cluster_b1x2.py",
       "tests/reference_parity/test_hdfe_conley_panel_acreg_parity.py",
-      "tests/reference_parity/test_hdfe_fit_stats_reghdfe.py",
-      "tests/reference_parity/test_hdfe_fitstats_Stata_parity.py"
+      "tests/reference_parity/test_hdfe_fit_stats_reghdfe.py"
     ],
     "validation_status": "certified"
   },
@@ -202584,7 +202585,7 @@
       "tests/reference_parity/test_fast_fepois_fixest_parity.py",
       "tests/reference_parity/test_feglm_native_fixest_parity.py",
       "tests/reference_parity/test_feglm_wild_boottest_parity.py",
-      "tests/reference_parity/test_gaps_econ_parity.py"
+      "tests/reference_parity/test_fixed_effects_far_regressor_parity.py"
     ],
     "validation_status": "certified"
   },

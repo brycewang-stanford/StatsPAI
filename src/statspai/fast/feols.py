@@ -42,6 +42,7 @@ import pandas as pd
 
 from .._input_validation import weight_rule
 from .._result_serialize import ResultProtocolMixin
+from ..core._projection import origin_shift as _origin_shift
 from ..core._projection import recentre as _recentre
 from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
 from ..inference._psd import se_or_nan, warn_multiway
@@ -623,7 +624,10 @@ def _feols_fit(
             y_kept = y[keep_mask]
             X_kept = X[keep_mask]
             w_kept = w_full[keep_mask]
-            stacked = np.column_stack([y_kept, X_kept])
+            shift = _origin_shift(X_kept)
+            stacked = np.column_stack(
+                [y_kept, X_kept if shift is None else X_kept - shift]
+            )
             from ._fe_cg import residualise_cg
 
             stacked_dem = np.asfortranarray(stacked)

@@ -4,6 +4,31 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+### ⚠️ Correctness fixes
+
+- **Fixed-effects regressions with a regressor whose mean is far above its
+  spread**, such as a Unix timestamp in seconds for an experiment that ran for
+  minutes (mean 1.7e9, standard deviation 5). `sp.hdfe_ols` gave coefficients
+  that were off by up to half, without a warning. `sp.panel` with
+  `method="fe"` or `"twoway"` refused the regressor or gave a wrong
+  coefficient. `sp.feols` was off by up to 0.5% in small weighted samples, and
+  a slope that varies by group on such a variable (`firm[stamp]`) was not
+  absorbed. The mean is now subtracted before the effects are taken out, which
+  changes nothing else because the effects absorb it. The results agree with
+  R `fixest` and Stata 18 to better than 1e-6 on such data. Only regressors
+  whose mean is more than 1,000 times their standard deviation are treated, so
+  calendar years and other ordinary data keep their numbers to the last digit.
+
+### Changed
+
+- **The first `sp.ivreg` takes 0.1 seconds.** It no longer waits for
+  `scipy.stats` to load. The numbers are the same to the last bit.
+- **`sp.stata` and `sp.from_stata` carry over more options of the `rdrobust`
+  family.** `scaleregul()`, `vce(nn #)` and `vce(nncluster v)` now reach
+  `sp.rdrobust` and `sp.rdbwselect`, and so does `vce(hc0)` to `vce(hc3)` for
+  `rdbwselect`; they used to be reported as not translated. The results agree
+  with Stata 18 to 1e-7. `fe()` of `did_imputation` is carried over as well.
+
 ## [1.70.0] — 2027-01-01
 
 ### ⚠️ Correctness fixes

@@ -46,6 +46,7 @@ import pandas as pd
 from .._rust_backend import HAS_RUST as _HAS_RUST
 from .._rust_backend import VERSION as _RUST_VERSION  # noqa: F401
 from .._rust_backend import rust as _rust
+from ..core._projection import origin_shift
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._validation import nonempty_sample as _nonempty_sample
 from ._validation import nonnegative_finite_float as _nonnegative_finite_float
@@ -526,6 +527,9 @@ def _demean_core(
         # caller guarantees 2-D, but be defensive
         X = X.reshape(-1, 1)
     n, p = X.shape
+    shift = origin_shift(X) if fe_codes else None
+    if shift is not None:
+        X = X - shift
 
     if backend == "jax":
         # JAX backend (Phase 7): structurally GPU-ready; on CPU it's the

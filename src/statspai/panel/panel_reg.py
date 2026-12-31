@@ -41,6 +41,7 @@ from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
 from ..core._joint_wald import wald_or_drop
 from ..core._linalg import matrix_rank as _matrix_rank
+from ..core._projection import origin_shift
 from ..core.results import EconometricResults
 from ..exceptions import (
     AssumptionWarning,
@@ -194,6 +195,8 @@ class PanelResults(EconometricResults):
         self._lm_result = _lm_result
         # (effects, rows per unit) of a method='fe' fit; see fixef()
         self._fe_effects: Optional[Tuple[pd.Series, pd.Series]] = None
+        # x'b taken out of the regressors before the fit (_shift_origin)
+        self._effects_moved = 0.0
 
     def summary(self, alpha: Optional[float] = None) -> str:
         """Formatted results table.
@@ -2109,6 +2112,11 @@ def _fit_linearmodels(
     dep = _indexed_columns(panel_data, [dep_var])[dep_var]
     exog = _indexed_columns(panel_data, indep_vars)
     w = None if weights is None else _panel_weights(panel_data, weights)
+    # A timestamp has no digits left after the within transformation in its
+    # own units: the effects absorb its mean, so it is subtracted first.
+    origin: Dict[str, float] = {}
+    if method in ("fe", "twoway"):
+        exog, origin = _shift_origin(exog)
 
     lm_model: Any
     if method == "twoway":
@@ -2225,6 +2233,11 @@ def _fit_linearmodels(
         ssc_inf=ssc_inf,
         alpha=alpha,
     )
+    if origin:
+        # x'b in the units of the caller, as for every other design
+        moved = float(sum(m * result.params[c] for c, m in origin.items()))
+        result.data_info["fitted_values"] = result.data_info["fitted_values"] + moved
+        result._effects_moved = moved
     result.model_info["weights"] = weights
     if random_method is not None:
         result.model_info["random_method"] = random_method
@@ -2260,6 +2273,25 @@ def _fit_linearmodels(
             cluster=cluster,
         )
     return result
+
+
+def _shift_origin(exog: pd.DataFrame) -> Tuple[pd.DataFrame, Dict[str, float]]:
+    """``exog`` with the mean of every numeric column that is far from zero
+    subtracted, and those means; the same frame when there is none."""
+    numeric = [
+        c
+        for c in exog.columns
+        if pd.api.types.is_numeric_dtype(exog[c].dtype) and exog[c].dtype != bool
+    ]
+    if not numeric or not exog.columns.is_unique:
+        return exog, {}
+    values = exog[numeric].to_numpy(dtype=float, na_value=np.nan)
+    complete = values[np.isfinite(values).all(axis=1)]
+    shift = origin_shift(complete)
+    if shift is None:
+        return exog, {}
+    origin = {c: float(m) for c, m in zip(numeric, shift) if m != 0.0}
+    return exog.assign(**{c: exog[c] - m for c, m in origin.items()}), origin
 
 
 def _use_xtreg_rsquared(
@@ -2339,12 +2371,20 @@ def _note_fe_constant(
         return M - (sums / counts[:, None])[codes]  # type: ignore[no-any-return]
 
     b = result.params[xs].to_numpy(dtype=float)
+    shift = origin_shift(X)
+    if shift is None:
+        shift = np.zeros(k)
+    else:
+        X = X - shift
     xbar, ybar = X.mean(axis=0), float(y.mean())
     Xw = within(X)
     resid = within(y[:, None])[:, 0] - Xw @ b
     rss = float(resid @ resid)
     tss = float(((y - ybar) ** 2).sum())
-    info: Dict[str, Any] = {"estimate": ybar - float(xbar @ b), "se": None}
+    info: Dict[str, Any] = {
+        "estimate": ybar - float((xbar + shift) @ b),
+        "se": None,
+    }
     df_resid = n - n_units - k
     if tss > 0 and df_resid > 0:
         r2 = 1.0 - rss / tss
@@ -2352,7 +2392,7 @@ def _note_fe_constant(
         result.model_info["r2_adj_lsdv"] = 1.0 - (1.0 - r2) * (n - 1) / df_resid
     # the unit effects ybar_i - xbar_i'b, R plm::fixef(type='level'); read
     # by PanelResults.fixef()
-    level = np.bincount(codes, weights=y - X @ b) / counts
+    level = np.bincount(codes, weights=y - X @ b) / counts - float(shift @ b)
     result._fe_effects = (
         pd.Series(level, index=pd.Index(uniques, name=entity), name=entity),
         pd.Series(counts, index=pd.Index(uniques, name=entity)),
@@ -2384,6 +2424,11 @@ def _note_fe_constant(
             scores = np.zeros((n_units, k + 1))
             np.add.at(scores, codes, Z * resid[:, None])
             V = bread @ (scores.T @ scores) @ bread
+    if V is not None and shift.any():
+        # the constant of the columns as given: c = c_shifted - shift'b
+        T = np.eye(k + 1)
+        T[k, :k] = -shift
+        V = T @ V @ T.T
     if V is not None and k == 0 and not clustered:
         # intercept-only: no slope to calibrate the factor on, and the
         # classical variance s_e^2 / N is xtreg, fe's (Stata gives no

@@ -182,6 +182,7 @@ def plot_effects(
     # Extract estimated effects
     if hasattr(lm_result, "estimated_effects"):
         effects = lm_result.estimated_effects.values.ravel()
+        effects = effects - result._effects_moved
     else:
         raise ValueError(  # pragma: no cover
             "Entity effects not available for this model type. "

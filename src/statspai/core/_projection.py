@@ -24,7 +24,7 @@ design many times (2SLS, LIML and their diagnostics) forms ``W'W`` once.
 
 from __future__ import annotations
 
-from typing import Any, Optional, Tuple
+from typing import Any, List, Optional, Tuple
 
 import numpy as np
 from scipy.linalg import cho_solve, solve_triangular
@@ -82,6 +82,41 @@ def weighted_gram(X: np.ndarray, weights: np.ndarray) -> np.ndarray:
 FAR_FROM_ZERO = 1e3
 
 
+def _far_columns(
+    X: np.ndarray, low: np.ndarray, high: np.ndarray, far: float
+) -> List[int]:
+    """Columns whose mean is above ``far`` standard deviations."""
+    # sd >= range / sqrt(2 n): only candidates need the sd itself
+    near = np.maximum(np.abs(low), np.abs(high)) * np.sqrt(2.0 * X.shape[0])
+    return [
+        int(j)
+        for j in np.flatnonzero((high > low) & (near > far * (high - low)))
+        if abs(X[:, j].mean()) > far * X[:, j].std()
+    ]
+
+
+def origin_shift(X: np.ndarray, far: float = FAR_FROM_ZERO) -> Optional[np.ndarray]:
+    """What to subtract from each column before fixed effects are absorbed.
+
+    ``None`` when no column is far from zero, so that every other design is
+    computed as before to the last bit; otherwise the mean of the columns
+    that are, and zero for the rest. Fixed effects absorb the shift, so it
+    changes neither the residualised columns nor the slopes. It matters
+    because an iterative projection stops at a fraction of ``max|x|``: for a
+    Unix timestamp that varies by days, ``1e-8 * max|x|`` is 17 seconds of
+    slack, and rounding takes the rest (``sp.hdfe_ols`` was off by half).
+    """
+    X = np.asarray(X, dtype=np.float64)
+    if X.ndim != 2 or X.shape[0] < 2 or X.shape[1] < 1:
+        return None
+    columns = _far_columns(X, X.min(axis=0), X.max(axis=0), far)
+    if not columns:
+        return None
+    shift = np.zeros(X.shape[1])
+    shift[columns] = X[:, columns].mean(axis=0)
+    return shift
+
+
 def recentre(
     X: np.ndarray, far: float = FAR_FROM_ZERO
 ) -> Tuple[np.ndarray, Optional[np.ndarray]]:
@@ -105,13 +140,7 @@ def recentre(
     ones = np.flatnonzero((low == high) & (low != 0.0))
     if ones.size != 1:
         return X, None
-    # sd >= range / sqrt(2 n): only candidates need the sd itself
-    near = np.maximum(np.abs(low), np.abs(high)) * np.sqrt(2.0 * X.shape[0])
-    columns = [
-        j
-        for j in np.flatnonzero((high > low) & (near > far * (high - low)))
-        if abs(X[:, j].mean()) > far * X[:, j].std()
-    ]
+    columns = _far_columns(X, low, high, far)
     if not columns:
         return X, None
     T = np.eye(X.shape[1])
