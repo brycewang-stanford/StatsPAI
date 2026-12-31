@@ -7,8 +7,8 @@ tail. Inside the package, write ::
     from .._deferred import stats          # not: from scipy import stats
     from .._deferred import minimize       # not: from scipy.optimize import ...
 
-``stats.norm``, ``stats.t``, ``stats.chi2`` and ``stats.f`` answer the calls
-that come up in nearly every fit from ``scipy.special``, with the functions
+``stats.norm``, ``stats.t``, ``stats.chi2``, ``stats.f`` and ``stats.ncx2``
+answer the calls that come up in most fits from ``scipy.special``, with the functions
 ``scipy.stats`` itself evaluates, so the numbers are the same to the last bit
 (``tests/test_startup_and_small_fits.py`` holds them against each other). A
 call with ``loc=`` / ``scale=``, an unusual argument, and every other name are
@@ -228,6 +228,34 @@ class _ChiSquare(_Tailed):
         )
 
 
+#: The tail ``scipy.stats.ncx2`` evaluates; private, so it may be absent.
+_NCX2_SF = getattr(special._ufuncs, "_ncx2_sf", None)
+
+
+class _NoncentralChiSquare(_Tailed):
+    """``scipy.stats.ncx2`` for a positive noncentrality."""
+
+    def sf(self, x: Any, df: Any, nc: Any, **kwargs: Any) -> Any:
+        if _NCX2_SF is None:
+            return self._pass_on("sf", x, (df, nc), kwargs)
+        return self._tail(
+            "sf",
+            _from_zero(lambda nu, lam, v: _NCX2_SF(v, nu, lam)),
+            x,
+            (df, nc),
+            kwargs,
+        )
+
+    def ppf(self, q: Any, df: Any, nc: Any, **kwargs: Any) -> Any:
+        return self._quantile(
+            "ppf",
+            lambda nu, lam, p: special.chndtrix(p, nu, lam),
+            q,
+            (df, nc),
+            kwargs,
+        )
+
+
 class _FisherF(_Tailed):
     """``scipy.stats.f``."""
 
@@ -251,7 +279,7 @@ def _from_zero(fn: Any) -> Any:
 
 
 class _Stats(_Deferred):
-    """``scipy.stats``, with four distributions that need no import."""
+    """``scipy.stats``, with five distributions that need no import."""
 
     def __init__(self) -> None:
         super().__init__("stats", "scipy.stats")
@@ -259,6 +287,7 @@ class _Stats(_Deferred):
         self.__dict__["t"] = _StudentT("t", "scipy.stats", "t")
         self.__dict__["chi2"] = _ChiSquare("chi2", "scipy.stats", "chi2")
         self.__dict__["f"] = _FisherF("f", "scipy.stats", "f")
+        self.__dict__["ncx2"] = _NoncentralChiSquare("ncx2", "scipy.stats", "ncx2")
 
 
 if TYPE_CHECKING:

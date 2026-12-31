@@ -66,6 +66,21 @@ def test_t_chi2_and_f_are_those_of_scipy_stats(df):
         _same(light.f.ppf(0.95, df, df2), stats.f.ppf(0.95, df, df2))
 
 
+@pytest.mark.filterwarnings("ignore::RuntimeWarning")
+@pytest.mark.parametrize("nc", [0, 1e-3, 2.5, 80.0, -1, np.nan])
+def test_the_noncentral_chi_square_is_that_of_scipy_stats(nc):
+    """The critical value of the effective F and the power of a pre-trends test."""
+    ours, theirs = light.stats.ncx2, stats.ncx2
+    for df in (1, 3.7, 25):
+        for x in (VALUES, 7.8):
+            want = theirs.sf(x, df, nc)
+            np.testing.assert_allclose(ours.sf(x, df, nc), want, rtol=1e-12)
+            np.testing.assert_allclose(ours.sf(x, df=df, nc=nc), want, rtol=1e-12)
+        for q in (LEVELS[:200], 0.95):
+            want = theirs.ppf(q, df, nc)
+            np.testing.assert_allclose(ours.ppf(q, df, nc), want, rtol=1e-9)
+
+
 def test_t_takes_one_df_per_coefficient():
     df = np.array([3.0, np.inf, 9.5])
     _same(light.t.sf(np.ones(3), df), stats.t.sf(np.ones(3), df))
@@ -153,6 +168,7 @@ d["b"] = (d["y"] > 0).astype(int)
 for vce in ({}, {"vce": "robust"}, {"cluster": "g"}):
     sp.regress("y ~ x", d, **vce).summary()
 sp.logit("b ~ x", d).summary()
+sp.ivreg("y ~ (x ~ g)", d).summary()
 heavy = ("scipy.stats", "scipy.optimize", "scipy.sparse", "numba", "polars",
          "matplotlib", "sklearn", "statsmodels")
 print([m for m in heavy if m in sys.modules and m not in before])
