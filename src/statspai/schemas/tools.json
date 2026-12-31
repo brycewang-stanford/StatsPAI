@@ -18503,7 +18503,7 @@
     "name": "dynamic_dml"
   },
   {
-    "description": "Tsay-Tiao extended sample autocorrelation table with x/o symbols for ARMA order identification (TSA eacf). Validation: certified parity evidence. Assumptions: A gap-free, approximately stationary ARMA series; The 2/sqrt(n-p-q-1) band is a rough two-standard-error rule. Failure modes: sp.eacf: ar_max must be at least 1 -> Row 0 alone is the sample ACF: use sp.corrgram; sp.eacf: <n> observations for ar_max=<nar>, ma_max=<nma - 1> -> Lower ar_max / ma_max or use a longer series; sp.eacf: the series is constant -> Autocorrelations need variation. Alternatives: sp.arima, sp.corrgram.",
+    "description": "Tsay-Tiao extended sample autocorrelation table with x/o symbols for ARMA order identification (TSA eacf). Validation: certified parity evidence. Assumptions: A gap-free, approximately stationary ARMA series; The 2/sqrt(n-p-q-1) band is a rough two-standard-error rule. Failure modes: sp.eacf: demean_filtered=<demean_filtered> is not True or False -> True follows R TSA, False the Stata command eacf; sp.eacf: ar_max must be at least 1 -> Row 0 alone is the sample ACF: use sp.corrgram; sp.eacf: <n> observations for ar_max=<nar>, ma_max=<nma - 1> -> Lower ar_max / ma_max or use a longer series. Alternatives: sp.arima, sp.corrgram.",
     "input_schema": {
       "properties": {
         "ar_max": {

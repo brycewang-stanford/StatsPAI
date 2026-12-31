@@ -1206,6 +1206,12 @@ SOURCE_FAILURE_MODES: Dict[str, List[Dict[str, str]]] = {
     "eacf": [
         {
             "exception": "statspai.MethodIncompatibility",
+            "remedy": "True follows R TSA, False the Stata command eacf.",
+            "symptom": "sp.eacf: demean_filtered=<demean_filtered> is not True "
+            "or False.",
+        },
+        {
+            "exception": "statspai.MethodIncompatibility",
             "remedy": "Row 0 alone is the sample ACF: use sp.corrgram.",
             "symptom": "sp.eacf: ar_max must be at least 1.",
         },
@@ -1219,12 +1225,6 @@ SOURCE_FAILURE_MODES: Dict[str, List[Dict[str, str]]] = {
             "exception": "statspai.DataInsufficient",
             "remedy": "Autocorrelations need variation.",
             "symptom": "sp.eacf: the series is constant.",
-        },
-        {
-            "exception": "statspai.NumericalInstability",
-            "remedy": "Lower ar_max or ma_max.",
-            "symptom": "sp.eacf: the iterated regressions produced non-finite "
-            "values.",
         },
     ],
     "ecdf": [
