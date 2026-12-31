@@ -2,8 +2,11 @@
 # (statspai.rd.rd2d and its _rd2d_* modules): a small sample (n = 600) on
 # which the minimum-sample floors (bwcheck = 50 + p + 1) bind, so the floor
 # rules of the selectors and of the estimation windows are exercised. Runs R
-# rd2d 1.0.0 (Cattaneo, Titiunik and Yu; GPL-3) only through its documented
-# interface; nothing here reads or reproduces its source.
+# rd2d 1.0.1 (Cattaneo, Titiunik and Yu; GPL-3) only through its documented
+# interface; nothing here reads or reproduces its source. Version 1.0.1 has the
+# window and the standard errors of kernel_type = "rad" right (1.0.0 used the
+# radius sqrt(h1^2 + h2^2)); install it from https://github.com/rdpackages/rd2d,
+# commit 6b2d999, folder R/rd2d, until it is on CRAN.
 #
 #   Rscript tests/reference_parity/_fixtures/_generate_rd2d_floor_R.R
 #
@@ -17,7 +20,7 @@ suppressMessages({
   library(rd2d)
   library(jsonlite)
 })
-stopifnot(as.character(packageVersion("rd2d")) == "1.0.0")
+stopifnot(as.character(packageVersion("rd2d")) == "1.0.1")
 
 here <- tryCatch(dirname(normalizePath(sys.frame(1)$ofile)), error = function(e) NULL)
 if (is.null(here)) {
@@ -67,6 +70,17 @@ loc("L_certwo", bwselect = "certwo")
 loc("L_user_h01", h = 0.1)
 loc("L_rad", kernel_type = "rad")
 loc("L_rad_user_h01", kernel_type = "rad", h = 0.1)
+# other bandwidths along x1 and x2 and on the two sides: an elliptic window
+H4 <- cbind(c(0.5, 0.6, 0.7), c(0.8, 0.7, 0.6), c(0.6, 0.5, 0.9), c(0.45, 0.9, 0.7))
+loc("L_rad_h4_hc3", kernel_type = "rad", h = H4, vce = "hc3")
+loc("L_rad_h4_uni_hc0_sep", kernel_type = "rad", h = H4, kernel = "uni", vce = "hc0",
+    fitmethod = "separate")
+loc("L_rad_h4_gau_hc2", kernel_type = "rad", h = H4, kernel = "gau", vce = "hc2")
+loc("L_rad_epa_msetwo_p2", kernel_type = "rad", kernel = "epa", bwselect = "msetwo", p = 2)
+loc("L_rad_deriv01", kernel_type = "rad", deriv = c(0, 1))
+loc("L_rad_cluster", kernel_type = "rad", cluster = d$g)
+loc("L_rad_fuzzy_sep", fz = TRUE, fuzzy = d$takeup, kernel_type = "rad",
+    fitmethod = "separate")
 loc("L_fuzzy", fz = TRUE, fuzzy = d$takeup)
 loc("L_cluster_sep", cluster = d$g, fitmethod = "separate")
 loc("L_nostd_p2", stdvars = FALSE, p = 2)

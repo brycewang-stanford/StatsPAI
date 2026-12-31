@@ -323,10 +323,10 @@
  },
  "boundary_rd": {
   "status": "bit-exact",
-  "reference": "R rd2d::rd2d 1.0.0 (alias of sp.rd2d)",
+  "reference": "R rd2d::rd2d 1.0.1 (alias of sp.rd2d)",
   "reference_versions": {
    "R": "4.5",
-   "rd2d": "1.0.0"
+   "rd2d": "1.0.1"
   },
   "tolerance": "estimate.p/q, std.err.p/q, t, CI rel 1e-9; bandwidths rel 1e-8; N exact",
   "sides": [

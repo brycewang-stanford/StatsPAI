@@ -6238,10 +6238,10 @@
       "notes": [
         "Thin alias of sp.rd2d (already graded). test_boundary_rd_alias_matches_R calls sp.boundary_rd on the default location cell; the other cells are run through sp.rd2d. Existing test and fixture, only the promotion entry is new."
       ],
-      "reference": "R rd2d::rd2d 1.0.0 (alias of sp.rd2d)",
+      "reference": "R rd2d::rd2d 1.0.1 (alias of sp.rd2d)",
       "reference_versions": {
         "R": "4.5",
-        "rd2d": "1.0.0"
+        "rd2d": "1.0.1"
       },
       "sides": [
         "py",
@@ -34072,12 +34072,12 @@
       ],
       "function": "rd2d",
       "notes": [
-        "Location and distance approaches, sharp/fuzzy, clusters, HC0-3, joint/separate, 8 bwselect rules, kinks, mass points, WBATE headline. Radial-kernel SEs deliberately differ: R scales by hx*hy while fitting at radius sqrt(hx^2+hy^2) (pinned to lm()+sandwich instead). Through 1.28.0 a different, pooled estimator."
+        "Location and distance approaches, sharp/fuzzy, clusters, HC0-3, joint/separate, 8 bwselect rules, kinks, mass points, WBATE headline. The radial kernel follows rd2d 1.0.1, also pinned to lm()+sandwich; through 1.69.0 its window was that of rd2d 1.0.0, sqrt(2) times as wide. Through 1.28.0 a different, pooled estimator."
       ],
-      "reference": "R rd2d::rd2d / rd2d.distance 1.0.0 (Cattaneo, Titiunik & Yu)",
+      "reference": "R rd2d::rd2d / rd2d.distance 1.0.1 (Cattaneo, Titiunik & Yu)",
       "reference_versions": {
         "R": "4.5",
-        "rd2d": "1.0.0",
+        "rd2d": "1.0.1",
         "sandwich": "3.1.1"
       },
       "sides": [
@@ -34106,10 +34106,10 @@
       "notes": [
         "With the selectors' own defaults (bwcheck 20, scaleregul 1). Returns a DataFrame since 1.29.0."
       ],
-      "reference": "R rd2d::rdbw2d / rdbw2d.distance 1.0.0",
+      "reference": "R rd2d::rdbw2d / rdbw2d.distance 1.0.1",
       "reference_versions": {
         "R": "4.5",
-        "rd2d": "1.0.0"
+        "rd2d": "1.0.1"
       },
       "sides": [
         "py",

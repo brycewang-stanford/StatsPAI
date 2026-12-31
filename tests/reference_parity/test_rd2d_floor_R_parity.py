@@ -1,4 +1,4 @@
-"""Reference parity: ``sp.rd2d`` vs R ``rd2d`` 1.0.0 where the sample floors bind.
+"""Reference parity: ``sp.rd2d`` vs R ``rd2d`` 1.0.1 where the sample floors bind.
 
 Fixture: ``_fixtures/_generate_rd2d_floor_R.R`` -> ``rd2d_floor_R.json`` on
 ``rd2d_floor.csv`` (n = 600, so ``bwcheck = 50 + p + 1`` binds in the
@@ -8,14 +8,16 @@ module is the clean-room implementation of Cattaneo, Titiunik and Yu
 fixture ``test_rd_open_R_parity.py`` (n = 2,500) rarely reaches the floors.
 
 What is pinned, per cell (location: default, msetwo, imserd, certwo, a user
-bandwidth below the floor, the radial kernel with selected and user
-bandwidths, fuzzy, clusters with separate fits, unstandardised ``p = 2``;
+bandwidth below the floor, fuzzy, clusters with separate fits,
+unstandardised ``p = 2``; the radial kernel with selected bandwidths, with one
+below the floor and with four different ones, under three kernels and HC0 to
+HC3, ``p = 2``, a derivative, clusters and a fuzzy design with separate fits;
 distance: default, fuzzy, unknown and known kinks, imserd, certwo,
 clusters): every row of R's ``$main`` table (estimates and standard errors
 of orders p and q, bandwidths, effective sample sizes) and the covariance of
-the bias-corrected estimates. Radial-kernel standard errors are not
-compared: the reference rescales them by ``(h1^2 + h2^2) / (h1 h2)`` (the
-documented class-4 defect of ``test_rd_open_R_parity.py``).
+the bias-corrected estimates. ``rd2d`` 1.0.0 fitted the radial kernel in a
+window sqrt(2) times as wide as ``h`` and scaled its variance by ``h``; 1.0.1
+corrected both (rdpackages/rd2d#10).
 
 Tolerances: closed-form least squares rel 1e-9; bandwidths rel 1e-8.
 """
@@ -66,23 +68,17 @@ def test_rd2d_matches_R_with_binding_floors(cell):
         warnings.simplefilter("ignore")
         res = sp.rd2d(DF, y=y, x1="x1", x2="x2", treatment="t", eval_points=B, **kw)
     det, ref = res.detail, R[cell]["main"]
-    rad = kw.get("kernel_type") == "rad"
-    cols = [("estimate.p", "estimate_p"), ("estimate.q", "estimate_q")]
-    if not rad:
-        cols += [("std.err.p", "std_err_p"), ("std.err.q", "std_err_q")]
-    for rc, pc in cols:
+    for rc in ("estimate.p", "estimate.q", "std.err.p", "std.err.q"):
+        pc = rc.replace(".", "_")
         np.testing.assert_allclose(det[pc], ref[rc], rtol=1e-9, err_msg=rc)
     bw = ["h01", "h02", "h11", "h12"] if kw["approach"] == "location" else ["h0", "h1"]
     for c in bw:
         np.testing.assert_allclose(det[c], ref[c], rtol=1e-8, err_msg=c)
     np.testing.assert_array_equal(det["n_co"], np.asarray(ref["N.Co"], dtype=int))
     np.testing.assert_array_equal(det["n_tr"], np.asarray(ref["N.Tr"], dtype=int))
-    if not rad:
-        C = np.asarray(R[cell]["cov"], dtype=float)
-        scale = np.sqrt(np.outer(np.diag(C), np.diag(C)))
-        np.testing.assert_allclose(
-            res.model_info["cov_q"] / scale, C / scale, atol=1e-9
-        )
+    C = np.asarray(R[cell]["cov"], dtype=float)
+    scale = np.sqrt(np.outer(np.diag(C), np.diag(C)))
+    np.testing.assert_allclose(res.model_info["cov_q"] / scale, C / scale, atol=1e-9)
 
 
 def test_user_bandwidth_below_the_floor_is_reported_as_given():

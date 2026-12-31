@@ -1,32 +1,12 @@
 [
  {
   "functions": [
-   "rd2d"
-  ],
-  "topic": "kernel_type='rad', standard errors",
-  "kind": "reference_numerics",
-  "worst": 0.42,
-  "reason": "The radial-kernel variance of rd2d 1.0.0 is (hx^2+hy^2)/(hx hy) times the sandwich of the weighted least-squares fit it runs, a factor 2 when hx = hy. Ours equals lm() with sandwich::vcovHC on the same weights to 1e-10, and R's number is recovered from ours with that factor. Estimates agree to 1e-9, bandwidths to 1e-8, and sample sizes exactly.",
-  "evidence": "tests/reference_parity/test_rd_open_R_parity.py::test_rd2d_radial_kernel_user_bandwidth_vs_sandwich"
- },
- {
-  "functions": [
-   "rd2d"
-  ],
-  "topic": "fitmethod='separate' with fuzzy= when the bwcheck window widens the bandwidth",
-  "kind": "reference_numerics",
-  "worst": 0.15,
-  "reason": "rd2d 1.0.0 takes the variances of the outcome and take-up jumps from the widened window and their covariance from the bandwidth before widening (equal to 1e-12 and 1e-9 to its own runs with fitmethod='joint' and with bwcheck = NULL). Ours is the sandwich of the fit both programs run. Estimates and bandwidths agree; so do the standard errors when no window is widened.",
-  "evidence": "tests/reference_parity/test_opt27_rd_rd2d_lattice_R_parity.py::test_fuzzy_separate_covariance_of_the_reference_uses_another_window"
- },
- {
-  "functions": [
    "rdrandinf"
   ],
   "topic": "asymptotic standard error with p > 0 and a triangular or Epanechnikov kernel, units exactly on the ends of the window",
   "kind": "reference_numerics",
   "worst": 0.04,
-  "reason": "Such units have weight zero. rdlocrand 2.0 takes its HC2 standard error from sandwich 3.1.1 vcovHC(), which recycles the residuals over the leverages of a weighted lm() with zero-weight rows ('longer object length is not a multiple of shorter object length'). Without those rows R prints our number; ours is the same with and without them.",
+  "reason": "Such units have weight zero. rdlocrand 2.0 takes its HC2 standard error from sandwich 3.1.1 vcovHC(), which recycles the residuals over the leverages of a weighted lm() with zero-weight rows ('longer object length is not a multiple of shorter object length'). Without those rows R prints our number; ours is the same with and without them. R rdlocrand 3.1.1 gives one number with and without them (rdpackages/rdlocrand#19).",
   "evidence": "tests/reference_parity/test_opt27_rd_local_R_parity.py::test_randinf_units_on_the_ends_of_the_window"
  }
 ]

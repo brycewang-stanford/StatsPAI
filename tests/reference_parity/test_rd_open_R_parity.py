@@ -1,6 +1,6 @@
 """Reference parity: boundary discontinuity designs vs R ``rd2d``, on identical bytes.
 
-Functions pinned here against R ``rd2d`` 1.0.0 (Cattaneo, Titiunik, Yu):
+Functions pinned here against R ``rd2d`` 1.0.1 (Cattaneo, Titiunik, Yu):
 
 * ``sp.rd2d(approach="location")`` / ``sp.boundary_rd`` -- R ``rd2d()``:
   pointwise effects at five points of the boundary ``x2 = 0.3 x1``. Cells:
@@ -231,62 +231,27 @@ def test_rd2d_wbate_matches_R_summary(approach, cell, weights):
     _check_wbate(_fit(approach, weights=weights), R[cell])
 
 
-# R rd2d with kernel_type = "rad" (class 4, reference defect): the fit runs at
-# radius sqrt(hx^2 + hy^2) (rd2d_h_normalize applied to the (hx, hy) row of the
-# bandwidth grid) but the variance is rescaled with hx * hy, so every R
-# radial-kernel variance is (hx^2 + hy^2) / (hx hy) times the sandwich of the
-# fit it runs -- a factor 2 when hx = hy. Point estimates, bandwidths and
-# effective sample sizes are pinned to R; the standard errors are pinned to an
-# independent lm() + sandwich::vcovHC recomputation, and R's number is
-# reconstructed from ours with that factor.
-
-
-def _rad_factor(h):
-    return (h[:, 0] ** 2 + h[:, 1] ** 2) / (h[:, 0] * h[:, 1])
-
-
-def _check_rad(
-    res,
-    ref,
-    tag_cols=(("p", "estimate.p", "std.err.p"), ("q", "estimate.q", "std.err.q")),
-):
-    det, mi = res.detail, res.model_info
-    for tag, ec, sc in tag_cols:
-        np.testing.assert_allclose(det[f"estimate_{tag}"], ref[ec], rtol=EST_RTOL)
-        h = mi[f"h_used_{tag}"]
-        f0, f1 = _rad_factor(h[:, 0:2]), _rad_factor(h[:, 2:4])
-        se_r = np.sqrt(f0 * mi[f"se0_{tag}"] ** 2 + f1 * mi[f"se1_{tag}"] ** 2)
-        np.testing.assert_allclose(se_r, ref[sc], rtol=EST_RTOL, err_msg=sc)
-    for c in ("h01", "h02", "h11", "h12"):
-        np.testing.assert_allclose(det[c], ref[c], rtol=BW_RTOL)
-    np.testing.assert_array_equal(det["n_co"], np.array(ref["N.Co"], dtype=int))
-    np.testing.assert_array_equal(det["n_tr"], np.array(ref["N.Tr"], dtype=int))
-
-
 def test_rd2d_radial_kernel_selected_bandwidth():
     res = _fit(
         "location", kernel="uni", kernel_type="rad", bwselect="imserd", method="rot"
     )
-    _check_rad(res, R["L_rad_uni_imserd_rot"]["main"])
+    _check_main(res, R["L_rad_uni_imserd_rot"]["main"], _COLS_BW_LOC)
+    _check_cov(res, R["L_rad_uni_imserd_rot"]["cov_main"])
 
 
 def test_rd2d_radial_kernel_user_bandwidth_vs_sandwich():
-    res = _fit(
-        "location", h=0.4, kernel_type="rad", vce="hc0", fitmethod="separate", q=1
-    )
+    """A radial window has the radius ``h``: R and, beside it, weighted lm()
+    with sandwich::vcovHC() on the observations within ``h``. ``rd2d`` 1.0.0
+    used ``sqrt(2) * h`` (corrected in 1.0.1, rdpackages/rd2d#10)."""
+    kw = dict(h=0.4, kernel_type="rad", vce="hc0", fitmethod="separate")
+    res = _fit("location", **kw)
+    _check_main(res, R["L_rad_user_h_hc0_sep"]["main"], _COLS_BW_LOC)
+    _check_cov(res, R["L_rad_user_h_hc0_sep"]["cov_main"])
     chk = R["rad_lm_check"]
     np.testing.assert_allclose(res.detail["estimate_p"], chk["est"], rtol=1e-10)
     np.testing.assert_allclose(res.detail["std_err_p"], chk["se"], rtol=1e-10)
     np.testing.assert_array_equal(res.detail["n_co"], np.array(chk["n0"], dtype=int))
-    np.testing.assert_allclose(res.detail["radius_co"], 0.4 * np.sqrt(2), rtol=1e-15)
-    res2 = _fit("location", h=0.4, kernel_type="rad", vce="hc0", fitmethod="separate")
-    _check_rad(res2, R["L_rad_user_h_hc0_sep"]["main"])
-    # R's radial standard error is exactly sqrt(2) times the sandwich here
-    np.testing.assert_allclose(
-        np.array(R["L_rad_user_h_hc0_sep"]["main"]["std.err.p"]),
-        np.sqrt(2) * np.array(chk["se"]),
-        rtol=1e-10,
-    )
+    np.testing.assert_array_equal(res.detail["n_tr"], np.array(chk["n1"], dtype=int))
 
 
 def test_boundary_rd_alias_matches_R():

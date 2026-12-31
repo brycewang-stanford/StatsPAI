@@ -41,6 +41,18 @@ All notable changes to StatsPAI will be documented in this file.
   the test data, where 10 of 60 panels have one row). It now passes
   `fixef_rm="none"` and agrees with Stata 18 to 1e-9. The slopes do not
   change, nor does the default of `sp.feols`.
+- **`sp.rd2d` and `sp.boundary_rd` with `kernel_type="rad"` used a window
+  that was too wide.** The fit took the radius `sqrt(h1**2 + h2**2)`, which is
+  `sqrt(2)` times the bandwidth when both are equal, while the bandwidth had
+  been selected for the window `h`. This followed R `rd2d` 1.0.0. The
+  window now has the half-axes `h1` and `h2`. In the test data, estimates move
+  by up to 16%, and the bias-corrected ones by up to 41%. The results agree
+  with R `rd2d` 1.0.1, where the authors made the same correction
+  (rdpackages/rd2d#10), to 1e-9, standard errors included. They also agree
+  with Stata's `rd2d` at given bandwidths. The columns `radius_co` and
+  `radius_tr` of `detail` are gone: the bandwidths are the half-axes. The
+  default product kernel, the bandwidths and `approach="distance"` do not
+  change.
 - `sp.from_stata` wrote a regressor twice for `areg`, `reghdfe` and `xtreg, fe`
   when a command named it twice (`x i.g##c.x`), and the second copy came back
   as a row of missing values.

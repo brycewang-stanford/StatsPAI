@@ -11,7 +11,8 @@
 # Re-run only when the contract changes:
 #   Rscript tests/reference_parity/_generate_rd_open_R.R
 #
-# Reference: rd2d 1.0.0 (Cattaneo, Titiunik, Yu) -- rd2d(), rdbw2d(),
+# Reference: rd2d 1.0.1 (Cattaneo, Titiunik, Yu; from github.com/rdpackages/rd2d,
+# commit 6b2d999, until it is on CRAN) -- rd2d(), rdbw2d(),
 # rd2d.distance(), rdbw2d.distance(). Deterministic (no simulation is
 # involved in any number written here; the uniform bands, which are
 # simulated, are not written).
@@ -62,15 +63,12 @@ out$L_cluster_hc0_msetwo <- loc(rd2d(df$y, X, df$t, b, cluster = df$g, vce = "hc
 out$L_cluster_hc1_joint <- loc(rd2d(df$y, X, df$t, b, cluster = df$g, params.cov = "main"))
 out$L_rad_uni_imserd_rot <- loc(rd2d(df$y, X, df$t, b, kernel = "uni", kernel_type = "rad",
                                      bwselect = "imserd", method = "rot", params.cov = "main"))
-# Radial kernel with a user bandwidth: R fits at radius sqrt(h^2 + h^2) =
-# sqrt(2) h (rd2d_h_normalize on the 2-column bandwidth grid) but rescales the
-# variance with h * h, so its standard errors are sqrt(2) times the sandwich of
-# the fit it runs. Independent evidence written alongside: weighted lm() at that
-# radius with sandwich::vcovHC(type = "HC0") on each side.
+# Radial kernel with a user bandwidth, and beside it weighted lm() on the window
+# of radius h with sandwich::vcovHC(type = "HC0") on each side.
 out$L_rad_user_h_hc0_sep <- loc(rd2d(df$y, X, df$t, b, h = 0.4, kernel_type = "rad",
                                      vce = "hc0", fitmethod = "separate", params.cov = "main"))
 rad_check <- lapply(seq_len(nrow(b)), function(j) {
-  H <- 0.4 * sqrt(2)
+  H <- 0.4
   res <- sapply(0:1, function(s) {
     d <- df[df$t == s, ]
     u <- sqrt((d$x1 - b[j, 1])^2 + (d$x2 - b[j, 2])^2) / H

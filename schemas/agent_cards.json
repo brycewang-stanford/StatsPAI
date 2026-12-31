@@ -209892,10 +209892,10 @@
       "grade": "T2",
       "grade_basis": "derived from status and sides",
       "module_id": null,
-      "reference": "R rd2d::rd2d 1.0.0 (alias of sp.rd2d)",
+      "reference": "R rd2d::rd2d 1.0.1 (alias of sp.rd2d)",
       "reference_versions": {
         "R": "4.5",
-        "rd2d": "1.0.0"
+        "rd2d": "1.0.1"
       },
       "sides": [
         "py",
@@ -210084,7 +210084,7 @@
           },
           "kernel_type": {
             "default": "prod",
-            "description": "Product or radial kernel (location approach).",
+            "description": "Product or radial kernel (location approach). The radial kernel is a function of ``sqrt((d1/h1)**2 + (d2/h2)**2)``, ``d`` being the distance to the boundary point along each score.",
             "enum": [
               "prod",
               "rad"
@@ -210216,7 +210216,7 @@
     "stability": "stable",
     "typical_n_min": 500,
     "validation_notes": [
-      "Cross-language parity (bit-exact) vs R rd2d::rd2d 1.0.0 (alias of sp.rd2d) [R 4.5, rd2d 1.0.0]; tolerance estimate.p/q, std.err.p/q, t, CI rel 1e-9; bandwidths rel 1e-8; N exact -- tests/reference_parity/test_rd_open_R_parity.py"
+      "Cross-language parity (bit-exact) vs R rd2d::rd2d 1.0.1 (alias of sp.rd2d) [R 4.5, rd2d 1.0.1]; tolerance estimate.p/q, std.err.p/q, t, CI rel 1e-9; bandwidths rel 1e-8; N exact -- tests/reference_parity/test_rd_open_R_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -225340,10 +225340,10 @@
       "grade": "T2",
       "grade_basis": "derived from status and sides",
       "module_id": null,
-      "reference": "R rd2d::rd2d / rd2d.distance 1.0.0 (Cattaneo, Titiunik & Yu)",
+      "reference": "R rd2d::rd2d / rd2d.distance 1.0.1 (Cattaneo, Titiunik & Yu)",
       "reference_versions": {
         "R": "4.5",
-        "rd2d": "1.0.0",
+        "rd2d": "1.0.1",
         "sandwich": "3.1.1"
       },
       "sides": [
@@ -225539,7 +225539,7 @@
           },
           "kernel_type": {
             "default": "prod",
-            "description": "Product or radial kernel (location approach).",
+            "description": "Product or radial kernel (location approach). The radial kernel is a function of ``sqrt((d1/h1)**2 + (d2/h2)**2)``, ``d`` being the distance to the boundary point along each score.",
             "enum": [
               "prod",
               "rad"
@@ -225671,7 +225671,7 @@
     "stability": "stable",
     "typical_n_min": 500,
     "validation_notes": [
-      "Cross-language parity (bit-exact) vs R rd2d::rd2d / rd2d.distance 1.0.0 (Cattaneo, Titiunik & Yu) [R 4.5, rd2d 1.0.0, sandwich 3.1.1]; tolerance estimate.p/q, std.err.p/q, t, CI, cross-point covariance rel 1e-9 (observed 1.6e-11); bandwidths rel 1e-8 (observed 1.2e-12); N exact -- tests/reference_parity/test_rd_open_R_parity.py",
+      "Cross-language parity (bit-exact) vs R rd2d::rd2d / rd2d.distance 1.0.1 (Cattaneo, Titiunik & Yu) [R 4.5, rd2d 1.0.1, sandwich 3.1.1]; tolerance estimate.p/q, std.err.p/q, t, CI, cross-point covariance rel 1e-9 (observed 1.6e-11); bandwidths rel 1e-8 (observed 1.2e-12); N exact -- tests/reference_parity/test_rd_open_R_parity.py",
       "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py",
       "tests/reference_parity/test_rd2d_floor_R_parity.py",
       "tests/reference_parity/test_side_s1_rd_parity.py"
@@ -225703,10 +225703,10 @@
       "grade": "T2",
       "grade_basis": "derived from status and sides",
       "module_id": null,
-      "reference": "R rd2d::rdbw2d / rdbw2d.distance 1.0.0",
+      "reference": "R rd2d::rdbw2d / rdbw2d.distance 1.0.1",
       "reference_versions": {
         "R": "4.5",
-        "rd2d": "1.0.0"
+        "rd2d": "1.0.1"
       },
       "sides": [
         "py",
@@ -226012,7 +226012,7 @@
     "stability": "stable",
     "typical_n_min": 500,
     "validation_notes": [
-      "Cross-language parity (bit-exact) vs R rd2d::rdbw2d / rdbw2d.distance 1.0.0 [R 4.5, rd2d 1.0.0]; tolerance per-point bandwidths rel 1e-8 (observed 5.0e-13) -- tests/reference_parity/test_rd_open_R_parity.py",
+      "Cross-language parity (bit-exact) vs R rd2d::rdbw2d / rdbw2d.distance 1.0.1 [R 4.5, rd2d 1.0.1]; tolerance per-point bandwidths rel 1e-8 (observed 5.0e-13) -- tests/reference_parity/test_rd_open_R_parity.py",
       "tests/reference_parity/test_opt27_rd_multi_R_parity.py",
       "tests/reference_parity/test_option_gaps_rd2_R_parity.py",
       "tests/reference_parity/test_side_s2_rd_parity.py"

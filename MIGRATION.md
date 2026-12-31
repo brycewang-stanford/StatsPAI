@@ -5,7 +5,7 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
-## 1.69.0 → next: ⚠️ several cluster variables (unreleased)
+## 1.69.0 → next: ⚠️ several cluster variables; the radial kernel of `sp.rd2d` (unreleased)
 
 | Call | What changes | For the old numbers |
 | --- | --- | --- |
@@ -14,6 +14,7 @@ Internal version-to-version migrations are at the top; the long-form
 | `sp.hdfe_ols` with two or more cluster variables, when the variance has a negative eigenvalue (common with few clusters in one dimension); not with `cluster_df="per_term"` and several absorbed effects | standard errors, tests and intervals; now those of `reghdfe`, or of `areg` with `cluster_df="per_term"` | none; Stata gives the new numbers |
 | `sp.ppmlhdfe` with two cluster variables, when the variance of the slopes and the constant has a negative eigenvalue | the same, now those of `ppmlhdfe` | `sp.fepois` gives those of R `fixest` |
 | `sp.stata` / `sp.from_stata` of `xtreg, fe` when a panel has one observation | that panel stays in the sample, so `N` and the robust and clustered standard errors change | `sp.feols(..., fixef_rm="singleton")` |
+| `sp.rd2d` / `sp.boundary_rd` with `kernel_type="rad"` | the window has the half-axes `h1` and `h2`, not the radius `sqrt(h1**2 + h2**2)`; estimates, standard errors and sample sizes change, bandwidths do not. `detail` no longer has `radius_co` and `radius_tr` | take `h1`, `h2` from `model_info["h_used_p"]`, pass `sqrt(h1**2 + h2**2)` for both in `h=`, with `bwcheck=None` |
 
 ## 1.68.0 → 1.69.0: ⚠️ regressors far from zero or in very small units in some more models (2026-12-31)
 

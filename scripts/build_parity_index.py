@@ -6780,8 +6780,8 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
     # ---- round 2: RD remaining (rd2d, rd_discrete) (3) ----
     "rd2d": {
         "status": "bit-exact",
-        "reference": "R rd2d::rd2d / rd2d.distance 1.0.0 (Cattaneo, Titiunik & Yu)",
-        "reference_versions": {"R": "4.5", "rd2d": "1.0.0", "sandwich": "3.1.1"},
+        "reference": "R rd2d::rd2d / rd2d.distance 1.0.1 (Cattaneo, Titiunik & Yu)",
+        "reference_versions": {"R": "4.5", "rd2d": "1.0.1", "sandwich": "3.1.1"},
         "tolerance": "estimate.p/q, std.err.p/q, t, CI, cross-point covariance rel "
         "1e-9 (observed 1.6e-11); bandwidths rel 1e-8 (observed "
         "1.2e-12); N exact",
@@ -6792,14 +6792,15 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
         ],
         "note": "Location and distance approaches, sharp/fuzzy, clusters, HC0-3, "
         "joint/separate, 8 bwselect rules, kinks, mass points, WBATE "
-        "headline. Radial-kernel SEs deliberately differ: R scales by hx*hy "
-        "while fitting at radius sqrt(hx^2+hy^2) (pinned to lm()+sandwich "
-        "instead). Through 1.28.0 a different, pooled estimator.",
+        "headline. The radial kernel follows rd2d 1.0.1, also pinned to "
+        "lm()+sandwich; through 1.69.0 its window was that of rd2d 1.0.0, "
+        "sqrt(2) times as wide. Through 1.28.0 a different, pooled "
+        "estimator.",
     },
     "rd2d_bw": {
         "status": "bit-exact",
-        "reference": "R rd2d::rdbw2d / rdbw2d.distance 1.0.0",
-        "reference_versions": {"R": "4.5", "rd2d": "1.0.0"},
+        "reference": "R rd2d::rdbw2d / rdbw2d.distance 1.0.1",
+        "reference_versions": {"R": "4.5", "rd2d": "1.0.1"},
         "tolerance": "per-point bandwidths rel 1e-8 (observed 5.0e-13)",
         "sides": ["py", "R"],
         "test": [

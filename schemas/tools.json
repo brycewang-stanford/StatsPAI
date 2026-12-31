@@ -48552,7 +48552,7 @@
         },
         "kernel_type": {
           "default": "prod",
-          "description": "Product or radial kernel (location approach).",
+          "description": "Product or radial kernel (location approach). The radial kernel is a function of ``sqrt((d1/h1)**2 + (d2/h2)**2)``, ``d`` being the distance to the boundary point along each score.",
           "enum": [
             "prod",
             "rad"

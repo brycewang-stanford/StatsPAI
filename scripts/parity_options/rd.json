@@ -6,7 +6,7 @@
     },
     "approach=distance": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rd2d.distance()",
+      "reference": "R rd2d 1.0.1 rd2d.distance()",
       "worst": 4e-10,
       "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
     },
@@ -17,55 +17,55 @@
     },
     "p": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "reference": "R rd2d 1.0.1 rd2d() / rd2d.distance() / summary()",
       "worst": 4e-10,
       "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
     },
     "kernel=uniform": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "reference": "R rd2d 1.0.1 rd2d() / rd2d.distance() / summary()",
       "worst": 4e-10,
       "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
     },
     "h": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "reference": "R rd2d 1.0.1 rd2d() / rd2d.distance() / summary()",
       "worst": 4e-10,
       "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
     },
     "bwselect=cerrd": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "reference": "R rd2d 1.0.1 rd2d() / rd2d.distance() / summary()",
       "worst": 8e-10,
       "evidence": "tests/reference_parity/test_opt27_rd_rd2d_lattice_R_parity.py::test_effects"
     },
     "bwselect=certwo": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "reference": "R rd2d 1.0.1 rd2d() / rd2d.distance() / summary()",
       "worst": 8e-10,
       "evidence": "tests/reference_parity/test_opt27_rd_rd2d_lattice_R_parity.py::test_effects"
     },
     "bwselect=icertwo": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "reference": "R rd2d 1.0.1 rd2d() / rd2d.distance() / summary()",
       "worst": 8e-10,
       "evidence": "tests/reference_parity/test_opt27_rd_rd2d_lattice_R_parity.py::test_effects"
     },
     "bwselect=imserd": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "reference": "R rd2d 1.0.1 rd2d() / rd2d.distance() / summary()",
       "worst": 4e-10,
       "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
     },
     "bwselect=imsetwo": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "reference": "R rd2d 1.0.1 rd2d() / rd2d.distance() / summary()",
       "worst": 4e-10,
       "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
     },
     "bwselect=msetwo": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "reference": "R rd2d 1.0.1 rd2d() / rd2d.distance() / summary()",
       "worst": 4e-10,
       "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
     },
@@ -76,85 +76,85 @@
     },
     "q": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "reference": "R rd2d 1.0.1 rd2d() / rd2d.distance() / summary()",
       "worst": 4e-10,
       "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
     },
     "deriv": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "reference": "R rd2d 1.0.1 rd2d() / rd2d.distance() / summary()",
       "worst": 8e-10,
       "evidence": "tests/reference_parity/test_opt27_rd_rd2d_lattice_R_parity.py::test_effects"
     },
     "tangvec": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "reference": "R rd2d 1.0.1 rd2d() / rd2d.distance() / summary()",
       "worst": 8e-10,
       "evidence": "tests/reference_parity/test_opt27_rd_rd2d_lattice_R_parity.py::test_effects"
     },
     "kernel_type=rad": {
-      "status": "reference_numerics",
-      "reference": "R rd2d 1.0.0",
-      "reason": "the radial-kernel variance of rd2d is (hx^2+hy^2)/(hx hy) times the sandwich of the weighted least-squares fit it runs (2 when hx = hy); ours is that sandwich, checked against lm() with sandwich::vcovHC. Estimates agree to 1e-9 and bandwidths to 1e-8",
-      "evidence": "tests/reference_parity/test_rd_open_R_parity.py::test_rd2d_radial_kernel_user_bandwidth_vs_sandwich"
+      "status": "compared",
+      "reference": "R rd2d 1.0.1 rd2d(); weighted lm() with sandwich::vcovHC(); Stata rd2d 1.0.1 at given bandwidths",
+      "worst": 5e-12,
+      "evidence": "tests/reference_parity/test_rd2d_floor_R_parity.py::test_rd2d_matches_R_with_binding_floors"
     },
     "vce=hc0": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "reference": "R rd2d 1.0.1 rd2d() / rd2d.distance() / summary()",
       "worst": 4e-10,
       "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
     },
     "vce=hc2": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "reference": "R rd2d 1.0.1 rd2d() / rd2d.distance() / summary()",
       "worst": 4e-10,
       "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
     },
     "vce=hc3": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "reference": "R rd2d 1.0.1 rd2d() / rd2d.distance() / summary()",
       "worst": 4e-10,
       "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
     },
     "cluster": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "reference": "R rd2d 1.0.1 rd2d() / rd2d.distance() / summary()",
       "worst": 4e-10,
       "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
     },
     "fuzzy": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "reference": "R rd2d 1.0.1 rd2d() / rd2d.distance() / summary()",
       "worst": 8e-10,
       "evidence": "tests/reference_parity/test_opt27_rd_rd2d_lattice_R_parity.py::test_effects"
     },
     "fitmethod=separate": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary(); with fuzzy= and a binding bwcheck window R's standard error mixes two windows, see scripts/parity_residuals/al27_rd_options.json",
+      "reference": "R rd2d 1.0.1 rd2d() / rd2d.distance() / summary()",
       "worst": 4e-10,
       "evidence": "tests/reference_parity/test_opt27_rd_rd2d_lattice_R_parity.py::test_effects"
     },
     "bwparam=itt": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "reference": "R rd2d 1.0.1 rd2d() / rd2d.distance() / summary()",
       "worst": 4e-10,
       "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
     },
     "method=rot": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "reference": "R rd2d 1.0.1 rd2d() / rd2d.distance() / summary()",
       "worst": 4e-10,
       "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
     },
     "masspoints=adjust": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "reference": "R rd2d 1.0.1 rd2d() / rd2d.distance() / summary()",
       "worst": 8e-10,
       "evidence": "tests/reference_parity/test_opt27_rd_rd2d_lattice_R_parity.py::test_effects"
     },
     "masspoints=off": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "reference": "R rd2d 1.0.1 rd2d() / rd2d.distance() / summary()",
       "worst": 8e-10,
       "evidence": "tests/reference_parity/test_opt27_rd_rd2d_lattice_R_parity.py::test_effects"
     },
@@ -164,55 +164,55 @@
     },
     "scaleregul": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "reference": "R rd2d 1.0.1 rd2d() / rd2d.distance() / summary()",
       "worst": 4e-10,
       "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
     },
     "stdvars=False": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "reference": "R rd2d 1.0.1 rd2d() / rd2d.distance() / summary()",
       "worst": 8e-10,
       "evidence": "tests/reference_parity/test_opt27_rd_rd2d_lattice_R_parity.py::test_effects"
     },
     "kink_unknown=True": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "reference": "R rd2d 1.0.1 rd2d() / rd2d.distance() / summary()",
       "worst": 8e-10,
       "evidence": "tests/reference_parity/test_opt27_rd_rd2d_lattice_R_parity.py::test_effects"
     },
     "kink_position": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "reference": "R rd2d 1.0.1 rd2d() / rd2d.distance() / summary()",
       "worst": 8e-10,
       "evidence": "tests/reference_parity/test_opt27_rd_rd2d_lattice_R_parity.py::test_effects"
     },
     "cqt": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "reference": "R rd2d 1.0.1 rd2d() / rd2d.distance() / summary()",
       "worst": 4e-10,
       "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
     },
     "distance": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rd2d.distance()",
+      "reference": "R rd2d 1.0.1 rd2d.distance()",
       "worst": 1e-09,
       "evidence": "tests/reference_parity/test_rd_open_R_parity.py::test_rd2d_distance_accepts_precomputed_distances"
     },
     "side=left": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "reference": "R rd2d 1.0.1 rd2d() / rd2d.distance() / summary()",
       "worst": 4e-10,
       "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
     },
     "side=right": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "reference": "R rd2d 1.0.1 rd2d() / rd2d.distance() / summary()",
       "worst": 4e-10,
       "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
     },
     "weights": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 summary(WBATE = )",
+      "reference": "R rd2d 1.0.1 summary(WBATE = )",
       "worst": 1e-09,
       "evidence": "tests/reference_parity/test_rd_open_R_parity.py::test_rd2d_wbate_matches_R_summary"
     },
@@ -421,13 +421,13 @@
     },
     "bwparam=itt": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "reference": "R rd2d 1.0.1 rd2d() / rd2d.distance() / summary()",
       "worst": 4e-10,
       "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
     },
     "masspoints=off": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "reference": "R rd2d 1.0.1 rd2d() / rd2d.distance() / summary()",
       "worst": 8e-10,
       "evidence": "tests/reference_parity/test_opt27_rd_rd2d_lattice_R_parity.py::test_effects"
     },
@@ -437,13 +437,13 @@
     },
     "scaleregul": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "reference": "R rd2d 1.0.1 rd2d() / rd2d.distance() / summary()",
       "worst": 4e-10,
       "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
     },
     "cqt": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "reference": "R rd2d 1.0.1 rd2d() / rd2d.distance() / summary()",
       "worst": 4e-10,
       "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
     },
@@ -487,19 +487,19 @@
     },
     "kink_unknown=True": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rdbw2d() / rdbw2d.distance()",
+      "reference": "R rd2d 1.0.1 rdbw2d() / rdbw2d.distance()",
       "worst": 8e-12,
       "evidence": "tests/reference_parity/test_opt27_rd_rd2d_lattice_R_parity.py::test_bandwidths"
     },
     "kink_position": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rdbw2d() / rdbw2d.distance()",
+      "reference": "R rd2d 1.0.1 rdbw2d() / rdbw2d.distance()",
       "worst": 8e-12,
       "evidence": "tests/reference_parity/test_opt27_rd_rd2d_lattice_R_parity.py::test_bandwidths"
     },
     "distance": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rdbw2d.distance()",
+      "reference": "R rd2d 1.0.1 rdbw2d.distance()",
       "worst": 1e-09,
       "evidence": "tests/reference_parity/test_rd_open_R_parity.py::test_rd2d_bw_distance_matches_R"
     }

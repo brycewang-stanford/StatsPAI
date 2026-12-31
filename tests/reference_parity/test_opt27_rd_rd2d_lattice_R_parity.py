@@ -1,5 +1,5 @@
 """``sp.rd2d`` / ``sp.rd2d_bw`` on scores with many ties, against R ``rd2d``
-1.0.0 (black box), one call per entry of ``opt27_rd_rd2d_lattice_cells.json``.
+1.0.1 (black box), one call per entry of ``opt27_rd_rd2d_lattice_cells.json``.
 
 What the cells settle, each wrong in StatsPAI until 1.66.0:
 
@@ -87,33 +87,23 @@ def test_bandwidths(approach, name):
         np.testing.assert_allclose(out[column], want, rtol=RTOL)
 
 
-def test_fuzzy_separate_covariance_of_the_reference_uses_another_window():
+def test_fuzzy_separate_when_the_window_is_widened():
     """``fitmethod="separate"`` with ``fuzzy=`` when the bwcheck window widens
-    the bandwidth: R takes the variances of the two jumps from the widened
-    window and their covariance from the bandwidth before widening. Its
-    standard error is then no sandwich of any one fit; ours is that of the
-    fit both programs run, the number R reports for ``fitmethod="joint"``
-    (HC0, no clusters: the two methods have the same variance)."""
-
-    def parts(name):
-        table = R["fuzzy_window"][name]
-        ratio, itt, fs = (table[k] for k in ("ratio", "itt", "fs"))
-        se, sy, st = (np.array(v["std.err.p"]) for v in (ratio, itt, fs))
-        tau, jump = np.array(ratio["estimate.p"]), np.array(fs["estimate.p"])
-        cov = (sy**2 + tau**2 * st**2 - (se * jump) ** 2) / (2 * tau)
-        return se, sy, st, cov
-
-    separate, joint = parts("separate"), parts("joint")
-    narrow = parts("separate_nofloor")
-    for k in (1, 2):  # the same two variances
-        np.testing.assert_allclose(separate[k], joint[k], rtol=1e-12)
-    # the covariance of the window before widening, to rounding
-    np.testing.assert_allclose(separate[3], narrow[3], rtol=1e-9)
-    assert np.max(np.abs(separate[3] / joint[3] - 1)) > 0.5
-
+    the bandwidth. HC0 without clusters is the same for the two fit methods.
+    ``rd2d`` 1.0.0 took the covariance of the two jumps from the bandwidth
+    before widening (corrected in 1.0.1, rdpackages/rd2d#10)."""
+    ref = {k: v["ratio"] for k, v in R["fuzzy_window"].items()}
+    np.testing.assert_allclose(
+        ref["separate"]["std.err.p"], ref["joint"]["std.err.p"], rtol=1e-12
+    )
     where = dict(fuzzy="tk", h=0.3, vce="hc0")
-    ours = _call(sp.rd2d, "location", dict(fitmethod="separate", **where)).detail
-    np.testing.assert_allclose(ours["std_err_p"], joint[0], rtol=RTOL)
-    wide = dict(fitmethod="separate", bwcheck=None, **where)
-    ours = _call(sp.rd2d, "location", wide).detail
-    np.testing.assert_allclose(ours["std_err_p"], narrow[0], rtol=RTOL)
+    for name, more in (
+        ("separate", dict(fitmethod="separate")),
+        ("joint", dict(fitmethod="joint")),
+        ("separate_nofloor", dict(fitmethod="separate", bwcheck=None)),
+    ):
+        ours = _call(sp.rd2d, "location", {**where, **more}).detail
+        for col in ("estimate.p", "std.err.p", "estimate.q", "std.err.q"):
+            np.testing.assert_allclose(
+                ours[col.replace(".", "_")], ref[name][col], rtol=RTOL
+            )

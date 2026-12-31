@@ -178,7 +178,9 @@ def rd2d(
     tangvec : array (k, 2), optional
         Direction of a directional derivative at each point (location).
     kernel_type : {'prod', 'rad'}, default 'prod'
-        Product or radial kernel (location approach).
+        Product or radial kernel (location approach). The radial kernel is
+        a function of ``sqrt((d1/h1)**2 + (d2/h2)**2)``, ``d`` being the
+        distance to the boundary point along each score.
     vce : {'hc0', 'hc1', 'hc2', 'hc3'}, optional
         Variance estimator (default 'hc1'); with ``cluster`` only hc0/hc1
         (hc2/hc3 are reset to hc1 with a warning). ``approach='pooled'``
@@ -403,19 +405,14 @@ def rd2d(
         )
         res = assemble(data2, raw, vce, fitmethod)
         bw_cols = {"h01": H[:, 0], "h02": H[:, 1], "h11": H[:, 2], "h12": H[:, 3]}
-        extra_cols = {}
-        if kernel_type == "rad":
-            extra_cols = {
-                "radius_co": np.hypot(res["h_used"][:, 0], res["h_used"][:, 1]),
-                "radius_tr": np.hypot(res["h_used"][:, 2], res["h_used"][:, 3]),
-            }
+        extra_cols: Dict[str, Any] = {}
         info_extra = {
             "kernel_type": kernel_type,
             "deriv": deriv_t,
             "h_used_p": res["h_used"],
             "h_used_q": res["h_used"],
         }
-        reference = "R rd2d 1.0.0 rd2d()"
+        reference = "R rd2d 1.0.1 rd2d()"
     else:
         ku = _kink_unknown(kink_unknown)
         kp = _kink_position(kink_position, J)

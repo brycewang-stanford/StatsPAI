@@ -2,8 +2,8 @@
 
 Clean-room implementation (2026-10-21) of the location-based estimator of
 Cattaneo, Titiunik and Yu (arXiv 2505.05670, sections 3.1-3.3; software
-article arXiv 2505.07989, sections 3.1-3.7). R ``rd2d`` 1.0.0 (GPL-3) was
-used only as a black box; ``docs/dev/cleanroom/rd2d.md`` records every
+article arXiv 2505.07989, sections 3.1-3.7). R ``rd2d`` 1.0.0 and 1.0.1
+(GPL-3) were used only as a black box; ``docs/dev/cleanroom/rd2d.md`` records every
 convention fixed that way.
 
 Estimation at a boundary point ``b`` (for given bandwidths): on each side
@@ -146,10 +146,10 @@ def _weights(
             / (h1 * h2)
         )
         return wp
-    # Radial kernel at radius sqrt(h1^2 + h2^2) (the reference's fit; see
-    # the clean-room record for its variance scaling, not reproduced).
-    r = float(euclid(h1, h2))
-    return kernel_1d(_snap(euclid(d1, d2) / r), kernel) / (r * r)
+    # Radial kernel of the distance in units of the bandwidths, so the window
+    # is the ellipse with half-axes (h1, h2) and the selector's window when
+    # h1 = h2.
+    return kernel_1d(_snap(euclid(d1 / h1, d2 / h2)), kernel) / (h1 * h2)
 
 
 def _scalar_weights(

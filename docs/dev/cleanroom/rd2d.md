@@ -46,8 +46,10 @@ unchanged.
 Point `b`, side `t` (0 control, 1 treated), bandwidths `(h_t1, h_t2)`:
 
 - Weights: product `K(d1/h_t1) K(d2/h_t2) / (h_t1 h_t2)`, `d = x - b`;
-  radial `K(|d| / r) / r^2` with `r = sqrt(h_t1^2 + h_t2^2)` (**BB**: the
-  reference fits at that radius). Kernels on `[-1, 1]`: triangular
+  radial `K(sqrt((d1/h_t1)^2 + (d2/h_t2)^2)) / (h_t1 h_t2)` (**BB**, 1.0.1).
+  Until 2027-01-01 this was the radius `sqrt(h_t1^2 + h_t2^2)` of 1.0.0, a
+  window `sqrt(2) h` when both are `h`; the authors corrected it
+  (rdpackages/rd2d#10). Kernels on `[-1, 1]`: triangular
   `1-|u|`, Epanechnikov `3/4(1-u^2)`, uniform `1/2`; Gaussian unbounded.
 - Fit: WLS of `y` on all monomials of degree `<= p` (and `<= q`) in `d`.
   Target: intercept; partial derivative `(n1, n2)`: `n1! n2!` times that
@@ -76,9 +78,9 @@ Point `b`, side `t` (0 control, 1 treated), bandwidths `(h_t1, h_t2)`:
 **BB**: estimates, SEs, covariances and counts match R to ~1e-13 for
 HC0-HC3, joint/separate, clusters (HC0, HC1), `p = 2` Epanechnikov,
 derivatives, directions, Gaussian, fuzzy, user bandwidths below the floor.
-Radial SEs are the sandwich of the fit actually run; R's are
-`(h1^2 + h2^2)/(h1 h2)` times larger (class-4 reference defect, unchanged
-from 1.29).
+Radial SEs, too, match R 1.0.1 and, at given bandwidths, Stata `rd2d`
+(4e-12). The variances of 1.0.0 were `(h1^2 + h2^2)/(h1 h2)` times larger
+than the sandwich of its own fit.
 
 ## Location approach: bandwidth selection
 
@@ -213,9 +215,9 @@ rarely used pairs of options; all four rules were wrong here until 1.66.0:
 350 random calls (eight selectors, four kernels, `p`, `q`, HC0-HC3, clusters,
 fuzzy, derivatives, directions, kinks, `bwcheck`, `cqt`, `scaleregul`) agree to
 2e-9, apart from two uniform-kernel calls with a unit exactly on a rounded
-window edge and from `fitmethod='separate'` with `fuzzy` below the window: R
-then takes the covariance of the two jumps at the bandwidth before widening
-(`scripts/parity_residuals/al27_rd_options.json`).
+window edge and from `fitmethod='separate'` with `fuzzy` below the window: R 1.0.0
+then took the covariance of the two jumps at the bandwidth before widening.
+1.0.1 gives our number.
 
 ## Open items
 
