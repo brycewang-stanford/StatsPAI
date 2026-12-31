@@ -4,6 +4,8 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+## [1.69.0] — 2026-12-31
+
 ### ⚠️ Correctness fixes
 
 - **`sp.glm(constraints=)` could return a wrong fit without a warning.** With

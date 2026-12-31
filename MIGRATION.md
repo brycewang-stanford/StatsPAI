@@ -5,7 +5,7 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
-## 1.68.0 → next: ⚠️ regressors far from zero or in very small units in some more models
+## 1.68.0 → 1.69.0: ⚠️ regressors far from zero or in very small units in some more models (2026-12-31)
 
 Ordinary data keep their numbers, up to rounding.
 
