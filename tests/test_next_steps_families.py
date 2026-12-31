@@ -299,8 +299,11 @@ def test_kink_design_is_not_handed_the_level_jump_tools():
         # A NumPy scalar was written as the text 'np.int64(1)'.
         dict(p=np.int64(1), alpha=np.float64(0.1), c=np.int64(0)),
         dict(p=np.int32(3), h=np.float64(1.5), c=np.float64(0)),
+        dict(vce="hc3"),
+        dict(vce="nn", rdrobust_version="4.1.4"),
+        dict(vce="cluster g"),
     ],
-    ids=["design", "headline", "release", "numpy", "numpy-h"],
+    ids=["design", "headline", "release", "numpy", "numpy-h", "hc3", "nn", "stata"],
 )
 def test_kink_follow_up_is_the_same_fit_at_half_the_bandwidth(kw):
     """A local linear, fuzzy, clustered or conventional fit was followed by a
@@ -309,10 +312,12 @@ def test_kink_follow_up_is_the_same_fit_at_half_the_bandwidth(kw):
 
     signature = dict(inspect.signature(sp.rkd).parameters)
     assert set(signature) - set(_RKD_DEFAULTS) == {"data", "y", "x", "c", "h"}
-    default = {k: signature[k].default for k in _RKD_DEFAULTS}
-    assert default.pop("headline") is None  # which means "robust"
-    assert {**default, "headline": "robust"} == _RKD_DEFAULTS
     df = sp.dgp_rd_kink(n=1500, seed=3)
+    # A default of None is resolved in the call; the table holds the result.
+    used = sp.rkd(df, y="y", x="x")._provenance.params
+    for name, value in _RKD_DEFAULTS.items():
+        assert signature[name].default in (None, value)
+        assert used[name] == value
     df["t"] = df["treatment"] + df["x"]
     df["g"] = np.arange(len(df)) % 40
     kw = {"c": 0, **kw}

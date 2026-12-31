@@ -37,7 +37,8 @@ DECORATED = _decorated()
 def test_the_grammar_reaches_the_estimators_it_was_written_for():
     # A floor, not an inventory: the decorator was applied to 49 functions.
     assert len(DECORATED) >= 49
-    for name in ("callaway_santanna", "sun_abraham", "tmle", "aipw", "ipw", "rkd"):
+    # sp.rkd left the list in 1.70: it has a vce= of its own, with nn and hc0-hc3.
+    for name in ("callaway_santanna", "sun_abraham", "tmle", "aipw", "ipw"):
         assert name in DECORATED
 
 

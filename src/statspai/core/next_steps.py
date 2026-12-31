@@ -104,6 +104,7 @@ _RKD_DEFAULTS = {
     "alpha": 0.05,
     "headline": "robust",
     "rdrobust_version": "4.0.0",
+    "vce": "hc1",
 }
 
 _BARE_NAME = re.compile(r"[^\W\d]\w*\Z")
