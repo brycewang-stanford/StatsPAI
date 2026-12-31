@@ -59,6 +59,13 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Fixed
 
+- **`sp.cloglog` with an outlying observation.** The probability was computed
+  as one minus a number close to one, which loses digits when it is small, and
+  the search could stop after 100 steps with `converged=False`. It now uses
+  the closed form of the likelihood and its derivatives and converges in a few
+  steps, in agreement with Stata. Estimates of ordinary data differ by
+  rounding only. The complementary log-log link of `sp.glm`, `sp.fracreg` and
+  the predictions use the same formula.
 - `sp.logit`, `sp.probit`, `sp.cloglog` and `sp.ppmlhdfe` accept a cluster
   variable that mixes numbers and text. They stopped with a `TypeError`.
 

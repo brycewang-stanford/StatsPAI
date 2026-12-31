@@ -1606,7 +1606,7 @@ class EconometricResults:
             "log": np.exp,
             "logit": _special.expit,
             "probit": _stats.norm.cdf,
-            "cloglog": lambda eta: 1.0 - np.exp(-np.exp(eta)),
+            "cloglog": lambda eta: -np.expm1(-np.exp(eta)),
             "inverse": lambda eta: 1.0 / eta,
         }
         if name not in known:

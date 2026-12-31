@@ -244,15 +244,15 @@ class CLogLogLink(LinkFunction):
 
     def link(self, mu: np.ndarray) -> np.ndarray:
         mu = np.clip(mu, 1e-15, 1 - 1e-15)
-        return _as_float_array(np.log(-np.log(1 - mu)))
+        return _as_float_array(np.log(-np.log1p(-mu)))
 
     def inverse(self, eta: np.ndarray) -> np.ndarray:
         eta = np.clip(eta, -500, 500)
-        return _as_float_array(1.0 - np.exp(-np.exp(eta)))
+        return _as_float_array(-np.expm1(-np.exp(eta)))
 
     def deriv(self, mu: np.ndarray) -> np.ndarray:
         mu = np.clip(mu, 1e-15, 1 - 1e-15)
-        return _as_float_array(1.0 / ((1 - mu) * (-np.log(1 - mu))))
+        return _as_float_array(1.0 / ((1 - mu) * (-np.log1p(-mu))))
 
 
 class LogLogLink(LinkFunction):

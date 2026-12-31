@@ -255,3 +255,77 @@ def test_ppmlhdfe_reads_text_and_integer_clusters_alike():
         b = sp.ppmlhdfe("y ~ x | i + t", data=df, cluster="name")
     assert a.std_errors["x"] == pytest.approx(b.std_errors["x"], rel=1e-12)
     assert a.data_info["n_clusters"] == b.data_info["n_clusters"] == 50
+
+
+# --------------------------------------------------------------------------
+# cloglog in the tails
+# --------------------------------------------------------------------------
+
+
+def test_cloglog_terms_match_high_precision_values():
+    """Log-likelihood, score and curvature against 60-digit arithmetic."""
+    mpmath = pytest.importorskip("mpmath")
+    from statspai.regression.logit_probit import _cloglog_terms
+
+    z = np.array([-800.0, -60.0, -35.0, -20.0, -3.0, -0.1, 0.0, 0.7, 2.0, 3.4, 5.0])
+    with mpmath.workdps(60):
+        for outcome in (0.0, 1.0):
+            got = _cloglog_terms(z, np.full(z.size, outcome))
+            for i, zi in enumerate(z):
+                u = mpmath.exp(mpmath.mpf(float(zi)))
+                if outcome:
+                    score = u / mpmath.expm1(u)
+                    want = (
+                        mpmath.log(-mpmath.expm1(-u)),
+                        score,
+                        score * (1 + u / mpmath.expm1(-u)),
+                    )
+                else:
+                    want = (-u, -u, -u)
+                for value, target in zip((g[i] for g in got), want):
+                    # absolute for the curvature of a one far in the lower
+                    # tail, which is about -u / 2 next to a score of 1
+                    assert value == pytest.approx(
+                        float(target), rel=1e-12, abs=1e-15
+                    ), (outcome, zi)
+
+
+@pytest.mark.parametrize("value", [-60.0, -500.0])
+def test_cloglog_converges_when_a_one_is_nearly_impossible(value):
+    """Ones whose fitted probability is close to zero keep their digits.
+
+    ``1 - exp(-exp(z))`` lost them, and the search could run to its limit.
+    The solution has to satisfy the first-order conditions.
+    """
+    rng = np.random.default_rng(3)
+    n = 5000
+    d = pd.DataFrame({"x1": rng.normal(size=n), "x2": rng.normal(size=n)})
+    index = 0.4 * d["x1"] - 0.6 * d["x2"] - 0.4
+    d["y"] = (rng.random(n) < -np.expm1(-np.exp(index))).astype(int)
+    d.loc[:1, "y"] = 1
+    d["o"] = np.where(np.arange(n) < 2, value, d["x1"])
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", RuntimeWarning)
+        fit = sp.cloglog("y ~ o + x2", d)
+    assert fit.model_info["converged"]
+    assert fit.model_info["n_iter"] < 20
+
+    X = np.column_stack([np.ones(n), d["o"], d["x2"]])
+    u = np.exp(X @ fit.params[["Intercept", "o", "x2"]].to_numpy())
+    score = X.T @ np.where(d["y"] == 1, u / np.expm1(u), -u)
+    assert np.max(np.abs(score / np.abs(X).sum(axis=0))) < 1e-9
+
+
+def test_cloglog_with_an_outlying_one_matches_stata():
+    """Stata 18: ``cloglog y o x2`` on 2,000 rows, two of them outlying."""
+    rng = np.random.default_rng(3)
+    n = 2000
+    x, x2 = rng.normal(size=n), rng.normal(size=n)
+    u = rng.random(n)
+    y = (u < 1 - np.exp(-np.exp(0.4 * x - 0.6 * x2 - 0.4))).astype(float)
+    y[:2] = 1
+    d = pd.DataFrame({"y": y, "x2": x2, "o": np.r_[-30.0, -30.0, x[2:]]})
+    fit = sp.cloglog("y ~ o + x2", d)
+    assert fit.params["o"] == pytest.approx(0.29653988624443889, rel=1e-9)
+    assert fit.std_errors["o"] == pytest.approx(0.035411716762154884, rel=1e-9)
+    assert fit.params["x2"] == pytest.approx(-0.59716046724954175, rel=1e-9)

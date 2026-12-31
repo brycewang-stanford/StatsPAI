@@ -99,24 +99,57 @@ def _probit_pdf_deriv(z: np.ndarray) -> np.ndarray:
     return _as_float_array(-z * _probit_pdf(z))
 
 
+# exp(z) is finite below this, and exp(-exp(z)) is zero long before it
+_CLOGLOG_MAX = 700.0
+
+
 def _cloglog_cdf(z: np.ndarray) -> np.ndarray:
-    """Complementary log-log CDF  1 - exp(-exp(z))."""
-    # Clip to prevent overflow
-    z_clip = np.clip(z, -30, 30)
-    return _as_float_array(1.0 - np.exp(-np.exp(z_clip)))
+    """Complementary log-log CDF  1 - exp(-exp(z)).
+
+    ``expm1`` keeps every digit when the probability is close to zero.
+    """
+    return _as_float_array(-np.expm1(-np.exp(np.minimum(z, _CLOGLOG_MAX))))
 
 
 def _cloglog_pdf(z: np.ndarray) -> np.ndarray:
     """Complementary log-log PDF  exp(z) * exp(-exp(z))."""
-    z_clip = np.clip(z, -30, 30)
-    return _as_float_array(np.exp(z_clip) * np.exp(-np.exp(z_clip)))
+    z_clip = np.minimum(z, _CLOGLOG_MAX)
+    return _as_float_array(np.exp(z_clip - np.exp(z_clip)))
 
 
 def _cloglog_pdf_deriv(z: np.ndarray) -> np.ndarray:
     """d/dz of cloglog PDF."""
-    z_clip = np.clip(z, -30, 30)
+    z_clip = np.minimum(z, _CLOGLOG_MAX)
     ez = np.exp(z_clip)
-    return _as_float_array(np.exp(-ez) * ez * (1.0 - ez))
+    return _as_float_array(np.exp(z_clip - ez) * (1.0 - ez))
+
+
+def _cloglog_terms(
+    z: np.ndarray, y: np.ndarray
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Log-likelihood of each row and its two derivatives in the index.
+
+    With ``u = exp(z)``: a zero contributes ``-u``, whose derivatives are
+    ``-u`` as well. A one contributes ``log(1 - exp(-u))``, with score
+    ``u / (exp(u) - 1)`` and second derivative
+    ``score * (1 - u / (1 - exp(-u)))``. Written in ``u``, neither tail
+    subtracts nearly equal numbers, and no probability has to be clipped.
+    """
+    u = np.exp(np.minimum(z, _CLOGLOG_MAX))
+    p = -np.expm1(-u)
+    one = y == 1
+    with np.errstate(all="ignore"):
+        # below exp(-700) the ratio is 1 and log(1 - exp(-u)) is z itself
+        tiny = z < -_CLOGLOG_MAX
+        ratio = np.where(tiny, 1.0, u / np.where(p > 0, p, 1.0))
+        ll_one = np.where(tiny, z, np.log(np.where(p > 0, p, 1.0)))
+        score_one = np.exp(-u) * ratio
+        d2_one = score_one * (1.0 - ratio)
+    return (
+        _as_float_array(np.where(one, ll_one, -u)),
+        _as_float_array(np.where(one, score_one, -u)),
+        _as_float_array(np.where(one, d2_one, -u)),
+    )
 
 
 _LINKS: Dict[str, LinkTriplet] = {
@@ -148,8 +181,9 @@ def _evaluate(
 
     ``sum_i w_i [y_i log F(x_i'b) + (1 - y_i) log(1 - F(x_i'b))]`` and its
     first two derivatives, for a 0/1 outcome. The index and ``F`` are
-    computed once per row and shared by the three. Probabilities are clipped
-    to ``[1e-15, 1 - 1e-15]``. The blocks are fixed and added in order, so
+    computed once per row and shared by the three. Logit and probit clip the
+    probabilities to ``[1e-15, 1 - 1e-15]``; cloglog has closed forms that
+    need no clipping (:func:`_cloglog_terms`). The blocks are fixed and added in order, so
     the result does not depend on the number of threads.
     """
     cdf_func, pdf_func, pdf_deriv_func = _LINKS[link]
@@ -161,19 +195,23 @@ def _evaluate(
         rows = slice(start, start + _BLOCK_ROWS)
         Xb, yb = X[rows], y[rows]
         z = Xb @ beta
-        F = cdf_func(z)
-        p = np.clip(F, _CLIP, 1.0 - _CLIP)
-        ll_i = np.log(np.where(yb == 1, p, 1.0 - p))
-        if link == "logit" and np.array_equal(p, F):
-            # f = p (1 - p) and f' = f (1 - 2p): everything else cancels
-            resid = yb - p
-            d2 = -p * (1.0 - p)
+        if link == "cloglog":
+            ll_i, resid, d2 = _cloglog_terms(z, yb)
         else:
-            f, fp = pdf_func(z), pdf_deriv_func(z)
-            pq = p * (1.0 - p)
-            resid = (yb - p) * f / pq
-            # second derivative of each contribution in the index
-            d2 = (yb - p) * (fp * pq - f**2 * (1.0 - 2.0 * p)) / pq**2 - f**2 / pq
+            F = cdf_func(z)
+            p = np.clip(F, _CLIP, 1.0 - _CLIP)
+            ll_i = np.log(np.where(yb == 1, p, 1.0 - p))
+            if link == "logit" and np.array_equal(p, F):
+                # f = p (1 - p) and f' = f (1 - 2p): everything else cancels
+                resid = yb - p
+                d2 = -p * (1.0 - p)
+            else:
+                f, fp = pdf_func(z), pdf_deriv_func(z)
+                pq = p * (1.0 - p)
+                resid = (yb - p) * f / pq
+                # second derivative of each contribution in the index
+                bend = fp * pq - f**2 * (1.0 - 2.0 * p)
+                d2 = (yb - p) * bend / pq**2 - f**2 / pq
         if weights is not None:
             wb = weights[rows]
             ll_i, resid, d2 = ll_i * wb, resid * wb, d2 * wb
@@ -223,9 +261,15 @@ def _expected_hessian(
 ) -> np.ndarray:
     """Minus the expected information, ``-X' diag(f^2 / (p (1 - p))) X``."""
     z = X @ beta
-    p = np.clip(cdf_func(z), 1e-15, 1.0 - 1e-15)
-    f = pdf_func(z)
-    d2 = -(f**2) / (p * (1.0 - p))
+    if cdf_func is _cloglog_cdf:
+        # f^2 / (p (1 - p)) = u^2 / (exp(u) - 1) with u = exp(z)
+        u = np.exp(np.minimum(z, _CLOGLOG_MAX))
+        with np.errstate(over="ignore"):
+            d2 = -u * np.where(u > 0, u / np.expm1(np.where(u > 0, u, 1.0)), 1.0)
+    else:
+        p = np.clip(cdf_func(z), 1e-15, 1.0 - 1e-15)
+        f = pdf_func(z)
+        d2 = -(f**2) / (p * (1.0 - p))
     if weights is not None:
         d2 = d2 * weights
     return _as_float_array(X.T @ (d2[:, np.newaxis] * X))
@@ -540,11 +584,12 @@ def _score_obs(
 ) -> np.ndarray:
     """Per-observation score vectors (n × k)."""
     z = X @ beta
-    p = cdf_func(z)
-    f = pdf_func(z)
-    eps = 1e-15
-    p = np.clip(p, eps, 1.0 - eps)
-    gen_resid = (y - p) * f / (p * (1.0 - p))
+    if cdf_func is _cloglog_cdf:
+        gen_resid = _cloglog_terms(z, y)[1]
+    else:
+        eps = 1e-15
+        p = np.clip(cdf_func(z), eps, 1.0 - eps)
+        gen_resid = (y - p) * pdf_func(z) / (p * (1.0 - p))
     if weights is not None:
         gen_resid = gen_resid * weights
     return _as_float_array(gen_resid[:, np.newaxis] * X)

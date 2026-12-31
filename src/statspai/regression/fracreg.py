@@ -494,7 +494,7 @@ def betareg(
     inverse_links: Dict[str, Callable[[np.ndarray], np.ndarray]] = {
         "logit": lambda eta: 1.0 / (1.0 + np.exp(-eta)),
         "probit": lambda eta: special.ndtr(eta),
-        "cloglog": lambda eta: 1.0 - np.exp(-np.exp(eta)),
+        "cloglog": lambda eta: -np.expm1(-np.exp(eta)),
         "loglog": lambda eta: np.exp(-np.exp(-eta)),
     }
     if link not in inverse_links:

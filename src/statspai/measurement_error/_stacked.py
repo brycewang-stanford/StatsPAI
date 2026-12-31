@@ -76,7 +76,7 @@ class Glm:
                 m, d = norm_cdf(eta), np.exp(-0.5 * eta * eta) / _ROOT_2PI
             else:
                 d = np.exp(eta - np.exp(eta))
-                m = 1.0 - np.exp(-np.exp(eta))
+                m = -np.expm1(-np.exp(eta))
             return m, d, m * (1.0 - m)
         m = np.exp(eta)
         v = {"poisson": m, "gamma": m * m, "nbreg": m + self.a * m * m}[f]
