@@ -334,14 +334,14 @@ r.to_excel("iv_bundle.xlsx")
 r.to_word("iv_bundle.docx")
 ```
 
-Without `cluster=`, the Anderson–Rubin, CLR and K tests of the bundle assume
-homoskedastic errors by default, even though the standard error is robust.
-Pass `test_vcov="vcov"` to make them use the variance named in `vcov`:
+The Anderson–Rubin, CLR and K tests of the bundle use the variance named in
+`vcov`, HC1 by default, like the standard error. Before StatsPAI 2.0 they
+assumed homoskedastic errors when `cluster=` was not given. Pass
+`test_vcov="classic"` for that test:
 
 ```python
 r = sp.iv.iv_diag(df, y="wage", endog="educ", instruments=["nearc4", "nearc2"],
-                  exog=["exper", "south"], include_clr_ci=True, n_boot=0,
-                  test_vcov="vcov")   # HC1, like the standard error
+                  exog=["exper", "south"], include_clr_ci=True, n_boot=0)
 r.test_vcov                           # which variance each statistic used
 ```
 

@@ -1,10 +1,9 @@
-"""Two quantities of ``sp.synth`` that had no comparison.
+"""Two synthetic-control quantities that had no comparison.
 
-* ``method="discos"`` on one observation per unit and period. It is not the
-  estimator of R ``DiSCos`` (the call warns, and ``sp.geolift``, which has no
-  other input for it, refuses), so the reference is composed: ``quantile`` and
-  ``quadprog``.
-* ``method="bsts"`` when the treated unit has no outcome in a pre-treatment
+* ``sp.discos`` on one observation per unit and period. It is not the
+  estimator of R ``DiSCos`` (the call warns; ``sp.synth`` and ``sp.geolift``
+  refuse), so the reference is composed: ``quantile`` and ``quadprog``.
+* ``sp.synth(method="bsts")`` when the treated unit has no outcome in a pre-treatment
   period: ``KFAS`` with a missing observation. The gap used to be filled with
   the value of the period before.
 
@@ -40,11 +39,10 @@ def _panel(donors):
     return d.assign(year=d.year.round().astype(int))
 
 
-@pytest.mark.parametrize("method", ["discos", "distributional"])
-def test_discos_of_a_panel_without_individuals(method):
+def test_discos_of_a_panel_without_individuals():
     d, want = _panel(R["donors"]), R["discos"]
     with pytest.warns(UserWarning, match="not the DiSCo estimator"):
-        fit = sp.synth(d, method=method, placebo=False, **W)
+        fit = sp.discos(d, placebo=False, **W)
     np.testing.assert_allclose(fit.estimate, want["att"], rtol=1e-9)
     effect = fit.model_info["quantile_effects"]["effect"]
     np.testing.assert_allclose(effect, want["effect"], rtol=1e-8, atol=1e-8)

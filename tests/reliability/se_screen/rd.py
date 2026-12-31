@@ -97,6 +97,9 @@ def d_multi(rng, n=3000):
 
 # ------------------------------------------------------------------- fits
 def fit_rdrobust(**kw):
+    # The stored rows used release 4.0.0, the default until 2.0.
+    kw.setdefault("rdrobust_version", "4.0.0")
+
     def fit(df):
         return coef(_sp().rdrobust(df, y="y", x="x", c=0, **kw))
 
@@ -105,9 +108,10 @@ def fit_rdrobust(**kw):
 
 def fit_rkd(df):
     # The stored row ran the defaults before 1.45 (the conventional headline,
-    # and p = 1, the default order until 1.67); pinned so the script
-    # reproduces it.
-    return coef(_sp().rkd(df, y="y", x="x", c=0, p=1, headline="conventional"))
+    # p = 1, the default order until 1.67, and hc1 with release 4.0.0, the
+    # defaults until 2.0); pinned so the script reproduces it.
+    old = dict(p=1, headline="conventional", vce="hc1", rdrobust_version="4.0.0")
+    return coef(_sp().rkd(df, y="y", x="x", c=0, **old))
 
 
 def fit_honest(df):

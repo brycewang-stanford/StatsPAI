@@ -210,32 +210,9 @@ _RELEASE_ALIASES = {
 }
 
 
-#: The release followed when ``rdrobust_version`` is not given, and the one
-#: StatsPAI 2.0 follows.
-DEFAULT_RELEASE = "4.0.0"
-_NEXT_DEFAULT_RELEASE = "4.1.4"
-
-
-def announce_release_change(function: str, score: np.ndarray) -> None:
-    """Say that ``rdrobust_version`` gets another default, where it matters.
-
-    Without repeated values of the score the two releases agree to about
-    1e-7, so only a score with ties is worth a warning.
-    """
-    score = np.asarray(score, dtype=float)
-    if np.unique(score).size == score.size:
-        return
-    from .._default_change import announce_default_change
-
-    announce_default_change(
-        function,
-        "rdrobust_version",
-        today=repr(DEFAULT_RELEASE),
-        later=repr(_NEXT_DEFAULT_RELEASE),
-        why="That is the current release of rdrobust in R (Stata 11.1.3). "
-        "The running variable has repeated values, and there the two releases "
-        "can differ by about 0.1% to 1%.",
-    )
+#: The release followed when ``rdrobust_version`` is not given: the current one.
+#: It was ``'4.0.0'`` before StatsPAI 2.0.
+DEFAULT_RELEASE = "4.1.4"
 
 
 def release_conventions(release: Any) -> Dict[str, Any]:
@@ -247,9 +224,9 @@ def release_conventions(release: Any) -> Dict[str, Any]:
     if key not in _RELEASES:
         raise MethodIncompatibility(
             f"rdrobust_version={release!r} is not a release StatsPAI reproduces; "
-            "use '4.0.0' (default; Stata 10.0.0, Python 2.0.0), '4.1.1' "
-            "(Stata 11.1.1, Python 2.1.1) or '4.1.4' (Stata 11.1.3, Python 2.1.3).",
-            recovery_hint="Pass rdrobust_version='4.0.0', '4.1.1' or '4.1.4'.",
+            "use '4.1.4' (default; Stata 11.1.3, Python 2.1.3), '4.1.1' "
+            "(Stata 11.1.1, Python 2.1.1) or '4.0.0' (Stata 10.0.0, Python 2.0.0).",
+            recovery_hint="Pass rdrobust_version='4.1.4', '4.1.1' or '4.0.0'.",
             diagnostics={"rdrobust_version": release},
         )
     return dict(_RELEASES[key], release=key)
@@ -606,7 +583,7 @@ def cct_bandwidth(
     weights: Optional[np.ndarray] = None,
     bwcheck: Optional[int] = None,
     stdvars: bool = False,
-    release: str = "4.0.0",
+    release: Optional[str] = None,
 ) -> Dict[str, float]:
     """MSE- or CER-optimal ``(h, b)`` on each side of the cutoff.
 

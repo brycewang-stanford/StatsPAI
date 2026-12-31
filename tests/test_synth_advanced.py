@@ -256,8 +256,12 @@ class TestDistributionalSCM:
     def test_discos_via_dispatcher(self, panel_data):
         from statspai.synth import synth
 
+        # sp.synth takes it with several rows per unit and period only.
+        people = pd.concat(
+            [panel_data.assign(outcome=panel_data["outcome"] + k) for k in range(12)]
+        )
         result = synth(
-            panel_data,
+            people,
             outcome="outcome",
             unit="unit",
             time="time",
@@ -680,7 +684,6 @@ class TestUnifiedDispatcher:
         "factor",
         "gsynth",
         "mc",
-        "discos",
         "scpi",
     ]
 

@@ -4,7 +4,7 @@ description: Python 做断点回归（RDD）用哪个包？我们在同一份数
 
 # Python 做断点回归（RDD）用哪个包？同一份数据实测对比
 
-**简短回答。** 如果只要标准的稳健偏差校正估计，五个 Python 包在美国参议院数据上给出的数字都和 R `rdrobust` 一样（2026-12-27 实跑）。**rdrobust** 是官方移植版，由提出这套方法的作者自己维护，修正最先进到这里。它的姊妹包补上了密度检验、局部随机化、功效计算、多断点和边界断点。**diff-diff** 用 MIT 许可证，做精确断点、模糊断点、密度检验和 RD 图，但没有聚类标准误和拐点设计。**rdrobust-rust** 在小数据上做单次精确断点拟合，这次测下来最快。**StatsPAI** 把这些设计和诚实置信区间（honest CI）放在同一个 MIT 许可的包里，还给 AI 智能体提供 MCP 服务器，但它默认对齐的是 R `rdrobust` 4.0.0，不是最新版。想用机器学习做协变量调整，**DoubleML** 更合适。**CausalPy** 拟合贝叶斯回归，带宽要你自己定。
+**简短回答。** 如果只要标准的稳健偏差校正估计，五个 Python 包在美国参议院数据上给出的数字都和 R `rdrobust` 一样（2026-12-27 实跑）。**rdrobust** 是官方移植版，由提出这套方法的作者自己维护，修正最先进到这里。它的姊妹包补上了密度检验、局部随机化、功效计算、多断点和边界断点。**diff-diff** 用 MIT 许可证，做精确断点、模糊断点、密度检验和 RD 图，但没有聚类标准误和拐点设计。**rdrobust-rust** 在小数据上做单次精确断点拟合，这次测下来最快。**StatsPAI** 把这些设计和诚实置信区间（honest CI）放在同一个 MIT 许可的包里，还给 AI 智能体提供 MCP 服务器。它从 2.0 起默认对齐 R `rdrobust` 的最新版；下面的数字来自 1.67，当时默认对齐 4.0.0。想用机器学习做协变量调整，**DoubleML** 更合适。**CausalPy** 拟合贝叶斯回归，带宽要你自己定。
 
 ## 怎么比的
 
@@ -122,7 +122,7 @@ rddensity、diff-diff 和 R `rddensity` 3.0 的密度检验结果与此相同。
 ## 需要手动设置的默认值
 
 - **报告哪个估计值**。`rdrobust` 打印常规估计（7.41）加稳健区间。StatsPAI 的 `.estimate` 和 diff-diff 的 `.att` 放的是偏差校正后的估计（7.51）。两个包也都存了另一个数。
-- **StatsPAI** 默认跟 R 4.0.0。要用新的带宽规则，传 `rdrobust_version="4.1.1"`。从 1.66.0 版起，传 `rdrobust_version="4.1.4"` 还会包含 2026 年 12 月对常规 HC1 和聚类标准误的修正。
+- **StatsPAI** 从 2.0 起默认跟 R 4.1.4，之前跟 R 4.0.0。写明 `rdrobust_version=`，新旧版本给出的数字就相同。
 - **缺失值**。rdrobust、StatsPAI、diff-diff 和 StataFlow 会删掉 93 场没有结果变量的选举，其中 StatsPAI 和 diff-diff 会发警告说明。rdrobust-rust 和 rdhonest 直接报错。
 - **CausalPy** 要自己设 `bandwidth=`。想让两侧斜率不同，公式里要写 `x:treated`。
 - **rdd** 要用 `equation=` 才能让两侧斜率不同。

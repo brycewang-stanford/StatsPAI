@@ -67,15 +67,15 @@ report = sp.cs_report(data, y="y", t="t", g="g", i="id",
 
 | R                                             | StatsPAI                                               |
 | --------------------------------------------- | ------------------------------------------------------ |
-| `rdrobust::rdrobust(y, x, c = 0)`             | `sp.rdrobust(df, y="y", x="x", c=0, bwselect="cct")` for canonical R parity |
+| `rdrobust::rdrobust(y, x, c = 0)`             | `sp.rdrobust(df, y="y", x="x", c=0)`, the numbers of R 4.1.4; for an older R release add `rdrobust_version="4.0.0"` |
 | `rdrobust::rdplot(y, x)`                      | `sp.rdplot(y, x)`                                      |
-| `rdrobust::rdbwselect(y, x)`                  | `bwselect="cct"` for R parity; default `mserd` is dependency-light |
+| `rdrobust::rdbwselect(y, x)`                  | `sp.rdbwselect(df, y="y", x="x")`, every selector with `all=True` |
 | `rddensity::rddensity(x, c = 0)`              | `sp.rddensity(df, x="x", c=0)` for native Python parity with the default `rddensity` selector/test path; use `backend="r"` only when direct R execution is required |
 | `rdrobust::rdplotdensity(x, c = 0)`           | `sp.rdplotdensity(df, x="x", c=0)`                     |
 | `rdmulti::rdmc(...)`                          | `sp.rdmc(...)`                                         |
 | `rdmulti::rdms(...)`                          | `sp.rdms(...)`                                         |
 | `rdhonest::RDHonest(...)`                     | `sp.rd_honest(...)` (Armstrong-Kolesár honest CI)      |
-| `rdrobust::rdrobust(y, x, deriv = 1, vce = "hc1")` | `sp.rkd(df, y="y", x="x")` — regression kink designs, `p = 2` in both when no order is given |
+| `rdrobust::rdrobust(y, x, deriv = 1)` | `sp.rkd(df, y="y", x="x")` — regression kink designs, `p = 2` in both when no order is given |
 
 ---
 

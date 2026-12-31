@@ -213,6 +213,6 @@ def test_rkd_cluster_identity():
         _quiet(sp.rkd, data=df, y="y", x="x", cluster="g"),
     )
     _same(
-        _quiet(sp.rkd, data=df, y="y", x="x", vce="hc1"),
+        _quiet(sp.rkd, data=df, y="y", x="x", vce="nn"),
         _quiet(sp.rkd, data=df, y="y", x="x"),
     )

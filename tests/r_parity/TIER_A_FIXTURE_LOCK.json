@@ -78,9 +78,9 @@
       "sha256": "7ea1811fff757dd853dc2df3a7a1c28015ae1f44824adb2afa9de24917b78739"
     },
     {
-      "bytes": 5020,
+      "bytes": 5021,
       "path": "tests/r_parity/06_rd.py",
-      "sha256": "5817fea3a5016381c911c46c60b7b8d5c9df8cc3ebf8e1dd2794903b3185e168"
+      "sha256": "0d8e861d9f386f3a2da3675ef12d79d3ae4a6cfd0a0e5563f4827cec7bbe9c33"
     },
     {
       "bytes": 3043,
@@ -898,9 +898,9 @@
       "sha256": "6bb5be8df5008df8c81ddb1c9f12b5242a224262a3e79341cb9276818110fb91"
     },
     {
-      "bytes": 6902,
+      "bytes": 6903,
       "path": "tests/r_parity/88_rdbwselect.py",
-      "sha256": "1206faf80d3217d1f5dec478f62869a57f5aa82d31eb156cedce840b179f314c"
+      "sha256": "5fa416ffb02f3f4fc1b92528a583eb82356ead6c9167fbaf04220b6b9ae1e21d"
     },
     {
       "bytes": 2240,
@@ -908,9 +908,9 @@
       "sha256": "8b97511a15bc98112bc69c0bf737ceb1bcda29d993e1d0fd1358f1b5eb12d842"
     },
     {
-      "bytes": 5365,
+      "bytes": 5366,
       "path": "tests/r_parity/89_rdms.py",
-      "sha256": "4301daf52965d594218860ef48aeb226d6a8593eb8ce4d7d9de1a3df830c0cd3"
+      "sha256": "08d2a0ecec92ef52b10083789543c9c8bd6164e2e71c7b7235e8ecdfd5e230d2"
     },
     {
       "bytes": 2905,

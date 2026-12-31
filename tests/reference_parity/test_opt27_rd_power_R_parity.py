@@ -28,7 +28,7 @@ SENATE = pd.read_csv(FX / "rdsenate.csv")
 def test_minimum_detectable_effect(cell):
     options = dict(cell)
     want = options.pop("mde")
-    where = dict(data=SENATE, y="vote", x="margin", rdrobust_version="4.0.0")
+    where = dict(data=SENATE, y="vote", x="margin")
     fit = sp.rdpower(tau=1.0, **where, **options)
     assert fit.mde == pytest.approx(want, rel=1e-9)
     # an effect of that size has the target power

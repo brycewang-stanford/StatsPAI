@@ -160,7 +160,6 @@ def test_rkd_robust_headline_is_rdrobust_deriv_1(kink_data):
         x="x",
         c=0,
         deriv=1,
-        vce="hc1",
         manipulation_test=False,
     )
     assert rob.estimate == ref.estimate

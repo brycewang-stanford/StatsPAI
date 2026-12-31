@@ -1429,12 +1429,12 @@ rob.uni.cerrd.2.0.05.N_h_l,  1.5900000000000000e+02
 rob.uni.cerrd.2.0.05.N_h_r,  1.9900000000000000e+02
 rob.covs.tau_cl,  7.4154871574090753e-01
 rob.covs.tau_bc,  7.7483779032385181e-01
-rob.covs.se_tau_cl,  9.4078313391672982e-02
+rob.covs.se_tau_cl,  9.4282786087596257e-02
 rob.covs.se_tau_rb,  1.0889272497270600e-01
-rob.covs.pv_cl,  3.2153980090272900e-15
+rob.covs.pv_cl,  3.6864104700175023e-15
 rob.covs.pv_rb,  1.1142170479678069e-12
-rob.covs.ci_l_cl,  5.5715860976695630e-01
-rob.covs.ci_r_cl,  9.2593882171485875e-01
+rob.covs.ci_l_cl,  5.5675785064712480e-01
+rob.covs.ci_r_cl,  9.2633958083469026e-01
 rob.covs.ci_l_rb,  5.6141197119892272e-01
 rob.covs.ci_r_rb,  9.8826360944878089e-01
 rob.covs.h_l,  2.3258907054292960e-01

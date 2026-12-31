@@ -58,7 +58,9 @@ def test_rkd_kernel_and_order(cell, auto):
     kernel, p = cell.split("_")
     ref = R["kink_auto" if auto else "kink"][cell]
     kw = {} if auto else {"h": 0.5}
-    res = sp.rkd(KINK, y="y", x="x", kernel=kernel, p=int(p), alpha=0.1, **kw)
+    res = sp.rkd(
+        KINK, y="y", x="x", kernel=kernel, p=int(p), alpha=0.1, vce="hc1", **kw
+    )
     for i, part in ((0, "conventional"), (2, "robust")):
         got = res.model_info[part]
         close(got["estimate"], ref["coef"][i])

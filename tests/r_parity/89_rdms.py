@@ -47,7 +47,7 @@ MODULE = "89_rdms"
 
 #: Reference release whose conventions the rows follow. The R and Stata
 #: goldens are rdrobust 4.1.3 / rdbwselect 11.1.1 (re-anchored 2026-12-16);
-#: sp.rd* keep the 4.0.0 default, so the option is passed explicitly.
+#: the default of sp.rd* is 4.1.4, so the option is passed explicitly.
 RDROBUST_VERSION = "4.1.1"
 
 #: Boundary points, given as the ``x2`` coordinate along a vertical

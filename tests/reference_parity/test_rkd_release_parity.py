@@ -6,7 +6,7 @@ data sets: ``rkd_release_small.csv``, 400 rows on which the selected bandwidth i
 sensitive to the pilot bandwidth; ``rkd_default_order.csv``, with ties, missing
 values and text clusters; ``rd_iv_kink.csv``.
 
-Tolerance 1e-6 on every number. The default follows R 4.0.0. Release 4.1.1
+Tolerance 1e-6 on every number. The default follows R 4.1.4. Release 4.1.1
 multiplies a pilot bandwidth by ``1 + sqrt(eps)``, which is no small change
 when the plug-in formula divides by a curvature near zero: on the small sample
 R's own two releases are 2e-3 apart at the default order.
@@ -53,7 +53,7 @@ INTERVALS = ["ll_conv", "ul_conv", "ll_robust", "ul_robust"]
 def _numbers(data, cell, release):
     frame, c = DATA[data]
     design, vce, how = cell.split("_")
-    kw = dict(HOW[how], rdrobust_version=release)
+    kw = dict(HOW[how], rdrobust_version=release, vce="hc1")
     if design == "fuzzy":
         kw["treatment"] = "t"
     if vce == "cluster":
@@ -80,7 +80,7 @@ def test_rkd_is_that_release(program, data):
         np.testing.assert_allclose(ci, want[INTERVALS], rtol=1e-6, err_msg=cell)
 
 
-def test_the_default_can_be_far_from_current_Stata():
+def test_release_4_0_0_can_be_far_from_current_Stata():
     """The size the docstring states, on the reference output itself."""
     old, new = REF["R_4.0.0"], REF["Stata_11.1.1"]
     gap = (old / new - 1).abs()
@@ -92,12 +92,10 @@ def test_the_default_can_be_far_from_current_Stata():
     assert gap.loc[given].max().max() < 1e-7
 
 
-def test_the_release_goes_through_the_dispatcher_and_is_recorded():
+def test_the_default_release_goes_through_the_dispatcher_and_is_recorded():
     frame, _ = DATA["small"]
     want = REF["Stata_11.1.3"].loc[("small", "fuzzy_hc1_auto")]
-    fit = sp.rd(
-        frame, y="y", x="x", method="kink", treatment="t", rdrobust_version="4.1.4"
-    )
+    fit = sp.rd(frame, y="y", x="x", method="kink", treatment="t", vce="hc1")
     np.testing.assert_allclose(
         [fit.estimate, fit.se, fit.pvalue, *fit.ci],
         want[["robust", "se_robust", "pv_robust", "ll_robust", "ul_robust"]].astype(

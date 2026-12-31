@@ -5,17 +5,21 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
-## Announced in 1.70 for 2.0: four defaults
+## 1.70 → 2.0: ⚠️ four defaults follow R and Stata
 
-1.70 keeps the numbers and warns. Name the value on either side to be
-independent of the change.
+A call that names the option is not affected. To see which calls rely on a
+default, run them with 1.70 first: 1.70 keeps the numbers and warns.
 
-| Call | Default in 1.70 | Default in 2.0 | What moves |
-| --- | --- | --- | --- |
-| `sp.rdrobust`, `sp.rdbwselect`, `sp.rkd` without `rdrobust_version=` | `'4.0.0'` | `'4.1.4'` | with a running variable rounded to two or three decimals, bandwidths, estimates and standard errors by about 0.1% to 1%; otherwise about 1e-7, also when a unit repeats its value. The other RD functions, which call these, move with them |
-| `sp.rkd` without `vce=` and `cluster=` | `'hc1'` | `'nn'` | standard error, selected bandwidth, estimate |
-| `sp.iv_diag` without `test_vcov=` and `cluster=` | `'classic'` | `'vcov'` | the Anderson-Rubin, CLR and K statistics, p-values and sets |
-| `sp.synth(method="discos")` with one value per unit and period | a warning and a substitute method | refused | use `method="classic"`, `"augmented"` or `"sdid"`, or `sp.discos()` |
+| Call | Default until 1.70 | Default in 2.0 | What moves | For the old numbers |
+| --- | --- | --- | --- | --- |
+| `sp.rdrobust`, `sp.rdbwselect`, `sp.rkd` without `rdrobust_version=` | `'4.0.0'` | `'4.1.4'`, the current release in R (Stata 11.1.3) | with repeated values of the running variable, bandwidths, estimates and standard errors by about 0.1% to 1%; otherwise by about 1e-7. The conventional standard error of `vce="hc1"` and of a clustered fit whose bias bandwidth is wider than the main one. The other RD functions, which call these, move with them | `rdrobust_version="4.0.0"` |
+| `sp.rdhte`, `sp.rdbwhte` | release 4.0.0, with no option for it | `'4.1.4'` | about 1e-7 | `rdrobust_version="4.0.0"` |
+| `sp.rkd` without `vce=` and `cluster=` | `'hc1'` | `'nn'` | standard error, selected bandwidth, estimate | `vce="hc1"` |
+| `sp.iv_diag` without `test_vcov=` and `cluster=` | `'classic'` | `'vcov'` | the Anderson-Rubin, CLR and K statistics, p-values and sets, unless `vcov="classic"` | `test_vcov="classic"` |
+| `sp.synth(method="discos")` with one value per unit and period | a warning and a substitute method | refused; `sp.synth_compare` leaves the method out of such a panel | none | `sp.discos()` |
+
+`sp.rdrobust` with `engine="bayes"` or `bwselect="cct"` refuses any
+`rdrobust_version=`, `"4.0.0"` included: neither route can follow it.
 
 ## 1.71.0 → 1.71.1: ⚠️ `sp.xtevent` with missing values (2027-01-02)
 

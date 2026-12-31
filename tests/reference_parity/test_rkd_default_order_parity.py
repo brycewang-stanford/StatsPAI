@@ -1,6 +1,6 @@
 """``sp.rkd`` with no order given, against rdrobust with no order given.
 
-R rdrobust 4.0.0 (``_generate_rkd_default_order.R``) and Stata rdrobust 11.1.1
+R rdrobust 4.1.4 (``_generate_rkd_default_order.R``) and Stata rdrobust 11.1.1
 (``.do`` of the same name) run ``deriv = 1, vce = hc1`` on two data sets:
 ``rd_iv_kink.csv``, and ``rkd_default_order.csv``, whose score has ties and
 whose columns all have missing values, with text cluster ids. Sharp and fuzzy,
@@ -50,6 +50,8 @@ def _args(cell):
         kw["treatment"] = "t"
     if vce == "cluster":
         kw["cluster"] = "g"
+    else:
+        kw["vce"] = vce
     return kw
 
 
@@ -88,7 +90,8 @@ def test_rkd_is_rdrobust_of_Stata(data, cell):
     ref = STATA.loc[(data, cell)]
     kw = _args(cell)
     # sp.rkd is this call (the equality), at the release of Stata's file
-    same = dict(y="y", x="x", c=c, deriv=1, vce="hc1", manipulation_test=False)
+    same = dict(y="y", x="x", c=c, deriv=1, manipulation_test=False)
+    same["vce"] = kw.pop("vce", "hc1")
     if "treatment" in kw:
         same["fuzzy"] = kw.pop("treatment")
     fit = sp.rdrobust(frame, **same, **kw, rdrobust_version="4.1.1")
@@ -113,7 +116,7 @@ def test_references_took_a_quadratic_when_no_order_was_given():
 def test_the_rd_dispatcher_has_the_same_default(name):
     frame, c = DATA["clean"]
     ref = R["clean"]["fuzzy_hc1_auto"]
-    fit = sp.rd(frame, y="y", x="x", c=c, method=name, treatment="t")
+    fit = sp.rd(frame, y="y", x="x", c=c, method=name, treatment="t", vce="hc1")
     np.testing.assert_allclose(
         [fit.estimate, fit.se], [ref["coef"][1], ref["se"][1]], rtol=1e-6
     )

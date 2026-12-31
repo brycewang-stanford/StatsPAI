@@ -782,7 +782,7 @@
       "tests/reference_parity/_fixtures/iv_diag_test_vcov_R.json": "f477cf5838afbe8f1cb5c99d7decb4520ead2a1c3dd5fa913e10204540268fd1",
       "tests/reference_parity/_fixtures/iv_diag_test_vcov_Stata.csv": "8be9be3f38b3cc13b430ea70de97dac562d078e4280b9ab8e1c48152aeb9325c",
       "tests/reference_parity/_fixtures/opt27_iv_data.csv": "b5e1d2d58cd64f199f36357b4884118d56413a004ec0bb781f2aabbef6688310",
-      "tests/reference_parity/test_iv_diag_test_vcov_parity.py": "ac2dc7c415c7c8d56249a1b36de42822933fe06293ad7fdac039059873cd4f38"
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py": "9ce0fc807861ce3a84f90e0b4842a1689a7f43da3d72b1e47ba50ae13fb05fe4"
     }
   }
 }

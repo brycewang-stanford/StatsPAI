@@ -59,6 +59,9 @@ def df():
     )
 
 
+#: The details this file pins were removed in 4.1.0.
+RELEASE = "4.0.0"
+
 SPECS = {
     "sharp": {},
     "fuzzy": dict(fuzzy="t"),
@@ -77,6 +80,7 @@ NN_SPECS = [s for s in SPECS if s != "hc1"]
 
 
 def _fit(df, x, c, **kw):
+    kw.setdefault("rdrobust_version", RELEASE)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         return sp.rdrobust(df, y="y", x=x, c=c, manipulation_test=False, **kw)
@@ -130,7 +134,7 @@ def test_centred_score_matches_r(rjson, df, spec):
 @pytest.mark.parametrize("spec", ["sharp", "fuzzy", "covs", "msetwo"])
 def test_rdbwselect_matches_r(rjson, df, spec):
     """The selector on its own returns the bandwidths of the fit."""
-    kw = dict(SPECS[spec])
+    kw = dict(SPECS[spec], rdrobust_version=RELEASE)
     bwselect = kw.pop("bwselect", "mserd")
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -161,12 +165,14 @@ def _check_multi(rows, ref):
 def test_rdms_matches_rdmulti_on_a_tied_score(rjson, df):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        res = sp.rdms(df, y="y", x1="x", cutoff1=rjson["cutoffs"])
+        res = sp.rdms(
+            df, y="y", x1="x", cutoff1=rjson["cutoffs"], rdrobust_version=RELEASE
+        )
     _check_multi(res.cutoff_results, rjson["rdms"])
 
 
 def test_rdmc_matches_rdmulti_on_a_tied_score(rjson, df):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        res = sp.rdmc(df, y="y", x="x", cutoff_var="g")
+        res = sp.rdmc(df, y="y", x="x", cutoff_var="g", rdrobust_version=RELEASE)
     _check_multi(res.cutoff_results, rjson["rdmc"])

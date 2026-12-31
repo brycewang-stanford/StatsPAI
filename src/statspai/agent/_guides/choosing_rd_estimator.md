@@ -151,7 +151,7 @@ natively, and all ten of R's selector names are accepted:
 Rule of thumb: use `mserd` for point estimates, run `cerrd` as a
 robustness check for CI coverage.
 
-The default path matches R `rdrobust` 4.0.0 to ~1e-12 on `h`, `b`, both
+The default path matches R `rdrobust` 4.1.4 to about 1e-10 on `h`, `b`, both
 coefficients and both standard errors, so `bwselect='cct'` (which delegates
 to the official Python port and needs the `statspai[rd-cct]` extra) is no
 longer needed for parity. It remains available as an independent check.
@@ -212,15 +212,16 @@ interval covered the kink in 96% of 600 samples with either order. The line had
 the smaller spread (0.68 against 1.09), and a standard error that was 19% below
 that spread (3% below for the quadratic).
 
-`sp.rkd` uses HC1 residuals. R and Stata use nearest-neighbour residuals when no
-variance is named; `sp.rdrobust(df, y, x, c, deriv=1)` gives that number.
+`sp.rkd` uses nearest-neighbour residuals, as R and Stata do when no variance is
+named. Until 2.0 it used HC1 residuals; `vce="hc1"` gives those numbers.
 
-The numbers follow R `rdrobust` 4.0.0. Later releases changed a pilot bandwidth
-in the eighth digit, and in a small sample the selected bandwidth can be
+The numbers follow R `rdrobust` 4.1.4 (Stata 11.1.3), the current release; until
+2.0 they followed 4.0.0. Release 4.1.1 changed a pilot bandwidth in the eighth
+digit, and in a small sample the selected bandwidth can be
 sensitive to that: in 150 samples of 400 rows, R's own releases 4.0.0 and 4.1.1
 differed by more than one part in a million in a third of the estimates, and by
-0.2% in the worst. To compare with current Stata, pass
-`rdrobust_version="4.1.4"` (Stata 11.1.3) or `"4.1.1"` (Stata 11.1.1).
+0.2% in the worst. To compare with an older
+release, pass `rdrobust_version="4.1.1"` (Stata 11.1.1) or `"4.0.0"`.
 
 ## 8. When NOT to use RD
 

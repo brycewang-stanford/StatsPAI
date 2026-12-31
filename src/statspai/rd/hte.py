@@ -30,7 +30,7 @@ from ..core._call_record import records_call
 from ..core._joint_wald import wald_or_drop
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
-from ._cct_bandwidth import BW_SELECTORS, cct_bandwidth
+from ._cct_bandwidth import BW_SELECTORS, cct_bandwidth, release_conventions
 from ._hte_core import (
     canonical_kernel,
     evaluation_grid,
@@ -183,6 +183,7 @@ def _bandwidth_pairs(
     kernel: str,
     bwselect: str,
     vce: str,
+    release: Optional[str],
 ) -> Dict[Any, Tuple[float, float]]:
     """MSE/CER-optimal ``(h_left, h_right)`` per level (or one pair)."""
     if bwselect not in BW_SELECTORS:
@@ -209,6 +210,7 @@ def _bandwidth_pairs(
             bwselect=bwselect,
             vce=selector_vce,
             cluster=None if cl is None else cl[mask],
+            release=release,
         )
         return float(bw["h_left"]), float(bw["h_right"])
 
@@ -276,6 +278,7 @@ def rdhte(
     n_eval: int = 20,
     q: Optional[int] = None,
     vce: Optional[str] = None,
+    rdrobust_version: Optional[str] = None,
 ) -> CausalResult:
     """Conditional average treatment effects (CATE) in sharp RD designs.
 
@@ -316,6 +319,14 @@ def rdhte(
         Order of the bias-correction fit (default ``p + 1``).
     vce : {'hc0', 'hc1', 'hc2', 'hc3', 'cr1'}, optional
         Default ``'hc3'``, or ``'cr1'`` with ``cluster``.
+    rdrobust_version : {'4.1.4', '4.1.1', '4.0.0'}, optional
+        Release of rdrobust that selects the bandwidth, as in
+        ``sp.rdbwselect``. Not given, it is the current one, ``'4.1.4'``;
+        it was ``'4.0.0'`` before 2.0. The two differ by about 1e-7 here:
+        there is no nearest-neighbour variance, which is where repeated
+        values make a larger difference. Not used with ``h=``.
+
+        .. versionadded:: 2.0
 
     Returns
     -------
@@ -350,11 +361,12 @@ def rdhte(
         )
     kernel = canonical_kernel(kernel)
     p, q = _check_orders(p, q)
+    release = release_conventions(rdrobust_version)["release"]
     prep = _prepare(data, y, x, z, c, cluster, "sp.rdhte")
     vce_used = normalize_vce(vce, cluster is not None)
 
     if h is None:
-        pairs = _bandwidth_pairs(prep, p, q, kernel, bwselect, vce_used)
+        pairs = _bandwidth_pairs(prep, p, q, kernel, bwselect, vce_used, release)
     else:
         pair = _user_pair(h, "h")
         keys = prep["levels"] if prep["subgroups"] else [None]
@@ -463,6 +475,7 @@ def rdhte(
         "polynomial_q": q,
         "kernel": kernel,
         "vce": vce_used,
+        "rdrobust_version": release if h is None else None,
         "bandwidth_h": bandwidth_h,
         "bandwidth_by_level": by_level,
         "bandwidth_b": "h" if b is None else b,
@@ -517,6 +530,7 @@ def rdbwhte(
     bwselect: str = "mserd",
     vce: Optional[str] = None,
     cluster: Optional[str] = None,
+    rdrobust_version: Optional[str] = None,
 ) -> Any:
     """Bandwidth selection for :func:`rdhte`.
 
@@ -537,6 +551,11 @@ def rdbwhte(
         Variance used inside the selector (default ``'hc3'``; ``'cr1'`` with
         ``cluster``).
     cluster : str, optional
+    rdrobust_version : {'4.1.4', '4.1.1', '4.0.0'}, optional
+        Release of rdrobust that selects the bandwidth, as in
+        ``sp.rdbwselect``. Not given, it is the current one, ``'4.1.4'``.
+
+        .. versionadded:: 2.0
 
     Returns
     -------
@@ -567,9 +586,10 @@ def rdbwhte(
     """
     kernel = canonical_kernel(kernel)
     p, q = _check_orders(p, q)
+    release = release_conventions(rdrobust_version)["release"]
     prep = _prepare(data, y, x, z, c, cluster, "sp.rdbwhte")
     vce_used = normalize_vce(vce, cluster is not None)
-    pairs = _bandwidth_pairs(prep, p, q, kernel, bwselect, vce_used)
+    pairs = _bandwidth_pairs(prep, p, q, kernel, bwselect, vce_used, release)
     if not prep["subgroups"]:
         hl, hr = pairs[None]
         if hl == hr:

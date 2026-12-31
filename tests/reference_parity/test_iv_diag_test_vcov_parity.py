@@ -1,7 +1,7 @@
 """``sp.iv_diag(test_vcov="vcov")``: robust Anderson-Rubin, CLR and K tests.
 
-Without ``cluster`` the three tests of ``iv_diag`` assume homoskedastic errors
-whatever ``vcov`` says. ``test_vcov="vcov"`` makes them follow it:
+The three tests of ``iv_diag`` follow ``vcov`` (the default since 2.0);
+``test_vcov="classic"`` assumes homoskedastic errors, as they did before:
 
 * Anderson-Rubin: the HC0 / HC1 Wald F test of the instruments in the
   regression of ``y - b d`` on controls and instruments (homoskedastic with
@@ -180,16 +180,21 @@ def _numbers(out):
     return np.hstack([np.ravel(getattr(out, q)) for q in NUMBERS])
 
 
-def test_the_default_is_the_homoskedastic_test(raw):
+def test_the_default_follows_vcov(raw):
     options = dict(include_clr_ci=True, include_k_ci=True)
     default = _diag(raw, 3, "x", test_vcov=None, **options)
-    named = _diag(raw, 3, "x", test_vcov="classic", **options)
-    follow = _diag(raw, 3, "x", vcov="classic", **options)
+    named = _diag(raw, 3, "x", test_vcov="vcov", **options)
     np.testing.assert_array_equal(_numbers(named), _numbers(default))
-    # vcov="classic" changes the standard error, not the tests
-    np.testing.assert_array_equal(_numbers(follow)[:-1], _numbers(default)[:-1])
+
+
+def test_classic_is_the_homoskedastic_test(raw):
+    options = dict(include_clr_ci=True, include_k_ci=True)
+    classic = _diag(raw, 3, "x", test_vcov="classic", **options)
+    follow = _diag(raw, 3, "x", vcov="classic", **options)
+    # vcov="classic" changes the standard error as well, not only the tests
+    np.testing.assert_array_equal(_numbers(follow)[:-1], _numbers(classic)[:-1])
     ar = sp.anderson_rubin_test(raw, "y", "d", Z, ["x1", "x2"])
-    assert default.ar_stat == ar["ar_stat"]
+    assert classic.ar_stat == ar["ar_stat"]
     assert ar["ar_vcov"] == "classic"
 
 
@@ -217,7 +222,8 @@ def test_other_values_are_refused(raw, bad):
 @pytest.mark.parametrize(
     "options, kind, name, se",
     [
-        ({"test_vcov": None}, "classic", "homoskedastic", "HC1"),
+        ({"test_vcov": "classic"}, "classic", "homoskedastic", "HC1"),
+        ({"test_vcov": None}, "HC1", "HC1 robust", "HC1"),
         ({}, "HC1", "HC1 robust", "HC1"),
         ({"vcov": "HC0"}, "HC0", "HC0 robust", "HC0"),
         ({"vcov": "classic"}, "classic", "homoskedastic", "classic"),

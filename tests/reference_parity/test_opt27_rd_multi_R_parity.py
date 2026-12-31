@@ -2,10 +2,10 @@
 only shift, grid or rename something.
 
 ``_fixtures/_generate_opt27_rd_multi.R`` writes ``opt27_rd_multi_R.json``: R
-rdmulti 2.0.0 and rdrobust 4.0.0 (black boxes) and, for the Gaussian kernel of
+rdmulti 2.0.0 and rdrobust 4.1.4 (black boxes) and, for the Gaussian kernel of
 ``sp.rdmc(cutoffs=)``, ``lm`` with ``sandwich::vcovHC(type = "HC1")``. The
 data are ``option_values_rd.csv`` with missing outcomes. rdmulti 2.0.0 runs
-the installed rdrobust, so the StatsPAI fits use ``rdrobust_version="4.0.0"``.
+the installed rdrobust, 4.1.4, the release StatsPAI follows by default.
 The rows of ``rdms_points_R.json`` and ``rdms_cumulative_R.json`` are the
 older fixtures of ``sp.rdms``, read here through ``sp.geographic_rd``.
 
@@ -32,7 +32,6 @@ def _json(name):
 
 
 R = _json("opt27_rd_multi_R.json")
-V4 = dict(rdrobust_version="4.0.0")
 
 
 def _data():
@@ -84,7 +83,7 @@ POINTS = {
 def test_boundary_points_with_columns_of_the_data(cell, function):
     """cluster=, covs= and weights= name columns that used to be lost on the
     way to the fit on the distance, which stopped the call."""
-    call = dict(y="y", x1="x", x2="x2", treat="tr", **POINTS[cell], **V4)
+    call = dict(y="y", x1="x", x2="x2", treat="tr", **POINTS[cell])
     fn = getattr(sp, function)
     many = fn(D, cutoff1=[0, 0], cutoff2=[0.2, 0.5], **call)
     _rows(many, R["points"][cell])
@@ -100,7 +99,7 @@ CUMULATIVE = {
 
 @pytest.mark.parametrize("cell", sorted(CUMULATIVE))
 def test_cumulative_cutoffs(cell):
-    fit = sp.rdms(D, y="y", x1="x", cutoff1=[-0.3, 0.2], **CUMULATIVE[cell], **V4)
+    fit = sp.rdms(D, y="y", x1="x", cutoff1=[-0.3, 0.2], **CUMULATIVE[cell])
     _rows(fit, R["cumulative"][cell])
 
 
@@ -112,7 +111,7 @@ UNIT = {
 
 @pytest.mark.parametrize("cell", sorted(UNIT))
 def test_unit_specific_cutoffs(cell):
-    fit = sp.multi_cutoff_rd(D, y="y", x="x", cutoff_var="cut", **UNIT[cell], **V4)
+    fit = sp.multi_cutoff_rd(D, y="y", x="x", cutoff_var="cut", **UNIT[cell])
     _rows(fit, R["unit"][cell])
 
 
@@ -127,7 +126,6 @@ def test_geographic_rd_pooled_distance():
         cutoff1=ref["cutoff1"],
         cutoff2=ref["cutoff2"],
         xnorm="xnorm",
-        **V4,
     )
     rows = pd.DataFrame(fit.cutoff_results)
     _close(rows["estimate_robust"], ref["coefs_rb"])
@@ -144,7 +142,6 @@ def test_geographic_rd_ranges():
         x1="x",
         cutoff1=ref["cutoffs"],
         ranges=ref["ranges"],
-        **V4,
     )
     rows = pd.DataFrame(fit.cutoff_results)
     _close(rows["estimate_robust"], ref["restricted"]["coefs_rb"])
@@ -218,7 +215,7 @@ RKD = {
 @pytest.mark.parametrize("cell", sorted(RKD))
 def test_rkd_at_a_cutoff(cell):
     ref = R["rkd"][cell]
-    fit = sp.rkd(D, y="y", x="x", c=0.1, **RKD[cell])
+    fit = sp.rkd(D, y="y", x="x", c=0.1, vce="hc1", **RKD[cell])
     info = fit.model_info
     for part, k in (("conventional", 0), ("robust", 2)):
         got = [info[part]["estimate"], info[part]["se"]]

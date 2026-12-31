@@ -45,7 +45,7 @@ of the 20 variants with the same API and return type.
 | (`sp.fect`, not a `method=` value) | Liu, Wang & Xu (2024) | Staggered / reversible treatment with many treated units: untreated-cell imputation under two-way FE, interactive FE (`r` factors) or matrix completion (`lam`); by-period ATT path, unit bootstrap / jackknife SEs. |
 | `staggered` | Ben-Michael, Feller & Rothstein (2022) | Heterogeneous adoption times. |
 | `mc` | Athey et al. (2021) | Many missing cells; matrix completion via nuclear norm. |
-| `discos` | Gunsilius (2023) | When treatment affects the whole distribution, not just the mean. |
+| `discos` | Gunsilius (2023) | When treatment affects the whole distribution, not just the mean. Needs individual rows (several per unit and period). |
 | `multi_outcome` | Sun (2023) | Multiple correlated outcomes; borrows strength across. |
 | `scpi` | Cattaneo, Feng & Titiunik (2021) | Need honest prediction intervals, not placebo p-values. |
 | `bayesian` | Vives & Martinez (2024) | Want full posterior; Dirichlet prior + MCMC credible intervals. |

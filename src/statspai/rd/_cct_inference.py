@@ -180,7 +180,7 @@ def cct_bias_corrected(
     components: Optional[Dict[str, float]] = None,
     fuzzy: Optional[np.ndarray] = None,
     weights: Optional[np.ndarray] = None,
-    release: str = "4.0.0",
+    release: Optional[str] = None,
 ) -> Tuple[float, float, float, float]:
     """Conventional and robust bias-corrected RD estimate with their SEs.
 

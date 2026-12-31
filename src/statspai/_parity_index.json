@@ -12254,7 +12254,8 @@
         "tests/reference_parity/test_dec20_synth_R_parity.py",
         "tests/reference_parity/test_distributional_te_parity.py",
         "tests/reference_parity/test_oct2026_fifth_pass.py",
-        "tests/reference_parity/test_oct2026_fourth_pass.py"
+        "tests/reference_parity/test_oct2026_fourth_pass.py",
+        "tests/reference_parity/test_opt27_synth_review_R_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -34764,13 +34765,13 @@
       ],
       "function": "rdbwhte",
       "notes": [
-        "rdrobust::rdbwselect on x (per subgroup for a 0/1 moderator)."
+        "rdrobust::rdbwselect on x (per subgroup for a 0/1 moderator), of the release named in rdrobust_version, 4.1.4 when none is."
       ],
       "reference": "R rdhte::rdbwhte 0.2.0",
       "reference_versions": {
         "R": "R version 4.5.2 (2025-10-31)",
         "rdhte": "0.2.0",
-        "rdrobust": "4.0.0"
+        "rdrobust": "4.0.0; 4.1.4"
       },
       "sides": [
         "py",
@@ -34781,9 +34782,10 @@
       "status": "bit-exact",
       "test": [
         "tests/reference_parity/test_rd_iv_rd_R_parity.py",
-        "tests/reference_parity/_fixtures/rd_iv_rd_R.json"
+        "tests/reference_parity/_fixtures/rd_iv_rd_R.json",
+        "tests/reference_parity/test_rdhte_release_parity.py"
       ],
-      "tolerance": "bandwidths rel 1e-8 (continuous and per-subgroup)"
+      "tolerance": "bandwidths rel 1e-8 (continuous and per-subgroup); rel 1e-10 on 20 designs under each rdrobust release (observed 1.9e-11)"
     },
     {
       "additional_tests": [
@@ -35030,7 +35032,7 @@
       "reference_versions": {
         "R": "R version 4.5.2 (2025-10-31)",
         "rdhte": "0.2.0",
-        "rdrobust": "4.0.0",
+        "rdrobust": "4.0.0; 4.1.4",
         "sandwich": "3.1.1"
       },
       "sides": [
@@ -35042,9 +35044,10 @@
       "status": "bit-exact",
       "test": [
         "tests/reference_parity/test_rd_iv_rd_R_parity.py",
-        "tests/reference_parity/_fixtures/rd_iv_rd_R.json"
+        "tests/reference_parity/_fixtures/rd_iv_rd_R.json",
+        "tests/reference_parity/test_rdhte_release_parity.py"
       ],
-      "tolerance": "coef, coef.bc, se.rb, vcov rel 1e-9 (observed 2.2e-12); bandwidths 1e-8"
+      "tolerance": "coef, coef.bc, se.rb, vcov rel 1e-9 (observed 2.2e-12); bandwidths 1e-8; rel 1e-10 on 20 designs under each rdrobust release (observed 1.9e-11)"
     },
     {
       "additional_tests": [
@@ -36586,17 +36589,16 @@
     {
       "additional_tests": [
         "tests/reference_parity/test_opt27_rd_multi_R_parity.py",
-        "tests/reference_parity/test_option_gaps_rd2_R_parity.py",
-        "tests/reference_parity/test_rkd_vce_parity.py"
+        "tests/reference_parity/test_option_gaps_rd2_R_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
       ],
       "function": "rkd",
       "notes": [
-        "sp.rkd is rdrobust(deriv=1, vce='hc1') with the robust row as headline and the order rdrobust takes when none is given, p = 2 (p = 1 through 1.67). The default follows R 4.0.0. Stata 11.1.1 and R 4.1.1 widen a pilot bandwidth by sqrt(eps), which moves a sharp or fuzzy estimate by more than 1e-6 in about a third of small samples and by up to 2e-3 (150 samples of 400 rows): pass rdrobust_version='4.1.1', or '4.1.4' for Stata 11.1.3. p = 4 with a selected bandwidth is compared on 48 cells of sp.rdrobust, the shared path (4.4e-7; one cell at the bandwidth of R, whose own rounding moves it by 2.6e-6). Through 1.28.0 its default bandwidth was a rule of thumb and the fuzzy SE dropped the kink covariance (3.6% on the fixture). Sharp, fuzzy, clustered, fixed and selected bandwidth."
+        "sp.rkd is rdrobust(deriv=1) with the robust row as headline and the order rdrobust takes when none is given, p = 2 (p = 1 through 1.67). Until 2.0 the defaults were vce='hc1' and R 4.0.0; now they are vce='nn' and R 4.1.4 / Stata 11.1.3. Stata 11.1.1 and R 4.1.1 widen a pilot bandwidth by sqrt(eps), which moves a sharp or fuzzy estimate by more than 1e-6 in about a third of small samples and by up to 2e-3 (150 samples of 400 rows): pass rdrobust_version= to compare with an older release. p = 4 with a selected bandwidth is compared on 48 cells of sp.rdrobust, the shared path (4.4e-7; one cell at the bandwidth of R, whose own rounding moves it by 2.6e-6). Through 1.28.0 its default bandwidth was a rule of thumb and the fuzzy SE dropped the kink covariance (3.6% on the fixture). Sharp, fuzzy, clustered, fixed and selected bandwidth."
       ],
-      "reference": "R rdrobust::rdrobust(deriv = 1, vce = 'hc1') 4.0.0, 4.1.1 and 4.1.4; Stata rdrobust, deriv(1) vce(hc1) 11.1.1 and 11.1.3",
+      "reference": "R rdrobust::rdrobust(deriv = 1) 4.0.0, 4.1.1 and 4.1.4; Stata rdrobust, deriv(1) 11.1.1 and 11.1.3",
       "reference_versions": {
         "R": "R version 4.5.2 (2025-10-31)",
         "Stata": "18 MP",
@@ -36616,6 +36618,7 @@
         "tests/reference_parity/_fixtures/rd_iv_Stata.json",
         "tests/reference_parity/test_rkd_default_order_parity.py",
         "tests/reference_parity/test_rkd_release_parity.py",
+        "tests/reference_parity/test_rkd_vce_parity.py",
         "tests/reference_parity/test_rd_quartic_R_parity.py"
       ],
       "tolerance": "conventional and robust estimate / SE / p / CI, bandwidths: rel 1e-6 (observed 3.6e-9 vs R at the default order, 1.4e-7 at p = 3; vs Stata 9.5e-8 with the matching rdrobust_version)"

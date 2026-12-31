@@ -1,7 +1,7 @@
 * Stata numbers for the regression-discontinuity functions whose other
 * reference is R. Run from the repository root:
 *   stata-mp -b do tests/reference_parity/_fixtures/_generate_side_s2_rd_Stata.do
-* Packages: rdrobust, rddensity, lpdensity, rdlocrand (SSC); rdhte and rd2d
+* Packages: rdrobust (11.1.3), rddensity, lpdensity, rdlocrand (SSC); rdhte and rd2d
 * (rdpackages.github.io); rdhonest 0.2 (github.com/tbarmstr/RDHonest-vStata).
 * Reads committed csv files only; writes side_s2_rd_Stata.csv.
 version 18

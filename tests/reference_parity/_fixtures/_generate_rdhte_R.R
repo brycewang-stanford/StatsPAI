@@ -17,7 +17,7 @@ suppressMessages({
   library(jsonlite)
 })
 stopifnot(as.character(packageVersion("rdhte")) == "0.2.0")
-stopifnot(as.character(packageVersion("rdrobust")) == "4.0.0")
+stopifnot(as.character(packageVersion("rdrobust")) == "4.1.4")
 
 here <- tryCatch(dirname(normalizePath(sys.frame(1)$ofile)), error = function(e) NULL)
 if (is.null(here)) {

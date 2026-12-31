@@ -1516,7 +1516,7 @@ def _rdbwselect(vs: Any) -> Any:
             covariates=["none"],
             masspoints=["adjust"],
             tuning=["default"],
-            release=["4.0.0"],
+            release=["4.1.4"],
         ),
     )
     call = "sp.rdbwselect("
@@ -1527,8 +1527,9 @@ def _rdbwselect(vs: Any) -> Any:
     STD = RP + "test_rd_stdvars_ties_R_parity.py"
     clustered = dict(cluster=["set"], vce=["cr1"])
     track = "h and b on both sides vs R rdrobust 4.1.3 and Stata rdbwselect: "
-    ten = "h and b on both sides, all ten selectors, vs R rdrobust 4.0.0: "
-    one = "h and b on both sides vs R rdrobust 4.0.0: "
+    ten = "h and b on both sides, all ten selectors, vs R rdrobust 4.1.4: "
+    one = "h and b on both sides vs R rdrobust 4.1.4: "
+    old = "h and b on both sides vs R rdrobust 4.0.0: "
 
     def full(compares: str, **dims: List[str]) -> Any:
         return row("T2", SCOPE, EST, ten + compares, call, bwselect=every, **dims)
@@ -1618,24 +1619,27 @@ def _rdbwselect(vs: Any) -> Any:
                 "T2",
                 NN,
                 EST,
-                one + "a cutoff away from zero",
+                old + "a cutoff away from zero",
                 call,
+                release=["4.0.0"],
                 bwselect=["mserd", "msetwo"],
             ),
             row(
                 "T2",
                 NN,
                 EST,
-                one + "a cutoff away from zero, covariate",
+                old + "a cutoff away from zero, covariate",
                 call,
+                release=["4.0.0"],
                 covariates=["set"],
             ),
             row(
                 "T2",
                 STD,
                 EST,
-                one + "stdvars=True",
+                old + "stdvars=True",
                 call,
+                release=["4.0.0"],
                 bwselect=["mserd", "msetwo"],
                 tuning=["stdvars"],
             ),
@@ -1643,8 +1647,9 @@ def _rdbwselect(vs: Any) -> Any:
                 "T2",
                 STD,
                 EST,
-                one + "stdvars=True, fuzzy",
+                old + "stdvars=True, fuzzy",
                 call,
+                release=["4.0.0"],
                 design=["fuzzy"],
                 tuning=["stdvars"],
             ),

@@ -7,8 +7,8 @@ These functions were compared with R only. Stata side:
 ``regress`` + ``test`` + ``ksmirnov``.
 
 Fixed-bandwidth numbers agree to 1e-9. Where rdrobust selects the bandwidth
-the tolerance is 1e-6: StatsPAI follows rdrobust 4.0.0 by default and Stata
-runs the 4.1 conventions, whose bandwidths are 8e-8 away.
+the tolerance is 1e-6. Stata ran release 11.1.3 of rdrobust, the one whose
+conventions are the default here (R 4.1.4).
 
 Three facts about the references:
 

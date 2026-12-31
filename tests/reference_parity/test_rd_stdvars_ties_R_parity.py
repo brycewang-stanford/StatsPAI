@@ -61,6 +61,9 @@ def df():
     )
 
 
+#: The details this file pins were removed in 4.1.0.
+RELEASE = "4.0.0"
+
 SPECS = {
     "sharp": {},
     "fuzzy": dict(fuzzy="t"),
@@ -74,6 +77,7 @@ SPECS = {
 
 
 def _fit(df, x, c, **kw):
+    kw.setdefault("rdrobust_version", RELEASE)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         return sp.rdrobust(df, y="y", x=x, c=c, manipulation_test=False, **kw)
@@ -140,7 +144,7 @@ def test_given_bandwidths_ignore_stdvars(rjson, df):
 
 @pytest.mark.parametrize("spec", ["sharp", "fuzzy", "msetwo"])
 def test_rdbwselect_matches_r(rjson, df, spec):
-    kw = dict(SPECS[spec])
+    kw = dict(SPECS[spec], rdrobust_version=RELEASE)
     bwselect = kw.pop("bwselect", "mserd")
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")

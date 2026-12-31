@@ -13,8 +13,8 @@ test, local randomization, power, several cutoffs and boundary designs.
 under an MIT licence, without clustering or kink designs. **rdrobust-rust** is
 the fastest here for a single sharp fit on a small file. **StatsPAI** has all
 of these designs, plus honest intervals, in one MIT-licensed package with an
-MCP server for AI agents. By default it follows R `rdrobust` 4.0.0, not the
-newest release. **DoubleML** is the better choice for machine-learning
+MCP server for AI agents. From 2.0 it follows the newest release of R `rdrobust` by
+default; the numbers below are from 1.67, which followed 4.0.0. **DoubleML** is the better choice for machine-learning
 covariate adjustment. **CausalPy** fits a Bayesian regression and leaves the
 bandwidth to you.
 
@@ -193,10 +193,8 @@ has many ties.
 - **Which estimate you quote.** `rdrobust` prints the conventional estimate
   (7.41) with the robust interval. StatsPAI `.estimate` and diff-diff `.att`
   hold the bias-corrected one (7.51). Both packages store the other as well.
-- **StatsPAI** follows R 4.0.0. Pass `rdrobust_version="4.1.1"` for the newer
-  bandwidth rule. From release 1.66.0, `rdrobust_version="4.1.4"`
-  also has the December 2026 change to conventional HC1 and clustered standard
-  errors.
+- **StatsPAI** follows R 4.1.4 from 2.0 and R 4.0.0 before. Name the release
+  with `rdrobust_version=` to get the same numbers from either.
 - **Missing values.** rdrobust, StatsPAI, diff-diff and StataFlow drop the 93
   races without an outcome. StatsPAI and diff-diff say so in a warning.
   rdrobust-rust and rdhonest stop with an error.

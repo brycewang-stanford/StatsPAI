@@ -20,9 +20,9 @@ with rdrobust 11.1.1 and rdlocrand 3.0:
 Every dataset is synthetic and generated here from a fixed seed (or with
 no randomness at all). The reference numbers come from the same rows
 written to CSV with 17 significant digits; the command that produced each
-block is quoted next to it. R numbers are R 4.5.2 with rdrobust 4.0.0, the
-release the Track A goldens were recorded with, and are printed to 12
-significant digits, hence the relative tolerance of 1e-9.
+block is quoted next to it. R numbers are R 4.5.2 with rdrobust 4.0.0, so
+``_bw`` and ``_rd`` ask for that release, and are printed to 12 significant
+digits, hence the relative tolerance of 1e-9.
 """
 
 from __future__ import annotations
@@ -111,6 +111,7 @@ def _ties_mix() -> pd.DataFrame:
 
 
 def _bw(df: pd.DataFrame, **kw) -> list[float]:
+    kw.setdefault("rdrobust_version", "4.0.0")
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         o = sp.rdbwselect(df, y="y", x="x", **kw).iloc[0]
@@ -119,6 +120,7 @@ def _bw(df: pd.DataFrame, **kw) -> list[float]:
 
 def _rd(df: pd.DataFrame, **kw) -> list[float]:
     """h, b, conventional and robust estimate, conventional and robust SE."""
+    kw.setdefault("rdrobust_version", "4.0.0")
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         fit = sp.rdrobust(df, y="y", x="x", manipulation_test=False, **kw)
@@ -367,14 +369,14 @@ def test_explicit_defaults_change_nothing() -> None:
         bwcheck=None,
         bwrestrict=True,
         stdvars=False,
-        rdrobust_version="4.0.0",
+        rdrobust_version="4.1.4",
     )
     for df in (mass, small):
-        assert _bw(df, **spelled) == _bw(df)
-        assert _rd(df, **spelled) == _rd(df)
+        assert _bw(df, **spelled) == _bw(df, rdrobust_version=None)
+        assert _rd(df, **spelled) == _rd(df, rdrobust_version=None)
 
 
-def test_default_bandwidths_are_rdrobust_4_0_0() -> None:
+def test_bandwidths_without_options_match_r() -> None:
     """R 4.0.0: ``rdbwselect(d$y, d$x)$bws`` on the grid and small samples."""
     mass, small = _mass_and_small()
     np.testing.assert_allclose(
@@ -395,7 +397,7 @@ def test_rdrobust_version_4_1_1_matches_stata_11_1_1() -> None:
 
     The October 2026 releases pad the preliminary bandwidth and the
     ``bwcheck`` floor by ``1 + sqrt(machine epsilon)``. The numbers move
-    in the eighth digit, which is why the default stays on 4.0.0.
+    in the eighth digit.
     """
     mass, small = _mass_and_small()
     ref = {
@@ -786,7 +788,9 @@ def test_rdrobust_headline_is_the_bias_corrected_estimate() -> None:
     _, small = _mass_and_small()
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        fit = sp.rdrobust(small, y="y", x="x", manipulation_test=False)
+        fit = sp.rdrobust(
+            small, y="y", x="x", manipulation_test=False, rdrobust_version="4.0.0"
+        )
     np.testing.assert_allclose(fit.estimate, 0.579941642249, rtol=RTOL)
     np.testing.assert_allclose(
         fit.model_info["conventional"]["estimate"], 0.723297485378, rtol=RTOL

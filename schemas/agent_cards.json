@@ -5256,7 +5256,7 @@
             "x-canonical": "seed"
           },
           "rdrobust_version": {
-            "description": "Numerical conventions of which reference release to reproduce: '4.0.0' (R 4.0.0 / Stata 10.0.0), '4.1.1' (R 4.1.1 / Stata 11.1.1 / Python 2.1.1) or '4.1.4' (R 4.1.4 / Stata 11.1.3 / Python 2.1.3). Not given, it is '4.0.0'; StatsPAI 2.0 changes that to '4.1.4'",
+            "description": "Numerical conventions of which reference release to reproduce: '4.0.0' (R 4.0.0 / Stata 10.0.0), '4.1.1' (R 4.1.1 / Stata 11.1.1 / Python 2.1.1) or '4.1.4' (R 4.1.4 / Stata 11.1.3 / Python 2.1.3). Not given, it is '4.1.4'; before StatsPAI 2.0 it was '4.0.0'",
             "type": "string"
           },
           "rho": {
@@ -82584,7 +82584,7 @@
             "x-canonical": "seed"
           },
           "test_vcov": {
-            "description": "Variance of the AR / CLR / K tests: 'vcov' follows vcov, 'classic' assumes homoskedastic errors; None is cluster-robust with cluster and 'classic' without",
+            "description": "Variance of the AR / CLR / K tests: 'vcov' (the default) follows vcov, 'classic' assumes homoskedastic errors; with cluster they are cluster-robust",
             "enum": [
               "classic",
               "vcov"
@@ -82593,7 +82593,7 @@
           },
           "vcov": {
             "default": "HC1",
-            "description": "Covariance type of the SE and the effective F; the AR / CLR / K tests follow it with test_vcov='vcov'",
+            "description": "Covariance type of the SE, the effective F and the AR / CLR / K tests",
             "enum": [
               "HC0",
               "HC1",
@@ -164029,7 +164029,7 @@
             "type": "integer"
           },
           "rdrobust_version": {
-            "description": "Release of the reference package whose numerical conventions are followed; see ``sp.rdrobust``. Not given, it is ``'4.0.0'``, and ``'4.1.4'`` from StatsPAI 2.0. ``'4.1.1'`` (Stata ``'11.1.1'``, Python ``'2.1.1'``) reproduces the October 2026 releases, whose bandwidths differ from 4.0.0's by about 1e-7 to 1e-5 on a continuous score and by up to about 1e-3 on a score with mass points (see ``sp.rdrobust``). ``'4.1.4'`` selects the same bandwidths as ``'4.1.1'``.",
+            "description": "Release of the reference package whose numerical conventions are followed; see ``sp.rdrobust``. Not given, it is ``'4.1.4'``; it was ``'4.0.0'`` before StatsPAI 2.0. ``'4.1.1'`` (Stata ``'11.1.1'``, Python ``'2.1.1'``) reproduces the October 2026 releases, whose bandwidths differ from 4.0.0's by about 1e-7 to 1e-5 on a continuous score and by up to about 1e-3 on a score with mass points (see ``sp.rdrobust``). ``'4.1.4'`` selects the same bandwidths as ``'4.1.1'``.",
             "enum": [
               "4.0.0",
               "4.1.1",
@@ -164876,7 +164876,7 @@
       "grade": "T2",
       "grade_basis": "derived from status and sides",
       "module_id": null,
-      "reference": "R rdrobust::rdrobust(deriv = 1, vce = 'hc1') 4.0.0, 4.1.1 and 4.1.4; Stata rdrobust, deriv(1) vce(hc1) 11.1.1 and 11.1.3",
+      "reference": "R rdrobust::rdrobust(deriv = 1) 4.0.0, 4.1.1 and 4.1.4; Stata rdrobust, deriv(1) 11.1.1 and 11.1.3",
       "reference_versions": {
         "R": "R version 4.5.2 (2025-10-31)",
         "Stata": "18 MP",
@@ -164896,6 +164896,7 @@
         "tests/reference_parity/_fixtures/rd_iv_Stata.json",
         "tests/reference_parity/test_rkd_default_order_parity.py",
         "tests/reference_parity/test_rkd_release_parity.py",
+        "tests/reference_parity/test_rkd_vce_parity.py",
         "tests/reference_parity/test_rd_quartic_R_parity.py"
       ],
       "tolerance": "conventional and robust estimate / SE / p / CI, bandwidths: rel 1e-6 (observed 3.6e-9 vs R at the default order, 1.4e-7 at p = 3; vs Stata 9.5e-8 with the matching rdrobust_version)"
@@ -165016,7 +165017,7 @@
             "type": "integer"
           },
           "rdrobust_version": {
-            "description": "R release of rdrobust whose numerical conventions are followed, as in ``sp.rdrobust``. Not given, it is ``'4.0.0'``, and ``'4.1.4'`` from StatsPAI 2.0. ``'4.1.1'`` is also Stata 11.1.1, and ``'4.1.4'`` is also Stata 11.1.3 (December 2026). See the notes for the size of the difference. .. versionadded:: 1.68",
+            "description": "R release of rdrobust whose numerical conventions are followed, as in ``sp.rdrobust``. Not given, it is ``'4.1.4'``; it was ``'4.0.0'`` before StatsPAI 2.0. ``'4.1.1'`` is also Stata 11.1.1, and ``'4.1.4'`` is also Stata 11.1.3 (December 2026). See the notes for the size of the difference. .. versionadded:: 1.68",
             "enum": [
               "4.0.0",
               "4.1.1",
@@ -165034,7 +165035,7 @@
             "x-statspai-role": "column"
           },
           "vce": {
-            "description": "Residuals behind the standard errors and the selected bandwidth, as in ``sp.rdrobust(vce=)``. Not given, it is ``'hc1'``; StatsPAI 2.0 changes that to ``'nn'`` (nearest neighbours), the default of R and Stata ``rdrobust``, and until then such a call warns. With ``cluster=`` the variance is cluster-robust: CR2 and CR3 for ``'hc2'`` and ``'hc3'``, CR1 otherwise, so the change does not reach a clustered call. Stata's ``'robust'`` is ``'hc1'``, and ``'cluster firm'`` is ``cluster='firm'``. .. versionadded:: 1.70",
+            "description": "Residuals behind the standard errors and the selected bandwidth, as in ``sp.rdrobust(vce=)``. Not given, it is ``'nn'`` (nearest neighbours), the default of R and Stata ``rdrobust``. With ``cluster=`` the variance is cluster-robust: CR2 and CR3 for ``'hc2'`` and ``'hc3'``, CR1 otherwise. Stata's ``'robust'`` is ``'hc1'``, and ``'cluster firm'`` is ``cluster='firm'``. .. versionadded:: 1.70 .. versionchanged:: 2.0 The default is ``'nn'``; it was ``'hc1'``.",
             "enum": [
               "nn",
               "hc0",
@@ -165069,10 +165070,9 @@
     "stability": "stable",
     "typical_n_min": 500,
     "validation_notes": [
-      "Cross-language parity (bit-exact) vs R rdrobust::rdrobust(deriv = 1, vce = 'hc1') 4.0.0, 4.1.1 and 4.1.4; Stata rdrobust, deriv(1) vce(hc1) 11.1.1 and 11.1.3 [R version 4.5.2 (2025-10-31), Stata 18 MP, rdrobust 4.0.0; 4.1.1; 4.1.4, rdrobust (Stata) 11.1.1; 11.1.3]; tolerance conventional and robust estimate / SE / p / CI, bandwidths: rel 1e-6 (observed 3.6e-9 vs R at the default order, 1.4e-7 at p = 3; vs Stata 9.5e-8 with the matching rdrobust_version) -- tests/reference_parity/test_rd_iv_rd_R_parity.py",
+      "Cross-language parity (bit-exact) vs R rdrobust::rdrobust(deriv = 1) 4.0.0, 4.1.1 and 4.1.4; Stata rdrobust, deriv(1) 11.1.1 and 11.1.3 [R version 4.5.2 (2025-10-31), Stata 18 MP, rdrobust 4.0.0; 4.1.1; 4.1.4, rdrobust (Stata) 11.1.1; 11.1.3]; tolerance conventional and robust estimate / SE / p / CI, bandwidths: rel 1e-6 (observed 3.6e-9 vs R at the default order, 1.4e-7 at p = 3; vs Stata 9.5e-8 with the matching rdrobust_version) -- tests/reference_parity/test_rd_iv_rd_R_parity.py",
       "tests/reference_parity/test_opt27_rd_multi_R_parity.py",
-      "tests/reference_parity/test_option_gaps_rd2_R_parity.py",
-      "tests/reference_parity/test_rkd_vce_parity.py"
+      "tests/reference_parity/test_option_gaps_rd2_R_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -166184,7 +166184,7 @@
       "reference_versions": {
         "R": "R version 4.5.2 (2025-10-31)",
         "rdhte": "0.2.0",
-        "rdrobust": "4.0.0",
+        "rdrobust": "4.0.0; 4.1.4",
         "sandwich": "3.1.1"
       },
       "sides": [
@@ -166196,9 +166196,10 @@
       "status": "bit-exact",
       "tests": [
         "tests/reference_parity/test_rd_iv_rd_R_parity.py",
-        "tests/reference_parity/_fixtures/rd_iv_rd_R.json"
+        "tests/reference_parity/_fixtures/rd_iv_rd_R.json",
+        "tests/reference_parity/test_rdhte_release_parity.py"
       ],
-      "tolerance": "coef, coef.bc, se.rb, vcov rel 1e-9 (observed 2.2e-12); bandwidths 1e-8"
+      "tolerance": "coef, coef.bc, se.rb, vcov rel 1e-9 (observed 2.2e-12); bandwidths 1e-8; rel 1e-10 on 20 designs under each rdrobust release (observed 1.9e-11)"
     },
     "example": "r = sp.rdhte(df, y=\"y\", x=\"x\", z=\"z\")",
     "failure_modes": [
@@ -166343,6 +166344,15 @@
             "description": "Order of the bias-correction fit (default ``p + 1``).",
             "type": "integer"
           },
+          "rdrobust_version": {
+            "description": "Release of rdrobust that selects the bandwidth, as in ``sp.rdbwselect``. Not given, it is the current one, ``'4.1.4'``; it was ``'4.0.0'`` before 2.0. The two differ by about 1e-7 here: there is no nearest-neighbour variance, which is where repeated values make a larger difference. Not used with ``h=``. .. versionadded:: 2.0",
+            "enum": [
+              "4.1.4",
+              "4.1.1",
+              "4.0.0"
+            ],
+            "type": "string"
+          },
           "vce": {
             "description": "Default ``'hc3'``, or ``'cr1'`` with ``cluster``.",
             "enum": [
@@ -166391,7 +166401,7 @@
     "stability": "stable",
     "typical_n_min": 500,
     "validation_notes": [
-      "Cross-language parity (bit-exact) vs R rdhte::rdhte 0.2.0 (sandwich 3.1.1) [R version 4.5.2 (2025-10-31), rdhte 0.2.0, rdrobust 4.0.0, sandwich 3.1.1]; tolerance coef, coef.bc, se.rb, vcov rel 1e-9 (observed 2.2e-12); bandwidths 1e-8 -- tests/reference_parity/test_rd_iv_rd_R_parity.py",
+      "Cross-language parity (bit-exact) vs R rdhte::rdhte 0.2.0 (sandwich 3.1.1) [R version 4.5.2 (2025-10-31), rdhte 0.2.0, rdrobust 4.0.0; 4.1.4, sandwich 3.1.1]; tolerance coef, coef.bc, se.rb, vcov rel 1e-9 (observed 2.2e-12); bandwidths 1e-8; rel 1e-10 on 20 designs under each rdrobust release (observed 1.9e-11) -- tests/reference_parity/test_rd_iv_rd_R_parity.py",
       "tests/reference_parity/test_opt27_level_R_parity.py",
       "tests/reference_parity/test_opt27_rd_local_R_parity.py",
       "tests/reference_parity/test_option_gaps_rd_R_parity.py",
@@ -166428,7 +166438,7 @@
       "reference_versions": {
         "R": "R version 4.5.2 (2025-10-31)",
         "rdhte": "0.2.0",
-        "rdrobust": "4.0.0"
+        "rdrobust": "4.0.0; 4.1.4"
       },
       "sides": [
         "py",
@@ -166439,9 +166449,10 @@
       "status": "bit-exact",
       "tests": [
         "tests/reference_parity/test_rd_iv_rd_R_parity.py",
-        "tests/reference_parity/_fixtures/rd_iv_rd_R.json"
+        "tests/reference_parity/_fixtures/rd_iv_rd_R.json",
+        "tests/reference_parity/test_rdhte_release_parity.py"
       ],
-      "tolerance": "bandwidths rel 1e-8 (continuous and per-subgroup)"
+      "tolerance": "bandwidths rel 1e-8 (continuous and per-subgroup); rel 1e-10 on 20 designs under each rdrobust release (observed 1.9e-11)"
     },
     "example": "h = sp.rdbwhte(pd.DataFrame({\"y\": y, \"x\": x, \"z\": z}), y=\"y\", x=\"x\", z=\"z\")",
     "failure_modes": [
@@ -166551,6 +166562,15 @@
             "description": "Bias-correction order (default ``p + 1``).",
             "type": "integer"
           },
+          "rdrobust_version": {
+            "description": "Release of rdrobust that selects the bandwidth, as in ``sp.rdbwselect``. Not given, it is the current one, ``'4.1.4'``. .. versionadded:: 2.0",
+            "enum": [
+              "4.1.4",
+              "4.1.1",
+              "4.0.0"
+            ],
+            "type": "string"
+          },
           "vce": {
             "description": "Variance used inside the selector (default ``'hc3'``; ``'cr1'`` with ``cluster``).",
             "type": "string"
@@ -166592,7 +166612,7 @@
     "stability": "stable",
     "typical_n_min": 500,
     "validation_notes": [
-      "Cross-language parity (bit-exact) vs R rdhte::rdbwhte 0.2.0 [R version 4.5.2 (2025-10-31), rdhte 0.2.0, rdrobust 4.0.0]; tolerance bandwidths rel 1e-8 (continuous and per-subgroup) -- tests/reference_parity/test_rd_iv_rd_R_parity.py",
+      "Cross-language parity (bit-exact) vs R rdhte::rdbwhte 0.2.0 [R version 4.5.2 (2025-10-31), rdhte 0.2.0, rdrobust 4.0.0; 4.1.4]; tolerance bandwidths rel 1e-8 (continuous and per-subgroup); rel 1e-10 on 20 designs under each rdrobust release (observed 1.9e-11) -- tests/reference_parity/test_rd_iv_rd_R_parity.py",
       "tests/reference_parity/test_opt27_rd_local_R_parity.py",
       "tests/reference_parity/test_option_gaps_rd_R_parity.py",
       "tests/reference_parity/test_rdhte_R_parity.py",
@@ -220678,7 +220698,7 @@
             "x-statspai-role": "dataframe"
           },
           "methods": {
-            "description": "SCM variants to compare. If ``None`` (default), all 20 registered methods are attempted, in ascending complexity order: ``classic, penalized, demeaned, detrended, unconstrained, elastic_net, augmented, sdid, gsynth, mc, discos, scpi, penscm, fdid, sparse, cluster, kernel, kernel_ridge, bayesian, bsts``. Pass an explicit subset to reduce runtime.",
+            "description": "SCM variants to compare. If ``None`` (default), all registered methods are attempted, in ascending complexity order (``discos`` only with several rows per unit and period, which it needs): ``classic, penalized, demeaned, detrended, unconstrained, elastic_net, augmented, sdid, gsynth, mc, discos, scpi, penscm, fdid, sparse, cluster, kernel, kernel_ridge, bayesian, bsts``. Pass an explicit subset to reduce runtime.",
             "items": {
               "type": "string"
             },

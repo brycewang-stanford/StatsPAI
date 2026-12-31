@@ -23,14 +23,13 @@ import numpy as np
 import pandas as pd
 
 from .._aliases import accepts_aliases
-from .._default_change import announce_default_change, called_directly
 from .._deferred import stats
 from ..core._call_record import records_call
 from ..core._linalg import pinv as _pinv
 from ..core._vcov_spec import parse_se_request
 from ..core.results import CausalResult
 from ..exceptions import MethodIncompatibility
-from ._cct_bandwidth import _split_rd_vce, announce_release_change
+from ._cct_bandwidth import _split_rd_vce
 from ._core import _kernel_fn
 
 _RKD_VCE = ("nn", "hc0", "hc1", "hc2", "hc3")
@@ -140,23 +139,23 @@ def rkd(
            ``se``, ``pvalue`` and ``ci``.
     rdrobust_version : {'4.0.0', '4.1.1', '4.1.4'}, optional
         R release of rdrobust whose numerical conventions are followed, as
-        in ``sp.rdrobust``. Not given, it is ``'4.0.0'``, and ``'4.1.4'``
-        from StatsPAI 2.0. ``'4.1.1'`` is also Stata 11.1.1, and
+        in ``sp.rdrobust``. Not given, it is ``'4.1.4'``; it was
+        ``'4.0.0'`` before StatsPAI 2.0. ``'4.1.1'`` is also Stata 11.1.1, and
         ``'4.1.4'`` is also Stata 11.1.3 (December 2026). See the notes for
         the size of the difference.
 
         .. versionadded:: 1.68
     vce : {'nn', 'hc0', 'hc1', 'hc2', 'hc3'}, optional
         Residuals behind the standard errors and the selected bandwidth, as
-        in ``sp.rdrobust(vce=)``. Not given, it is ``'hc1'``; StatsPAI 2.0
-        changes that to ``'nn'`` (nearest neighbours), the default of R and
-        Stata ``rdrobust``, and until then such a call warns. With
+        in ``sp.rdrobust(vce=)``. Not given, it is ``'nn'`` (nearest
+        neighbours), the default of R and Stata ``rdrobust``. With
         ``cluster=`` the variance is cluster-robust: CR2 and CR3 for
-        ``'hc2'`` and ``'hc3'``, CR1 otherwise, so the change does not reach
-        a clustered call. Stata's ``'robust'`` is ``'hc1'``, and
+        ``'hc2'`` and ``'hc3'``, CR1 otherwise. Stata's ``'robust'`` is ``'hc1'``, and
         ``'cluster firm'`` is ``cluster='firm'``.
 
         .. versionadded:: 1.70
+        .. versionchanged:: 2.0
+           The default is ``'nn'``; it was ``'hc1'``.
 
     Returns
     -------
@@ -179,17 +178,17 @@ def rkd(
 
     It is ``sp.rdrobust(..., deriv=1, vce=vce)``, the kink estimator of
     Calonico, Cattaneo & Titiunik in R / Stata ``rdrobust(deriv=1)``, with
-    their default order. They use nearest-neighbour residuals (``vce='nn'``)
-    when no variance is named; here that is ``'hc1'`` until 2.0.
+    their default order and, when no variance is named, their
+    nearest-neighbour residuals (``vce='nn'``).
     With ``headline='robust'`` (the default) the headline is the
     bias-corrected estimate with the robust standard error and interval, as
-    in ``sp.rdrobust``, and the *conventional* estimate with its HC1 (or
-    cluster) standard error is in
+    in ``sp.rdrobust``, and the *conventional* estimate with its
+    standard error is in
     ``model_info['conventional']``; ``headline='conventional'`` reports
     the latter.
 
-    By default the numbers follow release 4.0.0 of rdrobust. Release 4.1.1 (Stata
-    11.1.1) widens a pilot bandwidth by ``1.5e-8`` of itself, and a selected
+    By default the numbers follow release 4.1.4 of rdrobust. Release 4.1.1 (Stata
+    11.1.1), compared with 4.0.0, widens a pilot bandwidth by ``1.5e-8`` of itself, and a selected
     bandwidth can be sensitive to that. In 150 samples of 400 rows the two
     R releases differed by more than ``1e-6`` in a third of the sharp and of
     the fuzzy estimates, by more than ``1e-4`` in one or two, and by
@@ -282,19 +281,7 @@ def rkd(
 
     p = _require_int_at_least(p, "p", 1)
     if vce is None:
-        vce = "hc1"
-        if cluster is None and called_directly("rkd"):
-            announce_default_change(
-                "rkd",
-                "vce",
-                today="'hc1'",
-                later="'nn'",
-                why="R and Stata rdrobust use nearest-neighbour residuals by "
-                "default. The standard error changes, and so do a selected "
-                "bandwidth and the estimate at it.",
-            )
-    if rdrobust_version is None and h is None and called_directly("rkd"):
-        announce_release_change("rkd", df[x].to_numpy(dtype=float) - c)
+        vce = "nn"
     fit = _rdrobust(
         df,
         y=y,

@@ -5681,15 +5681,18 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
         "reference_versions": {
             "R": "R version 4.5.2 (2025-10-31)",
             "rdhte": "0.2.0",
-            "rdrobust": "4.0.0",
+            "rdrobust": "4.0.0; 4.1.4",
         },
-        "tolerance": "bandwidths rel 1e-8 (continuous and per-subgroup)",
+        "tolerance": "bandwidths rel 1e-8 (continuous and per-subgroup); rel 1e-10 "
+        "on 20 designs under each rdrobust release (observed 1.9e-11)",
         "sides": ["py", "R"],
         "test": [
             "tests/reference_parity/test_rd_iv_rd_R_parity.py",
             "tests/reference_parity/_fixtures/rd_iv_rd_R.json",
+            "tests/reference_parity/test_rdhte_release_parity.py",
         ],
-        "note": "rdrobust::rdbwselect on x (per subgroup for a 0/1 moderator).",
+        "note": "rdrobust::rdbwselect on x (per subgroup for a 0/1 moderator), of the "
+        "release named in rdrobust_version, 4.1.4 when none is.",
     },
     "rdhte": {
         "status": "bit-exact",
@@ -5698,14 +5701,16 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
             "R": "R version 4.5.2 (2025-10-31)",
             "rdhte": "0.2.0",
             "sandwich": "3.1.1",
-            "rdrobust": "4.0.0",
+            "rdrobust": "4.0.0; 4.1.4",
         },
         "tolerance": "coef, coef.bc, se.rb, vcov rel 1e-9 (observed 2.2e-12); "
-        "bandwidths 1e-8",
+        "bandwidths 1e-8; rel 1e-10 on 20 designs under each rdrobust release "
+        "(observed 1.9e-11)",
         "sides": ["py", "R"],
         "test": [
             "tests/reference_parity/test_rd_iv_rd_R_parity.py",
             "tests/reference_parity/_fixtures/rd_iv_rd_R.json",
+            "tests/reference_parity/test_rdhte_release_parity.py",
         ],
         "note": "11 cells: continuous and 0/1-subgroup moderators, HC0-HC3, CR1, p = "
         "2, three kernels, selected and fixed bandwidths. Through 1.28.0 "
@@ -5797,8 +5802,8 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
     },
     "rkd": {
         "status": "bit-exact",
-        "reference": "R rdrobust::rdrobust(deriv = 1, vce = 'hc1') 4.0.0, 4.1.1 "
-        "and 4.1.4; Stata rdrobust, deriv(1) vce(hc1) 11.1.1 and 11.1.3",
+        "reference": "R rdrobust::rdrobust(deriv = 1) 4.0.0, 4.1.1 and 4.1.4; "
+        "Stata rdrobust, deriv(1) 11.1.1 and 11.1.3",
         "reference_versions": {
             "R": "R version 4.5.2 (2025-10-31)",
             "rdrobust": "4.0.0; 4.1.1; 4.1.4",
@@ -5815,15 +5820,17 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
             "tests/reference_parity/_fixtures/rd_iv_Stata.json",
             "tests/reference_parity/test_rkd_default_order_parity.py",
             "tests/reference_parity/test_rkd_release_parity.py",
+            "tests/reference_parity/test_rkd_vce_parity.py",
             "tests/reference_parity/test_rd_quartic_R_parity.py",
         ],
-        "note": "sp.rkd is rdrobust(deriv=1, vce='hc1') with the robust row as "
+        "note": "sp.rkd is rdrobust(deriv=1) with the robust row as "
         "headline and the order rdrobust takes when none is given, p = 2 (p = 1 "
-        "through 1.67). The default follows R 4.0.0. Stata 11.1.1 and R 4.1.1 "
+        "through 1.67). Until 2.0 the defaults were vce='hc1' and R 4.0.0; now "
+        "they are vce='nn' and R 4.1.4 / Stata 11.1.3. Stata 11.1.1 and R 4.1.1 "
         "widen a pilot bandwidth by sqrt(eps), which moves a sharp or fuzzy "
         "estimate by more than 1e-6 in about a third of small samples and by up "
-        "to 2e-3 (150 samples of 400 rows): pass rdrobust_version='4.1.1', or "
-        "'4.1.4' for Stata 11.1.3. p = 4 with a selected bandwidth is compared "
+        "to 2e-3 (150 samples of 400 rows): pass rdrobust_version= to "
+        "compare with an older release. p = 4 with a selected bandwidth is compared "
         "on 48 cells of sp.rdrobust, the shared path (4.4e-7; one cell at the "
         "bandwidth of R, whose own rounding moves it by 2.6e-6). "
         "Through 1.28.0 its default bandwidth was a rule of thumb "

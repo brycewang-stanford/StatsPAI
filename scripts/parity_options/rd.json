@@ -355,7 +355,7 @@
   "rdplot": {
     "c": {
       "status": "compared",
-      "reference": "R rdrobust 4.0.0 rdplot()",
+      "reference": "R rdrobust 4.1.4 rdplot()",
       "worst": 1e-15,
       "evidence": "tests/reference_parity/test_opt27_rd_plots_R_parity.py::test_rdplot"
     },
@@ -365,13 +365,13 @@
     },
     "kernel=epanechnikov": {
       "status": "compared",
-      "reference": "R rdrobust 4.0.0 rdplot()",
+      "reference": "R rdrobust 4.1.4 rdplot()",
       "worst": 1e-15,
       "evidence": "tests/reference_parity/test_opt27_rd_plots_R_parity.py::test_rdplot"
     },
     "ci_level": {
       "status": "compared",
-      "reference": "R rdrobust 4.0.0 rdplot(); the shaded band is composed: lm() with sandwich",
+      "reference": "R rdrobust 4.1.4 rdplot(); the shaded band is composed: lm() with sandwich",
       "worst": 1e-15,
       "evidence": "tests/reference_parity/test_opt27_rd_plots_R_parity.py::test_band_level"
     },
@@ -397,19 +397,19 @@
     },
     "masspoints=check": {
       "status": "compared",
-      "reference": "R rdrobust 4.0.0 rdplot()",
+      "reference": "R rdrobust 4.1.4 rdplot()",
       "worst": 1e-15,
       "evidence": "tests/reference_parity/test_opt27_rd_plots_R_parity.py::test_rdplot"
     },
     "masspoints=off": {
       "status": "compared",
-      "reference": "R rdrobust 4.0.0 rdplot()",
+      "reference": "R rdrobust 4.1.4 rdplot()",
       "worst": 1e-15,
       "evidence": "tests/reference_parity/test_opt27_rd_plots_R_parity.py::test_rdplot"
     },
     "parity=r": {
       "status": "compared",
-      "reference": "R rdrobust 4.0.0 rdplot()",
+      "reference": "R rdrobust 4.1.4 rdplot()",
       "worst": 1e-15,
       "evidence": "tests/reference_parity/test_opt27_rd_plots_R_parity.py::test_rdplot"
     }
@@ -716,19 +716,19 @@
   "rkd": {
     "c": {
       "status": "compared",
-      "reference": "R rdrobust 4.0.0 rdrobust(deriv = 1, p = 2, vce = \"hc1\")",
+      "reference": "R rdrobust 4.1.4 rdrobust(deriv = 1, p = 2, vce = \"hc1\")",
       "worst": 2e-09,
       "evidence": "tests/reference_parity/test_opt27_rd_multi_R_parity.py::test_rkd_at_a_cutoff"
     },
     "p": {
       "status": "compared",
-      "reference": "R rdrobust 4.0.0 rdrobust(deriv = 1, vce = \"hc1\") without p, with p = 1 and p = 3, sharp and fuzzy, with and without cluster (1.1e-7); p = 4 with h given only (1.8e-8). Stata rdrobust 11.1.1 and 11.1.3 with rdrobust_version=\"4.1.1\" and \"4.1.4\" (9.5e-8). p = 4 with a selected bandwidth: R 4.0.0, 48 cells (4.4e-7), except one cell where rounding in R moves its own estimate by 2.6e-6 when the unit of x changes",
+      "reference": "R rdrobust 4.0.0, 4.1.1 and 4.1.4 rdrobust(deriv = 1, vce = \"hc1\") without p, with p = 1 and p = 3, sharp and fuzzy, with and without cluster (1.1e-7); p = 4 with h given only (1.8e-8). Stata rdrobust 11.1.1 and 11.1.3 with rdrobust_version=\"4.1.1\" and \"4.1.4\" (9.5e-8). p = 4 with a selected bandwidth: R 4.1.4, 48 cells (4.4e-7), except two cells where rounding in R moves its own estimate by 2.6e-6 and 2.3e-6 when the unit of x changes",
       "worst": 4.4e-07,
       "evidence": "tests/reference_parity/test_rkd_release_parity.py::test_rkd_is_that_release; tests/reference_parity/test_rd_quartic_R_parity.py::test_quartic_with_a_selected_bandwidth"
     },
     "vce=hc1": {
       "status": "not_numeric",
-      "reason": "the only value: the variance rdrobust(deriv = 1, vce = \"hc1\") reports, compared in every cell of test_rkd_at_a_cutoff"
+      "reason": "the variance rdrobust(deriv = 1, vce = \"hc1\") reports, compared in every cell of test_rkd_at_a_cutoff and, with the other values, in test_rkd_vce_parity.py"
     },
     "vce=robust": {
       "status": "not_numeric",
@@ -784,7 +784,7 @@
     },
     "q": {
       "status": "compared",
-      "reference": "R rdrobust 4.0.0 rdrobust(q = , vce = \"hc0\"): the own-score effect when every unit is its own cluster",
+      "reference": "R rdrobust 4.1.4 rdrobust(q = , vce = \"hc0\"): the own-score effect when every unit is its own cluster",
       "worst": 9e-13,
       "evidence": "tests/reference_parity/test_opt27_rd_multi_R_parity.py::test_interference_order_of_the_bias_correction"
     }
@@ -851,7 +851,7 @@
   "rd_robustness_table": {
     "cluster": {
       "status": "compared",
-      "reference": "R rdrobust 4.0.0 rdrobust(cluster = , vce = \"hc1\")",
+      "reference": "R rdrobust 4.1.4 rdrobust(cluster = , vce = \"hc1\")",
       "worst": 2e-09,
       "evidence": "tests/reference_parity/test_opt27_rd_local_R_parity.py::test_robustness_table_with_clusters"
     }
@@ -859,7 +859,7 @@
   "rdbwsensitivity": {
     "c": {
       "status": "compared",
-      "reference": "R rdrobust 4.0.0 rdrobust(c = , h = )",
+      "reference": "R rdrobust 4.1.4 rdrobust(c = , h = )",
       "worst": 6e-13,
       "evidence": "tests/reference_parity/test_opt27_rd_local_R_parity.py::test_bandwidth_sensitivity_at_a_cutoff"
     }

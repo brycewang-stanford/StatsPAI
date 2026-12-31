@@ -65,4 +65,8 @@ for (nm in names(designs)) {
 out <- list(cases = cases,
             versions = list(R = R.version.string,
                             rdrobust = as.character(packageVersion("rdrobust"))))
-write_json(out, "rd_nn_residuals_R.json", digits = I(17), auto_unbox = TRUE)
+# One file per tie rule: exact in 4.0.0, a tolerance of sqrt(eps) from 4.1.1 on.
+release <- as.character(packageVersion("rdrobust"))
+name <- if (release == "4.0.0") "rd_nn_residuals_R.json" else
+  sprintf("rd_nn_residuals_R_%s.json", release)
+write_json(out, name, digits = I(17), auto_unbox = TRUE)

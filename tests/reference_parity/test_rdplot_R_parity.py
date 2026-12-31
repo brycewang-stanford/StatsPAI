@@ -1,6 +1,6 @@
 """Reference parity: the numbers behind ``sp.rdplot`` vs R ``rdrobust::rdplot``.
 
-``statspai.rd._rdplot_numbers`` is a clean-room rewrite; R rdrobust 4.0.0
+``statspai.rd._rdplot_numbers`` is a clean-room rewrite; R rdrobust 4.1.4
 (GPL-3) was used only as a black box (spec: ``docs/dev/cleanroom/rdplot.md``).
 Fixture: ``_fixtures/_generate_rdplot_R.R`` writes ``rdplot_cont.csv``,
 ``rdplot_mass.csv``, ``rdplot_qs.csv`` and ``rdplot_R.json`` (R's ``J``,
@@ -135,10 +135,9 @@ def test_rdplot_numbers_match_r(key):
         rtol=0,
         atol=1e-12,
     )
-    if not key.startswith("mass_q"):
-        assert consistent.all()
+    assert consistent.all()  # not so in R 4.0.0, for tied quantiles
     for col in ("rdplot_min_bin", "rdplot_max_bin"):
-        assert _close(vb[col][consistent], rb[col][consistent]) < 1e-9, col
+        assert _close(vb[col], rb[col]) < 1e-9, col
 
     coef = _arr(ref["coef"]).reshape(ref["coef_dim"], order="F")
     assert _close(out["coef"], coef) < 1e-8
@@ -151,26 +150,17 @@ def test_rdplot_numbers_match_r(key):
         assert _close(out["vars_poly"][col][idx], ref["vars_poly"][col]) < 1e-9, col
 
 
-def test_r_left_edge_quirk_is_the_only_min_max_difference():
-    """In the mass-point QS cases R's left min/max columns are misaligned."""
-    ref = R["mass_qsmv_off"]
-    rb, _ = _r_bins(ref)
-    bad = ~np.isclose(
-        (rb["rdplot_min_bin"] + rb["rdplot_max_bin"]) / 2,
-        rb["rdplot_mean_bin"],
-        rtol=0,
-        atol=1e-12,
-    )
-    assert bad.any() and np.all(rb["rdplot_mean_bin"][bad] < 0)
-    out = _call(ref)["vars_bins"]
-    # ours: every bin's edges bracket its own mean of x (up to the rounding
-    # of a mean of tied values)
+def test_every_bin_brackets_its_mean_of_x_on_mass_points():
+    """R 4.0.0 printed the edges of a neighbouring bin when a quantile bin was
+    empty; R 4.1.4 prints those of the bin, as here."""
+    out = _call(R["mass_qsmv_off"])["vars_bins"]
+    # up to the rounding of a mean of tied values
     assert np.all(out["rdplot_min_bin"] <= out["rdplot_mean_x"] + 1e-12)
     assert np.all(out["rdplot_mean_x"] <= out["rdplot_max_bin"] + 1e-12)
 
 
 def test_r_refusals_are_recorded():
-    # R 4.0.0 rejects a two-element scale; here it is one factor per side.
+    # R rejects a two-element scale; here it is one factor per side.
     assert "error" in R["cont_scale_pair"]
     base = _call(R["cont_esmv_p1"])
     d = DATA["cont"]

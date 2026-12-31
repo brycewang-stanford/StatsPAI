@@ -39,8 +39,6 @@ ONE = dict(unit="unit", time="t", treated_unit="u0", treatment_time=14)
     [
         ("detrended", "demeaned_synth", dict(variant="detrended")),
         ("elastic_net", "robust_synth", dict(variant="elastic_net")),
-        ("discos", "discos", {}),
-        ("distributional", "discos", {}),
         ("scpi", "scpi", {}),
         ("prediction_interval", "scpi", {}),
     ],

@@ -5,8 +5,8 @@ Two kinds of evidence:
 * the vectorised ``nn_residuals`` against a direct O(n^2) transcription of
   the published definition (CCT 2014 §5 with the CCFT 2017 §2.2 tie rule:
   every neighbour at the J-th distance is used);
-* conventional standard errors of R rdrobust 4.0.0 (``vce="nn"``, black
-  box) reproduced from these residuals on committed data
+* conventional standard errors of R rdrobust 4.0.0 and 4.1.4 (``vce="nn"``,
+  black box; the two differ in what counts as equidistant) reproduced from these residuals on committed data
   (``tests/reference_parity/_fixtures/_generate_rd_nn_residuals_R.R``).
 """
 
@@ -20,9 +20,12 @@ import pytest
 
 from statspai.rd._nn_variance import nn_residuals
 
-FIXTURE = (
-    Path(__file__).parent / "reference_parity" / "_fixtures" / "rd_nn_residuals_R.json"
-)
+FIXTURES = Path(__file__).parent / "reference_parity" / "_fixtures"
+#: release: (file, relative tolerance of a tie between two distances)
+RELEASES = {
+    "4.0.0": ("rd_nn_residuals_R.json", 0.0),
+    "4.1.4": ("rd_nn_residuals_R_4.1.4.json", np.sqrt(np.finfo(float).eps)),
+}
 
 
 def _tie_runs(x):
@@ -35,9 +38,9 @@ def _tie_runs(x):
     return dups, dupsid
 
 
-def _call(x, y, matches):
+def _call(x, y, matches, tie_tol=0.0):
     dups, dupsid = _tie_runs(x)
-    return nn_residuals(x, y, dups, dupsid, matches)
+    return nn_residuals(x, y, dups, dupsid, matches, tie_tol=tie_tol)
 
 
 def _brute_force(x, y, matches):
@@ -170,11 +173,11 @@ def test_invalid_input_raises(x, y, matches, msg):
 
 
 # ---------------------------------------------------------------------------
-# R rdrobust 4.0.0 black-box fixture
+# R rdrobust black-box fixtures
 # ---------------------------------------------------------------------------
 
 
-def _side_variance(x, y, h, matches):
+def _side_variance(x, y, h, matches, tie_tol):
     """Conventional variance of the side's intercept, p = 1, triangular.
 
     Black-box finding pinned by the fixture: the neighbours are searched
@@ -186,7 +189,7 @@ def _side_variance(x, y, h, matches):
     x, y = x[order], y[order]
     keep = np.abs(x) < h
     x, y = x[keep], y[keep]
-    r = _call(x, y, matches)
+    r = _call(x, y, matches, tie_tol)
     w = (1.0 - np.abs(x / h)) / h
     R = np.column_stack([np.ones_like(x), x])
     G_inv = np.linalg.inv(R.T @ (w[:, None] * R))
@@ -195,19 +198,24 @@ def _side_variance(x, y, h, matches):
     return V[0, 0]
 
 
-def _fixture_cases():
-    data = json.loads(FIXTURE.read_text(encoding="utf-8"))
+def _cases(release):
+    file, _ = RELEASES[release]
+    data = json.loads((FIXTURES / file).read_text(encoding="utf-8"))
     return data["cases"]
 
 
-@pytest.mark.parametrize("case", _fixture_cases(), ids=lambda c: c["name"])
-def test_reproduces_rdrobust_nn_standard_error(case):
+@pytest.mark.parametrize(
+    "release, case",
+    [pytest.param(r, c, id=f"{r}-{c['name']}") for r in RELEASES for c in _cases(r)],
+)
+def test_reproduces_rdrobust_nn_standard_error(release, case):
+    tol = RELEASES[release][1]
     x = np.asarray(case["x"], dtype=float)
     y = np.asarray(case["y"], dtype=float)
     h, J = case["h"], int(case["nnmatch"])
     left, right = x < 0, x >= 0
-    v_l = _side_variance(x[left], y[left], h, J)
-    v_r = _side_variance(x[right], y[right], h, J)
+    v_l = _side_variance(x[left], y[left], h, J, tol)
+    v_r = _side_variance(x[right], y[right], h, J, tol)
     # 1e-10 relative: same estimator, different summation order and a
     # 2x2 inverse; observed agreement is ~1e-14.
     np.testing.assert_allclose(v_l, case["V_cl_l"], rtol=1e-10)

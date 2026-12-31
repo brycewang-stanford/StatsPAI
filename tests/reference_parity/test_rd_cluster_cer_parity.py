@@ -1,4 +1,4 @@
-"""Clustered CER bandwidths against rdrobust 4.0.0 (R) on committed bytes.
+"""Clustered CER bandwidths against rdrobust 4.1.4 (R) on committed bytes.
 
 The coverage-error-rate bandwidth shrinks the MSE-optimal one by
 ``m ** (-p / ((3 + p) (3 + 2p)))``. With clustered data rdrobust takes
@@ -11,7 +11,7 @@ checking the ``rdbwselect`` translation against Stata 18, whose
 
 Reference values: ``_generate_rd_cluster_cer_R.R`` on
 ``_fixtures/rd_cluster_cer.csv`` (1,200 observations, 60 clusters, each
-present on both sides of the cutoff at 0.1). Tolerance 1e-8 on numbers R
+present on both sides of the cutoff at 0.1). Tolerance 1e-9 on numbers R
 printed to ten decimals.
 """
 
@@ -31,14 +31,14 @@ _limits = every_fit(rdrobust=None)
 
 FIXTURE = Path(__file__).parent / "_fixtures" / "rd_cluster_cer.csv"
 
-#: (h_left, h_right, b_left, b_right) from rdrobust 4.0.0.
+#: (h_left, h_right, b_left, b_right) from rdrobust 4.1.4.
 R_CLUSTERED = {
-    "cerrd": (0.2304968741, 0.2304968741, 0.4493433897, 0.4493433897),
-    "certwo": (0.3532153556, 0.2093118271, 0.6366706045, 0.4106679076),
-    "cersum": (0.2434204330, 0.2434204330, 0.4375917015, 0.4375917015),
-    "mserd": (0.2928357549, 0.2928357549, 0.4493433897, 0.4493433897),
+    "cerrd": (0.2304968711, 0.2304968711, 0.4493433805, 0.4493433805),
+    "certwo": (0.3532153866, 0.2093118249, 0.6366706562, 0.4106679021),
+    "cersum": (0.2434204329, 0.2434204329, 0.4375917014, 0.4375917014),
+    "mserd": (0.2928357510, 0.2928357510, 0.4493433805, 0.4493433805),
 }
-R_UNCLUSTERED_CERRD = (0.2454704818, 0.2454704818, 0.5244884935, 0.5244884935)
+R_UNCLUSTERED_CERRD = (0.2454704769, 0.2454704769, 0.5244884829, 0.5244884829)
 
 
 @pytest.fixture(scope="module")
@@ -52,7 +52,7 @@ def test_clustered_bandwidths_match_r(frame, bwselect):
         frame, y="y", x="x", c=0.1, covs=["z"], cluster="g", bwselect=bwselect
     ).iloc[0]
     got = (out["h_left"], out["h_right"], out["b_left"], out["b_right"])
-    assert got == pytest.approx(R_CLUSTERED[bwselect], abs=1e-8)
+    assert got == pytest.approx(R_CLUSTERED[bwselect], abs=1e-9)
 
 
 def test_cer_factor_counts_clusters_on_each_side(frame):
@@ -72,7 +72,7 @@ def test_cer_factor_counts_clusters_on_each_side(frame):
 def test_unclustered_cer_bandwidth_is_unchanged(frame):
     out = sp.rdbwselect(frame, y="y", x="x", c=0.1, bwselect="cerrd").iloc[0]
     got = (out["h_left"], out["h_right"], out["b_left"], out["b_right"])
-    assert got == pytest.approx(R_UNCLUSTERED_CERRD, abs=1e-8)
+    assert got == pytest.approx(R_UNCLUSTERED_CERRD, abs=1e-9)
 
 
 def test_rdrobust_on_a_clustered_cer_bandwidth_matches_r(frame):

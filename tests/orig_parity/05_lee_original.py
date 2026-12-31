@@ -1,7 +1,8 @@
 """StatsPAI original-data parity (Python side) -- Module 05.
 
-Runs the native sp.rdrobust default (CCT MSE-optimal bandwidth,
-robust bias-corrected inference, implemented in StatsPAI itself) on the
+Runs the native sp.rdrobust (CCT MSE-optimal bandwidth, robust
+bias-corrected inference, implemented in StatsPAI itself) with the
+conventions of rdrobust 4.0.0, the release the R side ran, on the
 *original* rdrobust::rdrobust_RDsenate extract (a Lee-style sharp RD on
 the Senate vote-share margin).
 
@@ -31,7 +32,9 @@ def main() -> None:
     df = read_csv(MODULE)
     n = len(df)
 
-    fit = sp.rdrobust(df, y="y", x="x", c=0.0, kernel="triangular")
+    fit = sp.rdrobust(
+        df, y="y", x="x", c=0.0, kernel="triangular", rdrobust_version="4.0.0"
+    )
     conventional = fit.model_info["conventional"]
     robust = fit.model_info["robust"]
     h = fit.model_info["bandwidth_h"]

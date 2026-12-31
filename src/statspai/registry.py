@@ -3933,7 +3933,7 @@ def _build_registry() -> None:
                     "reproduce: '4.0.0' (R 4.0.0 / Stata 10.0.0), '4.1.1' "
                     "(R 4.1.1 / Stata 11.1.1 / Python 2.1.1) or '4.1.4' "
                     "(R 4.1.4 / Stata 11.1.3 / Python 2.1.3). Not given, it is "
-                    "'4.0.0'; StatsPAI 2.0 changes that to '4.1.4'",
+                    "'4.1.4'; before StatsPAI 2.0 it was '4.0.0'",
                 ),
                 ParamSpec(
                     "scalepar",
@@ -32300,8 +32300,8 @@ def _build_registry() -> None:
                     False,
                     "HC1",
                     description=(
-                        "Covariance type of the SE and the effective F; the "
-                        "AR / CLR / K tests follow it with test_vcov='vcov'"
+                        "Covariance type of the SE, the effective F and the "
+                        "AR / CLR / K tests"
                     ),
                     enum=["HC0", "HC1", "classic"],
                 ),
@@ -32344,9 +32344,9 @@ def _build_registry() -> None:
                     False,
                     None,
                     description=(
-                        "Variance of the AR / CLR / K tests: 'vcov' follows "
-                        "vcov, 'classic' assumes homoskedastic errors; None is "
-                        "cluster-robust with cluster and 'classic' without"
+                        "Variance of the AR / CLR / K tests: 'vcov' (the "
+                        "default) follows vcov, 'classic' assumes homoskedastic "
+                        "errors; with cluster they are cluster-robust"
                     ),
                     enum=["classic", "vcov"],
                 ),

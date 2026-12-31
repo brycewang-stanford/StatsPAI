@@ -8,7 +8,7 @@ module 88 pins the comb bandwidths of ``sp.rdbwselect``; neither compares
 what ``sp.rdrobust`` reports at a comb bandwidth. This file does, against
 both canonical implementations, on the same committed CSVs:
 
-* R ``rdrobust`` 4.0.0 -- ``_fixtures/_generate_rdrobust_comb_R.R``
+* R ``rdrobust`` 4.1.4 -- ``_fixtures/_generate_rdrobust_comb_R.R``
   writes ``rdrobust_comb_R.json``;
 * Stata ``rdrobust`` 10.0.0 -- ``tests/stata_parity/option_parity/
   95_rdrobust_comb.do`` writes ``95_rdrobust_comb_Stata.json``.
@@ -112,10 +112,21 @@ def _spec(key: str) -> dict:
 
 @pytest.fixture(scope="module")
 def fits(r_ref, data) -> dict:
+    return _all_fits(r_ref, data)
+
+
+@pytest.fixture(scope="module")
+def fits_of_the_stata_release(r_ref, data) -> dict:
+    return _all_fits(r_ref, data, rdrobust_version="4.0.0")
+
+
+def _all_fits(r_ref, data, **release) -> dict:
     out = {}
     for key in (k for k in r_ref if not k.startswith("_")):
         spec = _spec(key)
-        kw = dict(p=spec["p"], kernel=spec["kernel"], bwselect=spec["bwselect"])
+        kw = dict(
+            p=spec["p"], kernel=spec["kernel"], bwselect=spec["bwselect"], **release
+        )
         if spec["design"] == "fuzzy":
             kw["fuzzy"] = "treat2"
         with warnings.catch_warnings():
@@ -167,9 +178,14 @@ def test_the_grid_separates_the_selectors(r_ref):
 
 
 @pytest.mark.parametrize(
-    "reference, rtol", [("r_ref", RTOL), ("stata_ref", RTOL_STATA)]
+    "reference, rtol, ours",
+    [
+        ("r_ref", RTOL, "fits"),
+        ("stata_ref", RTOL_STATA, "fits_of_the_stata_release"),
+    ],
 )
-def test_every_output_matches_the_reference(reference, rtol, fits, request):
+def test_every_output_matches_the_reference(reference, rtol, ours, request):
+    fits = request.getfixturevalue(ours)
     ref_all = request.getfixturevalue(reference)
     failures = []
     for key, got in fits.items():

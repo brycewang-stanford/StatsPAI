@@ -2,6 +2,30 @@
 
 All notable changes to StatsPAI will be documented in this file.
 
+## [Unreleased: 2.0]
+
+### Changed
+
+⚠️ Four defaults that 1.70 announced now follow the reference packages. Each
+old value is still there under its name; `MIGRATION.md` has the table.
+
+- **RD functions follow the current release of `rdrobust`**, 4.1.4 in R and
+  11.1.3 in Stata (`rdrobust_version=`, it was 4.0.0). With repeated values of
+  the running variable the numbers move by about 0.1% to 1%, otherwise by about
+  1e-7.
+- **`sp.rkd` uses nearest-neighbour residuals** (`vce="nn"`, it was `"hc1"`),
+  as R and Stata do when no variance is named.
+- **The weak-instrument tests of `sp.iv_diag` use the variance named in
+  `vcov`**, HC1 when nothing is named (`test_vcov="vcov"`, it was
+  `"classic"`).
+- **`sp.synth(method="discos")` refuses a panel with one value per unit and
+  period.** `sp.synth_compare` leaves the method out of such a panel.
+
+### Added
+
+- **`rdrobust_version=` in `sp.rdhte` and `sp.rdbwhte`**, compared with R
+  `rdhte` 0.2.0 under `rdrobust` 4.0.0 and 4.1.4 on 20 designs each (2e-11).
+
 ## [Unreleased]
 
 ## [1.71.1] — 2027-01-02

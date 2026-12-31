@@ -234,7 +234,7 @@ def test_methods_of_the_hint_recover_what_the_distributional_one_missed():
     for method in ("classic", "augmented", "sdid"):
         assert sp.geolift(d, method=method, **w).estimate == pytest.approx(2, abs=0.1)
     k = dict(outcome="y", unit="unit", time="t", treated_unit="m00", treatment_time=20)
-    fallback = sp.synth(d, method="discos", placebo=False, **k)
+    fallback = sp.discos(d, placebo=False, **k)
     assert fallback.estimate > 4
 
 

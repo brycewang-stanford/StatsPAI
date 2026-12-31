@@ -68,7 +68,8 @@ def draw(n: int, M: int, seed: int) -> pd.DataFrame:
 
 
 def fit(df: pd.DataFrame, method: str) -> Optional[Dict[str, float]]:
-    kw: Dict[str, object] = {}
+    # The stored results were made with these conventions, the default until 2.0.
+    kw: Dict[str, object] = {"rdrobust_version": "4.0.0"}
     if method == "off":
         kw["masspoints"] = "off"
     elif method == "cluster":

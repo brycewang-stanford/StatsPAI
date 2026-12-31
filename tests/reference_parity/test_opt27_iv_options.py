@@ -115,8 +115,9 @@ def test_iv_diag_null_moves_the_anderson_rubin_statistic(full):
     """``h0`` is the null of the reported test: at an end of the set its
     p-value is the level, and it equals the free function."""
     args = (full, "y", "d", ["z1", "z2"], ["x1", "x2"])
-    end = sp.iv.iv_diag(*args, n_boot=0).ar_ci[1]
-    out = sp.iv.iv_diag(*args, n_boot=0, h0=end)
+    kw = dict(n_boot=0, test_vcov="classic")
+    end = sp.iv.iv_diag(*args, **kw).ar_ci[1]
+    out = sp.iv.iv_diag(*args, **kw, h0=end)
     assert out.ar_pvalue == pytest.approx(0.05, rel=1e-8)
     ref = sp.anderson_rubin_test(
         full, y="y", endog="d", instruments=["z1", "z2"], exog=["x1", "x2"], h0=end

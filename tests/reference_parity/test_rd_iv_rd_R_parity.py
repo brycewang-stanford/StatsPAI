@@ -3,7 +3,7 @@
 Functions pinned here against the R implementation each one names:
 
 * ``sp.rdrobust(deriv=1)`` and ``sp.rkd`` -- R ``rdrobust(deriv = 1)``
-  (rdrobust 4.0.0), sharp and fuzzy, ``p`` 1 and default, ``vce`` nn / hc1,
+  (rdrobust 4.1.4), sharp and fuzzy, ``p`` 1 and default, ``vce`` nn / hc1,
   fixed and selected bandwidths, uniform kernel, clustered; and Stata
   ``rdrobust ..., deriv(1)`` (same authors) on six of those cells
   (``_fixtures/rd_iv_Stata.json``, from ``_generate_rd_iv_stata.do``).
@@ -173,7 +173,13 @@ def test_rdrobust_deriv1_matches_stata(key, ST, kink):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         r = sp.rdrobust(
-            kink, y="y", x="x", deriv=1, manipulation_test=False, **_KINK[key]
+            kink,
+            y="y",
+            x="x",
+            deriv=1,
+            manipulation_test=False,
+            rdrobust_version="4.0.0",  # the Stata file is from the release before
+            **_KINK[key],
         )
     mi = r.model_info
     assert (
@@ -185,7 +191,14 @@ def test_rdrobust_deriv1_matches_stata(key, ST, kink):
     assert mi["polynomial_p"] == ref["p"]
     if "fuzzy" not in _KINK[key] and _KINK[key].get("vce") == "hc1":
         rk = sp.rkd(
-            kink, y="y", x="x", p=1, h=_KINK[key].get("h"), headline="conventional"
+            kink,
+            y="y",
+            x="x",
+            p=1,
+            h=_KINK[key].get("h"),
+            headline="conventional",
+            vce="hc1",
+            rdrobust_version="4.0.0",
         )
         assert _rel([rk.estimate, rk.se], [ref["coef"][0], ref["se"][0]]) < 1e-9
 
@@ -218,8 +231,8 @@ def test_rkd_matches_r(key, kw, R, kink):
     ref = R["kink"][key]
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        r = sp.rkd(kink, y="y", x="x", p=1, headline="conventional", **kw)
-        default = sp.rkd(kink, y="y", x="x", p=1, **kw)
+        r = sp.rkd(kink, y="y", x="x", p=1, headline="conventional", vce="hc1", **kw)
+        default = sp.rkd(kink, y="y", x="x", p=1, vce="hc1", **kw)
     # The default headline (since 1.45) is the robust row of the reference.
     assert _rel(default.estimate, ref["coef"][2]) < 1e-9
     assert _rel(default.se, ref["se"][2]) < 1e-9

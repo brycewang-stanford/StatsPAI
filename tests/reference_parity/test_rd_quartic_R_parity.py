@@ -1,13 +1,14 @@
-"""``p = 4`` with a selected bandwidth, against R rdrobust 4.0.0.
+"""``p = 4`` with a selected bandwidth, against R rdrobust 4.1.4.
 
 The pilot fits then reach order 6. Solved in powers of the score they lost so
 many digits that the bandwidth was off by up to 6e-7 and a kink estimate by up
 to 8e-6. They are solved in Legendre polynomials now.
 
-One of the 48 cells is still 1.4e-6 from R in the estimate, through a bandwidth
-1.4e-7 away. That is rounding in R: multiplying the score by 1, 3, 7, 0.1,
-0.37, 13 or 100 moves R's own estimate by 2.6e-6. The cell is compared at R's
-bandwidth, and ``test_units_of_the_score`` holds ours fixed over those units.
+Two of the 48 cells are still up to 1.4e-6 from R in the estimate, through a
+bandwidth 1.4e-7 or less away. That is rounding in R: multiplying the score by 1,
+3, 7, 0.1, 0.37, 13 or 100 moves R's own estimate by 2.6e-6 in one and by 2.3e-6
+in the other. The cells are compared at R's bandwidth, and
+``test_units_of_the_score`` holds ours fixed over those units.
 """
 
 from pathlib import Path
@@ -25,7 +26,10 @@ DATA = {
     "messy": (pd.read_csv(FX / "rkd_default_order.csv"), 0.25),
     "clean": (pd.read_csv(FX / "rd_iv_kink.csv"), 0.0),
 }
-ROUNDED_IN_R = ("messy", 0, "fuzzy", "cluster", "tri")
+ROUNDED_IN_R = [
+    ("messy", 0, "fuzzy", "cluster", "tri"),
+    ("clean", 1, "fuzzy", "cluster", "tri"),
+]
 KERNEL = {"tri": "triangular", "epa": "epanechnikov", "uni": "uniform"}
 
 
@@ -35,7 +39,7 @@ def test_quartic_with_a_selected_bandwidth(row):
     kw = {"fuzzy": "t"} if row.design == "fuzzy" else {}
     if row.vce == "cluster":
         kw["cluster"] = "g"
-    if (row.data, row.deriv, row.design, row.vce, row.kernel) == ROUNDED_IN_R:
+    if (row.data, row.deriv, row.design, row.vce, row.kernel) in ROUNDED_IN_R:
         kw.update(h=row.h, b=row.b)
     fit = sp.rdrobust(
         frame,
@@ -60,8 +64,9 @@ def test_quartic_with_a_selected_bandwidth(row):
     np.testing.assert_allclose(got, [row.est, row.est_bc, row.se, row.se_rb], rtol=1e-6)
 
 
-def test_units_of_the_score():
-    frame, c = DATA["messy"]
+@pytest.mark.parametrize("data, deriv", [("messy", 0), ("clean", 1)])
+def test_units_of_the_score(data, deriv):
+    frame, c = DATA[data]
     seen = []
     for unit in (1, 3, 7, 0.1, 0.37, 13, 100):
         info = sp.rdrobust(
@@ -69,6 +74,7 @@ def test_units_of_the_score():
             y="y",
             x="x",
             c=c * unit,
+            deriv=deriv,
             p=4,
             fuzzy="t",
             vce="hc1",

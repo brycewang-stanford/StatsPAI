@@ -568,9 +568,9 @@ def rdrobust(
         packages default to on.
     rdrobust_version : {'4.0.0', '4.1.1', '4.1.4'}, optional
         Release of the reference package whose numerical conventions are
-        followed. Not given, it is ``'4.0.0'``; StatsPAI 2.0 changes that to
-        ``'4.1.4'``, the current release, and until then a call that relies
-        on the default warns when the score has repeated values. ``'4.0.0'`` (R; Stata 10.0.0, Python 2.0.0) is today's default.
+        followed. Not given, it is ``'4.1.4'`` (R; Stata 11.1.3, Python
+        2.1.3), the current release. ``'4.0.0'`` (R; Stata 10.0.0, Python
+        2.0.0) was the default before StatsPAI 2.0.
         Track A modules 06 / 88 / 89 follow ``'4.1.1'`` against R rdrobust
         4.1.3 and Stata 11.1.1 since 2026-12-16. ``'4.1.1'`` (R; Stata
         11.1.1, Python 2.1.1, October 2026; those numbers are accepted too)
@@ -688,7 +688,7 @@ def rdrobust(
                 "bootstrap": bootstrap,
             },
         )
-    from ._cct_bandwidth import announce_release_change, release_conventions
+    from ._cct_bandwidth import release_conventions
 
     nnmatch = _require_int_at_least(nnmatch, "nnmatch", 1)
     scaleregul = _require_nonnegative_float(scaleregul, "scaleregul")
@@ -708,7 +708,7 @@ def rdrobust(
         "bwcheck": bwcheck is not None,
         "bwrestrict": not bwrestrict,
         "stdvars": stdvars,
-        "rdrobust_version": _release != "4.0.0",
+        "rdrobust_version": rdrobust_version is not None,
     }
     _selector_set = sorted(k for k, v in _selector_options.items() if v)
     if _selector_set and (engine == "bayes" or bwselect == "cct"):
@@ -889,11 +889,6 @@ def rdrobust(
     # The score as supplied, row for row with ``X_c``: rdrobust 4.0.0
     # measures nearest-neighbour distances on it (``_cct_bandwidth._RELEASES``).
     _X_score = data[x].values.astype(float)[_valid]
-    if rdrobust_version is None and (h is None or vce == "nn"):
-        from .._default_change import called_directly
-
-        if called_directly("rdrobust"):
-            announce_release_change("rdrobust", _X_score)
     W_obs: Optional[np.ndarray] = None
     if weights is not None:
         W_obs = data[weights].to_numpy(dtype=float)[_valid]

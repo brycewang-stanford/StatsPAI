@@ -115,7 +115,7 @@ Checked against Stata 18 by the tests in `tests/test_book_dec05_*.py`.
 | `ivqte y (d), continuous(x)` / `ivqte y (d = z), aai continuous(x)` | `sp.qte(..., controls=["x"], parity="stata")` / `sp.dist_iv(..., method="aai")` | The `aai` standard errors differ on purpose; see the docstring. |
 | `binscatter y x` | `sp.binscatter(..., ties="stata")` | The default interpolates the cut points; a bin can differ by one observation. |
 | `binsreg y x, randcut(1)` | `sp.binscatter(..., method="binsreg", ties="stata")` | Stata rounds the bin edges to 16 digits, which moves observations that are edges. |
-| `rdrobust y x` (version 11.1.1) | `sp.rdrobust(..., rdrobust_version="4.1.1")` | `.estimate` is the bias-corrected estimate; Stata's first row is `model_info["conventional"]`. |
+| `rdrobust y x` (version 11.1.3) | `sp.rdrobust(...)`; for 11.1.1 add `rdrobust_version="4.1.1"` | `.estimate` is the bias-corrected estimate; Stata's first row is `model_info["conventional"]`. |
 | `npregress kernel y x1 x2 i.g` | `sp.npregress(df, "y", ["x1", "x2", "g"], unordered="g", kernel="epan", discrete_terms="linear", gradient_bandwidth="cv")` | The defaults here are those of R `np`. Stata stops its bandwidth search early; pass `e(meanbwidth)` and `e(derivbwidth)` as `bandwidth=` and `gradient_bandwidth=` for its estimates. |
 | `semipar y x1 x2, nonpar(z)` (SSC) | `sp.semipar(df, "y", ["x1", "x2"], "z", bandwidth="stata")` | Default variance, `robust` and `cluster()` agree to 1e-10. The default bandwidth here is cross-validated. |
 | `sls y x1 x2` (SSC) | `sp.single_index(df, "y", ["x1", "x2"], bandwidth=h)` | At the bandwidth `h` that `sls` chose, untrimmed, the coefficients agree to 1e-8. `sls` reports a Hessian variance, a different quantity. |

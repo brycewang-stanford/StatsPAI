@@ -301,7 +301,7 @@ class TestIVDiag:
 
     def test_clr_set_uses_the_absorbed_fixed_effects(self):
         df = _data()
-        res = _diag(df, absorb="g", include_clr_ci=True)
+        res = _diag(df, absorb="g", include_clr_ci=True, test_vcov="classic")
         dummies = pd.get_dummies(df.g, dtype=float).iloc[:, 1:]
         dummies.columns = [f"g{c}" for c in dummies.columns]
         wide = pd.concat([df, dummies], axis=1)

@@ -471,9 +471,10 @@ def _ar_panel(r):
 @pytest.mark.parametrize(
     "options, name",
     [
-        ({}, "homoskedastic"),
+        ({}, "HC1 robust"),
+        ({"test_vcov": "classic"}, "homoskedastic"),
         ({"cluster": "g"}, "cluster-robust"),
-        ({"absorb": "firm"}, "homoskedastic"),
+        ({"absorb": "firm"}, "HC1 robust"),
         ({"absorb": "firm", "cluster": "g"}, "cluster-robust"),
     ],
 )

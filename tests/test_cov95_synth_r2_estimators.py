@@ -244,14 +244,13 @@ def test_bayesian_synth_needs_neither_pymc_nor_tfp():
 # DiSCo — distributional synthetic controls
 # ===========================================================================
 def test_discos_mixture_and_placebo():
-    r = sp.synth(
+    r = sp.discos(
         _panel(0),
         outcome="y",
         unit="unit",
         time="time",
         treated_unit="treated",
         treatment_time=T_TREAT,
-        method="discos",
         n_quantiles=40,
         placebo=True,
         seed=3,
