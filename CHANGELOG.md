@@ -4,6 +4,8 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+## [1.70.0] — 2027-01-01
+
 ### ⚠️ Correctness fixes
 
 - **`sp.stata` and `sp.from_stata` clustered on the first variable only when a
@@ -59,9 +61,9 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Announced for 2.0
 
-StatsPAI 2.0 follows this release and changes four defaults. 1.70 keeps all
-numbers; a call that relies on one of these defaults gives a `FutureWarning`,
-and naming either value silences it.
+StatsPAI 2.0 will change four defaults. Until then all numbers stay as they
+are; a call that relies on one of these defaults gives a `FutureWarning`, and
+naming either value silences it.
 
 - **`rdrobust_version`** of `sp.rdrobust`, `sp.rdbwselect` and `sp.rkd` becomes
   `'4.1.4'`, the current release of `rdrobust` (Stata 11.1.3), instead of

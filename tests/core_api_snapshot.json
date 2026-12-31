@@ -2500,7 +2500,7 @@
      "positional": false
     },
     {
-     "default": "'4.0.0'",
+     "default": "None",
      "name": "rdrobust_version",
      "positional": false
     }
@@ -2958,6 +2958,11 @@
      "default": "None",
      "name": "covariate_method",
      "positional": false
+    },
+    {
+     "default": "'normal'",
+     "name": "ci_method",
+     "positional": false
     }
    ]
   },
@@ -3171,6 +3176,13 @@
    "function": "feols",
    "migration": "the tolerance is 1e-10 (it was 1e-6)",
    "param": "collin_tol"
+  },
+  {
+   "change": "default changed from '4.0.0' to None",
+   "date": "2027-01-01",
+   "function": "rdrobust",
+   "migration": "1.70 keeps the numbers and warns",
+   "param": "rdrobust_version"
   }
  ]
 }

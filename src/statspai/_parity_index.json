@@ -36571,7 +36571,8 @@
     {
       "additional_tests": [
         "tests/reference_parity/test_opt27_rd_multi_R_parity.py",
-        "tests/reference_parity/test_option_gaps_rd2_R_parity.py"
+        "tests/reference_parity/test_option_gaps_rd2_R_parity.py",
+        "tests/reference_parity/test_rkd_vce_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
