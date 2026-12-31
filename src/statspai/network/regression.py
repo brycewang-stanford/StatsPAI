@@ -34,7 +34,7 @@ estimation for dyadic data." *Political Analysis*, 23(4), 564-577.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Mapping, Optional, Sequence, Union
+from typing import Any, Dict, List, Literal, Mapping, Optional, Sequence, Union
 
 import numpy as np
 import pandas as pd
@@ -44,6 +44,7 @@ from .._input_validation import require_choice
 from .._result_serialize import ResultProtocolMixin
 from ..core._linalg import pinv as _pinv
 from ..core._units import column_sizes, unscale_matrix
+from ..exceptions import MethodIncompatibility
 
 __all__ = [
     "netlm",
@@ -486,8 +487,13 @@ class DyadicRegressionResult(ResultProtocolMixin):
     detail: Dict[str, Any] = field(default_factory=dict)
 
     def summary(self) -> str:  # pragma: no cover - cosmetic
+        kind = (
+            "multiway decomposition, CR1 factors"
+            if self.detail.get("vce") == "multiway"
+            else "Aronow-Samii-Assenova dyadic-robust SE"
+        )
         return (
-            "Dyadic regression (Aronow-Samii-Assenova dyadic-robust SE)\n"
+            f"Dyadic regression ({kind})\n"
             f"  n_dyads / n_nodes : {self.n_dyads} / {self.n_nodes}\n"
             f"  R^2               : {self.r_squared:.4f}\n"
             f"{self.coefficients.to_string(index=False)}"
@@ -495,6 +501,36 @@ class DyadicRegressionResult(ResultProtocolMixin):
 
     def __repr__(self) -> str:  # pragma: no cover - cosmetic
         return f"DyadicRegressionResult(n_dyads={self.n_dyads})"
+
+
+def _multiway_meat(
+    g: np.ndarray, S: np.ndarray, ci: np.ndarray, cj: np.ndarray
+) -> np.ndarray:
+    """Meat of the multiway decomposition of Stata ``dyadclust``: per node the
+    CR1 variance with the dyads of the node in one cluster and every other
+    dyad alone, summed, less ``N - 1`` times HC1."""
+    n, k = g.shape
+    N = S.shape[0]
+    if n <= k:
+        raise MethodIncompatibility(
+            f"dyadic_regression: vce='multiway' needs more dyads ({n}) than "
+            f"coefficients ({k}).",
+            recovery_hint="Use vce='dyadic' or drop covariates.",
+        )
+    total = g.T @ g
+    meat = -(N - 1) * n / (n - k) * total
+    for v in range(N):
+        held = (ci == v) | (cj == v)
+        clusters = int((~held).sum()) + 1
+        if clusters < 2:
+            raise MethodIncompatibility(
+                "dyadic_regression: vce='multiway' is not defined when one node "
+                "is in every dyad (a single cluster).",
+                recovery_hint="Use vce='dyadic'.",
+            )
+        own = np.outer(S[v], S[v]) + total - g[held].T @ g[held]
+        meat = meat + clusters / (clusters - 1) * (n - 1) / (n - k) * own
+    return np.asarray(meat)
 
 
 def dyadic_regression(
@@ -505,6 +541,7 @@ def dyadic_regression(
     j: str,
     intercept: bool = True,
     alpha: float = 0.05,
+    vce: Literal["dyadic", "multiway"] = "dyadic",
 ) -> DyadicRegressionResult:
     """OLS on dyadic data with dyadic-cluster-robust standard errors.
 
@@ -539,6 +576,17 @@ def dyadic_regression(
         Columns identifying the two nodes of each dyad.
     intercept : bool, default True
     alpha : float, default 0.05
+    vce : {'dyadic', 'multiway'}, default 'dyadic'
+        ``'dyadic'`` is the estimator above, without a small-sample factor.
+        ``'multiway'`` is its multiway decomposition as the Stata command
+        ``dyadclust`` computes it: the sum over the ``N`` nodes of the variance
+        clustered on the dyads of that node (every other dyad its own
+        cluster), each with the factor ``G/(G-1) (n-1)/(n-k)``, less ``N - 1``
+        times the HC1 variance. It is somewhat larger with few nodes. On
+        directed data it counts the pair ``(i, j)``, ``(j, i)`` twice, since
+        both nodes hold it, so prefer ``'dyadic'`` there.
+
+        .. versionadded:: 1.70.0
 
     Returns
     -------
@@ -562,6 +610,9 @@ def dyadic_regression(
     >>> res.n_dyads
     4
     """
+    require_choice(
+        vce, ("dyadic", "multiway"), argument="vce", function="dyadic_regression"
+    )
     cols = list(covariates)
     needed = [y] + cols + [i, j]
     df = data[needed].dropna().reset_index(drop=True)
@@ -620,7 +671,10 @@ def dyadic_regression(
     pair_codes = pd.factorize(pd.Series(lo.astype(np.int64) * len(nodes) + hi))[0]
     G = np.zeros((int(pair_codes.max()) + 1, p))
     np.add.at(G, pair_codes, g)
-    meat = S.T @ S - G.T @ G
+    if vce == "dyadic":
+        meat = S.T @ S - G.T @ G
+    else:
+        meat = _multiway_meat(g, S, ci, cj)
     V = XtX_inv @ meat @ XtX_inv
     se_dyadic = np.sqrt(np.clip(np.diag(V), 0, None))
 
@@ -644,5 +698,5 @@ def dyadic_regression(
         n_dyads=int(len(df)),
         n_nodes=int(len(nodes)),
         r_squared=float(r2),
-        detail={"intercept": intercept, "alpha": alpha},
+        detail={"intercept": intercept, "alpha": alpha, "vce": vce},
     )

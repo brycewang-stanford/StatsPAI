@@ -1,4 +1,8 @@
 {
+  "claim": {
+    "open": [],
+    "searched_on": "2026-12-31"
+  },
   "generator": "scripts/build_parity_index.py",
   "no_cross_language": {
     "always_treat": {
@@ -415,7 +419,7 @@
       "reason": "The test (freeze the admissible-evidence features, intervene on the protected attribute, bootstrap the change in the prediction) comes from a 2025 paper with no released R or Stata implementation."
     },
     "expected_instrument": {
-      "checked": "2026-12-20: CRAN available.packages() has no package matching 'recenter'; the only 'shift.?share|ShiftShare|bartik|ssaggregate' hit is ShiftShareSE (standard errors for shift-share regressions, no expected instrument); `ssc describe recenter` r(601), `ssc describe shiftshare` r(601); `ssc describe ssaggregate` r(0) is the shock-level aggregation of Borusyak, Hull and Jaravel, a different computation; Stata `search recentered instrument, all` and r-universe search 'recentered instrument' return nothing relevant.",
+      "checked": "2026-12-31: R formulaiv 0.1.0 (Borusyak and Hull's estimator) takes the counterfactual draws as given and does not simulate them; it is the reference of sp.recentered_iv. 2026-12-20: CRAN available.packages() has no package matching 'recenter'; the only 'shift.?share|ShiftShare|bartik|ssaggregate' hit is ShiftShareSE (standard errors for shift-share regressions, no expected instrument); `ssc describe recenter` r(601), `ssc describe shiftshare` r(601); `ssc describe ssaggregate` r(0) is the shock-level aggregation of Borusyak, Hull and Jaravel, a different computation; Stata `search recentered instrument, all` and r-universe search 'recentered instrument' return nothing relevant.",
       "evidence": "tests/reference_parity/test_expected_instrument_known_truth.py (the simulated mean against the analytical expectation under Bernoulli and permutation designs, Monte Carlo standard error); tests/test_expected_instrument.py. The estimator that uses the output, sp.recentered_iv, is graded separately.",
       "kind": "no_reference",
       "nearest_reference": "Stata ssaggregate (shock-level equivalent regression for shift-share IV): no simulation of counterfactual shocks.",
@@ -740,11 +744,11 @@
       "reason": "Orchestration: it calls other synthetic-control functions and arranges their output; it has no estimate of its own. It runs sp.synth once per method and tabulates estimate, interval, pre-period fit and donor concentration."
     },
     "synth_experimental_design": {
-      "checked": "CRAN metadata search: no package matches both 'synthetic control' and 'experimental design'; pscDesign is study design for personalised synthetic controls in clinical trials, another problem. The authors' replication code of Abadie and Zhao (github.com/jinglongzhao2/SCDesign, named in the module docstring) is a mixed-integer programme solved with Gurobi, not an R or Stata package, and solves another problem than this heuristic.",
+      "checked": "2026-12-31: CRAN coresynth 1.2.0 (2026-11-18) has scm_design, the design of Abadie and Zhao: it chooses the treated and the control weights together and tests with blank periods, another problem than ranking units by fit. 2026-12-20: CRAN metadata search: no package matches both 'synthetic control' and 'experimental design'; pscDesign is study design for personalised synthetic controls in clinical trials, another problem. The authors' replication code of Abadie and Zhao (github.com/jinglongzhao2/SCDesign, named in the module docstring) is a mixed-integer programme solved with Gurobi, not an R or Stata package, and solves another problem than this heuristic.",
       "evidence": "tests/reference_parity/test_dec20_synth_R_parity.py: the leave-one-out pre-period MSPE of every unit and the selected set against quadprog::solve.QP at 1e-9 (a check of the arithmetic, not a parity grade). tests/reference_parity/test_synth_rest_R_parity.py: ranking identity.",
       "kind": "no_reference",
       "nearest_reference": "GeoLift::GeoLiftMarketSelection: market selection by simulated power, another criterion.",
-      "reason": "A heuristic of StatsPAI's own: it ranks candidate units by the pre-period fit of their leave-one-out synthetic control. It is not the design of Abadie and Zhao, and no R or Stata package implements either."
+      "reason": "A heuristic of StatsPAI's own: it ranks candidate units by the pre-period fit of their leave-one-out synthetic control. It is not the design of Abadie and Zhao, which R coresynth implements, and no R or Stata package has this ranking."
     },
     "synth_mde": {
       "checked": "Same search as sp.synth_power: no CRAN package matches 'synthetic control' with 'power' or 'detectable' for this procedure; `ssc describe synth_power` r(601), `ssc describe scpower` r(601). GeoLift's minimum detectable effect comes from GeoLiftPower, another test and simulation design.",
@@ -2382,6 +2386,9 @@
       "tolerance": "same rules; 1e-12 rel on the measures, 1e-8 on Fisher p-values"
     },
     {
+      "additional_tests": [
+        "tests/reference_parity/test_dayone_second_side_parity.py"
+      ],
       "also_verified_by": [
         "reference_parity"
       ],
@@ -2398,7 +2405,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -2650,6 +2658,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_dayone_forest_parity.py",
         "tests/reference_parity/test_forest_ate_parity.py",
         "tests/reference_parity/test_opt27_fe_forest_parity.py"
       ],
@@ -2667,7 +2676,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -5034,7 +5044,8 @@
     },
     {
       "additional_tests": [
-        "tests/external_parity/test_dml_irm_blp_parity.py"
+        "tests/external_parity/test_dml_irm_blp_parity.py",
+        "tests/reference_parity/test_dayone_forest_parity.py"
       ],
       "also_verified_by": [
         "external_parity",
@@ -5052,7 +5063,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -6481,7 +6493,8 @@
     },
     {
       "additional_tests": [
-        "tests/reference_parity/test_bunching_parity.py"
+        "tests/reference_parity/test_bunching_parity.py",
+        "tests/reference_parity/test_dayone_second_side_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -6497,7 +6510,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "aligned",
@@ -6578,6 +6592,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_dayone_forest_parity.py",
         "tests/reference_parity/test_opt27_fe_forest_parity.py",
         "tests/reference_parity/test_panel_forest_recovery.py"
       ],
@@ -6595,7 +6610,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -6637,6 +6653,7 @@
     {
       "additional_tests": [
         "tests/reference_parity/test_calibration_test_parity.py",
+        "tests/reference_parity/test_dayone_forest_parity.py",
         "tests/reference_parity/test_fe_forest_imputation_recovery.py",
         "tests/reference_parity/test_opt27_fe_forest_parity.py"
       ],
@@ -6655,7 +6672,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -7071,7 +7089,8 @@
         "tests/reference_parity/test_panel_forest_recovery.py",
         "tests/reference_parity/test_parts_m2_did_parity.py",
         "tests/reference_parity/test_side_s1_did2_parity.py",
-        "tests/reference_parity/test_yuksel_aydede_causal_ml_parity.py"
+        "tests/reference_parity/test_yuksel_aydede_causal_ml_parity.py",
+        "tests/reference_parity/test_dayone_forest_parity.py"
       ],
       "also_verified_by": [
         "external_parity",
@@ -7111,7 +7130,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "track_a",
       "status": "aligned",
@@ -7286,7 +7306,8 @@
     {
       "additional_tests": [
         "tests/reference_parity/test_grf_family_statistical_parity.py",
-        "tests/reference_parity/test_opt27_csf_R_parity.py"
+        "tests/reference_parity/test_opt27_csf_R_parity.py",
+        "tests/reference_parity/test_dayone_forest_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -7303,7 +7324,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "aligned",
@@ -7561,6 +7583,7 @@
     {
       "additional_tests": [
         "tests/reference_parity/test_cgs_continuous_parity.py",
+        "tests/reference_parity/test_dayone_second_side_parity.py",
         "tests/reference_parity/test_opt27_did_cells_R_parity.py"
       ],
       "also_verified_by": [
@@ -7603,7 +7626,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "track_a",
       "status": "bit-exact",
@@ -8588,6 +8612,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_dayone_second_side_parity.py",
         "tests/reference_parity/test_opt27_multi_R_parity.py",
         "tests/reference_parity/test_option_values_ols_R_parity.py"
       ],
@@ -8608,7 +8633,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "aligned",
@@ -8788,6 +8814,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_dayone_second_side_parity.py",
         "tests/reference_parity/test_linear_model_extensions_parity.py",
         "tests/reference_parity/test_oct2026_fifth_pass.py"
       ],
@@ -8806,7 +8833,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -9082,6 +9110,7 @@
     {
       "additional_tests": [
         "tests/external_parity/test_ding_linear_model.py",
+        "tests/reference_parity/test_dayone_second_side_parity.py",
         "tests/reference_parity/test_inferences_parity.py",
         "tests/reference_parity/test_linear_model_extensions_parity.py"
       ],
@@ -9102,7 +9131,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "aligned",
@@ -9115,6 +9145,9 @@
       "tolerance": "split 1e-12 relative (observed <= 3e-15); jackknife+ and CV+ 1e-11 relative (observed 2e-14); full conformal: the ends rounded outwards to the reference's 999-point grid equal its ends to 1e-12"
     },
     {
+      "additional_tests": [
+        "tests/reference_parity/test_dayone_forest_parity.py"
+      ],
       "also_verified_by": [
         "reference_parity"
       ],
@@ -9131,7 +9164,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -12211,6 +12245,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_dayone_second_side_parity.py",
         "tests/reference_parity/test_dec20_synth_R_parity.py",
         "tests/reference_parity/test_distributional_te_parity.py",
         "tests/reference_parity/test_oct2026_fifth_pass.py",
@@ -12234,7 +12269,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -13322,6 +13358,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_dayone_second_side_parity.py",
         "tests/reference_parity/test_option_values_ols_R_parity.py"
       ],
       "also_verified_by": [
@@ -13340,7 +13377,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -13385,7 +13423,8 @@
     },
     {
       "additional_tests": [
-        "tests/reference_parity/test_book_dec08_spectral_parity.py"
+        "tests/reference_parity/test_book_dec08_spectral_parity.py",
+        "tests/reference_parity/test_dayone_second_side_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -13401,7 +13440,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -14822,6 +14862,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_dayone_second_side_parity.py",
         "tests/reference_parity/test_decomposition_family_parity.py"
       ],
       "also_verified_by": [
@@ -14838,7 +14879,8 @@
       },
       "sides": [
         "py",
-        "Stata"
+        "Stata",
+        "R"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -15495,6 +15537,9 @@
       "tolerance": "two-part, tobit and truncated count models 1e-9 rel (observed 2e-14); logit and ologit 1e-7 rel"
     },
     {
+      "additional_tests": [
+        "tests/reference_parity/test_dayone_second_side_parity.py"
+      ],
       "also_verified_by": [
         "reference_parity"
       ],
@@ -15511,7 +15556,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -15653,6 +15699,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_dayone_forest_parity.py",
         "tests/reference_parity/test_ml_causal_R_parity.py"
       ],
       "also_verified_by": [
@@ -15669,7 +15716,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -16891,6 +16939,9 @@
       "tolerance": "essential graphs compared for equality, every edge with its orientation, on 30 data sets"
     },
     {
+      "additional_tests": [
+        "tests/reference_parity/test_dayone_forest_parity.py"
+      ],
       "also_verified_by": [
         "reference_parity"
       ],
@@ -16905,7 +16956,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -17710,6 +17762,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_dayone_forest_parity.py",
         "tests/reference_parity/test_grf_cluster_operator_parity.py",
         "tests/reference_parity/test_option_values_ols_R_parity.py"
       ],
@@ -17728,7 +17781,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -17855,6 +17909,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_dayone_second_side_parity.py",
         "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py",
         "tests/reference_parity/test_option_values_ts_R_parity.py"
       ],
@@ -17872,7 +17927,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -18652,6 +18708,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_dayone_second_side_parity.py",
         "tests/reference_parity/test_opt27_multi_R_parity.py",
         "tests/reference_parity/test_option_gaps_misc_R_parity.py"
       ],
@@ -18671,7 +18728,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "aligned",
@@ -18884,6 +18942,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_dayone_forest_parity.py",
         "tests/reference_parity/test_forest_rate_honest_parity.py",
         "tests/reference_parity/test_ml_causal_R_parity.py",
         "tests/reference_parity/test_opt27_fe_forest_parity.py"
@@ -18902,7 +18961,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -19670,7 +19730,8 @@
     },
     {
       "additional_tests": [
-        "tests/reference_parity/test_oct2026_second_pass.py"
+        "tests/reference_parity/test_oct2026_second_pass.py",
+        "tests/reference_parity/test_dayone_forest_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -19687,7 +19748,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "aligned",
@@ -20486,7 +20548,8 @@
     {
       "additional_tests": [
         "tests/reference_parity/test_grf_family_statistical_parity.py",
-        "tests/reference_parity/test_opt27_forest_R_parity.py"
+        "tests/reference_parity/test_opt27_forest_R_parity.py",
+        "tests/reference_parity/test_dayone_forest_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -20503,7 +20566,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "aligned",
@@ -21223,6 +21287,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_dayone_second_side_parity.py",
         "tests/reference_parity/test_opt27_multi_R_parity.py",
         "tests/reference_parity/test_option_values_ols_R_parity.py",
         "tests/reference_parity/test_side_s3_network_parity.py"
@@ -21243,7 +21308,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -22482,7 +22548,8 @@
     {
       "additional_tests": [
         "tests/reference_parity/test_grf_family_statistical_parity.py",
-        "tests/reference_parity/test_opt27_forest_R_parity.py"
+        "tests/reference_parity/test_opt27_forest_R_parity.py",
+        "tests/reference_parity/test_dayone_forest_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -22499,7 +22566,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "aligned",
@@ -25762,6 +25830,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_dayone_second_side_parity.py",
         "tests/reference_parity/test_midas_parity.py",
         "tests/reference_parity/test_opt27_ts_more_R_parity.py",
         "tests/reference_parity/test_reference_stopping_points.py"
@@ -25780,7 +25849,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -25795,6 +25865,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_dayone_second_side_parity.py",
         "tests/reference_parity/test_midas_parity.py",
         "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py",
         "tests/reference_parity/test_parts_m2_ts_parity.py"
@@ -25813,7 +25884,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -27366,7 +27438,8 @@
     {
       "additional_tests": [
         "tests/reference_parity/test_grf_family_statistical_parity.py",
-        "tests/reference_parity/test_opt27_forest_R_parity.py"
+        "tests/reference_parity/test_opt27_forest_R_parity.py",
+        "tests/reference_parity/test_dayone_forest_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -27383,7 +27456,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "aligned",
@@ -27454,7 +27528,8 @@
     {
       "additional_tests": [
         "tests/reference_parity/test_oct2026_second_pass.py",
-        "tests/reference_parity/test_opt27_forest_R_parity.py"
+        "tests/reference_parity/test_opt27_forest_R_parity.py",
+        "tests/reference_parity/test_dayone_forest_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -27471,7 +27546,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "aligned",
@@ -27955,6 +28031,9 @@
       "tolerance": "Coefficients 1.4e-9 (IRLS on both sides). QAP p-values are permutation draws and are not compared."
     },
     {
+      "additional_tests": [
+        "tests/reference_parity/test_dayone_second_side_parity.py"
+      ],
       "also_verified_by": [
         "reference_parity"
       ],
@@ -27971,7 +28050,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -28023,6 +28103,7 @@
       "source": "reference_parity",
       "status": "analytical-only",
       "test": [
+        "tests/reference_parity/test_dayone_second_side_parity.py",
         "tests/reference_parity/test_network_parity.py",
         "tests/reference_parity/test_opt27_multi_R_parity.py",
         "tests/reference_parity/test_side_s3_network_parity.py"
@@ -28048,6 +28129,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_dayone_second_side_parity.py",
         "tests/reference_parity/test_option_values_ols_R_parity.py"
       ],
       "also_verified_by": [
@@ -28066,7 +28148,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -29822,6 +29905,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_dayone_second_side_parity.py",
         "tests/reference_parity/test_opt27_multi_R_parity.py",
         "tests/reference_parity/test_option_gaps_misc_R_parity.py"
       ],
@@ -29841,7 +29925,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -32490,7 +32575,8 @@
     },
     {
       "additional_tests": [
-        "tests/reference_parity/test_oct2026_second_pass.py"
+        "tests/reference_parity/test_oct2026_second_pass.py",
+        "tests/reference_parity/test_dayone_forest_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -32507,7 +32593,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "aligned",
@@ -33519,7 +33606,8 @@
     },
     {
       "additional_tests": [
-        "tests/reference_parity/test_grf_family_statistical_parity.py"
+        "tests/reference_parity/test_grf_family_statistical_parity.py",
+        "tests/reference_parity/test_dayone_forest_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -33536,7 +33624,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "aligned",
@@ -33823,7 +33912,8 @@
       "additional_tests": [
         "tests/reference_parity/test_fe_forest_rate_recovery.py",
         "tests/reference_parity/test_forest_rate_honest_parity.py",
-        "tests/reference_parity/test_opt27_fe_forest_parity.py"
+        "tests/reference_parity/test_opt27_fe_forest_parity.py",
+        "tests/reference_parity/test_dayone_forest_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -33839,7 +33929,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "aligned",
@@ -35587,6 +35678,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_dayone_second_side_parity.py",
         "tests/reference_parity/test_option_values_iv_R_parity.py"
       ],
       "also_verified_by": [
@@ -35606,7 +35698,8 @@
       },
       "sides": [
         "py",
-        "Stata"
+        "Stata",
+        "R"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -35617,6 +35710,9 @@
       "tolerance": "1e-8 relative on coefficient and SE (observed <= 3e-15); randomisation-inference count exact and observed statistic 1e-9 relative"
     },
     {
+      "additional_tests": [
+        "tests/reference_parity/test_dayone_second_side_parity.py"
+      ],
       "also_verified_by": [
         "reference_parity"
       ],
@@ -35633,7 +35729,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -35793,6 +35890,7 @@
         "tests/reference_parity/test_convention_options_parity.py",
         "tests/reference_parity/test_convention_switches_parity.py",
         "tests/reference_parity/test_cross_estimator_parity.py",
+        "tests/reference_parity/test_dayone_forest_parity.py",
         "tests/reference_parity/test_dcdh_textbook_stata_parity.py",
         "tests/reference_parity/test_dec20_design1_parity.py",
         "tests/reference_parity/test_design2_postest_parity.py",
@@ -35968,7 +36066,8 @@
       "additional_tests": [
         "tests/reference_parity/test_forest_zero_weights_R_parity.py",
         "tests/reference_parity/test_oct2026_second_pass.py",
-        "tests/reference_parity/test_opt27_forest_R_parity.py"
+        "tests/reference_parity/test_opt27_forest_R_parity.py",
+        "tests/reference_parity/test_dayone_forest_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -35985,7 +36084,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "aligned",
@@ -38856,6 +38956,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_dayone_second_side_parity.py",
         "tests/reference_parity/test_opt27_np_R_parity.py",
         "tests/reference_parity/test_option_values_smooth_R_parity.py",
         "tests/reference_parity/test_tight_references_parity.py"
@@ -38874,7 +38975,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "aligned",
@@ -41202,7 +41304,8 @@
       "additional_tests": [
         "tests/reference_parity/test_grf_family_statistical_parity.py",
         "tests/reference_parity/test_opt27_csf_R_parity.py",
-        "tests/reference_parity/test_opt27_forest_R_parity.py"
+        "tests/reference_parity/test_opt27_forest_R_parity.py",
+        "tests/reference_parity/test_dayone_forest_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -41219,7 +41322,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "aligned",
@@ -42084,6 +42188,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_dayone_forest_parity.py",
         "tests/reference_parity/test_oct2026_reanchor_known_truth.py"
       ],
       "also_verified_by": [
@@ -42100,7 +42205,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -43532,6 +43638,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_dayone_second_side_parity.py",
         "tests/reference_parity/test_opt27_ts_nonlinear_R_parity.py",
         "tests/reference_parity/test_tvar_parity.py"
       ],
@@ -43549,7 +43656,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -44290,6 +44398,9 @@
       "tolerance": "LR statistics and p-values 1e-10 relative; violation counts equal; violation ratio 1e-12"
     },
     {
+      "additional_tests": [
+        "tests/reference_parity/test_dayone_forest_parity.py"
+      ],
       "also_verified_by": [
         "reference_parity"
       ],
@@ -44304,7 +44415,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -47806,7 +47918,7 @@
     },
     "adaptive_inference": {
       "reason": "Reinforcement learning, bandits and off-policy evaluation: no Stata implementation of the same estimand found.",
-      "searched": "search \"policy learning\" (opl, policytree call econml or do empirical welfare maximisation only)",
+      "searched": "search \"policy learning\" (opl, policytree call econml or do empirical welfare maximisation only); bbandits (SSC, read 2026-12-31) estimates by batched OLS, which is not among our methods",
       "side": "Stata",
       "status": "no_reference"
     },
@@ -47989,10 +48101,12 @@
       "status": "no_reference"
     },
     "assortativity": {
-      "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
-      "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer",
+      "compares": "degree assortativity of two undirected and two directed networks",
+      "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_assortativity_matches_nwassortativity",
+      "reference": "nwcommands 3.66.0 (Grund, github.com/thomas-u-grund/nwcommands), nwassortativity",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "compared",
+      "worst": 2.4e-14
     },
     "asymptotic_pca": {
       "compares": "factors, loadings, eigenvalues up to sign",
@@ -48027,10 +48141,13 @@
       "worst": 5.8e-15
     },
     "average_treatment_effect": {
-      "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata",
+      "compares": "average effect and standard error on the predictions of the command",
+      "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_scores_and_averages_differ_by_the_variance_of_the_treatment",
+      "reason": "The command divides the residual by the sample variance of W - W.hat, also for a binary treatment, where grf and StatsPAI use W.hat (1 - W.hat). With its variance our numbers are its numbers to 1e-9, with ours they are those of R grf (same test).",
+      "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_ate",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "reference_numerics",
+      "worst": 0.0072
     },
     "avg_comparisons": {
       "compares": "Poisson fixed-effects fits only; plain lm/glm fits with margins remain unlabelled.",
@@ -48465,10 +48582,13 @@
       "worst": 0.0
     },
     "best_linear_projection": {
-      "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata",
+      "compares": "coefficients and HC3 standard errors on two covariates",
+      "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_best_linear_projection_of_the_scores_of_stata",
+      "reason": "The command divides the residual by the sample variance of W - W.hat, also for a binary treatment, where grf and StatsPAI use W.hat (1 - W.hat). With its variance our numbers are its numbers to 1e-9, with ours they are those of R grf (same test). The least squares step is the same.",
+      "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_best_linear_projection",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "reference_numerics",
+      "worst": 0.053
     },
     "best_subset": {
       "compares": "best subset of every size, RSS, adjusted R2, Cp, AIC, BIC on three designs",
@@ -48500,7 +48620,7 @@
     },
     "beyond_average_late": {
       "reason": "Decomposition and quantile IV: no R implementation of the same estimand found.",
-      "searched": "CRAN title search: no fairlie, ivqte or gelbach package; b1x2 not on CRAN or in its archive",
+      "searched": "CRAN title search: no ivqte or gelbach package (fairlieR covers sp.fairlie only); b1x2 not on CRAN or in its archive",
       "side": "R",
       "status": "no_reference"
     },
@@ -48603,7 +48723,7 @@
     },
     "blp_test": {
       "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata",
+      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; grf_stata (GitHub, checked 2026-12-31) has the forests and their post-estimation but not this function",
       "side": "Stata",
       "status": "no_reference"
     },
@@ -48686,10 +48806,13 @@
       "worst": null
     },
     "bunching": {
-      "reason": "Bunching: no Stata implementation of the same estimand found.",
-      "searched": "search \"bunching\": SSC/SJ st0684 identifies the elasticity by bounds and tobit, not the Chetty polynomial counterfactual; bunch_count r(601)",
+      "compares": "bin counts, counterfactual of every bin and its height at the threshold",
+      "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_bunching_counterfactual_matches_polbunch",
+      "reason": "The excess mass differs by 2e-4: the command subtracts the integral of the counterfactual over the bunching region, sp.bunching its value at the bin centres, as the R packages do. The integral of our polynomial gives the number of the command to 1e-14 (same test).",
+      "reference": "polbunch, estimator(1) (Stata)",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "compared",
+      "worst": 3.2e-14
     },
     "bvar": {
       "compares": "Minnesota prior with fixed covariance.",
@@ -48708,10 +48831,13 @@
       "worst": 2.2e-13
     },
     "calibrate_cate": {
-      "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata",
+      "compares": "both coefficients and their HC3 standard errors on the predictions of the command",
+      "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_calibration_matches_grf_test_calibration_of_stata",
+      "reason": "The command leaves the mean prediction out of its first regressor, so that its first coefficient is ours times the mean prediction; the test applies that factor.",
+      "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_test_calibration",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "compared",
+      "worst": 1e-14
     },
     "calibrate_confounding_strength": {
       "compares": "bounds on both partial R2, adjusted estimates, SEs and limits at one, two and three times the benchmark",
@@ -48724,10 +48850,13 @@
       "worst": 8.1e-16
     },
     "calibration_test": {
-      "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata",
+      "compares": "both coefficients and their HC3 standard errors on the predictions of the command",
+      "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_calibration_matches_grf_test_calibration_of_stata",
+      "reason": "The command leaves the mean prediction out of its first regressor, so that its first coefficient is ours times the mean prediction; the test applies that factor.",
+      "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_test_calibration",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "compared",
+      "worst": 1e-14
     },
     "cardinality_match": {
       "reason": "Rosenbaum matching design and sensitivity statistics: no Stata implementation of the same estimand found.",
@@ -48745,13 +48874,13 @@
     },
     "cate_eval": {
       "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata",
+      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; grf_stata (GitHub, checked 2026-12-31) has the forests and their post-estimation but not this function",
       "side": "Stata",
       "status": "no_reference"
     },
     "cate_gain_curve": {
       "reason": "Causal forests and grf post-processing: no R or Stata implementation of the same estimand found.",
-      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata",
+      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; grf_stata (GitHub, checked 2026-12-31) has the forests and their post-estimation but not this function",
       "side": "R and Stata",
       "status": "no_reference"
     },
@@ -48776,10 +48905,13 @@
       "status": "no_reference"
     },
     "causal_forest": {
-      "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata",
+      "compares": "out-of-bag predictions of the Stata command and of R grf at the same seed and settings (worst refers to this pair)",
+      "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_grf_stata_grows_the_forest_of_grf",
+      "reason": "The command is the C++ engine of grf: with the same seed it returns the forest of the R package number by number. Our forest is another random draw; its equivalence with grf over seeds is tested against the R package and holds for this command by that identity.",
+      "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_causal_forest",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "stochastic",
+      "worst": 1e-15
     },
     "causal_impact": {
       "compares": "Same seed-replication protocol; one posterior sd row fails.",
@@ -48802,14 +48934,17 @@
       "status": "alias"
     },
     "causal_survival_forest": {
-      "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata",
+      "compares": "out-of-bag predictions of the Stata command and of R grf at the same seed and settings (worst refers to this pair)",
+      "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_grf_stata_grows_the_forest_of_grf",
+      "reason": "The command is the C++ engine of grf: with the same seed it returns the forest of the R package number by number. Our forest is another random draw; its equivalence with grf over seeds is tested against the R package and holds for this command by that identity.",
+      "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_causal_survival_forest",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "stochastic",
+      "worst": 0.0
     },
     "causal_tree": {
       "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata",
+      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; grf_stata (GitHub, checked 2026-12-31) has the forests and their post-estimation but not this function",
       "side": "Stata",
       "status": "no_reference"
     },
@@ -48860,10 +48995,13 @@
       "worst": 2.6e-12
     },
     "cgs_continuous_did": {
-      "reason": "Difference-in-differences variants: no Stata implementation of the same estimand found.",
-      "searched": "ssc describe panelmatch r(601); search \"panel matching\", \"matrix completion\", \"honest confidence\", \"triple difference\" (SSC lpddd, a stacked local projection), \"continuous treatment difference-in-differences\"; contdid, triplediff, qtet r(601); no Stata port of the method's reference package found",
+      "compares": "ATT(d) and ACRT(d) at five doses",
+      "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_cgs_continuous_did_matches_contdid",
+      "reason": "The standard errors of the command are a bootstrap and are not compared.",
+      "reference": "contdid 1.1.0 (Stata), degree(3) nknots(0)",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "compared",
+      "worst": 7.5e-15
     },
     "charma": {
       "reason": "Nonlinear time-series likelihoods: no R implementation of the same estimand found.",
@@ -48988,10 +49126,13 @@
       "status": "no_reference"
     },
     "community_detection": {
-      "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
-      "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer",
+      "compares": "modularity of the partitions of Stata, and the best partition over 200 seeds",
+      "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_community_detection_reaches_the_partitions_of_nwcommunity",
+      "reason": "The algorithms visit the nodes in random order. The best partition over our seeds is the one of Stata's Leiden search, and its Louvain modularity is among ours.",
+      "reference": "nwcommands 3.66.0 (Grund, github.com/thomas-u-grund/nwcommands), nwcommunity (louvain, leiden, labelprop)",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "stochastic",
+      "worst": 1.3e-16
     },
     "compare_distributions": {
       "reason": "Extreme values, copulas and risk: no Stata implementation of the same estimand found.",
@@ -49001,7 +49142,7 @@
     },
     "compare_metalearners": {
       "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata",
+      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; grf_stata (GitHub, checked 2026-12-31) has the forests and their post-estimation but not this function",
       "side": "Stata",
       "status": "no_reference"
     },
@@ -49030,32 +49171,35 @@
       "worst": 5.3e-09
     },
     "conformal": {
-      "reason": "Conformal inference: no Stata implementation of the same estimand found.",
-      "searched": "search \"conformal\" returned only ardlflex; conformal, conformalpred, cfcausal, predint r(601)",
+      "compares": "kind='regression', method='split': bounds of 160 observations on the training sample the command drew",
+      "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_conformal_split_matches_conformalpred",
+      "reason": "Other kinds have no Stata command; they are compared with R.",
+      "reference": "conformalpred 0.1.1 (SSC, since 2026-12-26)",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "compared",
+      "worst": 6.1e-14
     },
     "conformal_cate": {
       "reason": "Conformal inference: no Stata implementation of the same estimand found.",
-      "searched": "search \"conformal\" returned only ardlflex; conformal, conformalpred, cfcausal, predint r(601)",
+      "searched": "search \"conformal\" returned only ardlflex; conformal, cfcausal, predint r(601); conformalpred (SSC, since 2026-12-26) gives split intervals after regress and poisson only",
       "side": "Stata",
       "status": "no_reference"
     },
     "conformal_continuous": {
       "reason": "Conformal inference: no Stata implementation of the same estimand found.",
-      "searched": "search \"conformal\" returned only ardlflex; conformal, conformalpred, cfcausal, predint r(601)",
+      "searched": "search \"conformal\" returned only ardlflex; conformal, cfcausal, predint r(601); conformalpred (SSC, since 2026-12-26) gives split intervals after regress and poisson only",
       "side": "Stata",
       "status": "no_reference"
     },
     "conformal_counterfactual": {
       "reason": "Conformal inference: no Stata implementation of the same estimand found.",
-      "searched": "search \"conformal\" returned only ardlflex; conformal, conformalpred, cfcausal, predint r(601)",
+      "searched": "search \"conformal\" returned only ardlflex; conformal, cfcausal, predint r(601); conformalpred (SSC, since 2026-12-26) gives split intervals after regress and poisson only",
       "side": "Stata",
       "status": "no_reference"
     },
     "conformal_fair_ite": {
       "reason": "Conformal inference: no Stata implementation of the same estimand found.",
-      "searched": "search \"conformal\" returned only ardlflex; conformal, conformalpred, cfcausal, predint r(601)",
+      "searched": "search \"conformal\" returned only ardlflex; conformal, cfcausal, predint r(601); conformalpred (SSC, since 2026-12-26) gives split intervals after regress and poisson only",
       "side": "Stata",
       "status": "no_reference"
     },
@@ -49067,27 +49211,32 @@
     },
     "conformal_ite_interval": {
       "reason": "Conformal inference: no Stata implementation of the same estimand found.",
-      "searched": "search \"conformal\" returned only ardlflex; conformal, conformalpred, cfcausal, predint r(601)",
+      "searched": "search \"conformal\" returned only ardlflex; conformal, cfcausal, predint r(601); conformalpred (SSC, since 2026-12-26) gives split intervals after regress and poisson only",
       "side": "Stata",
       "status": "no_reference"
     },
     "conformal_ite_multidp": {
       "reason": "Conformal inference: no Stata implementation of the same estimand found.",
-      "searched": "search \"conformal\" returned only ardlflex; conformal, conformalpred, cfcausal, predint r(601)",
+      "searched": "search \"conformal\" returned only ardlflex; conformal, cfcausal, predint r(601); conformalpred (SSC, since 2026-12-26) gives split intervals after regress and poisson only",
       "side": "Stata",
       "status": "no_reference"
     },
     "conformal_regression": {
-      "reason": "Conformal inference: no Stata implementation of the same estimand found.",
-      "searched": "search \"conformal\" returned only ardlflex; conformal, conformalpred, cfcausal, predint r(601)",
+      "compares": "lower and upper bounds of 160 observations, method='split', on the training sample the command drew",
+      "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_conformal_split_matches_conformalpred",
+      "reason": "The command has the split method only; jackknife+, CV+ and full conformal are compared with R.",
+      "reference": "conformalpred 0.1.1 (SSC, since 2026-12-26)",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "compared",
+      "worst": 6.1e-14
     },
     "conformal_synth": {
-      "reason": "Conformal inference: no Stata implementation of the same estimand found.",
-      "searched": "search \"conformal\" returned only ardlflex; conformal, conformalpred, cfcausal, predint r(601)",
+      "compares": "moving-block p-values of five constant effects, period-by-period confidence sets on a grid of 91 effects",
+      "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_conformal_synth_matches_scinference",
+      "reference": "scinference 0.1.0 (github.com/gorgeousfish/sc-inference)",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "compared",
+      "worst": 1e-15
     },
     "confounder_adjust": {
       "compares": "adjusted risk ratio for one binary confounder, two settings; the difference scale and the normal confounder have no Stata command",
@@ -49492,10 +49641,13 @@
       "worst": 1.6e-15
     },
     "discos": {
-      "reason": "Synthetic control variants: no Stata implementation of the same estimand found.",
-      "searched": "search \"synthetic control\", \"distributional synthetic\"; scul, npsynth, synth2 and allsynth are different estimators",
+      "compares": "donor weights with and without the simplex, post-treatment quantile effects, permutation p-value",
+      "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_discos_matches_stata_disco",
+      "reason": "Before treatment the command uses the weights of each period and sp.discos their average, as the R package does; model_info['period_weights'] gives the numbers of the command to 1e-11.",
+      "reference": "disco 1.2.1 (Davidvandijcke/DiSCos_stata)",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "compared",
+      "worst": 5.8e-11
     },
     "discrete_hazard": {
       "compares": "coefficients, observed-information SEs, log likelihood without frailty (no R command found for the frailty versions)",
@@ -49626,7 +49778,7 @@
     },
     "dnc_gnn_did": {
       "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
-      "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer",
+      "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands 3.66.0 (github.com/thomas-u-grund/nwcommands, checked 2026-12-31) has no estimator of exposure effects",
       "side": "Stata",
       "status": "no_reference"
     },
@@ -49677,16 +49829,24 @@
       "status": "no_reference"
     },
     "dyadic_regression": {
-      "reason": "Econometric tests without a command: no Stata implementation of the same estimand found.",
-      "searched": "search \"conditional moment test tobit\" (only st0011, archive r(601)), \"Goldfeld Quandt\", \"tF critical\", \"dyadic\", \"test instrument validity\", \"forecast combination\", \"instrumental variable power\"; tobcm, latest r(601)",
+      "compares": "coefficients and standard errors, one row per pair and both directions",
+      "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_dyadic_regression_multiway_matches_dyadclust_and_sandwich",
+      "reason": "The command sums the CR1 variances of the nodes and subtracts N - 1 times HC1, so it carries small-sample factors, and on directed data counts (i, j), (j, i) twice.",
+      "reference": "dyadclust 1.0 (Balcazar)",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "convention",
+      "switch": "vce='multiway'",
+      "worst": 3.5e-14
     },
     "eacf": {
-      "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
-      "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)",
+      "compares": "extended autocorrelations, 6 by 9",
+      "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_eacf_matches_stata_eacf_without_demeaning",
+      "reason": "Stata takes the autocorrelation of each filtered series about zero, R TSA (the default here) about its mean.",
+      "reference": "eacf (SSC)",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "convention",
+      "switch": "demean_filtered=False",
+      "worst": 4.2e-13
     },
     "eb_moran": {
       "reason": "Spatial tools without a Stata version: no Stata implementation of the same estimand found.",
@@ -49879,10 +50039,13 @@
       "status": "no_reference"
     },
     "fairlie": {
-      "reason": "Decomposition and quantile IV: no R implementation of the same estimand found.",
-      "searched": "CRAN title search: no fairlie, ivqte or gelbach package; b1x2 not on CRAN or in its archive",
+      "compares": "contributions (1e-12) and delta-method standard errors of three covariates, both reference groups",
+      "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_fairlie_matches_fairlier",
+      "reason": "Groups of the same size, where nothing is drawn. The package covers the logit model only.",
+      "reference": "CRAN fairlieR 0.1.1",
       "side": "R",
-      "status": "no_reference"
+      "status": "compared",
+      "worst": 7e-08
     },
     "fairness_audit": {
       "reason": "Fairness and disparity: no Stata implementation of the same estimand found.",
@@ -49935,10 +50098,12 @@
       "worst": 4e-12
     },
     "florentine_families": {
-      "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
-      "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer",
+      "compares": "the set of ties",
+      "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_the_bundled_networks_are_those_of_nwcommands",
+      "reference": "nwcommands 3.66.0 (Grund, github.com/thomas-u-grund/nwcommands), nwwebuse florentine",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "compared",
+      "worst": 0.0
     },
     "fluctuation_test": {
       "compares": "statistic path and maximum",
@@ -49952,7 +50117,7 @@
     },
     "focal_cate": {
       "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata",
+      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; grf_stata (GitHub, checked 2026-12-31) has the forests and their post-estimation but not this function",
       "side": "Stata",
       "status": "no_reference"
     },
@@ -49965,10 +50130,12 @@
       "worst": 1.9e-16
     },
     "forest_diagnostics": {
-      "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata",
+      "compares": "mean, standard deviation, minimum and maximum of the predictions",
+      "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_forest_diagnostics_match_summarize",
+      "reference": "Stata 18 summarize on the predictions of grf_causal_forest",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "compared",
+      "worst": 1e-15
     },
     "forest_group_effects": {
       "compares": "variance='bjs': group and pooled ATTs and SEs, with and without a covariate; the forest-variance version has no Stata counterpart",
@@ -49980,13 +50147,13 @@
     },
     "forest_policy_tree": {
       "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata",
+      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; grf_stata (GitHub, checked 2026-12-31) has the forests and their post-estimation but not this function",
       "side": "Stata",
       "status": "no_reference"
     },
     "forest_support": {
       "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata",
+      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; grf_stata (GitHub, checked 2026-12-31) has the forests and their post-estimation but not this function",
       "side": "Stata",
       "status": "no_reference"
     },
@@ -50098,7 +50265,7 @@
     },
     "gate_test": {
       "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata",
+      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; grf_stata (GitHub, checked 2026-12-31) has the forests and their post-estimation but not this function",
       "side": "Stata",
       "status": "no_reference"
     },
@@ -50112,7 +50279,7 @@
     },
     "gelbach": {
       "reason": "Decomposition and quantile IV: no R implementation of the same estimand found.",
-      "searched": "CRAN title search: no fairlie, ivqte or gelbach package; b1x2 not on CRAN or in its archive",
+      "searched": "CRAN title search: no ivqte or gelbach package (fairlieR covers sp.fairlie only); b1x2 not on CRAN or in its archive",
       "side": "R",
       "status": "no_reference"
     },
@@ -50151,10 +50318,13 @@
       "status": "no_reference"
     },
     "get_scores": {
-      "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata",
+      "compares": "doubly robust scores on the predictions of the command (worst relative to the largest score)",
+      "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_scores_and_averages_differ_by_the_variance_of_the_treatment",
+      "reason": "The command divides the residual by the sample variance of W - W.hat, also for a binary treatment, where grf and StatsPAI use W.hat (1 - W.hat). With its variance our numbers are its numbers to 1e-9, with ours they are those of R grf (same test).",
+      "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_get_scores",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "reference_numerics",
+      "worst": 0.069
     },
     "getis_ord_g": {
       "compares": "G, expectation, sd, z, two-sided p (binary weights)",
@@ -50303,10 +50473,13 @@
       "status": "no_reference"
     },
     "grf_calibration": {
-      "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata",
+      "compares": "both coefficients and their HC3 standard errors on the predictions of the command",
+      "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_calibration_matches_grf_test_calibration_of_stata",
+      "reason": "The command leaves the mean prediction out of its first regressor, so that its first coefficient is ours times the mean prediction; the test applies that factor.",
+      "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_test_calibration",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "compared",
+      "worst": 1e-14
     },
     "group_sequential": {
       "compares": "efficacy and futility bounds, information inflation, expected information: O'Brien-Fleming, Pocock, Wang-Tsiatis, Lan-DeMets, power, Hwang-Shih-DeCani spending, binding and nonbinding futility",
@@ -50325,10 +50498,13 @@
       "worst": 4.1e-08
     },
     "gvar": {
-      "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
-      "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)",
+      "compares": "companion eigenvalues, generalized impulse responses, contemporaneous foreign effects, for one and two own lags",
+      "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_gvar_matches_stata_gvar_at_full_rank",
+      "reason": "The standard errors of the contemporaneous effects differ: the command takes the estimated cointegrating vectors as known (its help says so). test_gvar_contemporaneous_effects_and_their_standard_errors reproduces them on that premise to 1e-13.",
+      "reference": "gvar (SSC, Roudane) with case(3) and full rank, the levels model",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "compared",
+      "worst": 1.1e-13
     },
     "gw_test": {
       "reason": "Nonlinear time-series likelihoods: no R implementation of the same estimand found.",
@@ -50467,10 +50643,13 @@
       "status": "no_reference"
     },
     "hits": {
-      "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
-      "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer",
+      "compares": "hub and authority scores, tie values used and ignored, on four networks",
+      "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_hits_matches_nwhits",
+      "reason": "nwhits scales the scores to unit length and sp.hits to unit sum, as networkx does: one constant per network, divided out in the test.",
+      "reference": "nwcommands 3.66.0 (Grund, github.com/thomas-u-grund/nwcommands), nwhits",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "compared",
+      "worst": 5.8e-14
     },
     "hmm": {
       "reason": "State-space control and filtering by simulation: no Stata implementation of the same estimand found.",
@@ -50504,10 +50683,13 @@
       "worst": 5.8e-05
     },
     "honest_variance": {
-      "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata",
+      "compares": "average effect and standard error on the predictions of the command",
+      "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_scores_and_averages_differ_by_the_variance_of_the_treatment",
+      "reason": "The command divides the residual by the sample variance of W - W.hat, also for a binary treatment, where grf and StatsPAI use W.hat (1 - W.hat). With its variance our numbers are its numbers to 1e-9, with ours they are those of R grf (same test).",
+      "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_ate",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "reference_numerics",
+      "worst": 0.0072
     },
     "horowitz_manski": {
       "compares": "worst-case bounds, binary and continuous outcome",
@@ -50668,10 +50850,13 @@
       "status": "no_reference"
     },
     "instrumental_forest": {
-      "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata",
+      "compares": "out-of-bag predictions of the Stata command and of R grf at the same seed and settings (worst refers to this pair)",
+      "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_grf_stata_grows_the_forest_of_grf",
+      "reason": "The command is the C++ engine of grf: with the same seed it returns the forest of the R package number by number. Our forest is another random draw; its equivalence with grf over seeds is tested against the R package and holds for this command by that identity.",
+      "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_instrumental_forest",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "stochastic",
+      "worst": 0.0
     },
     "interest_rate": {
       "compares": "30 annuities (R: without a terminal value; FinCal::discount.rate overflows on them)",
@@ -50683,7 +50868,7 @@
     },
     "interference_test": {
       "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
-      "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer",
+      "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands 3.66.0 (github.com/thomas-u-grund/nwcommands, checked 2026-12-31) has no estimator of exposure effects",
       "side": "Stata",
       "status": "no_reference"
     },
@@ -50748,10 +50933,13 @@
       "worst": null
     },
     "iv_forest": {
-      "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata",
+      "compares": "out-of-bag predictions of the Stata command and of R grf at the same seed and settings (worst refers to this pair)",
+      "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_grf_stata_grows_the_forest_of_grf",
+      "reason": "The command is the C++ engine of grf: with the same seed it returns the forest of the R package number by number. Our forest is another random draw; its equivalence with grf over seeds is tested against the R package and holds for this command by that identity.",
+      "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_instrumental_forest",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "stochastic",
+      "worst": 0.0
     },
     "iv_mediate": {
       "compares": "total, direct and indirect effect and their SEs, without and with covariates, robust and clustered",
@@ -50876,10 +51064,12 @@
       "worst": null
     },
     "karate_club": {
-      "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
-      "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer",
+      "compares": "the set of ties",
+      "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_the_bundled_networks_are_those_of_nwcommands",
+      "reference": "nwcommands 3.66.0 (Grund, github.com/thomas-u-grund/nwcommands), nwwebuse zachary",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "compared",
+      "worst": 0.0
     },
     "katz_centrality": {
       "compares": "scores with normalized=False",
@@ -51072,10 +51262,13 @@
       "status": "no_reference"
     },
     "lm_forest": {
-      "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata",
+      "compares": "out-of-bag predictions of the Stata command and of R grf at the same seed and settings (worst refers to this pair)",
+      "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_grf_stata_grows_the_forest_of_grf",
+      "reason": "The command is the C++ engine of grf: with the same seed it returns the forest of the R package number by number. Our forest is another random draw; its equivalence with grf over seeds is tested against the R package and holds for this command by that identity.",
+      "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_lm_forest",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "stochastic",
+      "worst": 0.0
     },
     "lm_lin": {
       "compares": "estimate, SE, df, p-value, limits",
@@ -51559,16 +51752,21 @@
       "worst": null
     },
     "midas": {
-      "reason": "Mixed-frequency regression: no Stata implementation of the same estimand found.",
-      "searched": "search \"mixed data sampling\"; ssc describe midas is a diagnostic meta-analysis package, midasreg r(601)",
+      "compares": "coefficients and standard errors of the unrestricted model (weights='umidas')",
+      "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_midas_umidas_matches_umidas",
+      "reason": "The Stata package has no Almon or beta weight function; those are compared with R midasr.",
+      "reference": "umidas (bumidas-stata 1.0.0)",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "compared",
+      "worst": 1.1e-14
     },
     "midas_lags": {
-      "reason": "Mixed-frequency regression: no Stata implementation of the same estimand found.",
-      "searched": "search \"mixed data sampling\"; ssc describe midas is a diagnostic meta-analysis package, midasreg r(601)",
+      "compares": "six monthly lags of 90 quarters, missing values included",
+      "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_midas_lags_matches_mfcollapse",
+      "reference": "mfcollapse (bumidas-stata 1.0.0)",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "compared",
+      "worst": 0.0
     },
     "mirr": {
       "reason": "Modified internal rate of return: no R or Stata implementation of the same estimand found.",
@@ -51862,10 +52060,13 @@
       "status": "no_reference"
     },
     "multi_arm_forest": {
-      "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata",
+      "compares": "out-of-bag predictions of the Stata command and of R grf at the same seed and settings (worst refers to this pair)",
+      "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_grf_stata_grows_the_forest_of_grf",
+      "reason": "The command is the C++ engine of grf: with the same seed it returns the forest of the R package number by number. Our forest is another random draw; its equivalence with grf over seeds is tested against the R package and holds for this command by that identity.",
+      "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_multi_arm_causal_forest",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "stochastic",
+      "worst": 0.0
     },
     "multi_cutoff_rd": {
       "reason": "Same function object or thin alias/dispatcher of sp.rdmc; follow its entry.",
@@ -51880,10 +52081,13 @@
       "status": "no_reference"
     },
     "multi_regression_forest": {
-      "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata",
+      "compares": "out-of-bag predictions of the Stata command and of R grf at the same seed and settings (worst refers to this pair)",
+      "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_grf_stata_grows_the_forest_of_grf",
+      "reason": "The command is the C++ engine of grf: with the same seed it returns the forest of the R package number by number. Our forest is another random draw; its equivalence with grf over seeds is tested against the R package and holds for this command by that identity.",
+      "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_multi_regression_forest",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "stochastic",
+      "worst": 0.0
     },
     "multi_treatment": {
       "compares": "three potential-outcome means, their SEs, two effect SEs; R fit with the multinomial logit iterated to convergence (its default stop leaves 1.3e-6)",
@@ -51942,22 +52146,26 @@
       "worst": 1.4e-10
     },
     "network_components": {
-      "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
-      "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer",
+      "compares": "number and membership of the weak and strong components of four networks",
+      "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_network_components_matches_nwcomponents",
+      "reference": "nwcommands 3.66.0 (Grund, github.com/thomas-u-grund/nwcommands), nwcomponents",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "compared",
+      "worst": 0.0
     },
     "network_exposure": {
       "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
-      "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer",
+      "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands 3.66.0 (github.com/thomas-u-grund/nwcommands, checked 2026-12-31) has no estimator of exposure effects",
       "side": "Stata",
       "status": "no_reference"
     },
     "network_modularity": {
-      "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
-      "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer",
+      "compares": "modularity of a given partition at two resolutions",
+      "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_network_modularity_matches_nwmodularity",
+      "reference": "nwcommands 3.66.0 (Grund, github.com/thomas-u-grund/nwcommands), nwmodularity",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "compared",
+      "worst": 3e-15
     },
     "network_summary": {
       "compares": "density, diameter, mean path length, transitivity, average clustering (nodes with fewer than two neighbours count as 0 here, Stata leaves them out)",
@@ -52209,10 +52417,12 @@
       "status": "no_reference"
     },
     "pagerank": {
-      "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
-      "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer",
+      "compares": "scores with two damping factors, tie values used and ignored, on four networks",
+      "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_pagerank_matches_nwpagerank",
+      "reference": "nwcommands 3.66.0 (Grund, github.com/thomas-u-grund/nwcommands), nwpagerank",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "compared",
+      "worst": 5.1e-14
     },
     "panel_fgls": {
       "compares": "coefficients and SEs",
@@ -52608,10 +52818,13 @@
       "status": "no_reference"
     },
     "probability_forest": {
-      "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata",
+      "compares": "out-of-bag predictions of the Stata command and of R grf at the same seed and settings (worst refers to this pair)",
+      "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_grf_stata_grows_the_forest_of_grf",
+      "reason": "The command is the C++ engine of grf: with the same seed it returns the forest of the R package number by number. Our forest is another random draw; its equivalence with grf over seeds is tested against the R package and holds for this command by that identity.",
+      "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_probability_forest",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "stochastic",
+      "worst": 0.0
     },
     "profile_ci": {
       "compares": "95% profile limits after logit, probit and poisson at 5e-8; pllf's own grid-interpolated limits at 1e-6",
@@ -52754,10 +52967,13 @@
       "status": "no_reference"
     },
     "quantile_forest": {
-      "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata",
+      "compares": "out-of-bag predictions of the Stata command and of R grf at the same seed and settings (worst refers to this pair)",
+      "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_grf_stata_grows_the_forest_of_grf",
+      "reason": "The command is the C++ engine of grf: with the same seed it returns the forest of the R package number by number. Our forest is another random draw; its equivalence with grf over seeds is tested against the R package and holds for this command by that identity.",
+      "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_quantile_forest",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "stochastic",
+      "worst": 0.0
     },
     "queen_weights": {
       "compares": "0/1 matrix, 49 Columbus polygons",
@@ -52798,14 +53014,17 @@
       "worst": 1.6e-15
     },
     "rate": {
-      "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata",
+      "compares": "AUTOC and QINI on the scores of the command, with every rank in quantiles()",
+      "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_rate_matches_grf_rate_on_the_same_scores",
+      "reason": "The default grid of the command has ten points and approximates the sum over units by trapezoids; with every rank in the grid the two are equal. Its scores are those of grf_ate (see average_treatment_effect).",
+      "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_rate",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "compared",
+      "worst": 2e-15
     },
     "rate_split": {
       "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata",
+      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; grf_stata (GitHub, checked 2026-12-31) has the forests and their post-estimation but not this function",
       "side": "Stata",
       "status": "no_reference"
     },
@@ -53097,16 +53316,22 @@
       "worst": 4.7e-07
     },
     "recentered_iv": {
-      "reason": "Instrument tests and weak-IV sets: no R implementation of the same estimand found.",
-      "searched": "CRAN title search for redundancy, weak identification and serial-correlation tests; ivmodel, ivreg, skedastic titles read, no such test",
+      "compares": "coefficient with and without a covariate",
+      "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_recentered_iv_matches_formulaiv",
+      "reason": "The package reports bounds without standard errors; at eps = 1 the bounds coincide.",
+      "reference": "formulaiv 0.1.0 (R), eps = 1, equal probabilities",
       "side": "R",
-      "status": "no_reference"
+      "status": "compared",
+      "worst": 5.3e-13
     },
     "reciprocity": {
-      "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
-      "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer",
+      "compares": "share of reciprocated ties in four networks",
+      "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_reciprocity_matches_nwdyads",
+      "reason": "nwdyads reports the share of linked pairs that are mutual, r = M / (M + A). sp.reciprocity reports the share of ties, 2M / (2M + A) = 2r / (1 + r), as igraph does; the test applies that identity.",
+      "reference": "nwcommands 3.66.0 (Grund, github.com/thomas-u-grund/nwcommands), nwdyads",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "compared",
+      "worst": 1.8e-16
     },
     "reconcile": {
       "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
@@ -53121,10 +53346,13 @@
       "status": "no_reference"
     },
     "regression_forest": {
-      "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata",
+      "compares": "out-of-bag predictions of the Stata command and of R grf at the same seed and settings (worst refers to this pair)",
+      "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_grf_stata_grows_the_forest_of_grf",
+      "reason": "The command is the C++ engine of grf: with the same seed it returns the forest of the R package number by number. Our forest is another random draw; its equivalence with grf over seeds is tested against the R package and holds for this command by that identity.",
+      "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_regression_forest",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "stochastic",
+      "worst": 0.0
     },
     "relative_risk": {
       "compares": "Including zero-cell conventions.",
@@ -53574,10 +53802,13 @@
       "worst": null
     },
     "silverman_test": {
-      "reason": "Nonparametric tests and kernel regression of the np family: no Stata implementation of the same estimand found.",
-      "searched": "search \"nonparametric kernel conditional density\", \"critical bandwidth\"; npregress has no such test",
+      "compares": "critical bandwidth for one, two and three modes",
+      "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_silverman_critical_bandwidth_matches_stata",
+      "reason": "critiband1 prints the number of modes on a grid of bandwidths and agrees to its step of 0.001. The p-value is a bootstrap and is not compared here.",
+      "reference": "Bisection in Mata on the exact Gaussian density, official kdensity on both sides of the result, and critiband1 (SSC)",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "compared",
+      "worst": 2.3e-07
     },
     "simex": {
       "compares": "naive fit and the quadratic and linear extrapolation of a given path to 1e-6; simulated paths and estimates within sampling error, 20000 samples there and 5000 here, for least squares, logit and Poisson",
@@ -53968,10 +54199,13 @@
       "worst": 2.5e-15
     },
     "survival_forest": {
-      "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata",
+      "compares": "out-of-bag predictions of the Stata command and of R grf at the same seed and settings (worst refers to this pair)",
+      "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_grf_stata_grows_the_forest_of_grf",
+      "reason": "The command is the C++ engine of grf: with the same seed it returns the forest of the R package number by number. Our forest is another random draw; its equivalence with grf over seeds is tested against the R package and holds for this command by that identity.",
+      "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_survival_forest",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "stochastic",
+      "worst": 0.0
     },
     "survival_tmle": {
       "reason": "Targeted learning: no Stata implementation of the same estimand found.",
@@ -54074,10 +54308,12 @@
       "worst": 0.017
     },
     "synth_ttest": {
-      "reason": "Synthetic control variants: no Stata implementation of the same estimand found.",
-      "searched": "search \"synthetic control\", \"distributional synthetic\"; scul, npsynth, synth2 and allsynth are different estimators",
+      "compares": "debiased effect, standard error and interval with 2, 3 and 5 folds",
+      "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_synth_ttest_matches_scinference",
+      "reference": "scinference 0.1.0 (github.com/gorgeousfish/sc-inference), inference(ttest)",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "compared",
+      "worst": 1e-13
     },
     "synthdid_placebo": {
       "compares": "in time (sdid, sc, did) and in space (three methods, eight controls). In time the regularisation of the original fit is kept, as in R; sdid derives a new one unless zeta_omega(), zeta_lambda() and min_dec() are given (0.3% here)",
@@ -54310,10 +54546,13 @@
       "worst": null
     },
     "tvar": {
-      "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
-      "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)",
+      "compares": "threshold, total sum of squares, regime sizes, coefficients of a VAR(2)",
+      "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_tvar_matches_regress_at_the_least_squares_threshold",
+      "reason": "The command TVAR_2r on GitHub is no reference: it stacks the observations of a regime and lags the stack, so its lag is not the previous period.",
+      "reference": "Stata regress, one per regime and equation, over every candidate threshold",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "compared",
+      "worst": 2.1e-14
     },
     "tvecm_test": {
       "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
@@ -54343,7 +54582,7 @@
     },
     "two_stage_interference": {
       "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
-      "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer",
+      "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands 3.66.0 (github.com/thomas-u-grund/nwcommands, checked 2026-12-31) has no estimator of exposure effects",
       "side": "Stata",
       "status": "no_reference"
     },
@@ -54406,10 +54645,13 @@
       "status": "no_reference"
     },
     "variable_importance": {
-      "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-      "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata",
+      "compares": "importance of five covariates from the split counts of the same forest",
+      "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_importance_differs_by_the_normalisation_within_a_depth",
+      "reason": "The command weights the raw numbers of splits by depth, grf and StatsPAI the shares within each depth. The same split counts give both numbers to 1e-15 (same test).",
+      "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_variable_importance",
       "side": "Stata",
-      "status": "no_reference"
+      "status": "reference_numerics",
+      "worst": 0.32
     },
     "varma_impute": {
       "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
@@ -54441,7 +54683,7 @@
     },
     "weighted_conformal_prediction": {
       "reason": "Conformal inference: no Stata implementation of the same estimand found.",
-      "searched": "search \"conformal\" returned only ardlflex; conformal, conformalpred, cfcausal, predint r(601)",
+      "searched": "search \"conformal\" returned only ardlflex; conformal, cfcausal, predint r(601); conformalpred (SSC, since 2026-12-26) gives split intervals after regress and poisson only",
       "side": "Stata",
       "status": "no_reference"
     },

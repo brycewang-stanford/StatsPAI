@@ -1,0 +1,50 @@
+name: Parity catalogue scan
+
+# Which R and Stata packages appeared since the last look? The parity ledgers
+# say "no implementation was found" for some functions, which is true on the
+# day of the search only. scripts/parity_catalogue_scan.py prints the titles on
+# SSC, CRAN and GitHub that scripts/parity_catalogue/seen.json does not hold.
+#
+# New titles are normal and do not fail the run: they go to the job summary, to
+# be read once a month (docs/dev/handbook/parity.md, "After the closure").
+# A catalogue that cannot be read does fail it, because silence would look like
+# "nothing new".
+
+on:
+  schedule:
+    # Monthly, 05:23 UTC on the 1st
+    - cron: '23 5 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: New packages on SSC, CRAN and GitHub
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      - name: Scan
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          python scripts/parity_catalogue_scan.py > new_titles.txt
+          code=$?
+          cat new_titles.txt
+          { echo '```'; head -c 900000 new_titles.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" -eq 1 ]; then
+            echo "::notice title=Parity catalogue scan::New titles, see the job summary."
+            exit 0
+          fi
+          exit "$code"

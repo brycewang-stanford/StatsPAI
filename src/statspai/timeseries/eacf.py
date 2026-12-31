@@ -64,9 +64,10 @@ class EACFResult(ResultProtocolMixin):
         return self.summary()
 
 
-def _acf_at(w: np.ndarray, lag: int) -> float:
-    """Lag-``lag`` sample autocorrelation (mean removed, divisor ``n``)."""
-    wc = w - w.mean()
+def _acf_at(w: np.ndarray, lag: int, demean: bool = True) -> float:
+    """Lag-``lag`` sample autocorrelation (divisor ``n``), about the mean of
+    ``w`` or about zero."""
+    wc = w - w.mean() if demean else w
     denom = float(wc @ wc)
     if not denom > 0.0:
         raise NumericalInstability(
@@ -90,6 +91,7 @@ def eacf(
     y: Optional[str] = None,
     ar_max: int = 7,
     ma_max: int = 13,
+    demean_filtered: bool = True,
 ) -> EACFResult:
     """Extended sample autocorrelation function (Tsay and Tiao).
 
@@ -112,6 +114,14 @@ def eacf(
         Highest AR order (last row).
     ma_max : int, default 13
         Highest MA order (last column).
+    demean_filtered : bool, default True
+        Take the mean out of each filtered series before its
+        autocorrelation, as R TSA does. ``False`` takes the filtered series
+        about zero, as the Stata command ``eacf`` (SSC) does. The series
+        itself is always demeaned, so the two differ only by the small mean
+        that the filter leaves.
+
+        .. versionadded:: 1.70.0
 
     Returns
     -------
@@ -124,7 +134,8 @@ def eacf(
     The mean is removed first. The AR coefficients of row ``p`` come from
     OLS autoregressions without intercept, updated recursively as in TSA,
     and each autocorrelation of a filtered series is computed about its
-    own mean with divisor equal to its length. The ``'x'`` threshold
+    own mean (``demean_filtered=False``: about zero) with divisor equal to its
+    length. The ``'x'`` threshold
     ``2 / sqrt(n - p - q - 1)`` is a rough two-standard-error band, not a
     formal test; read the table for the vertex of the triangle of ``'o'``,
     and confirm the candidate orders by fitting them with
@@ -153,6 +164,11 @@ def eacf(
                 f"sp.eacf: {name}={val!r} is not a non-negative integer.",
                 recovery_hint="Use the defaults ar_max=7, ma_max=13.",
             )
+    if not isinstance(demean_filtered, (bool, np.bool_)):
+        raise MethodIncompatibility(
+            f"sp.eacf: demean_filtered={demean_filtered!r} is not True or False.",
+            recovery_hint="True follows R TSA, False the Stata command eacf.",
+        )
     nar = int(ar_max)
     if nar < 1:
         raise MethodIncompatibility(
@@ -202,7 +218,7 @@ def eacf(
             w = z[i:] - sum(
                 m2[j - 1, i - 1] * z[i - j : n - j] for j in range(1, i + 1)
             )
-            col[i] = _acf_at(np.asarray(w), count)
+            col[i] = _acf_at(np.asarray(w), count, bool(demean_filtered))
         table[:, count - 1] = col
         m1 = m2
     if not np.isfinite(table).all():

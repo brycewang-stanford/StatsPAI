@@ -10570,6 +10570,21 @@ def ceiling_gaps(index: Dict[str, Any]) -> List[str]:
     return sorted(gaps)
 
 
+#: Reasons that promise a comparison instead of ruling one out.
+_OPEN_KINDS = ("blocked", "reference_unavailable")
+CATALOGUE_SNAPSHOT = REPO_ROOT / "scripts" / "parity_catalogue" / "seen.json"
+
+
+def claim_basis(index: Dict[str, Any]) -> Dict[str, Any]:
+    """What the sentence of ``sp.parity_summary()["claim"]`` rests on: the day
+    the catalogues were last searched, and every entry still open."""
+    ledger = index.get("no_cross_language", {})
+    waiting = [fn for fn, meta in ledger.items() if meta.get("kind") in _OPEN_KINDS]
+    gaps = [*residual_gaps(index), *second_side_gaps(index), *ceiling_gaps(index)]
+    seen = json.loads(CATALOGUE_SNAPSHOT.read_text(encoding="utf-8"))
+    return {"searched_on": seen["searched_on"], "open": sorted({*gaps, *waiting})}
+
+
 # --------------------------------------------------------------------------- #
 #  Source parsers
 # --------------------------------------------------------------------------- #
@@ -11181,6 +11196,7 @@ def build_index() -> Tuple[Dict[str, Any], List[str]]:
         "residuals": _attach_residuals(by_fn),
         "second_side": second_side,
     }
+    index["claim"] = claim_basis(index)
     return index, warnings
 
 
@@ -11305,6 +11321,21 @@ def _family_coverage(
     return sorted(families.items(), key=lambda kv: -kv[1]["total"])
 
 
+def _claim_from_index(index: Dict[str, Any]) -> Dict[str, Any]:
+    from statspai.parity import build_claim
+
+    grade = {r["function"]: r for r in index["records"]}
+    rows = [
+        {
+            "function": fn,
+            "status": grade.get(fn, {}).get("status", "unverified"),
+            "sides": grade.get(fn, {}).get("sides", ()),
+        }
+        for fn in _registered_functions() or list(grade)
+    ]
+    return build_claim(rows, index["claim"], index["no_cross_language"])
+
+
 def render_parity_doc(index: Dict[str, Any], total_functions: int) -> str:
     records = index["records"]
     by_status: Dict[str, List[Dict[str, Any]]] = {}
@@ -11344,6 +11375,18 @@ def render_parity_doc(index: Dict[str, Any], total_functions: int) -> str:
     w("sp.parity_summary()           # honest coverage counts")
     w("```")
     w("")
+    claim = _claim_from_index(index)
+    if claim["holds"]:
+        w("## The claim")
+        w("")
+        # without the version, so that a release does not change this page
+        w("> " + claim["statement"].replace(f" {claim['version']} have", " have"))
+        w("")
+        w(
+            f"{claim['limit']} `sp.parity_summary()[\"claim\"]` builds the "
+            "sentence from the ledgers and returns none while an entry is open."
+        )
+        w("")
     w("## Taxonomy")
     w("")
     w("| grade | meaning |")

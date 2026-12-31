@@ -66,8 +66,8 @@
  },
  "synth_experimental_design": {
   "kind": "no_reference",
-  "reason": "A heuristic of StatsPAI's own: it ranks candidate units by the pre-period fit of their leave-one-out synthetic control. It is not the design of Abadie and Zhao, and no R or Stata package implements either.",
-  "checked": "CRAN metadata search: no package matches both 'synthetic control' and 'experimental design'; pscDesign is study design for personalised synthetic controls in clinical trials, another problem. The authors' replication code of Abadie and Zhao (github.com/jinglongzhao2/SCDesign, named in the module docstring) is a mixed-integer programme solved with Gurobi, not an R or Stata package, and solves another problem than this heuristic.",
+  "reason": "A heuristic of StatsPAI's own: it ranks candidate units by the pre-period fit of their leave-one-out synthetic control. It is not the design of Abadie and Zhao, which R coresynth implements, and no R or Stata package has this ranking.",
+  "checked": "2026-12-31: CRAN coresynth 1.2.0 (2026-11-18) has scm_design, the design of Abadie and Zhao: it chooses the treated and the control weights together and tests with blank periods, another problem than ranking units by fit. 2026-12-20: CRAN metadata search: no package matches both 'synthetic control' and 'experimental design'; pscDesign is study design for personalised synthetic controls in clinical trials, another problem. The authors' replication code of Abadie and Zhao (github.com/jinglongzhao2/SCDesign, named in the module docstring) is a mixed-integer programme solved with Gurobi, not an R or Stata package, and solves another problem than this heuristic.",
   "nearest_reference": "GeoLift::GeoLiftMarketSelection: market selection by simulated power, another criterion.",
   "evidence": "tests/reference_parity/test_dec20_synth_R_parity.py: the leave-one-out pre-period MSPE of every unit and the selected set against quadprog::solve.QP at 1e-9 (a check of the arithmetic, not a parity grade). tests/reference_parity/test_synth_rest_R_parity.py: ranking identity."
  },

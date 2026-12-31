@@ -1,0 +1,99 @@
+ego,alter,net
+castellani,barbadori,florentine
+ginori,albizzi,florentine
+guadagni,albizzi,florentine
+guadagni,bischeri,florentine
+lamberteschi,guadagni,florentine
+medici,acciaiuoli,florentine
+medici,albizzi,florentine
+medici,barbadori,florentine
+peruzzi,bischeri,florentine
+peruzzi,castellani,florentine
+ridolfi,medici,florentine
+salviati,medici,florentine
+salviati,pazzi,florentine
+strozzi,bischeri,florentine
+strozzi,castellani,florentine
+strozzi,peruzzi,florentine
+strozzi,ridolfi,florentine
+tornabuoni,guadagni,florentine
+tornabuoni,medici,florentine
+tornabuoni,ridolfi,florentine
+Actor 10,Actor 3,zachary
+Actor 11,Actor 5,zachary
+Actor 11,Actor 6,zachary
+Actor 11,Mr Hi,zachary
+Actor 12,Mr Hi,zachary
+Actor 13,Actor 4,zachary
+Actor 13,Mr Hi,zachary
+Actor 14,Actor 2,zachary
+Actor 14,Actor 3,zachary
+Actor 14,Actor 4,zachary
+Actor 14,Mr Hi,zachary
+Actor 17,Actor 6,zachary
+Actor 17,Actor 7,zachary
+Actor 18,Actor 2,zachary
+Actor 18,Mr Hi,zachary
+Actor 2,Mr Hi,zachary
+Actor 20,Actor 2,zachary
+Actor 20,Mr Hi,zachary
+Actor 22,Actor 2,zachary
+Actor 22,Mr Hi,zachary
+Actor 26,Actor 24,zachary
+Actor 26,Actor 25,zachary
+Actor 28,Actor 24,zachary
+Actor 28,Actor 25,zachary
+Actor 28,Actor 3,zachary
+Actor 29,Actor 3,zachary
+Actor 3,Actor 2,zachary
+Actor 3,Mr Hi,zachary
+Actor 30,Actor 24,zachary
+Actor 30,Actor 27,zachary
+Actor 31,Actor 2,zachary
+Actor 31,Actor 9,zachary
+Actor 32,Actor 25,zachary
+Actor 32,Actor 26,zachary
+Actor 32,Actor 29,zachary
+Actor 32,Mr Hi,zachary
+Actor 33,Actor 15,zachary
+Actor 33,Actor 16,zachary
+Actor 33,Actor 19,zachary
+Actor 33,Actor 21,zachary
+Actor 33,Actor 23,zachary
+Actor 33,Actor 24,zachary
+Actor 33,Actor 3,zachary
+Actor 33,Actor 30,zachary
+Actor 33,Actor 31,zachary
+Actor 33,Actor 32,zachary
+Actor 33,Actor 9,zachary
+Actor 4,Actor 2,zachary
+Actor 4,Actor 3,zachary
+Actor 4,Mr Hi,zachary
+Actor 5,Mr Hi,zachary
+Actor 6,Mr Hi,zachary
+Actor 7,Actor 5,zachary
+Actor 7,Actor 6,zachary
+Actor 7,Mr Hi,zachary
+Actor 8,Actor 2,zachary
+Actor 8,Actor 3,zachary
+Actor 8,Actor 4,zachary
+Actor 8,Mr Hi,zachary
+Actor 9,Actor 3,zachary
+Actor 9,Mr Hi,zachary
+John A,Actor 10,zachary
+John A,Actor 14,zachary
+John A,Actor 15,zachary
+John A,Actor 16,zachary
+John A,Actor 19,zachary
+John A,Actor 20,zachary
+John A,Actor 21,zachary
+John A,Actor 23,zachary
+John A,Actor 24,zachary
+John A,Actor 27,zachary
+John A,Actor 28,zachary
+John A,Actor 29,zachary
+John A,Actor 30,zachary
+John A,Actor 31,zachary
+John A,Actor 32,zachary
+John A,Actor 33,zachary
+John A,Actor 9,zachary

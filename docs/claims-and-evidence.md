@@ -9,7 +9,8 @@ page, documentation and MCP listing, and how each statement can be checked.
 A statement that cannot be checked here should not appear elsewhere. If you
 find one, please [open an issue](https://github.com/brycewang-stanford/StatsPAI/issues).
 
-Last reviewed: **2026-11-12**, StatsPAI 1.43.1. Counts are regenerated at each
+Last reviewed: **2026-12-31**, StatsPAI 1.69.0 (the agent clients were last
+tested on the dates given below). Counts are regenerated at each
 release; the commands give the live values.
 
 ## What StatsPAI is
@@ -58,9 +59,26 @@ the R package each is checked against. Every one of them is graded
 `bit-exact`; re-check with `sp.parity_status("<name>")` for each name in the
 table.
 
+**The sentence about the whole package** is built by the software, with its
+date:
+
+> As of 31 December 2026, 1,213 of the 1,356 estimators in StatsPAI 1.69.0
+> have been compared with a run of R or Stata, and each of the other 143 has a
+> recorded reason. Every difference above one part in a million is explained.
+
+`sp.parity_summary()["claim"]` returns it from the ledgers. It returns no
+sentence while an estimator has neither a comparison nor a recorded reason,
+while a difference above 1e-6 has no explanation, or while the other of the
+two programs has not been looked at; `claim["open"]` then names the functions.
+Two limits belong to it. A comparison covers the data and the options it ran,
+not every input. And "no counterpart" rests on a search of SSC, CRAN and the
+Stata repositories on GitHub on that date; new packages are looked for every
+month (`scripts/parity_catalogue_scan.py`).
+
 **Wording rule.** Say "matches Stata / R" only for a function graded
 `bit-exact` or `aligned`, and name the reference. Do not describe the whole
-package as "matching Stata and R".
+package as "matching Stata and R", and do not say "100% identical". For the
+package as a whole, use the sentence above and no other.
 
 ## Agent integration
 

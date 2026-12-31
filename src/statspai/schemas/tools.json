@@ -18512,6 +18512,11 @@
           "type": "integer",
           "x-statspai-source": "signature"
         },
+        "demean_filtered": {
+          "default": true,
+          "description": "Remove the mean of each filtered series before its autocorrelation (R TSA); False as Stata eacf (SSC)",
+          "type": "boolean"
+        },
         "ma_max": {
           "default": 13,
           "description": "Highest MA order (last column).",

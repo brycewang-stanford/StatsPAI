@@ -62,6 +62,32 @@ All notable changes to StatsPAI will be documented in this file.
 - `sp.logit`, `sp.probit`, `sp.cloglog` and `sp.ppmlhdfe` accept a cluster
   variable that mixes numbers and text. They stopped with a `TypeError`.
 
+### Added
+
+- **`sp.parity_summary()["claim"]`**: the sentence StatsPAI may say about its
+  alignment with R and Stata, in English and Chinese, counted from the
+  ledgers and dated. While an estimator has neither a comparison nor a
+  reason, a difference above 1e-6 has no explanation, or the other of the two
+  programs was not looked at, there is no sentence and `open` names the
+  functions.
+- **`sp.dyadic_regression(vce="multiway")`** gives the standard errors of
+  Stata `dyadclust`, which sums the clustered variances of the nodes with
+  small-sample factors. The default is unchanged.
+- **`sp.eacf(demean_filtered=False)`** gives the table of Stata's `eacf`,
+  which does not subtract the mean of the filtered series. The default, that
+  of R `TSA`, is unchanged.
+
+### Documentation
+
+- 46 functions that the parity ledger had called without a counterpart in the
+  other program do have one, and are now compared: 44 in Stata (the ten
+  forests of `grf_stata`, network statistics of `nwcommands`, `scinference`,
+  `contdid`, `disco`, `gvar` and others) and two in R (`fairlieR`,
+  `formulaiv`). No estimate changes. The earlier searches had mostly left out
+  GitHub. On 31 December 2026 the titles on SSC, on CRAN and of all 3,697
+  starred Stata repositories on GitHub were searched, and a monthly job lists
+  what is new.
+
 ## [1.69.0] — 2026-12-31
 
 ### ⚠️ Correctness fixes

@@ -393,6 +393,65 @@ def _ceiling_kind_counts() -> Dict[str, int]:
     return dict(sorted(counts.items()))
 
 
+def build_claim(
+    rows: List[Dict[str, Any]],
+    basis: Dict[str, Any],
+    reasons: Dict[str, Any],
+) -> Dict[str, Any]:
+    """The sentence StatsPAI may say about its alignment with R and Stata.
+
+    Counted from the ledgers. While an entry is open (an estimator without a
+    comparison and without a reason, a difference above 1e-6 without an
+    explanation, a second program not looked at) there is no sentence, only
+    the list of what is open.
+    """
+    import datetime as dt
+
+    from . import __version__
+
+    estimators = [r for r in rows if _stratum(r["function"]) == "estimator"]
+    compared = [r for r in estimators if r.get("status") in CROSS_LANGUAGE_STATUSES]
+    silent = [
+        r["function"]
+        for r in estimators
+        if r.get("status") not in CROSS_LANGUAGE_STATUSES
+        and r["function"] not in reasons
+    ]
+    waiting = sorted({*basis.get("open", ()), *silent})
+    searched = basis.get("searched_on")
+    out: Dict[str, Any] = {
+        "holds": bool(searched) and not waiting,
+        "as_of": searched,
+        "version": __version__,
+        "open": waiting,
+        "statement": None,
+        "statement_zh": None,
+        "limit": (
+            "A comparison covers the data and the options it ran, not every "
+            "input. That a function has no counterpart rests on a search of "
+            "SSC, CRAN and the Stata repositories on GitHub on that date."
+        ),
+    }
+    if not out["holds"]:
+        return out
+    total = len(estimators)
+    sides = count_reference_languages(r.get("sides") or () for r in compared)
+    n = sides["R_or_Stata"]
+    day = dt.date.fromisoformat(str(searched))
+    out["statement"] = (
+        f"As of {day.day} {day:%B} {day.year}, {n:,} of the {total:,} estimators "
+        f"in StatsPAI {__version__} have been compared with a run of R or Stata, "
+        f"and each of the other {total - n:,} has a recorded reason. Every "
+        "difference above one part in a million is explained."
+    )
+    out["statement_zh"] = (
+        f"截至 {day.year} 年 {day.month} 月 {day.day} 日，StatsPAI {__version__} 的 "
+        f"{total:,} 个估计量中，{n:,} 个与 R 或 Stata 实跑对照过，"
+        f"其余 {total - n:,} 个逐个写明原因；每一处超过百万分之一的差异都有解释。"
+    )
+    return out
+
+
 def parity_summary() -> Dict[str, Any]:
     """Headline counts of the parity matrix — the honest coverage snapshot.
 
@@ -415,6 +474,10 @@ def parity_summary() -> Dict[str, Any]:
     ``no_cross_language_by_kind`` counts the recorded reasons a function has
     no R / Stata grade (no implementation exists, the method is random by
     construction, the comparison is still open, and so on).
+    ``claim`` is the sentence these counts allow, in English and Chinese,
+    with the date of the last search for new R and Stata packages. While a
+    ledger entry is open, ``claim["holds"]`` is false, ``claim["open"]`` names
+    the entries and there is no sentence.
 
     Examples
     --------
@@ -432,6 +495,8 @@ def parity_summary() -> Dict[str, Any]:
     True
     >>> lang = s["estimators_by_reference_language"]
     >>> lang["R_or_Stata"] == lang["R"] + lang["Stata"] - lang["both"]
+    True
+    >>> s["claim"]["holds"] == (s["claim"]["statement"] is not None)
     True
     """
     rows = parity_matrix(fmt="records")
@@ -469,4 +534,7 @@ def parity_summary() -> Dict[str, Any]:
         "no_cross_language_by_kind": _ceiling_kind_counts(),
         "by_status": dict(sorted(by_status.items())),
         "by_source": dict(sorted(by_source.items())),
+        "claim": build_claim(
+            rows, _load_index().get("claim", {}), _no_cross_language()
+        ),
     }

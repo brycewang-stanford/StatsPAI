@@ -465,3 +465,41 @@ def test_summary_names_a_known_value_reference_without_contradicting_itself():
         function="fake_fn", status="analytical-only"
     ).summary()
     assert "no external software reference" in without_ref
+
+
+# --------------------------------------------------------------------------- #
+#  5. The claim
+# --------------------------------------------------------------------------- #
+
+
+def test_claim_is_counted_from_the_ledgers():
+    s = sp.parity_summary()
+    claim = s["claim"]
+    assert claim["holds"] and claim["open"] == []
+    total = s["denominators"]["estimator"]["total"]
+    compared = s["estimators_by_reference_language"]["R_or_Stata"]
+    for text in (claim["statement"], claim["statement_zh"]):
+        for number in (total, compared, total - compared):
+            assert f"{number:,}" in text
+        assert sp.__version__ in text
+    assert claim["as_of"][:4] in claim["statement"]
+
+
+def _claim(rows, reasons=(), **basis):
+    basis = {"searched_on": "2026-12-31", "open": [], **basis}
+    return parity_mod.build_claim(rows, basis, dict.fromkeys(reasons, {}))
+
+
+def test_claim_is_withheld_while_something_is_open():
+    done = {"function": "feols", "status": "bit-exact", "sides": ["R"]}
+    bare = {"function": "bridge", "status": "analytical-only"}
+    assert _claim([done, bare], ["bridge"])["statement"].startswith(
+        "As of 31 December 2026, 1 of the 2 estimators"
+    )
+    # an estimator with neither a comparison nor a reason
+    held = _claim([done, bare])
+    assert not held["holds"] and held["open"] == ["bridge"]
+    assert held["statement"] is None and held["statement_zh"] is None
+    # an entry the build found open, and a search that was never dated
+    assert _claim([done], open=["ivreg"])["open"] == ["ivreg"]
+    assert not _claim([done], searched_on=None)["holds"]

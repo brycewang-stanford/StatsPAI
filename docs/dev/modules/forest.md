@@ -16,3 +16,8 @@
 - `sp.causal_tree` 的生长停止规则（2026-12-28）：节点的最优分裂若降低准则就不分，即使下面还有有用的分裂，与 causalTree 一致（`ct`、`fit` 诚实与自适应共 280 棵随机小叶树逐叶相同）。`tstat` 不设这个下限。和 causalTree 对小叶子的树时要传 `minsplit=2`（它默认 20 行以下不分），并让估计样本是训练行的副本：我们要求估计样本在每片叶子里各有两行，causalTree 不要求。
 
 - **`sp.bcf_longitudinal` 仍是近似，2026-12-22 查过能不能对上 BCFLong**：论文（arXiv 2508.08418 第 2 节与算法 1）的模型是 `Y_ij = mu(K_ij, pi_i) + tau(W_i, t_ij) Z_i + T_ij alpha_i + e_ij`，两个森林都用软树（SoftBART）先验，处理在个体层面编码为 ±0.5，个体随机截距和时间斜率取高斯 / 逆 Wishart / horseshoe 先验，三段 Gibbs。作者仓库（无许可证，只读了 README，没读 R 源码）依赖 CRAN `SoftBart` 1.0.3（GPL，只能黑盒）；装进 `~/.statspai-rlib-dec22-rdbcf` 后原样跑它的 `examples/example_usage.R`（commit be21aed6）可以跑通，500 次迭代约 50 秒。卡在我们这边：`mcmc/trees.py` 是硬分裂 BART（只有 birth / death），没有软树采样器，用硬树写一个 `method="mcmc"` 也不是论文的先验，和 BCFLong 做 T3 比的是两个不同的模型，所以没做。要晋升需要：按论文独立写软树 BART、±0.5 编码、随机截距加斜率的 Gibbs 步与三种先验，再对 BCFLong 黑盒做 T3（两侧各 20 个种子 1000 + 100000k，界在生成脚本里事先写死）。docstring、`summary()`、卡片、注册描述都已写明是近似。
+
+## Stata 侧：`grf_stata`（2026-12-31）
+
+- `grf_stata` 是把 grf 的 C++ 源码编成 Stata 插件。种子和设置相同（`mtry`、`ci.group.size`、`fast.logrank` 要调回 grf 的默认）时，十种森林的袋外预测与 R `grf` 逐数相同，所以对 R 的种子等价结论对 Stata 也成立。
+- 它有两处偏离 grf：得分用 `W − W.hat` 的样本方差，而不是 `W.hat(1 − W.hat)`；变量重要性按深度加权原始分裂次数，而不是每层内的份额。我们跟 R，不改。

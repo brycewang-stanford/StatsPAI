@@ -16118,7 +16118,18 @@ def _build_registry() -> None:
                 "Tsay-Tiao extended sample autocorrelation table with x/o symbols for "
                 "ARMA order identification (TSA eacf)."
             ),
-            params=[],
+            params=[
+                ParamSpec(
+                    "demean_filtered",
+                    "bool",
+                    False,
+                    True,
+                    description=(
+                        "Remove the mean of each filtered series before its "
+                        "autocorrelation (R TSA); False as Stata eacf (SSC)"
+                    ),
+                ),
+            ],
             assumptions=[
                 "A gap-free, approximately stationary ARMA series",
                 "The 2/sqrt(n-p-q-1) band is a rough two-standard-error rule",
@@ -35343,6 +35354,18 @@ def _build_registry() -> None:
                 ParamSpec("i", "str", True, description="First-node id column"),
                 ParamSpec("j", "str", True, description="Second-node id column"),
                 ParamSpec("alpha", "float", False, 0.05),
+                ParamSpec(
+                    "vce",
+                    "str",
+                    False,
+                    "dyadic",
+                    description=(
+                        "'dyadic' weights each pair of dyads that share a node "
+                        "once; 'multiway' is the node-by-node decomposition with "
+                        "CR1 factors of Stata dyadclust"
+                    ),
+                    enum=["dyadic", "multiway"],
+                ),
             ],
             returns="DyadicRegressionResult",
             example=(

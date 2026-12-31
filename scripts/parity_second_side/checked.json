@@ -27,7 +27,7 @@
   "side": "Stata",
   "status": "no_reference",
   "reason": "Reinforcement learning, bandits and off-policy evaluation: no Stata implementation of the same estimand found.",
-  "searched": "search \"policy learning\" (opl, policytree call econml or do empirical welfare maximisation only)"
+  "searched": "search \"policy learning\" (opl, policytree call econml or do empirical welfare maximisation only); bbandits (SSC, read 2026-12-31) estimates by batched OLS, which is not among our methods"
  },
  "adjust_pvalues": {
   "side": "Stata",
@@ -123,12 +123,6 @@
   "reason": "Machine learning tools: no Stata implementation of the same estimand found.",
   "searched": "search \"association rules\" empty, \"neural network\" (SSC brain is random and has no fixed-start option), \"partial least squares\" (SSC pls builds composites), \"generalized additive\" (SSC gam needs a Windows executable)"
  },
- "assortativity": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
-  "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer"
- },
  "attributable_risk": {
   "side": "Stata",
   "status": "compared",
@@ -144,12 +138,6 @@
   "worst": null,
   "compares": "Worst-case and double-sampling estimators; the leebounds tie branch stays Stata only.",
   "evidence": "tests/reference_parity/test_attrition_bounds_parity.py"
- },
- "average_treatment_effect": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
  },
  "avg_comparisons": {
   "side": "Stata",
@@ -343,12 +331,6 @@
   "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
   "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
  },
- "best_linear_projection": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
- },
  "betel": {
   "side": "Stata",
   "status": "no_reference",
@@ -365,7 +347,7 @@
   "side": "R",
   "status": "no_reference",
   "reason": "Decomposition and quantile IV: no R implementation of the same estimand found.",
-  "searched": "CRAN title search: no fairlie, ivqte or gelbach package; b1x2 not on CRAN or in its archive"
+  "searched": "CRAN title search: no ivqte or gelbach package (fairlieR covers sp.fairlie only); b1x2 not on CRAN or in its archive"
  },
  "bf_anova": {
   "side": "Stata",
@@ -443,7 +425,7 @@
   "side": "Stata",
   "status": "no_reference",
   "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; grf_stata (GitHub, checked 2026-12-31) has the forests and their post-estimation but not this function"
  },
  "bma": {
   "side": "Stata",
@@ -497,12 +479,6 @@
   "compares": "Published coefficients, brackets around the Stata breakdown value.",
   "evidence": "tests/test_breakdown_pretest_from_moments.py::test_breakdown_of_published_coefficients"
  },
- "bunching": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Bunching: no Stata implementation of the same estimand found.",
-  "searched": "search \"bunching\": SSC/SJ st0684 identifies the elasticity by bounds and tobit, not the Chetty polynomial counterfactual; bunch_count r(601)"
- },
  "bvar": {
   "side": "Stata",
   "status": "compared",
@@ -510,18 +486,6 @@
   "worst": null,
   "compares": "Minnesota prior with fixed covariance.",
   "evidence": "tests/reference_parity/test_timeseries_R_parity.py::test_bvar_matches_stata_bayes_var_minnfixedcov"
- },
- "calibrate_cate": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
- },
- "calibration_test": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
  },
  "cardinality_match": {
   "side": "Stata",
@@ -533,13 +497,13 @@
   "side": "Stata",
   "status": "no_reference",
   "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; grf_stata (GitHub, checked 2026-12-31) has the forests and their post-estimation but not this function"
  },
  "cate_gain_curve": {
   "side": "R and Stata",
   "status": "no_reference",
   "reason": "Causal forests and grf post-processing: no R or Stata implementation of the same estimand found.",
-  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; grf_stata (GitHub, checked 2026-12-31) has the forests and their post-estimation but not this function"
  },
  "causal_discovery": {
   "side": "Stata",
@@ -552,12 +516,6 @@
   "status": "no_reference",
   "reason": "Reinforcement learning, bandits and off-policy evaluation: no Stata implementation of the same estimand found.",
   "searched": "search \"policy learning\" (opl, policytree call econml or do empirical welfare maximisation only)"
- },
- "causal_forest": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
  },
  "causal_impact": {
   "side": "Stata",
@@ -579,17 +537,11 @@
   "reference": "causal_survival_forest",
   "reason": "Same function object or thin alias of sp.causal_survival_forest; follow its entry."
  },
- "causal_survival_forest": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
- },
  "causal_tree": {
   "side": "Stata",
   "status": "no_reference",
   "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; grf_stata (GitHub, checked 2026-12-31) has the forests and their post-estimation but not this function"
  },
  "cdlz_bunching": {
   "side": "R",
@@ -602,12 +554,6 @@
   "status": "no_reference",
   "reason": "Spatial tools without a Stata version: no Stata implementation of the same estimand found.",
   "searched": "search \"spatial autocorrelation\", \"geographically weighted\"; ripley, geary, spreg r(601)"
- },
- "cgs_continuous_did": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Difference-in-differences variants: no Stata implementation of the same estimand found.",
-  "searched": "ssc describe panelmatch r(601); search \"panel matching\", \"matrix completion\", \"honest confidence\", \"triple difference\" (SSC lpddd, a stacked local projection), \"continuous treatment difference-in-differences\"; contdid, triplediff, qtet r(601); no Stata port of the method's reference package found"
  },
  "charma": {
   "side": "R",
@@ -659,12 +605,6 @@
   "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
   "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
  },
- "community_detection": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
-  "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer"
- },
  "compare_distributions": {
   "side": "Stata",
   "status": "no_reference",
@@ -675,7 +615,7 @@
   "side": "Stata",
   "status": "no_reference",
   "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; grf_stata (GitHub, checked 2026-12-31) has the forests and their post-estimation but not this function"
  },
  "conditional_density": {
   "side": "Stata",
@@ -683,35 +623,29 @@
   "reason": "Nonparametric tests and kernel regression of the np family: no Stata implementation of the same estimand found.",
   "searched": "search \"nonparametric kernel conditional density\", \"critical bandwidth\"; npregress has no such test"
  },
- "conformal": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Conformal inference: no Stata implementation of the same estimand found.",
-  "searched": "search \"conformal\" returned only ardlflex; conformal, conformalpred, cfcausal, predint r(601)"
- },
  "conformal_cate": {
   "side": "Stata",
   "status": "no_reference",
   "reason": "Conformal inference: no Stata implementation of the same estimand found.",
-  "searched": "search \"conformal\" returned only ardlflex; conformal, conformalpred, cfcausal, predint r(601)"
+  "searched": "search \"conformal\" returned only ardlflex; conformal, cfcausal, predint r(601); conformalpred (SSC, since 2026-12-26) gives split intervals after regress and poisson only"
  },
  "conformal_continuous": {
   "side": "Stata",
   "status": "no_reference",
   "reason": "Conformal inference: no Stata implementation of the same estimand found.",
-  "searched": "search \"conformal\" returned only ardlflex; conformal, conformalpred, cfcausal, predint r(601)"
+  "searched": "search \"conformal\" returned only ardlflex; conformal, cfcausal, predint r(601); conformalpred (SSC, since 2026-12-26) gives split intervals after regress and poisson only"
  },
  "conformal_counterfactual": {
   "side": "Stata",
   "status": "no_reference",
   "reason": "Conformal inference: no Stata implementation of the same estimand found.",
-  "searched": "search \"conformal\" returned only ardlflex; conformal, conformalpred, cfcausal, predint r(601)"
+  "searched": "search \"conformal\" returned only ardlflex; conformal, cfcausal, predint r(601); conformalpred (SSC, since 2026-12-26) gives split intervals after regress and poisson only"
  },
  "conformal_fair_ite": {
   "side": "Stata",
   "status": "no_reference",
   "reason": "Conformal inference: no Stata implementation of the same estimand found.",
-  "searched": "search \"conformal\" returned only ardlflex; conformal, conformalpred, cfcausal, predint r(601)"
+  "searched": "search \"conformal\" returned only ardlflex; conformal, cfcausal, predint r(601); conformalpred (SSC, since 2026-12-26) gives split intervals after regress and poisson only"
  },
  "conformal_ite": {
   "side": "Stata",
@@ -723,25 +657,13 @@
   "side": "Stata",
   "status": "no_reference",
   "reason": "Conformal inference: no Stata implementation of the same estimand found.",
-  "searched": "search \"conformal\" returned only ardlflex; conformal, conformalpred, cfcausal, predint r(601)"
+  "searched": "search \"conformal\" returned only ardlflex; conformal, cfcausal, predint r(601); conformalpred (SSC, since 2026-12-26) gives split intervals after regress and poisson only"
  },
  "conformal_ite_multidp": {
   "side": "Stata",
   "status": "no_reference",
   "reason": "Conformal inference: no Stata implementation of the same estimand found.",
-  "searched": "search \"conformal\" returned only ardlflex; conformal, conformalpred, cfcausal, predint r(601)"
- },
- "conformal_regression": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Conformal inference: no Stata implementation of the same estimand found.",
-  "searched": "search \"conformal\" returned only ardlflex; conformal, conformalpred, cfcausal, predint r(601)"
- },
- "conformal_synth": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Conformal inference: no Stata implementation of the same estimand found.",
-  "searched": "search \"conformal\" returned only ardlflex; conformal, conformalpred, cfcausal, predint r(601)"
+  "searched": "search \"conformal\" returned only ardlflex; conformal, cfcausal, predint r(601); conformalpred (SSC, since 2026-12-26) gives split intervals after regress and poisson only"
  },
  "confounder_tip": {
   "side": "Stata",
@@ -923,12 +845,6 @@
   "reason": "Reinforcement learning, bandits and off-policy evaluation: no R or Stata implementation of the same estimand found.",
   "searched": "search \"policy learning\" (opl, policytree call econml or do empirical welfare maximisation only)"
  },
- "discos": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Synthetic control variants: no Stata implementation of the same estimand found.",
-  "searched": "search \"synthetic control\", \"distributional synthetic\"; scul, npsynth, synth2 and allsynth are different estimators"
- },
  "disparity_decompose": {
   "side": "Stata",
   "status": "no_reference",
@@ -967,7 +883,7 @@
   "side": "Stata",
   "status": "no_reference",
   "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
-  "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer"
+  "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands 3.66.0 (github.com/thomas-u-grund/nwcommands, checked 2026-12-31) has no estimator of exposure effects"
  },
  "do_calculus_apply": {
   "side": "Stata",
@@ -1004,18 +920,6 @@
   "status": "no_reference",
   "reason": "Reinforcement learning, bandits and off-policy evaluation: no R or Stata implementation of the same estimand found.",
   "searched": "search \"policy learning\" (opl, policytree call econml or do empirical welfare maximisation only)"
- },
- "dyadic_regression": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Econometric tests without a command: no Stata implementation of the same estimand found.",
-  "searched": "search \"conditional moment test tobit\" (only st0011, archive r(601)), \"Goldfeld Quandt\", \"tF critical\", \"dyadic\", \"test instrument validity\", \"forecast combination\", \"instrumental variable power\"; tobcm, latest r(601)"
- },
- "eacf": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
-  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
  },
  "eb_moran": {
   "side": "Stata",
@@ -1117,12 +1021,6 @@
   "reason": "Experimental design and computer experiments: no Stata implementation of the same estimand found.",
   "searched": "search \"optimal design\", \"factorial design\", \"kriging\"; dopt, optex, factorial, morris, sobol, lhs r(601); SSC doptimal is for dose ranging only"
  },
- "fairlie": {
-  "side": "R",
-  "status": "no_reference",
-  "reason": "Decomposition and quantile IV: no R implementation of the same estimand found.",
-  "searched": "CRAN title search: no fairlie, ivqte or gelbach package; b1x2 not on CRAN or in its archive"
- },
  "fairness_audit": {
   "side": "Stata",
   "status": "no_reference",
@@ -1147,35 +1045,23 @@
   "reason": "Causal discovery and graph algebra: no R or Stata implementation of the same estimand found.",
   "searched": "SSC dag only simulates from a graph; ssc describe pcalg, tetrad, dagitty, causaldiscovery r(601); search \"directed acyclic graph\""
  },
- "florentine_families": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
-  "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer"
- },
  "focal_cate": {
   "side": "Stata",
   "status": "no_reference",
   "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
- },
- "forest_diagnostics": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; grf_stata (GitHub, checked 2026-12-31) has the forests and their post-estimation but not this function"
  },
  "forest_policy_tree": {
   "side": "Stata",
   "status": "no_reference",
   "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; grf_stata (GitHub, checked 2026-12-31) has the forests and their post-estimation but not this function"
  },
  "forest_support": {
   "side": "Stata",
   "status": "no_reference",
   "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; grf_stata (GitHub, checked 2026-12-31) has the forests and their post-estimation but not this function"
  },
  "fortified_pci": {
   "side": "Stata",
@@ -1253,13 +1139,13 @@
   "side": "Stata",
   "status": "no_reference",
   "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; grf_stata (GitHub, checked 2026-12-31) has the forests and their post-estimation but not this function"
  },
  "gelbach": {
   "side": "R",
   "status": "no_reference",
   "reason": "Decomposition and quantile IV: no R implementation of the same estimand found.",
-  "searched": "CRAN title search: no fairlie, ivqte or gelbach package; b1x2 not on CRAN or in its archive"
+  "searched": "CRAN title search: no ivqte or gelbach package (fairlieR covers sp.fairlie only); b1x2 not on CRAN or in its archive"
  },
  "genmatch": {
   "side": "Stata",
@@ -1278,12 +1164,6 @@
   "status": "no_reference",
   "reason": "Causal discovery and graph algebra: no Stata implementation of the same estimand found.",
   "searched": "SSC dag only simulates from a graph; ssc describe pcalg, tetrad, dagitty, causaldiscovery r(601); search \"directed acyclic graph\""
- },
- "get_scores": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
  },
  "geweke_diag": {
   "side": "Stata",
@@ -1351,18 +1231,6 @@
   "reason": "Mendelian randomisation beyond mrrobust: no Stata implementation of the same estimand found.",
   "searched": "net describe mrrobust lists mrmedian, mregger, mrmodal, mrivests, mvmr, mrleaveoneout only; grapple, mrpresso, mrsteiger r(601)"
  },
- "grf_calibration": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
- },
- "gvar": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
-  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
- },
  "gw_test": {
   "side": "R",
   "status": "no_reference",
@@ -1399,12 +1267,6 @@
   "reason": "Causal discovery and graph algebra: no Stata implementation of the same estimand found.",
   "searched": "SSC dag only simulates from a graph; ssc describe pcalg, tetrad, dagitty, causaldiscovery r(601); search \"directed acyclic graph\""
  },
- "hits": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
-  "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer"
- },
  "hmm": {
   "side": "Stata",
   "status": "no_reference",
@@ -1418,12 +1280,6 @@
   "worst": null,
   "compares": "Published coefficients, brackets around the Stata breakdown value.",
   "evidence": "tests/test_breakdown_pretest_from_moments.py::test_breakdown_of_published_coefficients"
- },
- "honest_variance": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
  },
  "hsic_test": {
   "side": "Stata",
@@ -1497,17 +1353,11 @@
   "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
   "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
  },
- "instrumental_forest": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
- },
  "interference_test": {
   "side": "Stata",
   "status": "no_reference",
   "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
-  "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer"
+  "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands 3.66.0 (github.com/thomas-u-grund/nwcommands, checked 2026-12-31) has no estimator of exposure effects"
  },
  "ips": {
   "side": "R and Stata",
@@ -1536,12 +1386,6 @@
   "worst": null,
   "compares": "The bundle's F, AR and estimates.",
   "evidence": "tests/reference_parity/test_iv_hdfe_stata_parity.py::test_iv_diag_bundle_reproduces_the_stata_panel"
- },
- "iv_forest": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
  },
  "iv_redundancy": {
   "side": "R",
@@ -1574,12 +1418,6 @@
   "worst": null,
   "compares": "Log-log interval.",
   "evidence": "tests/reference_parity/test_linear_model_extensions_parity.py::test_kaplan_meier_loglog_interval_matches_stata_sts"
- },
- "karate_club": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
-  "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer"
  },
  "keane_runkle": {
   "side": "R",
@@ -1656,12 +1494,6 @@
   "status": "no_reference",
   "reason": "Causal discovery and graph algebra: no Stata implementation of the same estimand found.",
   "searched": "SSC dag only simulates from a graph; ssc describe pcalg, tetrad, dagitty, causaldiscovery r(601); search \"directed acyclic graph\""
- },
- "lm_forest": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
  },
  "lmtp": {
   "side": "Stata",
@@ -1861,18 +1693,6 @@
   "reason": "Spatial tools without a Stata version: no Stata implementation of the same estimand found.",
   "searched": "search \"spatial autocorrelation\", \"geographically weighted\"; ripley, geary, spreg r(601)"
  },
- "midas": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Mixed-frequency regression: no Stata implementation of the same estimand found.",
-  "searched": "search \"mixed data sampling\"; ssc describe midas is a diagnostic meta-analysis package, midasreg r(601)"
- },
- "midas_lags": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Mixed-frequency regression: no Stata implementation of the same estimand found.",
-  "searched": "search \"mixed data sampling\"; ssc describe midas is a diagnostic meta-analysis package, midasreg r(601)"
- },
  "mirr": {
   "side": "R and Stata",
   "status": "no_reference",
@@ -2005,12 +1825,6 @@
   "reason": "Latent-variable and treatment ML models: no R implementation of the same estimand found.",
   "searched": "CRAN title search \"endogenous switching\", \"treatment\"; switchSelection covers linear outcomes only"
  },
- "multi_arm_forest": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
- },
  "multi_cutoff_rd": {
   "side": "Stata",
   "status": "alias",
@@ -2023,35 +1837,17 @@
   "reason": "Synthetic control variants: no Stata implementation of the same estimand found.",
   "searched": "search \"synthetic control\", \"distributional synthetic\"; scul, npsynth, synth2 and allsynth are different estimators"
  },
- "multi_regression_forest": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
- },
  "ndcg": {
   "side": "Stata",
   "status": "no_reference",
   "reason": "Machine learning tools: no Stata implementation of the same estimand found.",
   "searched": "search \"association rules\" empty, \"neural network\" (SSC brain is random and has no fixed-start option), \"partial least squares\" (SSC pls builds composites), \"generalized additive\" (SSC gam needs a Windows executable)"
  },
- "network_components": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
-  "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer"
- },
  "network_exposure": {
   "side": "Stata",
   "status": "no_reference",
   "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
-  "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer"
- },
- "network_modularity": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
-  "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer"
+  "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands 3.66.0 (github.com/thomas-u-grund/nwcommands, checked 2026-12-31) has no estimator of exposure effects"
  },
  "neural_net": {
   "side": "Stata",
@@ -2188,12 +1984,6 @@
   "status": "no_reference",
   "reason": "Instrument tests and weak-IV sets: no R implementation of the same estimand found.",
   "searched": "CRAN title search for redundancy, weak identification and serial-correlation tests; ivmodel, ivreg, skedastic titles read, no such test"
- },
- "pagerank": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
-  "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer"
  },
  "panel_match": {
   "side": "Stata",
@@ -2377,12 +2167,6 @@
   "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
   "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
  },
- "probability_forest": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
- },
  "proximal_regression": {
   "side": "Stata",
   "status": "no_reference",
@@ -2433,29 +2217,17 @@
   "reason": "Spatial tools without a Stata version: no Stata implementation of the same estimand found.",
   "searched": "search \"spatial autocorrelation\", \"geographically weighted\"; ripley, geary, spreg r(601)"
  },
- "quantile_forest": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
- },
  "raftery_diag": {
   "side": "Stata",
   "status": "no_reference",
   "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
   "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
  },
- "rate": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
- },
  "rate_split": {
   "side": "Stata",
   "status": "no_reference",
   "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; grf_stata (GitHub, checked 2026-12-31) has the forests and their post-estimation but not this function"
  },
  "rcar": {
   "side": "R",
@@ -2513,18 +2285,6 @@
   "compares": "Window sequence and tied scores.",
   "evidence": "tests/test_book_rd_practical.py; tests/test_book_dec05r2_misc.py"
  },
- "recentered_iv": {
-  "side": "R",
-  "status": "no_reference",
-  "reason": "Instrument tests and weak-IV sets: no R implementation of the same estimand found.",
-  "searched": "CRAN title search for redundancy, weak identification and serial-correlation tests; ivmodel, ivreg, skedastic titles read, no such test"
- },
- "reciprocity": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
-  "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer"
- },
  "reconcile": {
   "side": "Stata",
   "status": "no_reference",
@@ -2536,12 +2296,6 @@
   "status": "no_reference",
   "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
   "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
- },
- "regression_forest": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
  },
  "relative_risk": {
   "side": "Stata",
@@ -2713,12 +2467,6 @@
   "compares": "Continuity-corrected p-value.",
   "evidence": "tests/test_book_dec08_rank.py::TestSignrankCorrection::test_correction_matches_r"
  },
- "silverman_test": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Nonparametric tests and kernel regression of the np family: no Stata implementation of the same estimand found.",
-  "searched": "search \"nonparametric kernel conditional density\", \"critical bandwidth\"; npregress has no such test"
- },
  "sl_importance": {
   "side": "Stata",
   "status": "no_reference",
@@ -2835,12 +2583,6 @@
   "reason": "Reinforcement learning, bandits and off-policy evaluation: no Stata implementation of the same estimand found.",
   "searched": "search \"policy learning\" (opl, policytree call econml or do empirical welfare maximisation only)"
  },
- "survival_forest": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
- },
  "survival_tmle": {
   "side": "Stata",
   "status": "no_reference",
@@ -2880,12 +2622,6 @@
   "status": "no_reference",
   "reason": "Reinforcement learning, bandits and off-policy evaluation: no Stata implementation of the same estimand found.",
   "searched": "search \"policy learning\" (opl, policytree call econml or do empirical welfare maximisation only)"
- },
- "synth_ttest": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Synthetic control variants: no Stata implementation of the same estimand found.",
-  "searched": "search \"synthetic control\", \"distributional synthetic\"; scul, npsynth, synth2 and allsynth are different estimators"
  },
  "tF_adjustment": {
   "side": "Stata",
@@ -3001,12 +2737,6 @@
   "compares": "Recursion at given smoothing parameters.",
   "evidence": "tests/reference_parity/test_tssmooth_parity.py::test_hwinters_recursion_matches_r_holtwinters"
  },
- "tvar": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
-  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
- },
  "tvecm_test": {
   "side": "Stata",
   "status": "no_reference",
@@ -3029,7 +2759,7 @@
   "side": "Stata",
   "status": "no_reference",
   "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
-  "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer"
+  "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands 3.66.0 (github.com/thomas-u-grund/nwcommands, checked 2026-12-31) has no estimator of exposure effects"
  },
  "twostep_weakiv": {
   "side": "R",
@@ -3063,12 +2793,6 @@
   "reason": "Extreme values, copulas and risk: no Stata implementation of the same estimand found.",
   "searched": "search \"extreme value\", \"copula\", \"value at risk\"; copula, varrisk r(601); none of the listed modules computes these"
  },
- "variable_importance": {
-  "side": "Stata",
-  "status": "no_reference",
-  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
-  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
- },
  "varma_impute": {
   "side": "Stata",
   "status": "no_reference",
@@ -3093,7 +2817,7 @@
   "side": "Stata",
   "status": "no_reference",
   "reason": "Conformal inference: no Stata implementation of the same estimand found.",
-  "searched": "search \"conformal\" returned only ardlflex; conformal, conformalpred, cfcausal, predint r(601)"
+  "searched": "search \"conformal\" returned only ardlflex; conformal, cfcausal, predint r(601); conformalpred (SSC, since 2026-12-26) gives split intervals after regress and poisson only"
  },
  "weighted_rank": {
   "side": "Stata",

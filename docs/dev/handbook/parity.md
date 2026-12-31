@@ -67,6 +67,18 @@ Track A 只覆盖九十来个模块。分母里的其余估计器由两处数据
 - 新增对照的函数如果只比了一边，或容差宽于 1e-6，同一次提交里就要登记。
 - 对外查询用 `sp.parity_status(name)` 的 `residual` 与 `second_side`。
 
+#### 收口之后：对外怎么说，平时做什么（2026-12-31 起）
+
+对齐的收口工作已经做完。基准是「与 R 或 Stata 至少一边实跑对照过」，两边都要的不强求。
+
+- **对外的句子由软件生成，不手写数字**：`sp.parity_summary()["claim"]` 给出中英文各一句，带日期和版本。任何一条账没结清（没对照又没写原因、差异大于 1e-6 又没解释、只比过一边又没说明另一边），`holds` 就是 `False`，句子为空，`open` 列出是哪几个。改了账本要重跑 `build_parity_index.py`。
+- **不许说「100% 相同」「全部对齐」**。对照只覆盖跑过的数据和选项；「没有实现」只在检索那天成立。
+- **检索要读整份目录，不能只按关键词搜**。2026-12-31 复查发现 45 条「另一边没有」是错的，原因有三个：没查 GitHub，SSC 列表漏了页，主题过滤把 `grf_stata` 这样的包筛掉了。现在用 `scripts/parity_catalogue_scan.py` 读 SSC、CRAN 和 GitHub（有星的 Stata 仓库）。SSC 和 GitHub 不过滤，CRAN 按主题过滤。0 星仓库和个人网页不在内。
+- **以后只做增量**：每月 1 日 `parity-catalogue-scan.yml` 列出新出现的包。看一遍，算得出我们某个量的就实跑对照、改账本，然后 `--update` 存快照，日期随之更新。不再开全库对齐轮次。
+- **稳健性问题不叫对齐问题**：换单位、平移原点、行序、缺失值引起的错误，按普通 bug 修，记到 CHANGELOG，不重开对齐。
+- **同一个引擎的移植版**：先用同一种子比两边的输出。逐数相同，就把已有的种子等价结论用到另一边，不必重做模拟（例：`grf_stata` 与 R `grf`，见 `test_dayone_forest_parity.py`）。
+- 从 GitHub 取来的包：自带二进制的从源码编译再用；没有许可证或是 GPL 的只看帮助文件和输出，不读源码来写我们的实现。
+
 #### R 与 Stata 自己不一致时跟谁
 
 - **跟原方法作者维护的实现**，那个是 canonical reference；移植版是 bridge。CS-DiD 跟 R `did`（Callaway & Sant'Anna 自己写的），Stata `csdid` 是移植；HonestDiD 跟 Rambachan & Roth 的 R 包；DoubleML 跟 R / Python `DoubleML`，Stata `ddml` 是 bridge；`rdrobust` / `rddensity` 两边都是 Cattaneo 团队维护，两边都必须对。

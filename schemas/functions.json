@@ -17549,6 +17549,11 @@
           "x-statspai-role": "dataframe",
           "x-statspai-source": "signature"
         },
+        "demean_filtered": {
+          "default": true,
+          "description": "Remove the mean of each filtered series before its autocorrelation (R TSA); False as Stata eacf (SSC)",
+          "type": "boolean"
+        },
         "ma_max": {
           "default": 13,
           "description": "Highest MA order (last column).",
@@ -39938,6 +39943,15 @@
         },
         "j": {
           "description": "Second-node id column",
+          "type": "string"
+        },
+        "vce": {
+          "default": "dyadic",
+          "description": "'dyadic' weights each pair of dyads that share a node once; 'multiway' is the node-by-node decomposition with CR1 factors of Stata dyadclust",
+          "enum": [
+            "dyadic",
+            "multiway"
+          ],
           "type": "string"
         },
         "y": {

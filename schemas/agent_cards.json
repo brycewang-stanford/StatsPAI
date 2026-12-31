@@ -7184,7 +7184,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "track_a",
       "status": "aligned",
@@ -7426,6 +7427,7 @@
     "typical_n_min": 1000,
     "validation_notes": [
       "R parity module 13_causal_forest",
+      "Stata parity module 13_causal_forest",
       "Cross-language comparison (seed-replicated stochastic equivalence, T3) vs grf::causal_forest [R version 4.5.2 (2025-10-31), grf 2.6.1]; tolerance rel_est<=0.01, rel_se<=0.025; parity module 13_causal_forest -- tests/r_parity/13_causal_forest.py",
       "tests/external_parity/test_causalml_book.py",
       "tests/reference_parity/test_calibration_test_parity.py",
@@ -8056,7 +8058,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "aligned",
@@ -8278,7 +8281,8 @@
     "validation_notes": [
       "Cross-language comparison (seed-replicated stochastic equivalence, T3) vs R grf::instrumental_forest + average_treatment_effect (T3: seed-replicated equivalence, forests are random on both sides) [R version 4.5.2 (2025-10-31), grf 2.6.1]; tolerance TOST at 5%: |seed-mean difference| + 1.645 se < 0.1 grf sampling SE; observed bound 0.030 (difference 0.002 SE); mean reported SE within 0.1% of grf's -- tests/reference_parity/test_grf_family_seed_mc_equivalence.py",
       "tests/reference_parity/test_grf_family_statistical_parity.py",
-      "tests/reference_parity/test_opt27_forest_R_parity.py"
+      "tests/reference_parity/test_opt27_forest_R_parity.py",
+      "tests/reference_parity/test_dayone_forest_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -8308,7 +8312,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "aligned",
@@ -8520,7 +8525,8 @@
     "validation_notes": [
       "Cross-language comparison (seed-replicated stochastic equivalence, T3) vs R grf::multi_arm_causal_forest + average_treatment_effect (T3: seed-replicated equivalence) [R version 4.5.2 (2025-10-31), grf 2.6.1]; tolerance TOST at 5%, margin 0.1 grf sampling SE on each arm's average effect; observed bounds 0.041 and 0.039; mean reported SEs within 0.1% of grf's -- tests/reference_parity/test_grf_family_seed_mc_equivalence.py",
       "tests/reference_parity/test_grf_family_statistical_parity.py",
-      "tests/reference_parity/test_opt27_forest_R_parity.py"
+      "tests/reference_parity/test_opt27_forest_R_parity.py",
+      "tests/reference_parity/test_dayone_forest_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -8548,7 +8554,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "aligned",
@@ -8734,7 +8741,8 @@
     "validation_notes": [
       "Cross-language comparison (seed-replicated stochastic equivalence, T3) vs R grf::lm_forest, predictions at five test points (T3: seed-replicated equivalence, forests are random on both sides) [R version 4.5.2 (2025-10-31), grf 2.6.1]; tolerance TOST at 5%, margin 0.1 sampling SD of the prediction (SD of grf's prediction over 40 independent datasets from the design); second study, 300 seeds per engine: all cells pass, largest bound 0.052, largest seed-mean gap 0.032 sampling SD -- tests/reference_parity/test_grf_family_seed_mc_equivalence.py",
       "tests/reference_parity/test_grf_family_statistical_parity.py",
-      "tests/reference_parity/test_opt27_forest_R_parity.py"
+      "tests/reference_parity/test_opt27_forest_R_parity.py",
+      "tests/reference_parity/test_dayone_forest_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -8765,7 +8773,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "aligned",
@@ -8994,7 +9003,8 @@
     "validation_notes": [
       "Cross-language comparison (seed-replicated stochastic equivalence, T3) vs R grf::causal_survival_forest with average_treatment_effect and predict [R version 4.5.2 (2025-10-31), grf 2.6.1]; tolerance Welch TOST at 5%: 0.1 sampling SE for the average effect (observed upper bound 0.018), 5% for its mean standard error (0.2%), 0.1 sampling SD for the conditional effect at five points (0.043) -- tests/reference_parity/test_causal_survival_forest_seed_mc_equivalence.py",
       "tests/reference_parity/test_grf_family_statistical_parity.py",
-      "tests/reference_parity/test_opt27_csf_R_parity.py"
+      "tests/reference_parity/test_opt27_csf_R_parity.py",
+      "tests/reference_parity/test_dayone_forest_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -9032,7 +9042,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -9132,7 +9143,8 @@
     "stability": "stable",
     "typical_n_min": 1000,
     "validation_notes": [
-      "Cross-language parity (bit-exact) vs grf 2.6.1 variable_importance (decay 2, depth 4) from grf's split frequencies, for nine forest kinds [R version 4.5.2 (2025-10-31), grf 2.6.1]; tolerance 1e-12 absolute -- tests/reference_parity/test_grf_family_operator_parity.py"
+      "Cross-language parity (bit-exact) vs grf 2.6.1 variable_importance (decay 2, depth 4) from grf's split frequencies, for nine forest kinds [R version 4.5.2 (2025-10-31), grf 2.6.1]; tolerance 1e-12 absolute -- tests/reference_parity/test_grf_family_operator_parity.py",
+      "tests/reference_parity/test_dayone_forest_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -9160,7 +9172,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -9274,6 +9287,7 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs grf::test_calibration 2.6.1 (vcov.type HC3 default and HC1; with clusters, with and without equalize.cluster.weights), forest outputs held fixed [R version 4.5.2 (2025-10-31), grf 2.6.1, sandwich 3.1.1]; tolerance coef, se, t 1e-10 rel without clusters, 1e-9 rel with; one-sided p-value 1e-8 rel -- tests/reference_parity/test_ml_causal_R_parity.py",
+      "tests/reference_parity/test_dayone_forest_parity.py",
       "tests/reference_parity/test_grf_cluster_operator_parity.py",
       "tests/reference_parity/test_option_values_ols_R_parity.py"
     ],
@@ -9316,7 +9330,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -9432,7 +9447,8 @@
     "typical_n_min": 1000,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs grf 2.6.1 best_linear_projection (HC0 to HC3, clusters and equalized cluster weights; instrumental and causal survival scores), forest outputs held fixed [R version 4.5.2 (2025-10-31), grf 2.6.1, sandwich 3.1.1]; tolerance coefficients and SEs 1e-9 relative (observed <= 8.5e-15) with clusters; 1e-12 absolute on the family operators -- tests/reference_parity/test_grf_cluster_operator_parity.py",
-      "tests/external_parity/test_dml_irm_blp_parity.py"
+      "tests/external_parity/test_dml_irm_blp_parity.py",
+      "tests/reference_parity/test_dayone_forest_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -9460,7 +9476,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -9528,7 +9545,8 @@
     "stability": "stable",
     "typical_n_min": null,
     "validation_notes": [
-      "Cross-language parity (bit-exact) vs grf 2.6.1 get_scores (causal, instrumental, multi-arm and causal survival forests), forest outputs held fixed [R version 4.5.2 (2025-10-31), grf 2.6.1]; tolerance 1e-11 absolute elementwise (observed <= 2.3e-14) -- tests/reference_parity/test_grf_family_operator_parity.py"
+      "Cross-language parity (bit-exact) vs grf 2.6.1 get_scores (causal, instrumental, multi-arm and causal survival forests), forest outputs held fixed [R version 4.5.2 (2025-10-31), grf 2.6.1]; tolerance 1e-11 absolute elementwise (observed <= 2.3e-14) -- tests/reference_parity/test_grf_family_operator_parity.py",
+      "tests/reference_parity/test_dayone_forest_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -28021,7 +28039,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -28181,6 +28200,7 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R midasr::midas_r (nealmon with one and two parameters, nbeta, two regressors) and lm on mls (unrestricted) [R version 4.5.2 (2025-10-31), midasr 0.9]; tolerance coefficients and standard errors 1e-6 relative (observed 2e-8), sum of squares 1e-10, unrestricted MIDAS 1e-9 -- tests/reference_parity/test_dec20_ts2_parity.py",
+      "tests/reference_parity/test_dayone_second_side_parity.py",
       "tests/reference_parity/test_midas_parity.py",
       "tests/reference_parity/test_opt27_ts_more_R_parity.py",
       "tests/reference_parity/test_reference_stopping_points.py"
@@ -28210,7 +28230,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -28304,6 +28325,7 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R midasr::mls [R version 4.5.2 (2025-10-31), midasr 0.9]; tolerance identical values on every complete row -- tests/reference_parity/test_dec20_ts2_parity.py",
+      "tests/reference_parity/test_dayone_second_side_parity.py",
       "tests/reference_parity/test_midas_parity.py",
       "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py",
       "tests/reference_parity/test_parts_m2_ts_parity.py"
@@ -28336,7 +28358,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -28491,6 +28514,7 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R tsDyn::TVAR (nthresh = 1, mTh = 1) and TVAR.LRtest (test = '1vs') [R version 4.5.2 (2025-10-31), tsDyn 11.0.7]; tolerance threshold 1e-13, SSR / AIC / BIC / log-likelihood / LR statistic 1e-9 relative, coefficients 1e-9 relative with 1e-12 absolute (observed 2e-13) -- tests/reference_parity/test_ts3_closure_parity.py",
+      "tests/reference_parity/test_dayone_second_side_parity.py",
       "tests/reference_parity/test_opt27_ts_nonlinear_R_parity.py",
       "tests/reference_parity/test_tvar_parity.py"
     ],
@@ -38785,7 +38809,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -38865,6 +38890,11 @@
             "x-statspai-role": "dataframe",
             "x-statspai-source": "signature"
           },
+          "demean_filtered": {
+            "default": true,
+            "description": "Remove the mean of each filtered series before its autocorrelation (R TSA); False as Stata eacf (SSC)",
+            "type": "boolean"
+          },
           "ma_max": {
             "default": 13,
             "description": "Highest MA order (last column).",
@@ -38889,7 +38919,8 @@
     "validation_notes": [
       "tests/reference_parity/test_book_dec08_spectral_parity.py::test_eacf_matches_tsa: values to 1e-12 and identical symbols",
       "Cross-language parity (bit-exact) vs R TSA::eacf (table and x/o symbols) [R version 4.5.2 (2025-10-31), TSA 1.3.1]; tolerance 1e-11 absolute on the 6 x 9 table, 1e-9 absolute on the default 8 x 14 table; symbols identical -- tests/reference_parity/test_dec20_ts2_parity.py",
-      "tests/reference_parity/test_book_dec08_spectral_parity.py"
+      "tests/reference_parity/test_book_dec08_spectral_parity.py",
+      "tests/reference_parity/test_dayone_second_side_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -47216,7 +47247,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "aligned",
@@ -47330,6 +47362,7 @@
     "validation_notes": [
       "Cross-language parity (aligned) vs split: cfcausal::conformal; jackknife+ and CV+ (one row per fold): predictset::conformal_jackknife / conformal_cv; full: conformalInference::conformal.pred (grid search) [R version 4.5.2 (2025-10-31), cfcausal 0.2.1 (GitHub lihualei71/cfcausal e4ca670), conformalInference 1.1 (GitHub ryantibs/conformal 15c51c6), predictset 0.4.0]; tolerance split 1e-12 relative (observed <= 3e-15); jackknife+ and CV+ 1e-11 relative (observed 2e-14); full conformal: the ends rounded outwards to the reference's 999-point grid equal its ends to 1e-12 -- tests/reference_parity/test_conformal_regression_r_parity.py",
       "tests/external_parity/test_ding_linear_model.py",
+      "tests/reference_parity/test_dayone_second_side_parity.py",
       "tests/reference_parity/test_inferences_parity.py",
       "tests/reference_parity/test_linear_model_extensions_parity.py"
     ],
@@ -87836,7 +87869,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -87936,6 +87970,7 @@
     "typical_n_min": 500,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs cfcausal::conformal + predict.conformalSplit and the conformalCf_split steps (weighted, counterfactual, ite, regression split, cate and continuous kinds reached through the dispatcher) [R version 4.5.2 (2025-10-31), cfcausal 0.2.1 (GitHub lihualei71/cfcausal e4ca670), conformalInference 1.1 (GitHub ryantibs/conformal 15c51c6)]; tolerance 1e-12 relative on every band end and centre (observed <= 3e-15); infinite bands at the same test points -- tests/reference_parity/test_conformal_regression_r_parity.py",
+      "tests/reference_parity/test_dayone_second_side_parity.py",
       "tests/reference_parity/test_linear_model_extensions_parity.py",
       "tests/reference_parity/test_oct2026_fifth_pass.py",
       "API/unit contract evidence: tests/test_dispatchers_v150.py"
@@ -89403,6 +89438,7 @@
       "source": "reference_parity",
       "status": "analytical-only",
       "tests": [
+        "tests/reference_parity/test_dayone_second_side_parity.py",
         "tests/reference_parity/test_network_parity.py",
         "tests/reference_parity/test_opt27_multi_R_parity.py",
         "tests/reference_parity/test_side_s3_network_parity.py"
@@ -89496,7 +89532,7 @@
     "typical_n_min": null,
     "validation_notes": [
       "API/unit contract evidence: tests/test_network.py",
-      "Known-truth recovery (analytical-only) -- tests/reference_parity/test_network_parity.py"
+      "Known-truth recovery (analytical-only) -- tests/reference_parity/test_dayone_second_side_parity.py"
     ],
     "validation_status": "validated"
   },
@@ -89754,7 +89790,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "aligned",
@@ -89840,6 +89877,7 @@
     "validation_notes": [
       "API/unit contract evidence: tests/test_network.py",
       "Cross-language comparison (seed-replicated stochastic equivalence, T3) vs R igraph::cluster_louvain (T3: randomised on both sides) [dyadRobust 0.0.1.0001, ergm 4.12.0, igraph 2.3.3, sna 2.8]; tolerance T3, not T2: 200 seeded runs on karate have mean modularity within four combined standard errors of igraph's 200 runs (0.4157 vs 0.4145), and both reach the same maximum, 0.41979, the known optimum for this graph. -- tests/reference_parity/test_network_parity.py",
+      "tests/reference_parity/test_dayone_second_side_parity.py",
       "tests/reference_parity/test_opt27_multi_R_parity.py",
       "tests/reference_parity/test_option_values_ols_R_parity.py"
     ],
@@ -90139,7 +90177,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -90223,6 +90262,15 @@
             "description": "Second-node id column",
             "type": "string"
           },
+          "vce": {
+            "default": "dyadic",
+            "description": "'dyadic' weights each pair of dyads that share a node once; 'multiway' is the node-by-node decomposition with CR1 factors of Stata dyadclust",
+            "enum": [
+              "dyadic",
+              "multiway"
+            ],
+            "type": "string"
+          },
           "y": {
             "description": "Outcome column.",
             "type": "string",
@@ -90244,6 +90292,7 @@
     "validation_notes": [
       "API/unit contract evidence: tests/test_network.py",
       "Cross-language parity (bit-exact) vs R dyadRobust (Aronow-Samii-Assenova dyadic-robust variance) [dyadRobust 0.0.1.0001, ergm 4.12.0, igraph 2.3.3, sna 2.8]; tolerance Coefficients 7e-16 and standard errors 2e-15 on undirected and directed dyads, after the 1.28.0 fix to the shared-member weighting; also asserted against a brute-force construction of the definition. -- tests/reference_parity/test_network_parity.py",
+      "tests/reference_parity/test_dayone_second_side_parity.py",
       "tests/reference_parity/test_option_values_ols_R_parity.py"
     ],
     "validation_status": "certified"
@@ -107010,7 +107059,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "track_a",
       "status": "bit-exact",
@@ -107203,8 +107253,10 @@
     "typical_n_min": 500,
     "validation_notes": [
       "R parity module 80_contdid",
+      "Stata parity module 80_contdid",
       "Cross-language parity (bit-exact) vs contdid::cont_did [R version 4.5.2 (2025-10-31), contdid 0.1.3]; tolerance rel_est<=1e-06; parity module 80_contdid -- tests/r_parity/80_contdid.py",
       "tests/reference_parity/test_cgs_continuous_parity.py",
+      "tests/reference_parity/test_dayone_second_side_parity.py",
       "tests/reference_parity/test_opt27_did_cells_R_parity.py"
     ],
     "validation_status": "certified"
@@ -110178,7 +110230,8 @@
       },
       "sides": [
         "py",
-        "Stata"
+        "Stata",
+        "R"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -110430,6 +110483,7 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs Stata ivreghdfe on the recentred instrument (method 'recenter' and 'control') and ritest on 200 fixed permutations [Stata 18 MP, ivreg2 4.1.12, ivreghdfe 1.1.4, reghdfe 6.13.1, ritest 1.1.7]; tolerance 1e-8 relative on coefficient and SE (observed <= 3e-15); randomisation-inference count exact and observed statistic 1e-9 relative -- tests/reference_parity/test_recentered_iv_stata.py",
+      "tests/reference_parity/test_dayone_second_side_parity.py",
       "tests/reference_parity/test_option_values_iv_R_parity.py"
     ],
     "validation_status": "certified"
@@ -132678,7 +132732,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -132838,6 +132893,7 @@
     "validation_notes": [
       "tests/test_factor_mf_global_var.py: global matrices, responses, decomposition and persistence profile rebuilt by hand from the unit regressions. Not compared with an outside implementation.",
       "Cross-language parity (bit-exact) vs R GVARX::GVARest and GVAR_GF (unit VARX* coefficients, standard errors, residuals, stacked G0 / G1 / G2) [GVARX 1.4, R version 4.5.2 (2025-10-31)]; tolerance coefficients, standard errors (after the degrees-of-freedom factor) and stacked matrices 1e-9; residuals 1e-10 absolute -- tests/reference_parity/test_dec20_ts2_parity.py",
+      "tests/reference_parity/test_dayone_second_side_parity.py",
       "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py",
       "tests/reference_parity/test_option_values_ts_R_parity.py",
       "API/unit contract evidence: tests/test_factor_mf_global_var.py"
@@ -138573,7 +138629,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "aligned",
@@ -138700,6 +138757,7 @@
       "Critical bandwidths within 1e-5 of multimode 1.5 bw.crit, whose bisection stops there",
       "Monte Carlo rejection rates at 5%: 0.007 uncalibrated, 0.053 with calibration='hall-york'",
       "Cross-language parity (aligned) vs R multimode bw.crit [R 4.5.2, multimode 1.5]; tolerance critical bandwidths 1e-6 rel -- tests/reference_parity/test_np_semi_parity.py",
+      "tests/reference_parity/test_dayone_second_side_parity.py",
       "tests/reference_parity/test_opt27_np_R_parity.py",
       "tests/reference_parity/test_option_values_smooth_R_parity.py",
       "tests/reference_parity/test_tight_references_parity.py",
@@ -169077,7 +169135,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -169239,7 +169298,8 @@
     "stability": "stable",
     "typical_n_min": 15,
     "validation_notes": [
-      "Cross-language parity (bit-exact) vs scinference (Chernozhukov-Wuthrich-Zhu authors' package, GitHub kwuthrich/scinference 567c688): estimation_method='sc', permutation_method='mb' [R version 4.5.2 (2025-10-31), limSolve 2.0.3, quadprog 1.5.8, scinference 0.0.0.9000 567c6889ce0a1d269a62d415b88aa6baf723a3fe]; tolerance p-values exact (rank statistics); ATT 1e-9 rel (observed 9e-16); CI end points exact on the grid -- tests/reference_parity/test_synth_rest_R_parity.py"
+      "Cross-language parity (bit-exact) vs scinference (Chernozhukov-Wuthrich-Zhu authors' package, GitHub kwuthrich/scinference 567c688): estimation_method='sc', permutation_method='mb' [R version 4.5.2 (2025-10-31), limSolve 2.0.3, quadprog 1.5.8, scinference 0.0.0.9000 567c6889ce0a1d269a62d415b88aa6baf723a3fe]; tolerance p-values exact (rank statistics); ATT 1e-9 rel (observed 9e-16); CI end points exact on the grid -- tests/reference_parity/test_synth_rest_R_parity.py",
+      "tests/reference_parity/test_dayone_forest_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -169272,7 +169332,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -169439,6 +169500,7 @@
     "typical_n_min": 10,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R scinference::scinference(inference_method = 'ttest', estimation_method = 'sc'), the package of Chernozhukov, Wuthrich and Zhu [R version 4.5.2 (2025-10-31), scinference 0.0.0.9000]; tolerance estimate, standard error and both ends of the t interval 1e-9 relative (observed 4e-14) -- tests/reference_parity/test_dec20_synth_R_parity.py",
+      "tests/reference_parity/test_dayone_forest_parity.py",
       "tests/reference_parity/test_oct2026_reanchor_known_truth.py"
     ],
     "validation_status": "certified"
@@ -173590,7 +173652,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -173711,6 +173774,7 @@
     "typical_n_min": 1000,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R grf::test_calibration (HC3) with the forest held fixed; calibrated predictions built in R from grf's two coefficients [R version 4.5.2 (2025-10-31), grf 2.6.1]; tolerance 1e-10 relative on both coefficients and standard errors (observed 1e-15); 1e-12 absolute on the calibrated predictions -- tests/reference_parity/test_forest_ops_fixed_forest_parity.py",
+      "tests/reference_parity/test_dayone_forest_parity.py",
       "tests/reference_parity/test_opt27_fe_forest_parity.py",
       "tests/reference_parity/test_panel_forest_recovery.py"
     ],
@@ -173744,7 +173808,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -173853,6 +173918,7 @@
     "validation_notes": [
       "Cross-language parity (bit-exact) vs grf::test_calibration 2.6.1 (vcov.type HC3 default and HC1), forest outputs held fixed [R version 4.5.2 (2025-10-31), grf 2.6.1, sandwich 3.1.1]; tolerance coef, se, t 1e-10 rel (observed 1.1e-15); one-sided p-value 1e-8 rel (observed 1.6e-13) -- tests/reference_parity/test_ml_causal_R_parity.py",
       "tests/reference_parity/test_calibration_test_parity.py",
+      "tests/reference_parity/test_dayone_forest_parity.py",
       "tests/reference_parity/test_fe_forest_imputation_recovery.py",
       "tests/reference_parity/test_opt27_fe_forest_parity.py"
     ],
@@ -174026,7 +174092,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "aligned",
@@ -174171,7 +174238,8 @@
       "Cross-language parity (aligned) vs grf::rank_average_treatment_effect and rank_average_treatment_effect.fit 2.6.1 (AUTOC, QINI, TOC), forest outputs held fixed [R version 4.5.2 (2025-10-31), grf 2.6.1]; tolerance Point estimate (AUTOC, QINI) and TOC curve on q = 0.1..1 exact at 1e-10 rel (observed 4.6e-15), including a 30-group tied-priority case against rank_average_treatment_effect.fit. SE is T3: the analytic rank-corrected influence-function SE is compared with grf's half-sample bootstrap (R = 2000) at 6% rel (observed 2.6% AUTOC, 1.7% QINI). -- tests/reference_parity/test_ml_causal_R_parity.py",
       "tests/reference_parity/test_fe_forest_rate_recovery.py",
       "tests/reference_parity/test_forest_rate_honest_parity.py",
-      "tests/reference_parity/test_opt27_fe_forest_parity.py"
+      "tests/reference_parity/test_opt27_fe_forest_parity.py",
+      "tests/reference_parity/test_dayone_forest_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -174202,7 +174270,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -174278,6 +174347,7 @@
     "typical_n_min": 1000,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R grf::average_treatment_effect (target.sample='all') with the forest held fixed [R version 4.5.2 (2025-10-31), grf 2.6.1]; tolerance 1e-10 relative on the estimate and its standard error (observed 2e-16) -- tests/reference_parity/test_forest_ops_fixed_forest_parity.py",
+      "tests/reference_parity/test_dayone_forest_parity.py",
       "tests/reference_parity/test_forest_rate_honest_parity.py",
       "tests/reference_parity/test_ml_causal_R_parity.py",
       "tests/reference_parity/test_opt27_fe_forest_parity.py"
@@ -174311,7 +174381,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -174422,6 +174493,7 @@
     "typical_n_min": 1000,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs grf::average_treatment_effect 2.6.1 (target.sample all, treated, control, overlap), forest outputs held fixed [R version 4.5.2 (2025-10-31), grf 2.6.1]; tolerance estimate and std.err 1e-10 rel (observed 2.0e-15) -- tests/reference_parity/test_ml_causal_R_parity.py",
+      "tests/reference_parity/test_dayone_forest_parity.py",
       "tests/reference_parity/test_forest_ate_parity.py",
       "tests/reference_parity/test_opt27_fe_forest_parity.py"
     ],
@@ -174454,7 +174526,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -174535,6 +174608,7 @@
     "typical_n_min": 1000,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs base R summaries (mean, sd, IQR type 7, range, counts) of grf's out-of-bag predictions and propensities [R version 4.5.2 (2025-10-31), grf 2.6.1]; tolerance 1e-10 relative (observed 4e-16); minima, maxima and counts equal -- tests/reference_parity/test_forest_ops_fixed_forest_parity.py",
+      "tests/reference_parity/test_dayone_forest_parity.py",
       "tests/reference_parity/test_ml_causal_R_parity.py"
     ],
     "validation_status": "certified"
@@ -192069,7 +192143,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "aligned",
@@ -192228,7 +192303,8 @@
     "typical_n_min": 500,
     "validation_notes": [
       "Cross-language parity (aligned) vs R bunching::bunchit (binv = 'max', correct = FALSE) [R version 4.5.2 (2025-10-31), bunching 0.8.6]; tolerance 5e-9 absolute on the excess mass B, on every bin's counterfactual and on bunchit's normalised b rebuilt from StatsPAI's output (bunchit rounds to nine decimals; observed 3e-10) -- tests/reference_parity/test_bunching_closure_R_parity.py",
-      "tests/reference_parity/test_bunching_parity.py"
+      "tests/reference_parity/test_bunching_parity.py",
+      "tests/reference_parity/test_dayone_second_side_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -218513,7 +218589,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -218694,10 +218771,10 @@
     "typical_n_min": 15,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs DiSCos::DiSCo 0.1.4 (Gunsilius distributional synthetic controls), mixture = FALSE; mixture = TRUE vs GLPK on DiSCo's LP [CVXR 1.8.2, DiSCos 0.1.4, R version 4.5.2 (2025-10-31), Rglpk 0.6.5.1, pracma 2.4.6, quadprog 1.5.8]; tolerance quantile weights 1e-11 abs (observed 4.9e-13), counterfactual quantile functions 1e-10 rel, quantile effects 1e-10 abs (observed 1.9e-12); mixture LP weights vs GLPK 1e-12 abs, vs DiSCo's SCS solution 5e-6 abs (observed 7.1e-7) -- tests/reference_parity/test_did_synth_synthvar_parity.py",
+      "tests/reference_parity/test_dayone_second_side_parity.py",
       "tests/reference_parity/test_dec20_synth_R_parity.py",
       "tests/reference_parity/test_distributional_te_parity.py",
-      "tests/reference_parity/test_oct2026_fifth_pass.py",
-      "tests/reference_parity/test_oct2026_fourth_pass.py"
+      "tests/reference_parity/test_oct2026_fifth_pass.py"
     ],
     "validation_status": "certified"
   },
@@ -227755,7 +227832,8 @@
       },
       "sides": [
         "py",
-        "Stata"
+        "Stata",
+        "R"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -227900,6 +227978,7 @@
     "typical_n_min": 200,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs Stata fairlie 1.0.7 (Jann, SSC) [Stata 18.0 MP, fairlie 1.0.7 16jun2008 (SSC)]; tolerance tightly converged logit/probit: contributions and SEs 1e-12 rel (observed 4.5e-15 / 5.4e-14); at Stata's default logit tolerance contributions 1e-8 and SEs 1e-5 (observed 1.6e-10 / 1.6e-6) -- tests/reference_parity/test_decomp_qte_parity.py",
+      "tests/reference_parity/test_dayone_second_side_parity.py",
       "tests/reference_parity/test_decomposition_family_parity.py"
     ],
     "validation_status": "certified"
@@ -242007,7 +242086,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -242065,7 +242145,8 @@
     "stability": "stable",
     "typical_n_min": null,
     "validation_notes": [
-      "Cross-language parity (bit-exact) vs R igraph::reciprocity [dyadRobust 0.0.1.0001, ergm 4.12.0, igraph 2.3.3, sna 2.8]; tolerance Exact on a 40-node directed graph. -- tests/reference_parity/test_network_parity.py"
+      "Cross-language parity (bit-exact) vs R igraph::reciprocity [dyadRobust 0.0.1.0001, ergm 4.12.0, igraph 2.3.3, sna 2.8]; tolerance Exact on a 40-node directed graph. -- tests/reference_parity/test_network_parity.py",
+      "tests/reference_parity/test_dayone_second_side_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -242097,7 +242178,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -242156,7 +242238,8 @@
     "stability": "stable",
     "typical_n_min": null,
     "validation_notes": [
-      "Cross-language parity (bit-exact) vs R igraph::assortativity_degree [dyadRobust 0.0.1.0001, ergm 4.12.0, igraph 2.3.3, sna 2.8]; tolerance 1.2e-16 on karate. -- tests/reference_parity/test_network_parity.py"
+      "Cross-language parity (bit-exact) vs R igraph::assortativity_degree [dyadRobust 0.0.1.0001, ergm 4.12.0, igraph 2.3.3, sna 2.8]; tolerance 1.2e-16 on karate. -- tests/reference_parity/test_network_parity.py",
+      "tests/reference_parity/test_dayone_second_side_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -242188,7 +242271,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -242260,7 +242344,8 @@
     "stability": "stable",
     "typical_n_min": null,
     "validation_notes": [
-      "Cross-language parity (bit-exact) vs R igraph::components [dyadRobust 0.0.1.0001, ergm 4.12.0, igraph 2.3.3, sna 2.8]; tolerance Counts and sizes exact on a disconnected graph; weak and strong counts on the directed graph. -- tests/reference_parity/test_network_parity.py"
+      "Cross-language parity (bit-exact) vs R igraph::components [dyadRobust 0.0.1.0001, ergm 4.12.0, igraph 2.3.3, sna 2.8]; tolerance Counts and sizes exact on a disconnected graph; weak and strong counts on the directed graph. -- tests/reference_parity/test_network_parity.py",
+      "tests/reference_parity/test_dayone_second_side_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -242836,7 +242921,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -242915,6 +243001,7 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R igraph::page_rank (damping 0.85) [dyadRobust 0.0.1.0001, ergm 4.12.0, igraph 2.3.3, sna 2.8]; tolerance 5e-12 undirected, 1e-12 directed. -- tests/reference_parity/test_network_parity.py",
+      "tests/reference_parity/test_dayone_second_side_parity.py",
       "tests/reference_parity/test_opt27_multi_R_parity.py",
       "tests/reference_parity/test_option_gaps_misc_R_parity.py"
     ],
@@ -243051,7 +243138,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "aligned",
@@ -243125,6 +243213,7 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (aligned) vs R igraph::hits_scores [dyadRobust 0.0.1.0001, ergm 4.12.0, igraph 2.3.3, sna 2.8]; tolerance Hub and authority vectors are igraph's up to normalisation: L1 here (documented), max = 1 in igraph; the ratio is constant across nodes to 1e-11. -- tests/reference_parity/test_network_parity.py",
+      "tests/reference_parity/test_dayone_second_side_parity.py",
       "tests/reference_parity/test_opt27_multi_R_parity.py",
       "tests/reference_parity/test_option_gaps_misc_R_parity.py"
     ],
@@ -243159,7 +243248,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -243229,6 +243319,7 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R igraph::modularity [dyadRobust 0.0.1.0001, ergm 4.12.0, igraph 2.3.3, sna 2.8]; tolerance Exact for a fixed split and for igraph's own fast-greedy partition. -- tests/reference_parity/test_network_parity.py",
+      "tests/reference_parity/test_dayone_second_side_parity.py",
       "tests/reference_parity/test_option_values_ols_R_parity.py"
     ],
     "validation_status": "certified"
@@ -243261,7 +243352,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -243313,6 +243405,7 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R igraph::make_graph('Zachary') [dyadRobust 0.0.1.0001, ergm 4.12.0, igraph 2.3.3, sna 2.8]; tolerance Adjacency matrix identical. -- tests/reference_parity/test_network_parity.py",
+      "tests/reference_parity/test_dayone_second_side_parity.py",
       "tests/reference_parity/test_opt27_multi_R_parity.py",
       "tests/reference_parity/test_option_values_ols_R_parity.py",
       "tests/reference_parity/test_side_s3_network_parity.py"
@@ -243347,7 +243440,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "bit-exact",
@@ -243398,7 +243492,8 @@
     "stability": "stable",
     "typical_n_min": null,
     "validation_notes": [
-      "Cross-language parity (bit-exact) vs R ergm flomarriage [dyadRobust 0.0.1.0001, ergm 4.12.0, igraph 2.3.3, sna 2.8]; tolerance The 20 marriage ties are identical edge for edge; the Pucci isolate is omitted (15 nodes against 16), which is documented. -- tests/reference_parity/test_network_parity.py"
+      "Cross-language parity (bit-exact) vs R ergm flomarriage [dyadRobust 0.0.1.0001, ergm 4.12.0, igraph 2.3.3, sna 2.8]; tolerance The 20 marriage ties are identical edge for edge; the Pucci isolate is omitted (15 nodes against 16), which is documented. -- tests/reference_parity/test_network_parity.py",
+      "tests/reference_parity/test_dayone_second_side_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -244844,7 +244939,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "aligned",
@@ -245051,7 +245147,8 @@
     "typical_n_min": 1000,
     "validation_notes": [
       "Cross-language comparison (seed-replicated stochastic equivalence, T3) vs R grf::instrumental_forest + average_treatment_effect (T3: seed-replicated equivalence, forests are random on both sides) [R version 4.5.2 (2025-10-31), grf 2.6.1]; tolerance TOST at 5%: |seed-mean difference| + 1.645 se < 0.1 grf sampling SE; observed bound 0.030 -- tests/reference_parity/test_grf_family_seed_mc_equivalence.py",
-      "tests/reference_parity/test_oct2026_second_pass.py"
+      "tests/reference_parity/test_oct2026_second_pass.py",
+      "tests/reference_parity/test_dayone_forest_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -245085,7 +245182,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "aligned",
@@ -245273,7 +245371,8 @@
       "Cross-language comparison (seed-replicated stochastic equivalence, T3) vs R grf::regression_forest, predictions at five test points (T3: seed-replicated equivalence) [R version 4.5.2 (2025-10-31), grf 2.6.1]; tolerance TOST at 5%, margin 0.1 sampling SD of the prediction (SD of grf's prediction over 40 independent datasets from the design); all five points pass, largest bound 0.072 -- tests/reference_parity/test_grf_family_seed_mc_equivalence.py",
       "tests/reference_parity/test_forest_zero_weights_R_parity.py",
       "tests/reference_parity/test_oct2026_second_pass.py",
-      "tests/reference_parity/test_opt27_forest_R_parity.py"
+      "tests/reference_parity/test_opt27_forest_R_parity.py",
+      "tests/reference_parity/test_dayone_forest_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -245307,7 +245406,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "aligned",
@@ -245496,7 +245596,8 @@
     "validation_notes": [
       "Cross-language comparison (seed-replicated stochastic equivalence, T3) vs R grf::multi_regression_forest, predictions at five test points (T3: seed-replicated equivalence, forests are random on both sides) [R version 4.5.2 (2025-10-31), grf 2.6.1]; tolerance TOST at 5%, margin 0.1 sampling SD of the prediction (SD of grf's prediction over 40 independent datasets from the design); second study, 300 seeds per engine: all cells pass, largest bound 0.068, largest seed-mean gap 0.034 sampling SD -- tests/reference_parity/test_grf_family_seed_mc_equivalence.py",
       "tests/reference_parity/test_oct2026_second_pass.py",
-      "tests/reference_parity/test_opt27_forest_R_parity.py"
+      "tests/reference_parity/test_opt27_forest_R_parity.py",
+      "tests/reference_parity/test_dayone_forest_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -245530,7 +245631,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "aligned",
@@ -245718,7 +245820,8 @@
     "typical_n_min": 1000,
     "validation_notes": [
       "Cross-language comparison (seed-replicated stochastic equivalence, T3) vs R grf::probability_forest, predictions at five test points (T3: seed-replicated equivalence, forests are random on both sides) [R version 4.5.2 (2025-10-31), grf 2.6.1]; tolerance TOST at 5%, margin 0.1 sampling SD of the prediction (SD of grf's prediction over 40 independent datasets from the design); second study, 300 seeds per engine: all cells pass, largest bound 0.040, largest seed-mean gap 0.015 sampling SD -- tests/reference_parity/test_grf_family_seed_mc_equivalence.py",
-      "tests/reference_parity/test_oct2026_second_pass.py"
+      "tests/reference_parity/test_oct2026_second_pass.py",
+      "tests/reference_parity/test_dayone_forest_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -245752,7 +245855,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "aligned",
@@ -245952,7 +246056,8 @@
     "typical_n_min": 1000,
     "validation_notes": [
       "Cross-language comparison (seed-replicated stochastic equivalence, T3) vs R grf::quantile_forest, predictions at five test points (T3: seed-replicated equivalence, forests are random on both sides) [R version 4.5.2 (2025-10-31), grf 2.6.1]; tolerance TOST at 5%, margin 0.1 sampling SD of the prediction (SD of grf's prediction over 40 independent datasets from the design); second study, 300 seeds per engine: all cells pass, largest bound 0.089, largest seed-mean gap 0.033 sampling SD -- tests/reference_parity/test_grf_family_seed_mc_equivalence.py",
-      "tests/reference_parity/test_grf_family_statistical_parity.py"
+      "tests/reference_parity/test_grf_family_statistical_parity.py",
+      "tests/reference_parity/test_dayone_forest_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -245986,7 +246091,8 @@
       },
       "sides": [
         "py",
-        "R"
+        "R",
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "aligned",
@@ -246178,7 +246284,8 @@
       "Cross-language comparison (seed-replicated stochastic equivalence, T3) vs R grf::survival_forest, Kaplan-Meier S(t | x) at five test points and three times (T3: seed-replicated equivalence) [R version 4.5.2 (2025-10-31), grf 2.6.1]; tolerance TOST at 5%, margin 0.1 sampling SD of the prediction (SD of grf's prediction over 40 independent datasets from the design); all fifteen cells pass, largest bound 0.088 -- tests/reference_parity/test_grf_family_seed_mc_equivalence.py",
       "tests/reference_parity/test_grf_family_statistical_parity.py",
       "tests/reference_parity/test_opt27_csf_R_parity.py",
-      "tests/reference_parity/test_opt27_forest_R_parity.py"
+      "tests/reference_parity/test_opt27_forest_R_parity.py",
+      "tests/reference_parity/test_dayone_forest_parity.py"
     ],
     "validation_status": "certified"
   },

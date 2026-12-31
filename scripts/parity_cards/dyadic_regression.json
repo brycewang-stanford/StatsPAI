@@ -1,0 +1,102 @@
+{
+  "programs": {
+    "Stata": {
+      "status": "compared",
+      "reference": "dyadclust: regress y x1 x2, ego(i) alter(j)",
+      "version": "dyadclust 1.0 (22mar2021), Stata 18 MP",
+      "evidence": [
+        "tests/reference_parity/test_dayone_second_side_parity.py::test_dyadic_regression_multiway_matches_dyadclust_and_sandwich"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/dayone_causal_Stata.csv",
+        "tests/reference_parity/_fixtures/dayone_dyad_und.csv",
+        "tests/reference_parity/_fixtures/dayone_dyad_dir.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_dayone_causal.do"
+    },
+    "R": {
+      "status": "compared",
+      "reference": "sum over the nodes of sandwich::vcovCL(type = 'HC1') less (N - 1) sandwich::vcovHC(type = 'HC1'); dyadRobust for vce='dyadic'",
+      "version": "sandwich 3.1.1",
+      "evidence": [
+        "tests/reference_parity/test_dayone_second_side_parity.py::test_dyadic_regression_multiway_matches_dyadclust_and_sandwich",
+        "tests/reference_parity/test_dayone_second_side_parity.py::test_dyadic_regression_dyadic_matches_dyadrobust"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/dayone_dyad_R.csv",
+        "tests/reference_parity/_fixtures/dayone_dyad_und.csv",
+        "tests/reference_parity/_fixtures/dayone_dyad_dir.csv",
+        "tests/reference_parity/_fixtures/network_R.json",
+        "tests/reference_parity/_fixtures/network_dyad_und.csv",
+        "tests/reference_parity/_fixtures/network_dyad_dir.csv"
+      ],
+      "generator": [
+        "tests/reference_parity/_fixtures/_generate_dayone_dyad_R.R",
+        "tests/reference_parity/_fixtures/_generate_network_R.R"
+      ]
+    }
+  },
+  "quantities": {
+    "estimate": "tests/reference_parity/test_dayone_second_side_parity.py::test_dyadic_regression_multiway_matches_dyadclust_and_sandwich",
+    "std_error": "tests/reference_parity/test_dayone_second_side_parity.py::test_dyadic_regression_multiway_matches_dyadclust_and_sandwich",
+    "interval": "tests/reference_parity/test_dayone_second_side_parity.py::test_dyadic_regression_multiway_matches_dyadclust_and_sandwich",
+    "p_value": "none: the normal p-value of coef / se_dyadic, both compared; the formula is that of vce='dyadic'"
+  },
+  "options_not_compared": {},
+  "measured": {
+    "tests": {
+      "tests/reference_parity/test_dayone_second_side_parity.py::test_dyadic_regression_dyadic_matches_dyadrobust[dir]": {
+        "n": 4,
+        "worst": 1.6993979208255616e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_dayone_second_side_parity.py::test_dyadic_regression_dyadic_matches_dyadrobust[und]": {
+        "n": 4,
+        "worst": 1.0059885211074054e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_dayone_second_side_parity.py::test_dyadic_regression_multiway_matches_dyadclust_and_sandwich[dir]": {
+        "n": 18,
+        "worst": 3.475927304801908e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_dayone_second_side_parity.py::test_dyadic_regression_multiway_matches_dyadclust_and_sandwich[und]": {
+        "n": 18,
+        "worst": 8.081157620062827e-15,
+        "outcome": "passed"
+      }
+    },
+    "calls": [
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "covariates": "<list>",
+        "i": "'i'",
+        "j": "'j'",
+        "vce": "'dyadic'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "covariates": "<list>",
+        "i": "'i'",
+        "j": "'j'",
+        "vce": "'multiway'"
+      }
+    ],
+    "unread": [],
+    "inputs": {
+      "tests/reference_parity/_fixtures/_generate_dayone_causal.do": "a1ffe4a6daf31ba12a3af5e5e5d1975ca7c36cda307f0f3133273de6e7a4291f",
+      "tests/reference_parity/_fixtures/_generate_dayone_dyad_R.R": "1d3e6aad8a8fab56689b369b1e23e5a49c76cde014d5f9d7a786b81268c08950",
+      "tests/reference_parity/_fixtures/_generate_network_R.R": "3e304ebb472e617139e6f3f8e9b65d2c5915f4e8e7f04b882bdb0dac356e331f",
+      "tests/reference_parity/_fixtures/dayone_causal_Stata.csv": "665eca9c063100526404a69dd4539d99ad2f978f0f3525baecf230cee81df5b4",
+      "tests/reference_parity/_fixtures/dayone_dyad_R.csv": "20f6a9a6a8748c3fc0109320a3b90b325ce1af8c86018ca29f5fb8f259922451",
+      "tests/reference_parity/_fixtures/dayone_dyad_dir.csv": "a1951b731792ba8b956946d81ab434a7c8eb0700ff059774af1fb5cb6cced153",
+      "tests/reference_parity/_fixtures/dayone_dyad_und.csv": "436587a708bb3b8c29c876e22b1c77dad758f6d1ca940613ab76c958277b895a",
+      "tests/reference_parity/_fixtures/network_R.json": "9b0777f34040cee9d6bfabb577f018e46d6075380b6b9c19ef9168a9f7bcd750",
+      "tests/reference_parity/_fixtures/network_dyad_dir.csv": "4719d3a0e6a0ca9a726a41799e34d7d05db11ab9f7de421209742597fd394679",
+      "tests/reference_parity/_fixtures/network_dyad_und.csv": "88b48e2d7c0ce0cab5917e5b863a0261fb887a125b8cbe58744bbfbf9488508f",
+      "tests/reference_parity/test_dayone_second_side_parity.py": "7509108dcde7c79b15c7e644660323a8a900d8f3f5b5cfe2cf131333ae6515cc"
+    }
+  }
+}

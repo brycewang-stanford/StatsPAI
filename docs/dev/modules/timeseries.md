@@ -156,3 +156,7 @@
 - **只属于某个模型的先验和搜索参数，用在别的模型上一律拒绝（2026-12-28）**：`bvar(ssvs_scales=, ssvs_prob=)` 要 `prior='ssvs'`，`bayes_garch(nu_prior=)` 要 t 分布，`bayes_ucm(phi_prior=, cycle_initial=)` 要 `cycle=`、`drift_prior=` 要 `trend='rwdrift'`，`bayes_vecm(space_tau=, shrink=)` 要 `prior='space'`，`tvp_var(sigma0=)` 要 `method='forgetting'`，`mgarch(p=, q=)` 不用于 `ewma` / `cholesky`，`arima(max_p= 等)` 要 `auto=True`。以前是收下不用、不作声。
 - **`sp.stl` 用自己的计算核心（⚠️，2026-12-28，`_stl_core.py`）**：移植自 statsmodels（BSD，声明在 `THIRD_PARTY_NOTICES.md`），因为它的引擎拒绝不大于周期的低通窗口，而 R 在周期为奇数时取周期本身。1,100 多组设置与 statsmodels 一致到舍入，奇数周期与 R 到 1e-9。
 - **R `stl(robust = TRUE)` 在样本量为偶数时约十分之一的序列用错中位数**（R 4.5.2，300 条模拟序列里 31 条，奇数时 0 条）。从它返回的权重可以反推出尺度。对照稳健拟合时一律用奇数长度，不要改我们的权重去贴它。
+
+## `sp.eacf` 的两种口径（2026-12-31）
+
+默认跟 R `TSA::eacf`：过滤后的残差先减均值再算自相关。Stata SSC 的 `eacf` 不减，用 `demean_filtered=False`。两边都对到 1e-12。

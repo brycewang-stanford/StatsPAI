@@ -125,6 +125,9 @@ res = sp.dyadic_regression(df, y="trade", covariates=["log_dist", "shared_lang"]
 res.coefficients[["variable", "coef", "se_dyadic", "se_classical"]]
 ```
 
+The default is the estimator of R `dyadRobust`. For the numbers of Stata
+`dyadclust`, which adds small-sample factors, pass `vce="multiway"`.
+
 ## Network formation (ERGM)
 
 `sp.ergm` fits exponential random graph models by maximum pseudo-likelihood

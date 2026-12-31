@@ -1,0 +1,408 @@
+{
+ "pagerank": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "nwcommands 3.66.0 (Grund, github.com/thomas-u-grund/nwcommands), nwpagerank",
+  "worst": 5.1e-14,
+  "compares": "scores with two damping factors, tie values used and ignored, on four networks",
+  "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_pagerank_matches_nwpagerank"
+ },
+ "hits": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "nwcommands 3.66.0 (Grund, github.com/thomas-u-grund/nwcommands), nwhits",
+  "worst": 5.8e-14,
+  "compares": "hub and authority scores, tie values used and ignored, on four networks",
+  "reason": "nwhits scales the scores to unit length and sp.hits to unit sum, as networkx does: one constant per network, divided out in the test.",
+  "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_hits_matches_nwhits"
+ },
+ "network_components": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "nwcommands 3.66.0 (Grund, github.com/thomas-u-grund/nwcommands), nwcomponents",
+  "worst": 0.0,
+  "compares": "number and membership of the weak and strong components of four networks",
+  "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_network_components_matches_nwcomponents"
+ },
+ "network_modularity": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "nwcommands 3.66.0 (Grund, github.com/thomas-u-grund/nwcommands), nwmodularity",
+  "worst": 3e-15,
+  "compares": "modularity of a given partition at two resolutions",
+  "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_network_modularity_matches_nwmodularity"
+ },
+ "assortativity": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "nwcommands 3.66.0 (Grund, github.com/thomas-u-grund/nwcommands), nwassortativity",
+  "worst": 2.4e-14,
+  "compares": "degree assortativity of two undirected and two directed networks",
+  "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_assortativity_matches_nwassortativity"
+ },
+ "reciprocity": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "nwcommands 3.66.0 (Grund, github.com/thomas-u-grund/nwcommands), nwdyads",
+  "worst": 1.8e-16,
+  "compares": "share of reciprocated ties in four networks",
+  "reason": "nwdyads reports the share of linked pairs that are mutual, r = M / (M + A). sp.reciprocity reports the share of ties, 2M / (2M + A) = 2r / (1 + r), as igraph does; the test applies that identity.",
+  "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_reciprocity_matches_nwdyads"
+ },
+ "community_detection": {
+  "side": "Stata",
+  "status": "stochastic",
+  "reference": "nwcommands 3.66.0 (Grund, github.com/thomas-u-grund/nwcommands), nwcommunity (louvain, leiden, labelprop)",
+  "worst": 1.3e-16,
+  "compares": "modularity of the partitions of Stata, and the best partition over 200 seeds",
+  "reason": "The algorithms visit the nodes in random order. The best partition over our seeds is the one of Stata's Leiden search, and its Louvain modularity is among ours.",
+  "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_community_detection_reaches_the_partitions_of_nwcommunity"
+ },
+ "eacf": {
+  "side": "Stata",
+  "status": "convention",
+  "reference": "eacf (SSC)",
+  "worst": 4.2e-13,
+  "compares": "extended autocorrelations, 6 by 9",
+  "reason": "Stata takes the autocorrelation of each filtered series about zero, R TSA (the default here) about its mean.",
+  "switch": "demean_filtered=False",
+  "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_eacf_matches_stata_eacf_without_demeaning"
+ },
+ "midas": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "umidas (bumidas-stata 1.0.0)",
+  "worst": 1.1e-14,
+  "compares": "coefficients and standard errors of the unrestricted model (weights='umidas')",
+  "reason": "The Stata package has no Almon or beta weight function; those are compared with R midasr.",
+  "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_midas_umidas_matches_umidas"
+ },
+ "midas_lags": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "mfcollapse (bumidas-stata 1.0.0)",
+  "worst": 0.0,
+  "compares": "six monthly lags of 90 quarters, missing values included",
+  "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_midas_lags_matches_mfcollapse"
+ },
+ "tvar": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata regress, one per regime and equation, over every candidate threshold",
+  "worst": 2.1e-14,
+  "compares": "threshold, total sum of squares, regime sizes, coefficients of a VAR(2)",
+  "reason": "The command TVAR_2r on GitHub is no reference: it stacks the observations of a regime and lags the stack, so its lag is not the previous period.",
+  "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_tvar_matches_regress_at_the_least_squares_threshold"
+ },
+ "gvar": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "gvar (SSC, Roudane) with case(3) and full rank, the levels model",
+  "worst": 1.1e-13,
+  "compares": "companion eigenvalues, generalized impulse responses, contemporaneous foreign effects, for one and two own lags",
+  "reason": "The standard errors of the contemporaneous effects differ: the command takes the estimated cointegrating vectors as known (its help says so). test_gvar_contemporaneous_effects_and_their_standard_errors reproduces them on that premise to 1e-13.",
+  "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_gvar_matches_stata_gvar_at_full_rank"
+ },
+ "silverman_test": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Bisection in Mata on the exact Gaussian density, official kdensity on both sides of the result, and critiband1 (SSC)",
+  "worst": 2.3e-07,
+  "compares": "critical bandwidth for one, two and three modes",
+  "reason": "critiband1 prints the number of modes on a grid of bandwidths and agrees to its step of 0.001. The p-value is a bootstrap and is not compared here.",
+  "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_silverman_critical_bandwidth_matches_stata"
+ },
+ "discos": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "disco 1.2.1 (Davidvandijcke/DiSCos_stata)",
+  "worst": 5.8e-11,
+  "compares": "donor weights with and without the simplex, post-treatment quantile effects, permutation p-value",
+  "reason": "Before treatment the command uses the weights of each period and sp.discos their average, as the R package does; model_info['period_weights'] gives the numbers of the command to 1e-11.",
+  "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_discos_matches_stata_disco"
+ },
+ "cgs_continuous_did": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "contdid 1.1.0 (Stata), degree(3) nknots(0)",
+  "worst": 7.5e-15,
+  "compares": "ATT(d) and ACRT(d) at five doses",
+  "reason": "The standard errors of the command are a bootstrap and are not compared.",
+  "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_cgs_continuous_did_matches_contdid"
+ },
+ "dyadic_regression": {
+  "side": "Stata",
+  "status": "convention",
+  "reference": "dyadclust 1.0 (Balcazar)",
+  "worst": 3.5e-14,
+  "compares": "coefficients and standard errors, one row per pair and both directions",
+  "reason": "The command sums the CR1 variances of the nodes and subtracts N - 1 times HC1, so it carries small-sample factors, and on directed data counts (i, j), (j, i) twice.",
+  "switch": "vce='multiway'",
+  "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_dyadic_regression_multiway_matches_dyadclust_and_sandwich"
+ },
+ "conformal_regression": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "conformalpred 0.1.1 (SSC, since 2026-12-26)",
+  "worst": 6.1e-14,
+  "compares": "lower and upper bounds of 160 observations, method='split', on the training sample the command drew",
+  "reason": "The command has the split method only; jackknife+, CV+ and full conformal are compared with R.",
+  "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_conformal_split_matches_conformalpred"
+ },
+ "conformal": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "conformalpred 0.1.1 (SSC, since 2026-12-26)",
+  "worst": 6.1e-14,
+  "compares": "kind='regression', method='split': bounds of 160 observations on the training sample the command drew",
+  "reason": "Other kinds have no Stata command; they are compared with R.",
+  "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_conformal_split_matches_conformalpred"
+ },
+ "bunching": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "polbunch, estimator(1) (Stata)",
+  "worst": 3.2e-14,
+  "compares": "bin counts, counterfactual of every bin and its height at the threshold",
+  "reason": "The excess mass differs by 2e-4: the command subtracts the integral of the counterfactual over the bunching region, sp.bunching its value at the bin centres, as the R packages do. The integral of our polynomial gives the number of the command to 1e-14 (same test).",
+  "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_bunching_counterfactual_matches_polbunch"
+ },
+ "recentered_iv": {
+  "side": "R",
+  "status": "compared",
+  "reference": "formulaiv 0.1.0 (R), eps = 1, equal probabilities",
+  "worst": 5.3e-13,
+  "compares": "coefficient with and without a covariate",
+  "reason": "The package reports bounds without standard errors; at eps = 1 the bounds coincide.",
+  "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_recentered_iv_matches_formulaiv"
+ },
+ "florentine_families": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "nwcommands 3.66.0 (Grund, github.com/thomas-u-grund/nwcommands), nwwebuse florentine",
+  "worst": 0.0,
+  "compares": "the set of ties",
+  "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_the_bundled_networks_are_those_of_nwcommands"
+ },
+ "karate_club": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "nwcommands 3.66.0 (Grund, github.com/thomas-u-grund/nwcommands), nwwebuse zachary",
+  "worst": 0.0,
+  "compares": "the set of ties",
+  "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_the_bundled_networks_are_those_of_nwcommands"
+ },
+ "causal_forest": {
+  "side": "Stata",
+  "status": "stochastic",
+  "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_causal_forest",
+  "worst": 1e-15,
+  "compares": "out-of-bag predictions of the Stata command and of R grf at the same seed and settings (worst refers to this pair)",
+  "reason": "The command is the C++ engine of grf: with the same seed it returns the forest of the R package number by number. Our forest is another random draw; its equivalence with grf over seeds is tested against the R package and holds for this command by that identity.",
+  "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_grf_stata_grows_the_forest_of_grf"
+ },
+ "instrumental_forest": {
+  "side": "Stata",
+  "status": "stochastic",
+  "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_instrumental_forest",
+  "worst": 0.0,
+  "compares": "out-of-bag predictions of the Stata command and of R grf at the same seed and settings (worst refers to this pair)",
+  "reason": "The command is the C++ engine of grf: with the same seed it returns the forest of the R package number by number. Our forest is another random draw; its equivalence with grf over seeds is tested against the R package and holds for this command by that identity.",
+  "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_grf_stata_grows_the_forest_of_grf"
+ },
+ "iv_forest": {
+  "side": "Stata",
+  "status": "stochastic",
+  "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_instrumental_forest",
+  "worst": 0.0,
+  "compares": "out-of-bag predictions of the Stata command and of R grf at the same seed and settings (worst refers to this pair)",
+  "reason": "The command is the C++ engine of grf: with the same seed it returns the forest of the R package number by number. Our forest is another random draw; its equivalence with grf over seeds is tested against the R package and holds for this command by that identity.",
+  "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_grf_stata_grows_the_forest_of_grf"
+ },
+ "regression_forest": {
+  "side": "Stata",
+  "status": "stochastic",
+  "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_regression_forest",
+  "worst": 0.0,
+  "compares": "out-of-bag predictions of the Stata command and of R grf at the same seed and settings (worst refers to this pair)",
+  "reason": "The command is the C++ engine of grf: with the same seed it returns the forest of the R package number by number. Our forest is another random draw; its equivalence with grf over seeds is tested against the R package and holds for this command by that identity.",
+  "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_grf_stata_grows_the_forest_of_grf"
+ },
+ "multi_regression_forest": {
+  "side": "Stata",
+  "status": "stochastic",
+  "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_multi_regression_forest",
+  "worst": 0.0,
+  "compares": "out-of-bag predictions of the Stata command and of R grf at the same seed and settings (worst refers to this pair)",
+  "reason": "The command is the C++ engine of grf: with the same seed it returns the forest of the R package number by number. Our forest is another random draw; its equivalence with grf over seeds is tested against the R package and holds for this command by that identity.",
+  "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_grf_stata_grows_the_forest_of_grf"
+ },
+ "quantile_forest": {
+  "side": "Stata",
+  "status": "stochastic",
+  "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_quantile_forest",
+  "worst": 0.0,
+  "compares": "out-of-bag predictions of the Stata command and of R grf at the same seed and settings (worst refers to this pair)",
+  "reason": "The command is the C++ engine of grf: with the same seed it returns the forest of the R package number by number. Our forest is another random draw; its equivalence with grf over seeds is tested against the R package and holds for this command by that identity.",
+  "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_grf_stata_grows_the_forest_of_grf"
+ },
+ "multi_arm_forest": {
+  "side": "Stata",
+  "status": "stochastic",
+  "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_multi_arm_causal_forest",
+  "worst": 0.0,
+  "compares": "out-of-bag predictions of the Stata command and of R grf at the same seed and settings (worst refers to this pair)",
+  "reason": "The command is the C++ engine of grf: with the same seed it returns the forest of the R package number by number. Our forest is another random draw; its equivalence with grf over seeds is tested against the R package and holds for this command by that identity.",
+  "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_grf_stata_grows_the_forest_of_grf"
+ },
+ "probability_forest": {
+  "side": "Stata",
+  "status": "stochastic",
+  "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_probability_forest",
+  "worst": 0.0,
+  "compares": "out-of-bag predictions of the Stata command and of R grf at the same seed and settings (worst refers to this pair)",
+  "reason": "The command is the C++ engine of grf: with the same seed it returns the forest of the R package number by number. Our forest is another random draw; its equivalence with grf over seeds is tested against the R package and holds for this command by that identity.",
+  "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_grf_stata_grows_the_forest_of_grf"
+ },
+ "lm_forest": {
+  "side": "Stata",
+  "status": "stochastic",
+  "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_lm_forest",
+  "worst": 0.0,
+  "compares": "out-of-bag predictions of the Stata command and of R grf at the same seed and settings (worst refers to this pair)",
+  "reason": "The command is the C++ engine of grf: with the same seed it returns the forest of the R package number by number. Our forest is another random draw; its equivalence with grf over seeds is tested against the R package and holds for this command by that identity.",
+  "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_grf_stata_grows_the_forest_of_grf"
+ },
+ "survival_forest": {
+  "side": "Stata",
+  "status": "stochastic",
+  "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_survival_forest",
+  "worst": 0.0,
+  "compares": "out-of-bag predictions of the Stata command and of R grf at the same seed and settings (worst refers to this pair)",
+  "reason": "The command is the C++ engine of grf: with the same seed it returns the forest of the R package number by number. Our forest is another random draw; its equivalence with grf over seeds is tested against the R package and holds for this command by that identity.",
+  "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_grf_stata_grows_the_forest_of_grf"
+ },
+ "causal_survival_forest": {
+  "side": "Stata",
+  "status": "stochastic",
+  "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_causal_survival_forest",
+  "worst": 0.0,
+  "compares": "out-of-bag predictions of the Stata command and of R grf at the same seed and settings (worst refers to this pair)",
+  "reason": "The command is the C++ engine of grf: with the same seed it returns the forest of the R package number by number. Our forest is another random draw; its equivalence with grf over seeds is tested against the R package and holds for this command by that identity.",
+  "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_grf_stata_grows_the_forest_of_grf"
+ },
+ "calibration_test": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_test_calibration",
+  "worst": 1e-14,
+  "compares": "both coefficients and their HC3 standard errors on the predictions of the command",
+  "reason": "The command leaves the mean prediction out of its first regressor, so that its first coefficient is ours times the mean prediction; the test applies that factor.",
+  "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_calibration_matches_grf_test_calibration_of_stata"
+ },
+ "grf_calibration": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_test_calibration",
+  "worst": 1e-14,
+  "compares": "both coefficients and their HC3 standard errors on the predictions of the command",
+  "reason": "The command leaves the mean prediction out of its first regressor, so that its first coefficient is ours times the mean prediction; the test applies that factor.",
+  "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_calibration_matches_grf_test_calibration_of_stata"
+ },
+ "calibrate_cate": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_test_calibration",
+  "worst": 1e-14,
+  "compares": "both coefficients and their HC3 standard errors on the predictions of the command",
+  "reason": "The command leaves the mean prediction out of its first regressor, so that its first coefficient is ours times the mean prediction; the test applies that factor.",
+  "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_calibration_matches_grf_test_calibration_of_stata"
+ },
+ "average_treatment_effect": {
+  "side": "Stata",
+  "status": "reference_numerics",
+  "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_ate",
+  "worst": 0.0072,
+  "compares": "average effect and standard error on the predictions of the command",
+  "reason": "The command divides the residual by the sample variance of W - W.hat, also for a binary treatment, where grf and StatsPAI use W.hat (1 - W.hat). With its variance our numbers are its numbers to 1e-9, with ours they are those of R grf (same test).",
+  "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_scores_and_averages_differ_by_the_variance_of_the_treatment"
+ },
+ "honest_variance": {
+  "side": "Stata",
+  "status": "reference_numerics",
+  "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_ate",
+  "worst": 0.0072,
+  "compares": "average effect and standard error on the predictions of the command",
+  "reason": "The command divides the residual by the sample variance of W - W.hat, also for a binary treatment, where grf and StatsPAI use W.hat (1 - W.hat). With its variance our numbers are its numbers to 1e-9, with ours they are those of R grf (same test).",
+  "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_scores_and_averages_differ_by_the_variance_of_the_treatment"
+ },
+ "get_scores": {
+  "side": "Stata",
+  "status": "reference_numerics",
+  "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_get_scores",
+  "worst": 0.069,
+  "compares": "doubly robust scores on the predictions of the command (worst relative to the largest score)",
+  "reason": "The command divides the residual by the sample variance of W - W.hat, also for a binary treatment, where grf and StatsPAI use W.hat (1 - W.hat). With its variance our numbers are its numbers to 1e-9, with ours they are those of R grf (same test).",
+  "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_scores_and_averages_differ_by_the_variance_of_the_treatment"
+ },
+ "best_linear_projection": {
+  "side": "Stata",
+  "status": "reference_numerics",
+  "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_best_linear_projection",
+  "worst": 0.053,
+  "compares": "coefficients and HC3 standard errors on two covariates",
+  "reason": "The command divides the residual by the sample variance of W - W.hat, also for a binary treatment, where grf and StatsPAI use W.hat (1 - W.hat). With its variance our numbers are its numbers to 1e-9, with ours they are those of R grf (same test). The least squares step is the same.",
+  "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_best_linear_projection_of_the_scores_of_stata"
+ },
+ "rate": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_rate",
+  "worst": 2e-15,
+  "compares": "AUTOC and QINI on the scores of the command, with every rank in quantiles()",
+  "reason": "The default grid of the command has ten points and approximates the sum over units by trapezoids; with every rank in the grid the two are equal. Its scores are those of grf_ate (see average_treatment_effect).",
+  "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_rate_matches_grf_rate_on_the_same_scores"
+ },
+ "variable_importance": {
+  "side": "Stata",
+  "status": "reference_numerics",
+  "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_variable_importance",
+  "worst": 0.32,
+  "compares": "importance of five covariates from the split counts of the same forest",
+  "reason": "The command weights the raw numbers of splits by depth, grf and StatsPAI the shares within each depth. The same split counts give both numbers to 1e-15 (same test).",
+  "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_importance_differs_by_the_normalisation_within_a_depth"
+ },
+ "forest_diagnostics": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 summarize on the predictions of grf_causal_forest",
+  "worst": 1e-15,
+  "compares": "mean, standard deviation, minimum and maximum of the predictions",
+  "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_forest_diagnostics_match_summarize"
+ },
+ "conformal_synth": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "scinference 0.1.0 (github.com/gorgeousfish/sc-inference)",
+  "worst": 1e-15,
+  "compares": "moving-block p-values of five constant effects, period-by-period confidence sets on a grid of 91 effects",
+  "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_conformal_synth_matches_scinference"
+ },
+ "synth_ttest": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "scinference 0.1.0 (github.com/gorgeousfish/sc-inference), inference(ttest)",
+  "worst": 1e-13,
+  "compares": "debiased effect, standard error and interval with 2, 3 and 5 folds",
+  "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_synth_ttest_matches_scinference"
+ },
+ "fairlie": {
+  "side": "R",
+  "status": "compared",
+  "reference": "CRAN fairlieR 0.1.1",
+  "worst": 7e-08,
+  "compares": "contributions (1e-12) and delta-method standard errors of three covariates, both reference groups",
+  "reason": "Groups of the same size, where nothing is drawn. The package covers the logit model only.",
+  "evidence": "tests/reference_parity/test_dayone_second_side_parity.py::test_fairlie_matches_fairlier"
+ }
+}
