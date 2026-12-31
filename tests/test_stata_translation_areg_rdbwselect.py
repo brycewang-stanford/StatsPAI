@@ -175,11 +175,11 @@ def test_rdbwselect_default_vce_is_accepted_and_others_are_reported():
     same = sp.from_stata("rdbwselect y x, vce(nn 3)")
     assert same["untranslated_options"] == []
     assert same["arguments"] == {"y": "y", "x": "x", "c": 0.0}
-    lost = sp.from_stata("rdbwselect y x, vce(hc2) scaleregul(0) weights(w)")
+    lost = sp.from_stata("rdbwselect y x, vce(hc9) scaleregul(a) weights(w)")
     assert lost["untranslated_options"] == ["vce", "weights", "scaleregul"]
-    with pytest.raises(sp.MethodIncompatibility, match="vce"):
+    with pytest.raises(sp.MethodIncompatibility, match="weights"):
         sp.stata(
-            "rdbwselect y x, vce(hc2)", data=pd.DataFrame({"y": [0.0], "x": [0.0]})
+            "rdbwselect y x, weights(x)", data=pd.DataFrame({"y": [0.0], "x": [0.0]})
         )
 
 

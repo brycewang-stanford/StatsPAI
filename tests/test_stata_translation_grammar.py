@@ -84,8 +84,9 @@ def test_a_full_name_wins_over_an_abbreviation_of_it():
         ("reghdfe y x, absorb(id) dofadjustments(none)", ["dofadjustments"]),
         ("reg y x, small", ["small"]),
         ("reg y x, vce(bootstrap)", ["vce"]),
-        ("rdrobust y x, scaleregul(0)", ["scaleregul"]),
-        ("rdrobust y x, vce(nncluster id)", ["vce"]),
+        ("rdrobust y x, scaleregul(none)", ["scaleregul"]),
+        ("rdrobust y x, vce(nncluster id 3 4)", ["vce"]),
+        ("did_imputation y id t g, fe(id c.x#i.t)", ["fe"]),
         ("rdrobust y x, kernel(gauss)", ["kernel"]),
     ],
 )
@@ -496,6 +497,20 @@ def test_did_imputation_options_reach_the_call():
     ] == [-4, -2, 0, 2, 4]
     bad = sp.from_stata("did_imputation y id t g, horizons(abc)")
     assert bad["untranslated_options"] == ["horizons"]
+
+
+def test_did_imputation_fe_reaches_the_call():
+    """``sp.did_imputation(fe=)`` against Stata: test_bjs_options_parity.py."""
+
+    def fe(option):
+        out = sp.from_stata(f"did_imputation y id t g, {option}")
+        assert out["untranslated_options"] == []
+        return out["arguments"].get("fe", "default")
+
+    assert fe("fe(id t)") == "default"
+    assert fe("fe(id state#t)") == ["id", "state#t"]
+    assert fe("fe(t)") == ["t"]
+    assert fe("fe(.)") == []
 
 
 def test_did_imputation_minn_carries_statas_default():

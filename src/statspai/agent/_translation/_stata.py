@@ -2207,6 +2207,15 @@ def _h_did_imputation(cmd: StataCommand) -> Dict[str, Any]:
                 )
     if opts.get("controls"):
         args["controls"] = (opts.get("controls") or "").split()
+    effects = (opts.get("fe") or "").split()
+    if effects == ["."]:
+        args["fe"] = []
+    elif effects and all(re.fullmatch(r"\w+(#\w+)*", e) for e in effects):
+        if sorted(effects) != sorted([group, time]):  # else the default
+            args["fe"] = effects
+    elif effects:
+        lost.append("fe")
+        notes.append(f"fe({opts.get('fe')}) is not translated; pass sp's fe=.")
     cluster = _vce_cluster(cmd)
     if cluster:
         args["cluster"] = cluster
@@ -2533,6 +2542,29 @@ def _rd_numbers(raw: Optional[str]) -> Any:
     return tuple(vals) if len(vals) == 2 else None
 
 
+def _rd_vce(text: str) -> Optional[Dict[str, Any]]:
+    """``vce()`` of rdrobust / rdbwselect as ``sp`` arguments, or None.
+
+    ``nncluster v [#]`` gives the numbers of ``cluster v`` in the current
+    Stata command, whatever the number of neighbours.
+    """
+    words = text.split()
+    kind = words[0].lower()
+    if kind == "cluster" and len(words) == 2:
+        return {"cluster": words[1]}
+    if kind == "nncluster" and (
+        len(words) == 2 or (len(words) == 3 and words[2].isdigit())
+    ):
+        return {"cluster": words[1]}
+    if kind in {"hc0", "hc1", "hc2", "hc3"} and len(words) == 1:
+        return {"vce": kind}
+    if kind == "nn" and words[1:] in ([], ["3"]):
+        return {"vce": "nn"}
+    if kind == "nn" and len(words) == 2 and words[1].isdigit() and int(words[1]):
+        return {"vce": "nn", "nnmatch": int(words[1])}
+    return None
+
+
 def _h_rdrobust(cmd: StataCommand) -> Dict[str, Any]:
     """``rdrobust y x, c(0) h(5) vce(cluster id)`` → ``sp.rdrobust``.
 
@@ -2608,17 +2640,11 @@ def _h_rdrobust(cmd: StataCommand) -> Dict[str, Any]:
         )
     if opts.get("covs"):
         args["covs"] = text("covs").split()
-    if opts.get("vce"):
-        vce = text("vce").split()
-        kind = vce[0].lower()
-        if kind == "cluster" and len(vce) == 2:
-            args["cluster"] = vce[1]
-        elif kind in {"hc0", "hc1", "hc2", "hc3"} and len(vce) == 1:
-            args["vce"] = kind
-        elif kind == "nn" and vce[1:] in ([], ["3"]):
-            args["vce"] = "nn"
-        else:
-            skipped("vce")
+    vce = _rd_vce(text("vce")) if opts.get("vce") else {}
+    if vce is None:
+        skipped("vce")
+    else:
+        args.update(vce)
     if opts.get("masspoints"):
         mp = text("masspoints").split()[0].lower()
         if mp in {"adjust", "check", "off"}:
@@ -2627,11 +2653,12 @@ def _h_rdrobust(cmd: StataCommand) -> Dict[str, Any]:
             skipped("masspoints")
     if opts.get("weights"):
         args["weights"] = text("weights").split()[0]
-    if opts.get("scalepar") is not None:
-        try:
-            args["scalepar"] = float(text("scalepar"))
-        except ValueError:
-            skipped("scalepar")
+    for name in ("scalepar", "scaleregul"):
+        if opts.get(name) is not None:
+            try:
+                args[name] = float(text(name))
+            except ValueError:
+                skipped(name)
     if opts.get("level") is not None:
         try:
             args["alpha"] = round(1 - float(text("level")) / 100, 10)
@@ -2643,6 +2670,8 @@ def _h_rdrobust(cmd: StataCommand) -> Dict[str, Any]:
     )
     out = _emit("rdrobust", args, python, notes)
     out["untranslated_options"] = lost
+    if vce:
+        out["_vce_is_sp_default"] = True
     return out
 
 
@@ -2650,10 +2679,8 @@ def _h_rdbwselect(cmd: StataCommand) -> Dict[str, Any]:
     """``rdbwselect y x, c(0) bwselect(cerrd) vce(cluster id)`` -> ``sp.rdbwselect``.
 
     Options keep their Stata names; ``vce(cluster v)`` becomes ``cluster=``
-    and ``all`` becomes ``all=True``. ``sp.rdbwselect`` uses the
-    nearest-neighbour variance of ``vce(nn 3)``, Stata's default, so any
-    other ``vce()`` is reported as not carried over, as are ``weights()``
-    and ``scaleregul()``.
+    and ``all`` becomes ``all=True``. ``vce(nn 3)``, the default of both, is
+    left out; ``weights()`` is reported as not carried over.
     """
     if len(cmd.varlist) < 2:
         return _emit_error(
@@ -2704,16 +2731,11 @@ def _h_rdbwselect(cmd: StataCommand) -> Dict[str, Any]:
         args["bwselect"] = text("bwselect").split()[0].lower()
     if opts.get("covs"):
         args["covs"] = text("covs").split()
-    vce_is_default = False
-    if opts.get("vce"):
-        vce = text("vce").split()
-        kind = vce[0].lower()
-        if kind == "cluster" and len(vce) == 2:
-            args["cluster"] = vce[1]
-        elif kind == "nn" and vce[1:] in ([], ["3"]):
-            vce_is_default = True  # sp.rdbwselect's variance estimator
-        else:
-            skipped("vce")
+    vce = _rd_vce(text("vce")) if opts.get("vce") else {}
+    if vce is None:
+        skipped("vce")
+    elif vce != {"vce": "nn"}:  # sp.rdbwselect's variance estimator
+        args.update(vce)
     if "all" in opts:
         args["all"] = True
     if opts.get("masspoints"):
@@ -2722,16 +2744,20 @@ def _h_rdbwselect(cmd: StataCommand) -> Dict[str, Any]:
             args["masspoints"] = mp
         else:
             skipped("masspoints")
-    for name in ("weights", "scaleregul"):
-        if opts.get(name) is not None:
-            skipped(name)
+    if opts.get("weights") is not None:
+        skipped("weights")
+    if opts.get("scaleregul") is not None:
+        try:
+            args["scaleregul"] = float(text("scaleregul"))
+        except ValueError:
+            skipped("scaleregul")
     kw = ", ".join(f"{k}={v!r}" for k, v in args.items() if k not in ("y", "x", "c"))
     python = f"sp.rdbwselect(data=df, y={y!r}, x={x!r}, c={c}" + (
         f", {kw})" if kw else ")"
     )
     out = _emit("rdbwselect", args, python, notes)
     out["untranslated_options"] = lost
-    if vce_is_default:
+    if vce:
         out["_vce_is_sp_default"] = True
     return out
 
@@ -6370,8 +6396,7 @@ def _report_options(
         options, payload.get("arguments") or {}, reported + unread
     )
     if payload.pop("_vce_is_sp_default", False):
-        # The handler checked that the vce() Stata was given is what the sp
-        # function computes with no argument.
+        # The handler checked that the call computes the vce() Stata was given.
         se, se_names = None, []
     if se:
         notes.append(se)
