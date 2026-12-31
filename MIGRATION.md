@@ -112,7 +112,7 @@ Ordinary data keep their numbers, up to rounding.
 | `sp.regress(cluster=[a, b])`, `sp.twoway_cluster`, **ordinary data** | the overall F and its p-value | the F of `sp.regress(..., cluster=a)` |
 | `sp.wild_cluster_boot` when the two-way variance is not positive | NaN, not p = 0 | none |
 | `sp.single_index(method="klein-spady")` with heavy-tailed regressors, or with `start=` | coefficients and bandwidth | pass the old ones as `start=` and `bandwidth=` with `n_starts=1` |
-| `inference="analytical"` in `sp.dfl`, `sp.ffl`, `sp.gap_closing` | a `DeprecationWarning`; same numbers | `inference="none"` |
+| `inference="analytical"` in `sp.dfl_decompose`, `sp.ffl_decompose`, `sp.gap_closing` | a `DeprecationWarning`; same numbers | `inference="none"` |
 | any least-squares based function with a regressor in the billions (assets in single yuan, a timestamp) and some hundred rows | coefficients and standard errors | none; the constant or another column had been dropped |
 | `sp.pate(method="ipw" / "aipw")` with a covariate whose mean is about 400 times its spread (calendar year), `method="calibration"` from about 30 times on | the effect | none; the search had not converged |
 | `sp.g_computation` with a bootstrap and such a covariate | standard errors, by up to 9% | none; the replicates that failed were left out |

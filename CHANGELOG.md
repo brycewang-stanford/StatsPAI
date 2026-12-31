@@ -613,7 +613,7 @@ naming either value silences it.
   ends higher in none of 30 samples. It is not the default because the highest
   maximum often follows the noise in small samples: with 150 rows and three
   regressors the 95% intervals covered 47%, against 70% for the default.
-- `sp.dfl`, `sp.ffl` and `sp.gap_closing` default to `inference="none"`.
+- `sp.dfl_decompose`, `sp.ffl_decompose` and `sp.gap_closing` default to `inference="none"`.
   `inference="analytical"` never returned a standard error and is a deprecated
   spelling of it. No number changes.
 - **Zero weights are accepted** by about thirty functions that refused them,
