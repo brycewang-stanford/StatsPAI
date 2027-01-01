@@ -17,7 +17,7 @@ independent of the change.
 | `sp.iv_diag` without `test_vcov=` and `cluster=` | `'classic'` | `'vcov'` | the Anderson-Rubin, CLR and K statistics, p-values and sets |
 | `sp.synth(method="discos")` with one value per unit and period | a warning and a substitute method | refused | use `method="classic"`, `"augmented"` or `"sdid"`, or `sp.discos()` |
 
-## 1.71.0 → next version: ⚠️ `sp.xtevent` with missing values
+## 1.71.0 → 1.71.1: ⚠️ `sp.xtevent` with missing values (2027-01-02)
 
 Panels without missing values keep their numbers.
 

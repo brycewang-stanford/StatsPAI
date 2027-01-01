@@ -233,7 +233,7 @@ def xtevent(
         the same as filtering ``data`` first, which also loses the rows
         near the edge of the sample.
 
-        .. versionadded:: 1.72.0
+        .. versionadded:: 1.71.1
 
     Returns
     -------

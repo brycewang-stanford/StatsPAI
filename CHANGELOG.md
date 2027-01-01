@@ -4,6 +4,12 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+## [1.71.1] — 2027-01-02
+
+1.71.1 corrects `sp.xtevent` on panels with missing values and adds `xtevent`
+to the Stata translator. Nothing else changes. The default changes announced
+for 2.0 are not in this release.
+
 ### ⚠️ Correctness fixes
 
 - **`sp.xtevent` on panels with missing values.** Two rules now follow Stata
