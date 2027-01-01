@@ -272,6 +272,7 @@ always-current list):
 | `did2s y, first_stage() second_stage() treatment() cluster() [unit()]` | `sp.gardner_did(treat=, fe=, second_stage=)` |
 | `jwdid` | `sp.jwdid` |
 | `csdid_estat` / `estat` `simple`, `group`, `calendar`, `event` after `csdid` or `jwdid` | `sp.estat(result, ...)`, which calls `sp.aggte` or `sp.etwfe_emfx` with the command's conventions |
+| `estat pretrend`, `estat attgt`, with or without `window()`, after `csdid` or `csdid2` | `sp.estat(result, 'pretrend')`, `sp.estat(result, 'attgt')` |
 | `rdrobust`, `rdplot`, `rddensity` | `sp.rdrobust` / `sp.rdplot` / `sp.rddensity` |
 | `synth` | `sp.synth` |
 | `teffects` | `sp.ipw` / `sp.match` / `sp.aipw`; `ra` and `ipwra` are `sp.g_computation(by_arm=True, se_method='analytic')` |

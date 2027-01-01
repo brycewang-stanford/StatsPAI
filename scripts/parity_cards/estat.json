@@ -1,0 +1,409 @@
+{
+  "programs": {
+    "R": {
+      "status": "compared",
+      "reference": "did::att_gt (W, Wpval and the ATT(g, t))",
+      "version": "did 2.5.1",
+      "evidence": [
+        "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_both_against_r_did"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/cs_parity_R.json"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_cs_parity_R.R"
+    },
+    "Stata": {
+      "status": "compared",
+      "reference": "estat pretrend and estat attgt after csdid and csdid2",
+      "version": "csdid 1.81, csdid2 1.3, Stata 18 MP",
+      "evidence": [
+        "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_pretrend_over_all_cells_and_every_window",
+        "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_attgt_inside_a_window"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/csdid_estat_Stata.csv",
+        "tests/reference_parity/_fixtures/csdid_estat_attgt_Stata.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_csdid_estat_Stata.do"
+    }
+  },
+  "quantities": {
+    "estimate": "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_attgt_inside_a_window",
+    "std_error": "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_attgt_inside_a_window",
+    "interval": "none: the normal interval of the estimate and standard error compared here",
+    "p_value": "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_pretrend_over_all_cells_and_every_window"
+  },
+  "options_not_compared": {},
+  "measured": {
+    "tests": {
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_attgt_inside_a_window[cluster]": {
+        "n": 16,
+        "worst": 1.6832002124446718e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_attgt_inside_a_window[drimp]": {
+        "n": 16,
+        "worst": 4.902633987265473e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_attgt_inside_a_window[dripw]": {
+        "n": 16,
+        "worst": 1.003833002485781e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_attgt_inside_a_window[missing]": {
+        "n": 16,
+        "worst": 2.5184602076874556e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_attgt_inside_a_window[nocov]": {
+        "n": 16,
+        "worst": 2.6716026076491312e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_attgt_inside_a_window[nonever]": {
+        "n": 16,
+        "worst": 1.3203528581984753e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_attgt_inside_a_window[notyet]": {
+        "n": 16,
+        "worst": 6.342787978552173e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_attgt_inside_a_window[rcdripw]": {
+        "n": 16,
+        "worst": 7.976482986540544e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_attgt_inside_a_window[rcstdipw]": {
+        "n": 16,
+        "worst": 1.3131355013296059e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_attgt_inside_a_window[reg]": {
+        "n": 16,
+        "worst": 6.120593665521961e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_attgt_inside_a_window[short]": {
+        "n": 20,
+        "worst": 1.003833002485781e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_attgt_inside_a_window[shortnotyet]": {
+        "n": 20,
+        "worst": 4.4015526688826777e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_attgt_inside_a_window[stdipw]": {
+        "n": 16,
+        "worst": 1.3510054465259108e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_attgt_inside_a_window[twocov]": {
+        "n": 16,
+        "worst": 1.2385409843949856e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_attgt_inside_a_window[unbal]": {
+        "n": 16,
+        "worst": 8.137827781075133e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_attgt_inside_a_window[unbalnotyet]": {
+        "n": 16,
+        "worst": 3.4607814707048453e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_attgt_inside_a_window[unbalweight]": {
+        "n": 16,
+        "worst": 2.625258894323579e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_attgt_inside_a_window[weightnocov]": {
+        "n": 16,
+        "worst": 3.9583531183791905e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_attgt_inside_a_window[weightreg]": {
+        "n": 16,
+        "worst": 7.919902846363405e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_both_against_r_did[always-lpop-never-cl-ant0]": {
+        "n": 26,
+        "worst": 9.608235675550253e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_both_against_r_did[always-lpop-never-unit-ant0]": {
+        "n": 26,
+        "worst": 4.7172857789992464e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_both_against_r_did[always-lpop-notye-cl-ant0]": {
+        "n": 26,
+        "worst": 3.211795819903674e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_both_against_r_did[always-lpop-notye-unit-ant0]": {
+        "n": 26,
+        "worst": 3.211795819903674e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_both_against_r_did[always-nocov-never-cl-ant0]": {
+        "n": 26,
+        "worst": 3.9408108672396e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_both_against_r_did[always-nocov-never-unit-ant0]": {
+        "n": 26,
+        "worst": 3.9408108672396e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_both_against_r_did[always-nocov-never-unit-ant1]": {
+        "n": 18,
+        "worst": 3.9408108672396e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_both_against_r_did[always-nocov-notye-cl-ant0]": {
+        "n": 26,
+        "worst": 9.692352587208703e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_both_against_r_did[always-nocov-notye-unit-ant0]": {
+        "n": 26,
+        "worst": 9.692352587208703e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_both_against_r_did[mpdta-lpop-never-cl-ant0]": {
+        "n": 26,
+        "worst": 5.518883503718748e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_both_against_r_did[mpdta-lpop-never-unit-ant0]": {
+        "n": 26,
+        "worst": 4.2783854061608355e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_both_against_r_did[mpdta-lpop-notye-cl-ant0]": {
+        "n": 26,
+        "worst": 1.4107878842669772e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_both_against_r_did[mpdta-lpop-notye-unit-ant0]": {
+        "n": 26,
+        "worst": 9.605376720692245e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_both_against_r_did[mpdta-nocov-never-cl-ant0]": {
+        "n": 26,
+        "worst": 1.9706899487308085e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_both_against_r_did[mpdta-nocov-never-unit-ant0]": {
+        "n": 26,
+        "worst": 1.9706899487308085e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_both_against_r_did[mpdta-nocov-notye-cl-ant0]": {
+        "n": 26,
+        "worst": 3.466323064415399e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_both_against_r_did[mpdta-nocov-notye-unit-ant0]": {
+        "n": 26,
+        "worst": 3.466323064415399e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_pretrend_over_all_cells_and_every_window[cluster]": {
+        "n": 12,
+        "worst": 1.3668091929031499e-07,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_pretrend_over_all_cells_and_every_window[drimp]": {
+        "n": 12,
+        "worst": 1.5143505344021072e-12,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_pretrend_over_all_cells_and_every_window[dripw]": {
+        "n": 12,
+        "worst": 5.954102073511597e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_pretrend_over_all_cells_and_every_window[missing]": {
+        "n": 12,
+        "worst": 1.218783245541841e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_pretrend_over_all_cells_and_every_window[nocov]": {
+        "n": 12,
+        "worst": 1.3218745010550134e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_pretrend_over_all_cells_and_every_window[nonever]": {
+        "n": 12,
+        "worst": 2.0138802276646777e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_pretrend_over_all_cells_and_every_window[notyet]": {
+        "n": 12,
+        "worst": 4.177153961201919e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_pretrend_over_all_cells_and_every_window[rcdripw]": {
+        "n": 12,
+        "worst": 3.1325336716054455e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_pretrend_over_all_cells_and_every_window[rcstdipw]": {
+        "n": 12,
+        "worst": 1.39796994744494e-07,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_pretrend_over_all_cells_and_every_window[reg]": {
+        "n": 12,
+        "worst": 4.418015026206861e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_pretrend_over_all_cells_and_every_window[short]": {
+        "n": 12,
+        "worst": 6.925012821002436e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_pretrend_over_all_cells_and_every_window[shortnotyet]": {
+        "n": 12,
+        "worst": 1.9710014785244852e-07,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_pretrend_over_all_cells_and_every_window[stdipw]": {
+        "n": 12,
+        "worst": 7.777226560895904e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_pretrend_over_all_cells_and_every_window[twocov]": {
+        "n": 12,
+        "worst": 6.90984570927548e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_pretrend_over_all_cells_and_every_window[unbal]": {
+        "n": 12,
+        "worst": 4.1065981835274604e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_pretrend_over_all_cells_and_every_window[unbalnotyet]": {
+        "n": 12,
+        "worst": 4.273455204877951e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_pretrend_over_all_cells_and_every_window[unbalweight]": {
+        "n": 12,
+        "worst": 1.2706686433815696e-07,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_pretrend_over_all_cells_and_every_window[v1]": {
+        "n": 14,
+        "worst": 6.464901472149698e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_pretrend_over_all_cells_and_every_window[v1asinr]": {
+        "n": 14,
+        "worst": 3.226726527593388e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_pretrend_over_all_cells_and_every_window[v1ipw]": {
+        "n": 14,
+        "worst": 1.0835830932721137e-07,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_pretrend_over_all_cells_and_every_window[v1long2]": {
+        "n": 14,
+        "worst": 6.909845183039294e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_pretrend_over_all_cells_and_every_window[v1missing]": {
+        "n": 14,
+        "worst": 1.5385637763755748e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_pretrend_over_all_cells_and_every_window[v1nonever]": {
+        "n": 12,
+        "worst": 1.3130314376265506e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_pretrend_over_all_cells_and_every_window[v1notyet]": {
+        "n": 14,
+        "worst": 8.944542511426514e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_pretrend_over_all_cells_and_every_window[v1rc]": {
+        "n": 14,
+        "worst": 3.1325338046039714e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_pretrend_over_all_cells_and_every_window[v1rcnocov]": {
+        "n": 14,
+        "worst": 6.3325175329198805e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_pretrend_over_all_cells_and_every_window[v1rcreg]": {
+        "n": 14,
+        "worst": 1.6734689347443205e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_pretrend_over_all_cells_and_every_window[v1unbal]": {
+        "n": 14,
+        "worst": 4.1065982197235764e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_pretrend_over_all_cells_and_every_window[v1weight]": {
+        "n": 14,
+        "worst": 2.469736518406416e-07,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_pretrend_over_all_cells_and_every_window[weightnocov]": {
+        "n": 12,
+        "worst": 3.627697138634553e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_pretrend_over_all_cells_and_every_window[weightreg]": {
+        "n": 12,
+        "worst": 4.3766272268114566e-15,
+        "outcome": "passed"
+      }
+    },
+    "calls": [
+      {
+        "result": "<CausalResult>",
+        "test": "'attgt'",
+        "print_results": "False",
+        "window": "<tuple>"
+      },
+      {
+        "result": "<CausalResult>",
+        "test": "'attgt'",
+        "print_results": "False"
+      },
+      {
+        "result": "<CausalResult>",
+        "test": "'pretrend'",
+        "print_results": "False",
+        "window": "<tuple>"
+      },
+      {
+        "result": "<CausalResult>",
+        "test": "'pretrend'",
+        "print_results": "False"
+      }
+    ],
+    "unread": [],
+    "inputs": {
+      "tests/reference_parity/_fixtures/_generate_cs_parity_R.R": "604b988074cfbe1f303163db33f9048689b91b6438b48a0f7b25477d4289b3e6",
+      "tests/reference_parity/_fixtures/_generate_csdid_estat_Stata.do": "8abb9b02c4b9a5a2a9b6ab63e5c2459d918d9752baa74f27f3285d8f59e919b3",
+      "tests/reference_parity/_fixtures/cs_parity_R.json": "15cff7fd12b15fe92ec3c41e234100ad508f6f7eeb47e8b5a190bbd259364695",
+      "tests/reference_parity/_fixtures/csdid_estat_Stata.csv": "6f57f0461c838e74888c91727dbe823fe485c40705c2c5d8dc46af2123dd73e6",
+      "tests/reference_parity/_fixtures/csdid_estat_attgt_Stata.csv": "52d66005931d7ac1a07e08eaa75d963bf9f50e816e1da0ba4a92f5d1a0d16489",
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py": "4fd6197bdb81fed5ebf54e9d578e800a18810da998b80fee9fcb4d45abdf0419"
+    }
+  }
+}

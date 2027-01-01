@@ -80,7 +80,12 @@ from ..core._linalg import pinv as _pinv
 from ..exceptions import MethodIncompatibility
 from . import _estat_regression as _reg
 from ._estat_count import estat_gof
-from ._estat_did import DID_AGGREGATIONS, estat_did_aggregate
+from ._estat_did import (
+    DID_AGGREGATIONS,
+    DID_CELL_TABLES,
+    estat_did_aggregate,
+    estat_did_cells,
+)
 from .gqtest import _gq_from_estat
 
 # ======================================================================
@@ -145,7 +150,9 @@ def estat(
         ``'simple'``, ``'group'``, ``'calendar'`` and ``'event'``, the
         aggregations of Stata's ``csdid`` / ``jwdid`` ``estat``. These
         return the aggregated result (``sp.aggte`` / ``sp.etwfe_emfx``),
-        not a test dictionary.
+        not a test dictionary. After ``sp.callaway_santanna`` also
+        ``'pretrend'``, the joint test that the pre-treatment ATT(g, t) are
+        zero, and ``'attgt'``, the ATT(g, t) as ``{'test', 'table'}``.
     print_results : bool, default True
         If True, print a formatted table to stdout.
     lags : int, optional
@@ -202,9 +209,11 @@ def estat(
         ``'classification'`` only: the probability above which an
         observation is classified as a positive. Default 0.5.
     window : (int, int), optional
-        ``'event'`` after ``sp.callaway_santanna`` only: the first and last
-        event time kept, as in ``estat event, window(-4 5)``. The overall
-        estimate then averages the post-treatment event times inside it.
+        ``'event'``, ``'pretrend'`` and ``'attgt'`` after
+        ``sp.callaway_santanna`` only: the first and last event time kept, as
+        in ``estat event, window(-4 5)``. The overall estimate of ``'event'``
+        then averages the post-treatment event times inside it, and
+        ``'pretrend'`` tests the pre-treatment cells inside it.
 
     Returns
     -------
@@ -223,6 +232,11 @@ def estat(
     ``sp.aggte(result, type='group')`` by default also carries the sampling
     error of the estimated shares, as R ``did`` does; the point estimates
     are the same and only the standard error of the overall row differs.
+
+    The p-value of ``'pretrend'`` follows the fit: chi-squared under
+    ``parity=`` (as in Stata and R), otherwise a Hotelling F, which rejects
+    less often in small samples. Both are in the dictionary, as
+    ``pvalue_chi2`` and ``pvalue_f``.
 
     Examples
     --------
@@ -250,6 +264,14 @@ def estat(
         if print_results:
             print(aggregated.summary())
         return aggregated
+    if test in DID_CELL_TABLES:
+        found = estat_did_cells(result, test, window=window, alpha=alpha)
+        if print_results:
+            if "table" in found:
+                print(found["table"].to_string(index=False))
+            else:
+                _print_result(found)
+        return found
     var_lags = lags
     lags = 1 if lags is None else lags
 

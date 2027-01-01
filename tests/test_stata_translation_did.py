@@ -227,8 +227,30 @@ def test_event_window_translation():
     out = sp.from_stata("csdid_estat event, window(-4 5)")
     assert out["arguments"]["window"] == (-4, 5)
     assert not sp.from_stata("estat group, window(-1 1)")["ok"]
-    assert not sp.from_stata("csdid_estat pretrend")["ok"]
+    assert not sp.from_stata("csdid_estat cevent, window(0 1)")["ok"]
     assert not sp.from_stata("estat event, window(a b)")["ok"]
+
+
+@pytest.mark.parametrize("command", ["estat", "csdid_estat", "csdid2_estat"])
+@pytest.mark.parametrize("kind", ["pretrend", "attgt"])
+def test_cell_tables_translation(command, kind):
+    out = sp.from_stata(f"{command} {kind}, window(-3 -1)")
+    assert out["ok"] and out["untranslated_options"] == []
+    assert out["arguments"] == {
+        "test": kind,
+        "window": (-3, -1),
+        "print_results": False,
+    }
+    # what the two commands do differently with window() is said
+    assert any("csdid2" in s for s in out["semantics"])
+    assert not sp.from_stata(f"{command} {kind}, window(a b)")["ok"]
+
+
+def test_estat_pretrend_after_jwdid_says_where_the_leads_are(panel):
+    jw = _quiet(sp.jwdid, panel, "y", ivar="unit", tvar="time", gvar="first_treat")
+    with pytest.raises(MethodIncompatibility) as caught:
+        sp.estat(jw, "pretrend", print_results=False)
+    assert "include_leads=True" in str(caught.value.recovery_hint)
 
 
 def test_estat_aggregations_are_the_direct_calls(panel):

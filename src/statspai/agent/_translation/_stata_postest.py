@@ -60,8 +60,11 @@ def _h_estat(cmd: StataCommand) -> Dict[str, Any]:
     rest = cmd.varlist[1:]
     opts = cmd.options
     word = cmd.varlist[0].lower()
-    if word in ("simple", "group", "calendar", "event") and not rest:
-        # the aggregations csdid and jwdid define; written in full by both
+    if (
+        word in ("simple", "group", "calendar", "event", "pretrend", "attgt")
+        and not rest
+    ):
+        # what csdid and jwdid define; written in full by both
         from ._stata_did import did_aggregation
 
         return did_aggregation("estat", word, opts)

@@ -35,6 +35,7 @@ _DRDID_METHODS: Dict[str, Dict[str, Any]] = {
 }
 
 _AGGREGATIONS = ("simple", "group", "calendar", "event")
+_CELL_TABLES = ("pretrend", "attgt")
 
 #: dripw (with or without rc1) on repeated cross-sections: the translation
 #: reproduces the SE Stata prints; the note says what the default would give.
@@ -347,6 +348,8 @@ def did_aggregation(
 ) -> Dict[str, Any]:
     """``estat <kind>`` after ``csdid`` / ``jwdid`` -> ``sp.estat(result, kind)``.
 
+    ``pretrend`` and ``attgt`` follow ``csdid`` / ``csdid2`` only.
+
     ``post``, ``estore()``, ``esave()`` and ``replace`` decide where Stata
     keeps the table and are read so they are not reported as lost; the
     aggregated result is what the call returns.
@@ -364,15 +367,22 @@ def did_aggregation(
                 command=command,
                 suggestions=[],
             )
-        if kind != "event":
+        if kind not in ("event", *_CELL_TABLES):
             return _emit_error(
-                f"{command} {kind}: window() applies to the event aggregation.",
+                f"{command} {kind}: window() applies to event, pretrend and attgt.",
                 command=command,
                 suggestions=[],
             )
         args["window"] = (lo, hi)
     args["print_results"] = False
     shown = ", ".join(f"{k}={v!r}" for k, v in args.items())
+    if kind in _CELL_TABLES:
+        return _emit(
+            "estat",
+            args,
+            f"sp.estat(result, {shown})",
+            semantics=_cell_table_semantics(kind, windowed=raw is not None),
+        )
     return _emit(
         "estat",
         args,
@@ -386,19 +396,45 @@ def did_aggregation(
     )
 
 
+def _cell_table_semantics(kind: str, *, windowed: bool) -> List[str]:
+    if kind == "attgt":
+        out = ["The ATT(g, t) of the sp.callaway_santanna fit, as a table."]
+        if windowed:
+            out.append(
+                "csdid2 lists the cells inside window(); csdid ignores "
+                "window() here and lists every cell."
+            )
+        return out
+    out = [
+        "The joint test that the pre-treatment ATT(g, t) of the "
+        "sp.callaway_santanna fit are zero."
+    ]
+    if windowed:
+        out.append(
+            "Event times are those of estat event. After `csdid, long2`, "
+            "csdid counts them one period later in this command only. When "
+            "window() holds no pre-treatment cell, sp.estat raises; csdid2 "
+            "then shows the result of the previous test, if there was one."
+        )
+    return out
+
+
 def _h_csdid_estat(cmd: StataCommand) -> Dict[str, Any]:
-    """``csdid_estat simple | group | calendar | event [, window(a b)]``."""
+    """``csdid_estat simple | group | calendar | event | pretrend | attgt
+    [, window(a b)]``."""
     if not cmd.varlist:
         return _emit_error(
-            "csdid_estat needs an aggregation: simple, group, calendar or event.",
+            "csdid_estat needs a subcommand: simple, group, calendar, event, "
+            "pretrend or attgt.",
             command="csdid_estat",
             suggestions=[],
         )
     kind = cmd.varlist[0].lower()
-    if kind not in _AGGREGATIONS or len(cmd.varlist) > 1:
+    if kind not in (*_AGGREGATIONS, *_CELL_TABLES) or len(cmd.varlist) > 1:
         return _emit_error(
             f"csdid_estat {' '.join(cmd.varlist)} is not translated; the "
-            "aggregations are simple, group, calendar and event.",
+            "subcommands are simple, group, calendar, event, pretrend and "
+            "attgt.",
             command="csdid_estat",
             suggestions=[],
         )

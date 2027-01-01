@@ -170,3 +170,11 @@ delta method.
   StatsPAI follows `csdid` v1 and R `DRDID`, which agree with each other.
   On one replication this moved a z statistic from 3.171 (`csdid2`) to
   3.113 (`csdid`, StatsPAI).
+- **`estat pretrend, window()` after `csdid` and `csdid2`.** After
+  `csdid, long2` the event times are counted one period later than in
+  `estat event`, so `window(-2 -2)` tests the cells at -3. When the window
+  holds no pre-treatment cell, `csdid2` shows the chi2 of the previous test
+  again. `sp.estat(result, 'pretrend', window=)` uses the event times of
+  `estat event` and raises when the window is empty. With very few units the
+  cells can be linearly dependent; both commands then count every cell as a
+  degree of freedom, and StatsPAI counts the rank and warns.

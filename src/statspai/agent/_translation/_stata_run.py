@@ -1292,7 +1292,9 @@ class StataSession:
             key = "F" if label.startswith("F") else "chi2"
             r = {key: float(out["statistic"])}
             if out.get("pvalue") is not None:
-                r["p"] = float(out["pvalue"])
+                # csdid's pre-trend test stores r(pchi2)
+                name = "pchi2" if arguments.get("test") == "pretrend" else "p"
+                r[name] = float(out["pvalue"])
             for name in ("df", "df1", "df2"):
                 if isinstance(out.get(name), (int, float, np.integer, np.floating)):
                     r[{"df1": "df_m", "df2": "df_r"}.get(name, name)] = float(out[name])

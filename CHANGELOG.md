@@ -60,6 +60,13 @@ All notable changes to StatsPAI will be documented in this file.
   `[iw=]` weights and `notyet asinr`. `parity="stata"` accepts the options
   behind them, `base_period="universal"` (`long2`) and
   `notyet_cutoff="asinr"`, which it refused.
+- **`estat pretrend` and `estat attgt` after `csdid` and `csdid2`**, with
+  `window()`, as `sp.estat(result, "pretrend")` and `sp.estat(result,
+  "attgt")`. The chi2, its degrees of freedom and the p-value agree with Stata
+  to 1e-6 in 31 configurations. Two slips of the commands are not copied: after
+  `csdid, long2` the window of `estat pretrend` is off by one period, which a
+  warning explains, and `csdid2` repeats an earlier result for a window without
+  cells, where StatsPAI raises an error.
 
 ### Changed
 
