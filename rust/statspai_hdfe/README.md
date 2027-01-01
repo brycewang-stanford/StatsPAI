@@ -32,7 +32,7 @@ sp.fast.set_num_threads(4)  # or set STATSPAI_NUM_THREADS before starting Python
 | `sp.feglm(family="logit" / "probit")` | `feglm_irls` (API 3) |
 | `sp.feols` (plain formulas, `backend="auto"`) | `demean_2d` |
 | `sp.iv(absorb=)`, `sp.didregress`, `sp.iv.iv_diag`, weak-IV diagnostics | `demean_2d` |
-| `sp.regress(cluster=)` (one-way) | `cluster_meat` |
+| `sp.regress(cluster=)` (one-way), StatsPAI 1.39 and earlier | `cluster_meat` |
 | singleton pruning in `sp.fast` | `singleton_mask` |
 
 `sp.panel` and the calls `sp.feols` hands to pyfixest (IV, `i()`,
