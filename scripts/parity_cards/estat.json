@@ -14,15 +14,17 @@
     },
     "Stata": {
       "status": "compared",
-      "reference": "estat pretrend and estat attgt after csdid and csdid2",
+      "reference": "estat event, pretrend and attgt after csdid and csdid2",
       "version": "csdid 1.81, csdid2 1.3, Stata 18 MP",
       "evidence": [
         "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_pretrend_over_all_cells_and_every_window",
-        "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_attgt_inside_a_window"
+        "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_attgt_inside_a_window",
+        "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_event_inside_a_window"
       ],
       "fixtures": [
         "tests/reference_parity/_fixtures/csdid_estat_Stata.csv",
-        "tests/reference_parity/_fixtures/csdid_estat_attgt_Stata.csv"
+        "tests/reference_parity/_fixtures/csdid_estat_attgt_Stata.csv",
+        "tests/reference_parity/_fixtures/csdid_estat_event_Stata.csv"
       ],
       "generator": "tests/reference_parity/_fixtures/_generate_csdid_estat_Stata.do"
     }
@@ -216,6 +218,161 @@
         "worst": 3.466323064415399e-14,
         "outcome": "passed"
       },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_event_inside_a_window[cluster]": {
+        "n": 20,
+        "worst": 1.6832002124446718e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_event_inside_a_window[drimp]": {
+        "n": 20,
+        "worst": 2.615479050834786e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_event_inside_a_window[dripw]": {
+        "n": 20,
+        "worst": 1.003833002485781e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_event_inside_a_window[missing]": {
+        "n": 20,
+        "worst": 2.5184602076874556e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_event_inside_a_window[nocov]": {
+        "n": 20,
+        "worst": 2.6716026076491312e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_event_inside_a_window[nonever]": {
+        "n": 20,
+        "worst": 9.124517513485042e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_event_inside_a_window[notyet]": {
+        "n": 20,
+        "worst": 1.7751339920812642e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_event_inside_a_window[rcdripw]": {
+        "n": 20,
+        "worst": 7.976483183008468e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_event_inside_a_window[rcstdipw]": {
+        "n": 20,
+        "worst": 1.3131355013296059e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_event_inside_a_window[reg]": {
+        "n": 20,
+        "worst": 4.757019219467885e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_event_inside_a_window[short]": {
+        "n": 24,
+        "worst": 1.0038329892378025e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_event_inside_a_window[shortnotyet]": {
+        "n": 24,
+        "worst": 3.634570970812212e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_event_inside_a_window[stdipw]": {
+        "n": 20,
+        "worst": 1.351005459537822e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_event_inside_a_window[twocov]": {
+        "n": 20,
+        "worst": 1.2385409974521877e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_event_inside_a_window[unbal]": {
+        "n": 20,
+        "worst": 8.137827781075133e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_event_inside_a_window[unbalnotyet]": {
+        "n": 20,
+        "worst": 3.2214337480418554e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_event_inside_a_window[unbalweight]": {
+        "n": 20,
+        "worst": 2.625258894323579e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_event_inside_a_window[v1]": {
+        "n": 24,
+        "worst": 1.0038329892378023e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_event_inside_a_window[v1asinr]": {
+        "n": 24,
+        "worst": 8.119985865309997e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_event_inside_a_window[v1ipw]": {
+        "n": 24,
+        "worst": 2.0912906425332754e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_event_inside_a_window[v1long2]": {
+        "n": 24,
+        "worst": 1.2385409843949856e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_event_inside_a_window[v1missing]": {
+        "n": 24,
+        "worst": 2.9283104878566635e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_event_inside_a_window[v1nonever]": {
+        "n": 24,
+        "worst": 9.12451875232152e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_event_inside_a_window[v1notyet]": {
+        "n": 24,
+        "worst": 1.7751299539046254e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_event_inside_a_window[v1rc]": {
+        "n": 24,
+        "worst": 7.976483772412245e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_event_inside_a_window[v1rcnocov]": {
+        "n": 24,
+        "worst": 9.873494165348932e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_event_inside_a_window[v1rcreg]": {
+        "n": 24,
+        "worst": 7.467290852383558e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_event_inside_a_window[v1unbal]": {
+        "n": 24,
+        "worst": 8.137827902170113e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_event_inside_a_window[v1weight]": {
+        "n": 24,
+        "worst": 3.712659005663809e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_event_inside_a_window[weightnocov]": {
+        "n": 20,
+        "worst": 2.9090691625088347e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_event_inside_a_window[weightreg]": {
+        "n": 20,
+        "worst": 3.1664817033097543e-16,
+        "outcome": "passed"
+      },
       "tests/reference_parity/test_csdid_estat_Stata_parity.py::test_pretrend_over_all_cells_and_every_window[cluster]": {
         "n": 12,
         "worst": 1.3668091929031499e-07,
@@ -386,6 +543,12 @@
       },
       {
         "result": "<CausalResult>",
+        "test": "'event'",
+        "print_results": "False",
+        "window": "<tuple>"
+      },
+      {
+        "result": "<CausalResult>",
         "test": "'pretrend'",
         "print_results": "False",
         "window": "<tuple>"
@@ -403,7 +566,8 @@
       "tests/reference_parity/_fixtures/cs_parity_R.json": "15cff7fd12b15fe92ec3c41e234100ad508f6f7eeb47e8b5a190bbd259364695",
       "tests/reference_parity/_fixtures/csdid_estat_Stata.csv": "6f57f0461c838e74888c91727dbe823fe485c40705c2c5d8dc46af2123dd73e6",
       "tests/reference_parity/_fixtures/csdid_estat_attgt_Stata.csv": "52d66005931d7ac1a07e08eaa75d963bf9f50e816e1da0ba4a92f5d1a0d16489",
-      "tests/reference_parity/test_csdid_estat_Stata_parity.py": "4fd6197bdb81fed5ebf54e9d578e800a18810da998b80fee9fcb4d45abdf0419"
+      "tests/reference_parity/_fixtures/csdid_estat_event_Stata.csv": "6cae2ca603d55c4f65ae861af3adbc20ff2b1a3740843874d462745a3e6f45f3",
+      "tests/reference_parity/test_csdid_estat_Stata_parity.py": "31a74915e822fdfd8ef7674697f3f7f3471f0dafdc95a967258a11b664604e63"
     }
   }
 }

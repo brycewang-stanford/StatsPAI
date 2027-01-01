@@ -59,6 +59,29 @@ def _between(span: Optional[tuple]) -> str:
     return "" if span is None else f"from {span[0]:g} to {span[1]:g}"
 
 
+def _warn_long2_window(kind: str, span: Optional[tuple], info: Dict[str, Any]) -> None:
+    """Say where the window of ``csdid, long2`` ends up in our event times.
+
+    ``csdid`` applies ``window()`` to pre-treatment cells before the one-period
+    correction that its event labels carry, so Tm# and window() disagree.
+    """
+    if (
+        span is None
+        or span[0] >= 0
+        or info.get("parity") != "stata"
+        or info.get("base_period") != "universal"
+    ):
+        return
+    warnings.warn(
+        f"estat {kind}: window= counts event times as the output lists them. "
+        "After `csdid, long2`, csdid counts the pre-treatment ones one period "
+        "later than its own labels, so its window(a b) is window=(a - 1, b) "
+        "here, or window=(a - 1, b - 1) when b is negative too.",
+        UserWarning,
+        stacklevel=4,
+    )
+
+
 def estat_did_aggregate(
     result: Any,
     kind: str,
@@ -108,6 +131,7 @@ def estat_did_aggregate(
             kwargs["share_variance"] = False
         if span is not None:
             kwargs["min_e"], kwargs["max_e"] = span
+            _warn_long2_window(kind, span, info)
         return aggte(result, **kwargs)
     raise MethodIncompatibility(
         f"estat {kind} aggregates a staggered difference-in-differences fit; "
@@ -178,19 +202,7 @@ def estat_did_cells(
             recovery_hint="Read model_info['pretrend_test'], the test over all "
             "pre-treatment cells with the design's variance.",
         )
-    if (
-        span is not None
-        and info.get("parity") == "stata"
-        and info.get("base_period") == "universal"
-    ):
-        warnings.warn(
-            "estat pretrend: window= counts event times as `estat event` lists "
-            "them. After `csdid, long2`, csdid's own `estat pretrend, "
-            "window()` counts them one period later, so its window(a b) is "
-            "window=(a - 1, b - 1) here.",
-            UserWarning,
-            stacklevel=3,
-        )
+    _warn_long2_window(kind, span, info)
     from ..did._cs_conventions import pretest_pvalue_method
     from ..did.callaway_santanna import _pretrend_test
 

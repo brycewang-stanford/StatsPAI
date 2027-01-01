@@ -267,9 +267,9 @@ your numbers silently. This table is the mapping.
 | `estat simple` / `event` / `calendar` | `sp.estat(res, 'simple' \| 'event' \| 'calendar')` | same numbers as `sp.aggte` |
 | `estat group` | `sp.estat(res, 'group')` | `sp.aggte(res, type='group', share_variance=False)`: csdid holds the cohort shares fixed in `GAverage` (automatic under `parity='stata'`) |
 | `estat pretrend` | `sp.estat(res, 'pretrend')` | same test as `res.model_info['pretrend_test']`; `pvalue` is a Hotelling F unless `parity=`, and `pvalue_chi2` is always there |
-| `estat pretrend, window(a b)` | `sp.estat(res, 'pretrend', window=(a, b))` | ⚠️ after `csdid, long2`, csdid counts event times one period late in this command: its `window(a b)` is `window=(a-1, b-1)` |
+| `estat pretrend, window(a b)` | `sp.estat(res, 'pretrend', window=(a, b))` | ⚠️ after `csdid, long2`, csdid's `window(a b)` is `window=(a-1, b-1)`, see `estat event, window()` below |
 | `estat attgt` | `sp.estat(res, 'attgt')` | the cells as a table; also with `window=` |
-| `estat event, window(a b)` | `sp.estat(res, 'event', window=(a, b))` | `sp.aggte(..., min_e=a, max_e=b)` |
+| `estat event, window(a b)` | `sp.estat(res, 'event', window=(a, b))` | `sp.aggte(..., min_e=a, max_e=b)`. ⚠️ After `csdid, long2`, csdid counts negative event times one period later than its own labels: its `window(-3 2)` lists Tm4 to Tp2, which is `window=(-4, 2)` here. A fix is proposed in [stpackages#31](https://github.com/friosavila/stpackages/pull/31) |
 | `csdid ..., ipw` (a bare estimator name) | the default, `estimator='dr'` | csdid's syntax ends in `*`, so the word is accepted and ignored; only `method()` selects an estimator |
 | `cluster(v)` | `clustervars=['v']` | analytic and bootstrap SEs both honour it |
 

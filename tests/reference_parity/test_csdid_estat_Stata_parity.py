@@ -9,6 +9,8 @@ over seven windows, and after csdid2 ``estat attgt`` with two windows. The
 R ``did`` has the same test inside ``att_gt`` (``W``, ``Wpval``) and the same
 cells, without a window; they are compared on ``cs_parity_R.json``.
 
+``estat event, window()`` is compared on ``csdid_estat_event_Stata.csv``.
+
 Tolerance 1e-6 relative against Stata, as for the cells behind the statistic.
 
 Three things are not copied, and each is asserted below: the one-period shift
@@ -37,24 +39,26 @@ from .test_csdid2_Stata_parity import CASES, OWN_SE, PANEL, _fit
 FIX = Path(__file__).parent / "_fixtures"
 TESTS = pd.read_csv(FIX / "csdid_estat_Stata.csv", skipinitialspace=True, na_values=".")
 CELLS = pd.read_csv(FIX / "csdid_estat_attgt_Stata.csv", skipinitialspace=True)
+EVENTS = pd.read_csv(FIX / "csdid_estat_event_Stata.csv", skipinitialspace=True)
 RTOL = 1e-6
 SAME = [c for c in CASES.index if c not in OWN_SE]
 
 
-def _estat(case: str, line: str, shift: int = 0):
+def _estat(case: str, line: str, shift: int = 0, shift_last: bool = True):
     """Run an ``estat`` line on a fit, by way of its translation."""
     out = sp.from_stata(line)
     assert out["ok"] and out["tool"] == "estat", out
     args = dict(out["arguments"])
     if shift:
-        args["window"] = tuple(e - shift for e in args["window"])
+        lo, hi = args["window"]
+        args["window"] = (lo - shift, hi - shift if shift_last else hi)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         return sp.estat(_fit(case)[0], **args)
 
 
 def _shift(case: str) -> int:
-    """csdid, long2 counts event times one period later in estat pretrend."""
+    """csdid, long2 counts window() one period later than its event labels."""
     _, args = _fit(case)
     return int(args["parity"] == "stata" and args["base_period"] == "universal")
 
@@ -97,6 +101,33 @@ def test_attgt_inside_a_window(case):
             np.testing.assert_allclose(se, row.se, rtol=RTOL)
 
 
+def _event_time(term: str) -> int:
+    sign = -1 if term[1] == "m" else 1
+    return sign * int(term[2:])
+
+
+@pytest.mark.parametrize("case", SAME)
+def test_event_inside_a_window(case):
+    """Stata's labels decide which of our event times a row belongs to."""
+    for (lo, hi), rows in EVENTS[EVENTS["case"] == case].groupby(["lo", "hi"]):
+        line = f"estat event, window({lo} {hi})"
+        ours = _estat(case, line, _shift(case), shift_last=False)
+        stata = rows.set_index("term")[["b", "se"]]
+        pre = ours.model_info["pre_average"]
+        for term, b, se in (
+            ("Pre_avg", pre["estimate"], pre["se"]),
+            ("Post_avg", ours.estimate, ours.se),
+        ):
+            np.testing.assert_allclose(b, stata.loc[term, "b"], rtol=RTOL)
+            np.testing.assert_allclose(se, stata.loc[term, "se"], rtol=RTOL)
+        stata = stata.drop(index=["Pre_avg", "Post_avg"])
+        stata.index = [_event_time(t) for t in stata.index]
+        table = ours.detail.set_index("relative_time")
+        assert sorted(table.index) == sorted(stata.index)
+        np.testing.assert_allclose(table["att"], stata["b"][table.index], rtol=RTOL)
+        np.testing.assert_allclose(table["se"], stata["se"][table.index], rtol=RTOL)
+
+
 @pytest.mark.parametrize("case", _R, ids=_r_id)
 def test_both_against_r_did(case):
     fit = _fit_mpdta(
@@ -136,6 +167,11 @@ def test_the_window_of_csdid_long2_is_one_period_late():
     its ``estat pretrend`` finds it under window(-1 -1)."""
     fit, _ = _fit("v1long2")
     with pytest.warns(UserWarning, match="one period later"):
+        event = sp.estat(fit, "event", window=(-4, 2), print_results=False)
+    asked = EVENTS[(EVENTS["case"] == "v1long2") & (EVENTS["lo"] == -3)]
+    assert list(event.detail["relative_time"]) == [-4, -3, -2, 0, 2]
+    assert list(asked["term"][2:]) == ["Tm4", "Tm3", "Tm2", "Tp0", "Tp2"]
+    with pytest.warns(UserWarning, match="one period later"):
         ours = sp.estat(fit, "pretrend", window=(-2, -2), print_results=False)
     z = fit.detail.set_index(["group", "time"]).loc[(2003, 2001)]
     np.testing.assert_allclose(ours["statistic"], (z["att"] / z["se"]) ** 2, rtol=1e-10)
@@ -147,6 +183,10 @@ def test_the_window_of_csdid_long2_is_one_period_late():
         with warnings.catch_warnings():
             warnings.simplefilter("error")
             sp.estat(_fit(case)[0], "pretrend", window=(-2, -2), print_results=False)
+            sp.estat(_fit(case)[0], "event", window=(-2, 2), print_results=False)
+    with warnings.catch_warnings():  # nothing before treatment in the window
+        warnings.simplefilter("error")
+        sp.estat(fit, "event", window=(0, 2), print_results=False)
 
 
 def test_the_whole_test_is_the_one_the_fit_reports():

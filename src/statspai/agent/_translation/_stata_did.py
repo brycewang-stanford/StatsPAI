@@ -383,17 +383,28 @@ def did_aggregation(
             f"sp.estat(result, {shown})",
             semantics=_cell_table_semantics(kind, windowed=raw is not None),
         )
+    semantics = [
+        "After sp.callaway_santanna this is sp.aggte with csdid's "
+        "conventions (cohort shares held fixed in the group average; "
+        "estimated after csdid2); "
+        "after sp.jwdid it is sp.etwfe_emfx."
+    ]
+    if raw is not None:
+        semantics.append(_LONG2_WINDOW)
     return _emit(
         "estat",
         args,
         f"sp.estat(result, {shown})",
-        semantics=[
-            "After sp.callaway_santanna this is sp.aggte with csdid's "
-            "conventions (cohort shares held fixed in the group average; "
-            "estimated after csdid2); "
-            "after sp.jwdid it is sp.etwfe_emfx."
-        ],
+        semantics=semantics,
     )
+
+
+_LONG2_WINDOW = (
+    "window() counts event times as the output labels them. After "
+    "`csdid, long2`, csdid counts the pre-treatment ones one period later "
+    "than its own labels: its window(-3 2) lists Tm4 to Tp2, which is "
+    "window=(-4, 2) here."
+)
 
 
 def _cell_table_semantics(kind: str, *, windowed: bool) -> List[str]:
@@ -411,10 +422,9 @@ def _cell_table_semantics(kind: str, *, windowed: bool) -> List[str]:
     ]
     if windowed:
         out.append(
-            "Event times are those of estat event. After `csdid, long2`, "
-            "csdid counts them one period later in this command only. When "
-            "window() holds no pre-treatment cell, sp.estat raises; csdid2 "
-            "then shows the result of the previous test, if there was one."
+            f"{_LONG2_WINDOW} When window() holds no pre-treatment cell, "
+            "sp.estat raises; csdid2 then shows the result of the previous "
+            "test, if there was one."
         )
     return out
 
