@@ -37142,13 +37142,13 @@
       "invariant": {},
       "cells": 2433024,
       "overall": {
-        "covered": 300,
-        "not_covered": 2432724
+        "covered": 299,
+        "not_covered": 2432725
       },
       "by_output": {
         "estimate": {
-          "reference": 300,
-          "not_covered": 2432724
+          "reference": 299,
+          "not_covered": 2432725
         }
       },
       "rows": [
@@ -37513,7 +37513,7 @@
               "default"
             ],
             "release": [
-              "4.0.0"
+              "4.1.4"
             ]
           },
           "compares": "h and b vs R and Stata when the interquartile range sets the pilot bandwidth"
@@ -37560,10 +37560,10 @@
               "default"
             ],
             "release": [
-              "4.0.0"
+              "4.1.4"
             ]
           },
-          "compares": "h and b on both sides vs R rdrobust 4.0.0: clusters and a covariate"
+          "compares": "h and b on both sides vs R rdrobust 4.1.4: clusters and a covariate"
         },
         {
           "kind": "T2",
@@ -37605,10 +37605,10 @@
               "default"
             ],
             "release": [
-              "4.0.0"
+              "4.1.4"
             ]
           },
-          "compares": "h and b on both sides vs R rdrobust 4.0.0: fuzzy and sharp on the Senate data"
+          "compares": "h and b on both sides vs R rdrobust 4.1.4: fuzzy and sharp on the Senate data"
         },
         {
           "kind": "T2",
@@ -37653,10 +37653,10 @@
               "default"
             ],
             "release": [
-              "4.0.0"
+              "4.1.4"
             ]
           },
-          "compares": "h and b on both sides vs R rdrobust 4.0.0: a heavily tied score, the three masspoints rules"
+          "compares": "h and b on both sides vs R rdrobust 4.1.4: a heavily tied score, the three masspoints rules"
         },
         {
           "kind": "T2",
@@ -37887,10 +37887,10 @@
               "default"
             ],
             "release": [
-              "4.0.0"
+              "4.1.4"
             ]
           },
-          "compares": "h and b on both sides, all ten selectors, vs R rdrobust 4.0.0: covariate and clusters"
+          "compares": "h and b on both sides, all ten selectors, vs R rdrobust 4.1.4: covariate and clusters"
         },
         {
           "kind": "T2",
@@ -37943,10 +37943,10 @@
               "default"
             ],
             "release": [
-              "4.0.0"
+              "4.1.4"
             ]
           },
-          "compares": "h and b on both sides, all ten selectors, vs R rdrobust 4.0.0: covariate, p = 2"
+          "compares": "h and b on both sides, all ten selectors, vs R rdrobust 4.1.4: covariate, p = 2"
         },
         {
           "kind": "T2",
@@ -37999,10 +37999,10 @@
               "default"
             ],
             "release": [
-              "4.0.0"
+              "4.1.4"
             ]
           },
-          "compares": "h and b on both sides, all ten selectors, vs R rdrobust 4.0.0: fuzzy"
+          "compares": "h and b on both sides, all ten selectors, vs R rdrobust 4.1.4: fuzzy"
         },
         {
           "kind": "T2",
@@ -38056,10 +38056,10 @@
               "default"
             ],
             "release": [
-              "4.0.0"
+              "4.1.4"
             ]
           },
-          "compares": "h and b on both sides, all ten selectors, vs R rdrobust 4.0.0: the plug-in residual variances"
+          "compares": "h and b on both sides, all ten selectors, vs R rdrobust 4.1.4: the plug-in residual variances"
         },
         {
           "kind": "T2",
@@ -38112,10 +38112,10 @@
               "default"
             ],
             "release": [
-              "4.0.0"
+              "4.1.4"
             ]
           },
-          "compares": "h and b on both sides, all ten selectors, vs R rdrobust 4.0.0: CR1, CR2, CR3"
+          "compares": "h and b on both sides, all ten selectors, vs R rdrobust 4.1.4: CR1, CR2, CR3"
         },
         {
           "kind": "T2",
@@ -38166,10 +38166,10 @@
               "default"
             ],
             "release": [
-              "4.0.0"
+              "4.1.4"
             ]
           },
-          "compares": "h and b on both sides, all ten selectors, vs R rdrobust 4.0.0: fuzzy with a covariate and clusters"
+          "compares": "h and b on both sides, all ten selectors, vs R rdrobust 4.1.4: fuzzy with a covariate and clusters"
         },
         {
           "kind": "T2",
@@ -38221,10 +38221,10 @@
               "default"
             ],
             "release": [
-              "4.0.0"
+              "4.1.4"
             ]
           },
-          "compares": "h and b on both sides, all ten selectors, vs R rdrobust 4.0.0: kink"
+          "compares": "h and b on both sides, all ten selectors, vs R rdrobust 4.1.4: kink"
         },
         {
           "kind": "T2",
@@ -38275,10 +38275,10 @@
               "default"
             ],
             "release": [
-              "4.0.0"
+              "4.1.4"
             ]
           },
-          "compares": "h and b on both sides, all ten selectors, vs R rdrobust 4.0.0: a covariate, tied score"
+          "compares": "h and b on both sides, all ten selectors, vs R rdrobust 4.1.4: a covariate, tied score"
         },
         {
           "kind": "T2",
@@ -38329,10 +38329,10 @@
               "default"
             ],
             "release": [
-              "4.0.0"
+              "4.1.4"
             ]
           },
-          "compares": "h and b on both sides, all ten selectors, vs R rdrobust 4.0.0: clusters, tied score, no adjustment"
+          "compares": "h and b on both sides, all ten selectors, vs R rdrobust 4.1.4: clusters, tied score, no adjustment"
         },
         {
           "kind": "T2",
@@ -38385,10 +38385,10 @@
               "scaleregul"
             ],
             "release": [
-              "4.0.0"
+              "4.1.4"
             ]
           },
-          "compares": "h and b on both sides, all ten selectors, vs R rdrobust 4.0.0: one tuning option"
+          "compares": "h and b on both sides, all ten selectors, vs R rdrobust 4.1.4: one tuning option"
         }
       ]
     },
@@ -47809,11 +47809,11 @@
   },
   "totals_by_output": {
     "estimate": {
-      "reference": 17013,
+      "reference": 17012,
       "seed_equivalence": 3,
       "stochastic_screen": 3,
       "disclosure": 5,
-      "not_covered": 95681562
+      "not_covered": 95681563
     },
     "se": {
       "reference": 7133,
