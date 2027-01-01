@@ -10,9 +10,9 @@ All notable changes to StatsPAI will be documented in this file.
 old value is still there under its name; `MIGRATION.md` has the table.
 
 - **RD functions follow the current release of `rdrobust`**, 4.1.4 in R and
-  11.1.3 in Stata (`rdrobust_version=`, it was 4.0.0). With repeated values of
-  the running variable the numbers move by about 0.1% to 1%, otherwise by about
-  1e-7.
+  11.1.3 in Stata (`rdrobust_version=`, it was 4.0.0). With a running
+  variable rounded to two or three decimals the numbers move by about 0.1% to
+  1%, otherwise by about 1e-7.
 - **`sp.rkd` uses nearest-neighbour residuals** (`vce="nn"`, it was `"hc1"`),
   as R and Stata do when no variance is named.
 - **The weak-instrument tests of `sp.iv_diag` use the variance named in

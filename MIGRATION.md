@@ -12,7 +12,7 @@ default, run them with 1.70 first: 1.70 keeps the numbers and warns.
 
 | Call | Default until 1.70 | Default in 2.0 | What moves | For the old numbers |
 | --- | --- | --- | --- | --- |
-| `sp.rdrobust`, `sp.rdbwselect`, `sp.rkd` without `rdrobust_version=` | `'4.0.0'` | `'4.1.4'`, the current release in R (Stata 11.1.3) | with repeated values of the running variable, bandwidths, estimates and standard errors by about 0.1% to 1%; otherwise by about 1e-7. The conventional standard error of `vce="hc1"` and of a clustered fit whose bias bandwidth is wider than the main one. The other RD functions, which call these, move with them | `rdrobust_version="4.0.0"` |
+| `sp.rdrobust`, `sp.rdbwselect`, `sp.rkd` without `rdrobust_version=` | `'4.0.0'` | `'4.1.4'`, the current release in R (Stata 11.1.3) | with a running variable rounded to two or three decimals, bandwidths, estimates and standard errors by about 0.1% to 1% (the releases differ in which neighbours at equal distance count as tied); otherwise by about 1e-7, also when a unit repeats its value. The conventional standard error of `vce="hc1"` and of a clustered fit whose bias bandwidth is wider than the main one. The other RD functions, which call these, move with them | `rdrobust_version="4.0.0"` |
 | `sp.rdhte`, `sp.rdbwhte` | release 4.0.0, with no option for it | `'4.1.4'` | about 1e-7 | `rdrobust_version="4.0.0"` |
 | `sp.rkd` without `vce=` and `cluster=` | `'hc1'` | `'nn'` | standard error, selected bandwidth, estimate | `vce="hc1"` |
 | `sp.iv_diag` without `test_vcov=` and `cluster=` | `'classic'` | `'vcov'` | the Anderson-Rubin, CLR and K statistics, p-values and sets, unless `vcov="classic"` | `test_vcov="classic"` |
