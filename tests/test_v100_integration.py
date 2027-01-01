@@ -19,9 +19,9 @@ import statspai as sp
 
 
 def test_v1_version():
-    # Accept any v1.x.y — this integration smoke should track the
-    # public API stability contract, not the patch-level digit.
-    assert sp.__version__.startswith("1.")
+    # Any release from 1.0 on: what 1.0 added is still public in 2.0, so this
+    # smoke test tracks the API contract, not the version digits.
+    assert int(sp.__version__.split(".")[0]) >= 1
 
 
 def test_v1_registry_size_grew():
