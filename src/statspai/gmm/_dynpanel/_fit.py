@@ -15,8 +15,13 @@ import numpy as np
 
 from ...core._linalg import matrix_rank as _matrix_rank
 from ...core._linalg import pinv as _pinv
+from ...core._projection import origin_shift
 from ...core.utils import refuse_label_columns
-from ...exceptions import IdentificationFailure, MethodIncompatibility
+from ...exceptions import (
+    AssumptionWarning,
+    IdentificationFailure,
+    MethodIncompatibility,
+)
 from ._data import PanelArrays, add_time_dummies, build_panel_arrays, unit_cluster_codes
 from ._diagnostics import (
     check_instrument_count,
@@ -41,6 +46,7 @@ from ._spec import (
     Term,
     normalize_lag_range,
     parse_terms,
+    term_name,
 )
 
 __all__ = ["fit_dynamic_panel", "DynPanelFit"]
@@ -222,6 +228,15 @@ def fit_dynamic_panel(
     )
 
     row_mask = _sample_mask(panel, sample) if sample is not None else None
+    origin: dict = {}
+    if constant or not system:
+        # with iv_missing='zero' an instrument that is not a regressor is set
+        # to zero where it is missing, and that zero has to stay one
+        fixed = [y, *pre_vars, *endo_vars, cluster, sample]
+        if iv_missing == "zero" and system:
+            fixed += iv_vars
+        origin = _shift_far_exogenous(panel, exog_vars + instr_vars + iv_vars, fixed)
+    _warn_if_levels_are_far(panel, [y, *pre_vars, *endo_vars], stacklevel)
 
     dummy_names: List[str] = []
     if time_dummies:
@@ -603,6 +618,20 @@ def fit_dynamic_panel(
     hansen = overid_test(Z, resid2, A2, overid_df, scale=1.0)
     diff_hansen = difference_in_hansen(design, hansen["stat"], k, Omega1)
 
+    if origin and constant:
+        # _cons in the units of the regressors: c = c_shifted - origin'b
+        by_name = {
+            term_name(term): origin.get(term.var, 0.0) for term in x_terms + instr_terms
+        }
+        moved = np.array([by_name.get(n, 0.0) for n in design.regressor_names])
+        at = design.regressor_names.index("_cons")
+        back = np.eye(k)
+        back[at] -= moved
+        beta = back @ beta
+        vcov = back @ vcov @ back.T
+        se = se.copy()
+        se[at] = np.sqrt(max(float(vcov[at, at]), 0.0))
+
     return DynPanelFit(
         beta=beta,
         se=se,
@@ -645,6 +674,58 @@ def fit_dynamic_panel(
         instrument_warning=instrument_note,
         hansen_warning=hansen_note,
     )
+
+
+def _shift_far_exogenous(
+    panel: PanelArrays,
+    variables: Sequence[str],
+    fixed: Sequence[Optional[str]],
+) -> dict:
+    """Measure the strictly exogenous variables that are far from zero (a
+    timestamp) from their mean, in place, and return those means.
+
+    Differencing removes the shift from the transformed equation. In the
+    level equation a regressor moves by a multiple of the constant, and its
+    instrument by a multiple of the constant's instrument, so the moment
+    conditions span the same space. Without it ``Z'W`` has no digits left
+    and system GMM returned a slope of zero. The lagged levels that
+    instrument a predetermined or endogenous variable are not invariant to
+    the origin, so those variables keep theirs.
+    """
+    origin = {}
+    for v in dict.fromkeys(variables):
+        if v in fixed:
+            continue
+        values = panel.get(v)
+        seen = np.isfinite(values)
+        shift = origin_shift(values[seen][:, None])
+        if shift is not None:
+            panel.values[v] = values - shift[0]
+            origin[v] = float(shift[0])
+    return origin
+
+
+def _warn_if_levels_are_far(
+    panel: PanelArrays, variables: Sequence[str], stacklevel: int
+) -> None:
+    """Warn when a variable whose lagged levels are instruments is far from
+    zero: the estimates depend on its origin and lose their digits."""
+    far = []
+    for v in dict.fromkeys(variables):
+        values = panel.get(v)
+        if origin_shift(values[np.isfinite(values)][:, None]) is not None:
+            far.append(v)
+    if far:
+        warnings.warn(
+            f"sp.xtabond: the lagged levels of {far} are instruments, and the "
+            "mean of these variables is more than 1,000 times their standard "
+            "deviation. The moment conditions depend on where such a variable "
+            "has its zero, and rounding leaves the estimates few correct "
+            "digits. Measure it from a nearer origin (subtract a constant, "
+            "for example its first value).",
+            AssumptionWarning,
+            stacklevel=stacklevel + 1,
+        )
 
 
 def _serial_correlation_tests(

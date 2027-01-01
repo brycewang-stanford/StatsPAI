@@ -26,6 +26,21 @@ import pandas as pd
 from .._deferred import stats
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import pinv as _pinv
+from ..core._projection import origin_shift
+
+
+def _near_origin(frame: pd.DataFrame, x: List[str]) -> pd.DataFrame:
+    """``frame`` with the regressors that are far from zero (a timestamp)
+    measured from their mean. Every model here has a constant or unit
+    effects, which take up the shift, so no statistic depends on it."""
+    numeric = [c for c in x if pd.api.types.is_numeric_dtype(frame[c].dtype)]
+    shift = origin_shift(frame[numeric].to_numpy(dtype=float)) if numeric else None
+    if shift is None:
+        return frame
+    return frame.assign(
+        **{c: frame[c].astype(float) - m for c, m in zip(numeric, shift) if m != 0.0}
+    )
+
 
 # ======================================================================
 # Hausman test: FE vs RE
@@ -54,7 +69,7 @@ def _hausman_from_data(
     ``s2_RE / s2_FE``, which keeps the variance difference usable where the
     classical statistic goes negative.
     """
-    df = data[[id_col, time_col, y] + x].dropna()
+    df = _near_origin(data[[id_col, time_col, y] + x].dropna(), x)
     k = len(x)
 
     from linearmodels.panel import PanelOLS, RandomEffects
@@ -114,7 +129,7 @@ def _bp_lm_test(
     chibar2(01) p-value ``xttest0`` prints, half of it when the estimated
     variance of the unit effect is positive.
     """
-    df = data[[id_col, time_col, y] + x].dropna()
+    df = _near_origin(data[[id_col, time_col, y] + x].dropna(), x)
 
     # Pooled OLS residuals
     Y = df[y].values.astype(float)
@@ -186,7 +201,7 @@ def _f_test_effects(
 
     H0: all alpha_i = 0.
     """
-    df = data[[id_col, time_col, y] + x].dropna()
+    df = _near_origin(data[[id_col, time_col, y] + x].dropna(), x)
     n = len(df)
     k = len(x)
 

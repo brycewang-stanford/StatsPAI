@@ -774,6 +774,8 @@ _METHOD_ALIASES = {
 _LINEARMODELS_METHODS = {"fe", "re", "be", "fd", "pooled", "twoway"}
 _GMM_METHODS = {"ab", "system", "ah"}
 _CRE_METHODS = {"mundlak", "chamberlain"}
+# methods that fit on deviations when a regressor is far from zero
+_ORIGIN_METHODS = ("re", "be", "pooled", "fd", "mle", *_CRE_METHODS)
 
 
 # ======================================================================
@@ -1486,6 +1488,69 @@ def _dispatch_panel_impl(
                 diagnostics={"n_units": n_units, "n_periods": n_periods},
                 alternative_functions=_PANEL_ALTERNATIVES,
             )
+
+    # --- Regressors far from zero ---
+    # A timestamp squared in the normal equations leaves no digits for its
+    # slope. The constant (or the differencing) takes up the mean, so the fit
+    # runs on deviations and the constant is put back in the units of the
+    # data. fe / twoway do the same inside _fit_linearmodels, where the
+    # effects take up the mean.
+    if canonical in _ORIGIN_METHODS:
+        moved, origin = _shift_origin(data[indep_vars])
+        if origin:
+            keys = {"entity": entity, "time": time}
+            for name, column in (
+                ("weights", weights),
+                ("conley_lat", conley_lat),
+                ("conley_lon", conley_lon),
+                ("cluster", cluster),
+            ):
+                if isinstance(column, str) and column in data.columns:
+                    keys[name] = column
+            # a column that is a regressor and a key as well keeps its values
+            # as the key
+            held = {c: f"_key_{c}" for c in keys.values() if c in origin}
+            work = data.assign(
+                **{held[c]: data[c] for c in held}, **{c: moved[c] for c in origin}
+            )
+            fit_keys = {
+                "weights": weights,
+                "conley_lat": conley_lat,
+                "conley_lon": conley_lon,
+                "cluster": cluster,
+                **{name: held.get(c, c) for name, c in keys.items()},
+            }
+            if isinstance(cluster, (list, tuple)):
+                fit_keys["cluster"] = type(cluster)(held.get(c, c) for c in cluster)
+            result = _dispatch_panel_impl(
+                work,
+                dep_var + " ~ " + " + ".join(indep_vars),
+                method=method,
+                robust=robust,
+                alpha=alpha,
+                balance=balance,
+                vce=vce,
+                conley_cutoff=conley_cutoff,
+                wild_reps=wild_reps,
+                wild_weight_type=wild_weight_type,
+                seed=seed,
+                ssc=ssc,
+                constant=constant,
+                dk_lags=dk_lags,
+                random_method=random_method,
+                effect=effect,
+                iterate=iterate,
+                cre_estimator=cre_estimator,
+                **fit_keys,
+            )
+            _restore_origin(result, origin, indep_vars, data, canonical)
+            result._entity, result._time = entity, time
+            result._formula = formula
+            result.model_info["formula"] = formula
+            for name in ("cluster", "weights"):
+                if name in keys and result.model_info.get(name) is not None:
+                    result.model_info[name] = keys[name]
+            return _carry_term_labels(result, term_labels)
 
     # --- Between estimator: one row per unit, conventional SEs only ---
     if canonical == "be" and cluster is not None:
@@ -2292,6 +2357,69 @@ def _shift_origin(exog: pd.DataFrame) -> Tuple[pd.DataFrame, Dict[str, float]]:
         return exog, {}
     origin = {c: float(m) for c, m in zip(numeric, shift) if m != 0.0}
     return exog.assign(**{c: exog[c] - m for c, m in origin.items()}), origin
+
+
+def _restore_origin(
+    result: PanelResults,
+    origin: Dict[str, float],
+    indep_vars: List[str],
+    data: pd.DataFrame,
+    method: str,
+) -> None:
+    """Report a fit on ``x - origin`` in the units of ``x`` (in place).
+
+    Slopes, their variance and the residuals are the same numbers. With a
+    constant, ``c = c_shifted - origin'b`` and the covariance follows; the
+    fitted values already are those of the data. First differences have no
+    constant in levels, so their fitted values ``x'b`` get ``origin'b``.
+    The unit means and the period copies of a regressor (Mundlak,
+    Chamberlain) moved with it.
+    """
+    from ._chamberlain import PREFIX
+
+    terms = [str(k) for k in result.params.index]
+    shift = np.zeros(len(terms))
+    for j, term in enumerate(terms):
+        source = [
+            v
+            for v in indep_vars
+            if term in (v, f"_mean_{v}") or term.startswith(f"{PREFIX}{v}_t")
+        ]
+        if source:
+            shift[j] = origin.get(max(source, key=len), 0.0)
+    moved = float(shift @ result.params.to_numpy(dtype=float))
+
+    if method == "fd":
+        result.data_info["fitted_values"] = result.data_info["fitted_values"] + moved
+    elif "const" in terms:
+        at = terms.index("const")
+        back = np.eye(len(terms))
+        back[at] -= shift
+        cov = back @ np.asarray(result.data_info["vcov"], dtype=float) @ back.T
+        index = result.params.index
+        params, errors = result.params.copy(), result.std_errors.copy()
+        params.iloc[at] -= moved
+        errors.iloc[at] = np.sqrt(cov[at, at]) if cov[at, at] >= 0 else np.nan
+        result.params, result.std_errors = params, errors
+        result.data_info["vcov"] = pd.DataFrame(cov, index=index, columns=index)
+        result._compute_statistics()
+    intercepts = result.model_info.get("period_intercepts")
+    if intercepts:
+        result.model_info["period_intercepts"] = {
+            period: value - moved for period, value in intercepts.items()
+        }
+
+    frame = result._panel_data
+    if frame is not None:
+        # x - m is exact for x near m, so adding m returns x itself
+        columns = {}
+        for c, m in origin.items():
+            column = frame[c] + m
+            if not column.isna().any():
+                column = column.astype(data[c].dtype)
+            columns[c] = column
+        keys = [f"_key_{c}" for c in origin if f"_key_{c}" in frame.columns]
+        result._panel_data = frame.drop(columns=keys).assign(**columns)
 
 
 def _use_xtreg_rsquared(

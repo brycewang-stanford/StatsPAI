@@ -18,6 +18,18 @@ All notable changes to StatsPAI will be documented in this file.
   R `fixest` and Stata 18 to better than 1e-6 on such data. Only regressors
   whose mean is more than 1,000 times their standard deviation are treated, so
   calendar years and other ordinary data keep their numbers to the last digit.
+- **The same data in the other panel estimators.** `sp.panel` with
+  `method="mle"`, with `method="re", effect="twoways"` and with
+  `method="system"`, and `sp.xtabond(method="system")` / `sp.xtdpdsys`,
+  returned wrong slopes without a warning. So did the tests on a result,
+  `bp_lm_test()` and `f_test_effects()`. The methods `"re"`, `"be"`,
+  `"pooled"`, `"fd"`, `"mundlak"` and `"chamberlain"`, and `hausman_test()`,
+  refused the regressor. All of them now fit it, and agree with Stata 18, R
+  `plm` and `xtabond2` on the same data with the timestamp measured from a
+  nearer origin; on the raw timestamp those programs drop the variable or
+  lose its digits themselves. A predetermined or endogenous variable in
+  dynamic panel GMM keeps its origin, which is part of that model; when it is
+  far from zero, a warning now says that the estimates are unreliable.
 
 ### Changed
 
