@@ -36,6 +36,14 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [1.70.0] — 2027-01-01
 
+Clustering on two or more variables now gives the standard errors of Stata:
+`sp.stata` and `sp.from_stata` used only the first variable, and `sp.hdfe_ols` and
+`sp.ppmlhdfe` were off when one of the variables has few clusters. `sp.rd2d` with the
+radial kernel now uses the bandwidth it selected. Logit, probit, cloglog and
+`sp.ppmlhdfe` take less than half the time on large data, and `import statspai` takes
+about half. Four defaults will change in 2.0; until then they keep their numbers and a
+call that relies on one gives a `FutureWarning`.
+
 ### ⚠️ Correctness fixes
 
 - **`sp.stata` and `sp.from_stata` clustered on the first variable only when a
@@ -174,6 +182,11 @@ naming either value silences it.
 
 ## [1.69.0] — 2026-12-31
 
+Regressors and constraints far from zero, such as a calendar year or a timestamp, no
+longer cost accuracy in constrained fits, in the standard errors of binary and count
+models, and in `sp.blp` and `sp.glarma`. `sp.hal_tmle` gains bootstrap standard errors,
+and `sp.lprobust` takes `vce=` and `cluster=`. `MIGRATION.md` says which results change.
+
 ### ⚠️ Correctness fixes
 
 - **`sp.glm(constraints=)` could return a wrong fit without a warning.** With
@@ -257,6 +270,14 @@ naming either value silences it.
   Stata's `cnsreg` keeps `n - k + q`. The help text now says so.
 
 ## [1.68.0] — 2026-12-30
+
+A control with a large mean beside its spread, such as a timestamp, could give wrong
+coefficients without a warning in instrumental-variable, least-squares, Poisson and
+binary models. That is corrected, and so are joint tests with fewer clusters than
+restrictions. Missing and zero weights now follow one rule in every function.
+`sp.stata`, `sp.from_stata` and `sp.from_r` translate many more commands, and no longer
+mark as complete several translations that fitted another model. `sp.rkd` fits a local
+quadratic by default. `MIGRATION.md` says which results change.
 
 ### ⚠️ Correctness fixes
 
