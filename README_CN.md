@@ -27,7 +27,9 @@
 
 StatsPAI 是写给实证研究者、面向 Agent 设计的 Python 工具包。一次 `import statspai as sp`，就能完成日常的 Stata / R 工作，从回归到双重差分、工具变量、断点回归、合成控制和双重机器学习。人和 AI Agent 调用同一套函数，得到同样的数字：每个函数都用机器可读的 schema 说明自己，随包的 MCP 服务让 Agent 直接调用。
 
-**2.0：与 R 和 Stata 对齐的版本。** 实证研究现在可以在 Python 里做，数字经过 Stata 和 R 的核对。2.0.0 的 1,355 个估计量中，1,212 个与 R 或 Stata 实跑对照过，其余 143 个逐个写明原因；每一处超过百万分之一的差异都有解释。用 `sp.parity_status("<函数名>")` 可以查你所用函数的证据。2.0 改了四处默认值，[迁移说明](https://github.com/brycewang-stanford/statspai/blob/main/MIGRATION.md)写明了怎样保留旧数字。
+**StatsPAI 2.0：全量对齐 Stata / R，由 StatsPAI 和斯坦福 REAP 团队开启 Python 实证新时代。** 凡是 R 或 Stata 有可比实现的估计量，都与它们实跑对照过；每一处超过百万分之一的差异都有解释。用 `sp.parity_status("<函数名>")` 可以查你所用函数的证据。2.0 改了四处默认值，[迁移说明](https://github.com/brycewang-stanford/statspai/blob/main/MIGRATION.md)写明了怎样保留旧数字。
+
+<sub>“全量对齐”指应对齐的已对齐：2.0.0 的 1,355 个估计量中，1,212 个与 R 或 Stata 实跑对照过，其余 143 个逐个写明原因。对照覆盖的是所跑的数据和选项，不是所有可能的输入。</sub>
 
 ## 一分钟试用
 

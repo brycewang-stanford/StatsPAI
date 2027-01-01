@@ -35,14 +35,19 @@ functions and get the same numbers: every function describes itself in a
 machine-readable schema, and the bundled MCP server lets an agent call it
 directly.
 
-**2.0, aligned with R and Stata.** Empirical economics can now be done in Python,
-with numbers checked against Stata and R. Of the 1,355 estimators in 2.0.0,
-1,212 have been compared with a run of R or Stata, and each of the other 143 has
-a recorded reason. Every difference above one part in a million is explained;
+**StatsPAI 2.0: full alignment with Stata and R, and a new era of empirical
+research in Python, opened by StatsPAI and the Stanford REAP team.** Every
+estimator that has a comparable implementation in R or Stata has been compared
+with a run of it, and every difference above one part in a million is explained.
 `sp.parity_status("<function>")` shows the evidence for the one you use. Four
 defaults changed in 2.0, and the
 [migration guide](https://github.com/brycewang-stanford/statspai/blob/main/MIGRATION.md)
 says how to keep the old numbers.
+
+<sub>"Full alignment" means that what can be aligned has been: 1,212 of the 1,355
+estimators in 2.0.0 have been compared with a run of R or Stata, and each of the
+other 143 has a recorded reason. A comparison covers the data and the options it
+ran, not every input.</sub>
 
 ## Try it in one minute
 

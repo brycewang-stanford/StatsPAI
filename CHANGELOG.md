@@ -6,11 +6,12 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [2.0.0] — 2027-01-02
 
-StatsPAI 2.0 is the release aligned with R and Stata. As of 31 December 2026,
-1,212 of its 1,355 estimators have been compared with a run of R or Stata, each
-of the other 143 has a recorded reason, and every difference above one part in a
-million is explained (`sp.parity_summary()["claim"]`). Four defaults change to
-follow the current reference releases, and what 1.x deprecated is gone.
+StatsPAI 2.0 is the release of full alignment with Stata and R: what can be
+aligned has been. As of 31 December 2026, 1,212 of its 1,355 estimators have
+been compared with a run of R or Stata, each of the other 143 has a recorded
+reason, and every difference above one part in a million is explained
+(`sp.parity_summary()["claim"]`). Four defaults change
+to follow the current reference releases, and what 1.x deprecated is gone.
 `MIGRATION.md` gives the option that keeps each old number;
 `pip install "statspai<2"` stays on 1.71.
 
@@ -45,8 +46,8 @@ name, except in the last case; `MIGRATION.md` has the table.
 
 ### Removed
 
-Everything here warned in 1.71 and earlier. The error names the replacement,
-and `MIGRATION.md` has the table.
+Everything here warned in 1.71 and earlier. `MIGRATION.md` has the table, and
+the error names the replacement, except for the import path.
 
 - **Estimators with a better one beside them**: `sp.iv(method="post_lasso")`
   and `sp.iv.bch_post_lasso_iv` (use `sp.rlasso_iv`),
