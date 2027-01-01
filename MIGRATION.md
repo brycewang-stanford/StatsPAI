@@ -5,12 +5,13 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
-## 1.70 → 2.0: ⚠️ four defaults follow R and Stata; expired deprecations are gone
+## 1.71 → 2.0: ⚠️ four defaults follow R and Stata; expired deprecations are gone (2027-01-02)
 
 A call that names the option is not affected. To see which calls rely on a
-default, run them with 1.70 first: 1.70 keeps the numbers and warns.
+default, run them with 1.71 first. 1.70 keeps the numbers and warns, and so does 1.71.
+`pip install "statspai<2"` stays on 1.71.
 
-| Call | Default until 1.70 | Default in 2.0 | What moves | For the old numbers |
+| Call | Default until 1.71 | Default in 2.0 | What moves | For the old numbers |
 | --- | --- | --- | --- | --- |
 | `sp.rdrobust`, `sp.rdbwselect`, `sp.rkd` without `rdrobust_version=` | `'4.0.0'` | `'4.1.4'`, the current release in R (Stata 11.1.3) | with a running variable rounded to two or three decimals, bandwidths, estimates and standard errors by about 0.1% to 1% (the releases differ in which neighbours at equal distance count as tied); otherwise by about 1e-7, also when a unit repeats its value. The conventional standard error of `vce="hc1"` and of a clustered fit whose bias bandwidth is wider than the main one. The other RD functions, which call these, move with them | `rdrobust_version="4.0.0"` |
 | `sp.rdhte`, `sp.rdbwhte` | release 4.0.0, with no option for it | `'4.1.4'` | about 1e-7 | `rdrobust_version="4.0.0"` |
@@ -22,7 +23,7 @@ default, run them with 1.70 first: 1.70 keeps the numbers and warns.
 `rdrobust_version=`, `"4.0.0"` included: neither route can follow it.
 
 **Removed.** Each of these warned in 1.70. Leaving out a parameter that had no
-effect gives the numbers of 1.70.
+effect gives the numbers of 1.71.
 
 | Removed | Use instead | Numbers |
 | --- | --- | --- |
@@ -40,14 +41,14 @@ In `sp.front_door`, `sp.scest`, `sp.scpi` and `sp.proximal_regression` the
 parameters after the removed one are keyword-only. An old positional call that
 went past it raises a `TypeError`.
 
-⚠️ `sp.iv.bch_selected` keeps more instruments than in 1.70, which applied
+⚠️ `sp.iv.bch_selected` keeps more instruments than in 1.71, which applied
 twice the penalty it documents.
 
 `sp.esttab`, `sp.outreg2` and `sp.modelsummary` were announced for removal and
 stay. The old coefficient names in results (`_cons`, `const`) still work and
 still warn.
 
-## 1.71.0 → next version: ⚠️ `sp.xtevent` with missing values
+## 1.71.0 → 1.71.1: ⚠️ `sp.xtevent` with missing values (2027-01-02)
 
 Panels without missing values keep their numbers.
 

@@ -27,6 +27,8 @@
 
 StatsPAI 是写给实证研究者、面向 Agent 设计的 Python 工具包。一次 `import statspai as sp`，就能完成日常的 Stata / R 工作，从回归到双重差分、工具变量、断点回归、合成控制和双重机器学习。人和 AI Agent 调用同一套函数，得到同样的数字：每个函数都用机器可读的 schema 说明自己，随包的 MCP 服务让 Agent 直接调用。
 
+**2.0：与 R 和 Stata 对齐的版本。** 实证研究现在可以在 Python 里做，数字经过 Stata 和 R 的核对。2.0.0 的 1,355 个估计量中，1,212 个与 R 或 Stata 实跑对照过，其余 143 个逐个写明原因；每一处超过百万分之一的差异都有解释。用 `sp.parity_status("<函数名>")` 可以查你所用函数的证据。2.0 改了四处默认值，[迁移说明](https://github.com/brycewang-stanford/statspai/blob/main/MIGRATION.md)写明了怎样保留旧数字。
+
 ## 一分钟试用
 
 `pip install statspai`，然后在真实数据上跑一个交错 DID：
@@ -717,12 +719,12 @@ print(sp.list_functions(validation_status="certified")[:5])
 
 | `validation_status` | 含义 | 函数数 |
 | --- | --- | ---: |
-| `certified` | 在相同输入上与指定的外部参考实现（R、Stata，或方法作者维护的 Python 包）对照，落在预注册容差之内 | 1235 |
+| `certified` | 在相同输入上与指定的外部参考实现（R、Stata，或方法作者维护的 Python 包）对照，落在预注册容差之内 | 1234 |
 | `validated` | 有已知真值模拟、已发表数字、覆盖率或有文档的约定差异等证据，但不在 R/Stata 主对齐 harness 中 | 154 |
 | `api_stable` | 公开接口稳定；有单元测试，但**不声明数值验证** | 886 |
 | `experimental` | 方法或 API 仍可能变化 | 4 |
 
-也就是说，2,278 个注册函数中有 1,389 个带有数值证据。覆盖面不等于验证，请检查你依赖的那些函数属于哪一档。
+也就是说，2,278 个注册函数中有 1,388 个带有数值证据。覆盖面不等于验证，请检查你依赖的那些函数属于哪一档。
 
 ### 跨语言对齐，可查询
 

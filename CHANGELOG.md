@@ -2,12 +2,22 @@
 
 All notable changes to StatsPAI will be documented in this file.
 
-## [Unreleased: 2.0]
+## [Unreleased]
+
+## [2.0.0] — 2027-01-02
+
+StatsPAI 2.0 is the release aligned with R and Stata. As of 31 December 2026,
+1,212 of its 1,355 estimators have been compared with a run of R or Stata, each
+of the other 143 has a recorded reason, and every difference above one part in a
+million is explained (`sp.parity_summary()["claim"]`). Four defaults change to
+follow the current reference releases, and what 1.x deprecated is gone.
+`MIGRATION.md` gives the option that keeps each old number;
+`pip install "statspai<2"` stays on 1.71.
 
 ### Changed
 
-⚠️ Four defaults that 1.70 announced now follow the reference packages. Each
-old value is still there under its name; `MIGRATION.md` has the table.
+⚠️ Four defaults that 1.70 announced. Each old value is still there under its
+name, except in the last case; `MIGRATION.md` has the table.
 
 - **RD functions follow the current release of `rdrobust`**, 4.1.4 in R and
   11.1.3 in Stata (`rdrobust_version=`, it was 4.0.0). With a running
@@ -35,7 +45,7 @@ old value is still there under its name; `MIGRATION.md` has the table.
 
 ### Removed
 
-Everything here warned in 1.70 and earlier. The error names the replacement,
+Everything here warned in 1.71 and earlier. The error names the replacement,
 and `MIGRATION.md` has the table.
 
 - **Estimators with a better one beside them**: `sp.iv(method="post_lasso")`
@@ -63,8 +73,6 @@ and `MIGRATION.md` has the table.
 
 - **`rdrobust_version=` in `sp.rdhte` and `sp.rdbwhte`**, compared with R
   `rdhte` 0.2.0 under `rdrobust` 4.0.0 and 4.1.4 on 20 designs each (2e-11).
-
-## [Unreleased]
 
 ## [1.71.1] — 2027-01-02
 

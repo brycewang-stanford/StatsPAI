@@ -35,6 +35,15 @@ functions and get the same numbers: every function describes itself in a
 machine-readable schema, and the bundled MCP server lets an agent call it
 directly.
 
+**2.0, aligned with R and Stata.** Empirical economics can now be done in Python,
+with numbers checked against Stata and R. Of the 1,355 estimators in 2.0.0,
+1,212 have been compared with a run of R or Stata, and each of the other 143 has
+a recorded reason. Every difference above one part in a million is explained;
+`sp.parity_status("<function>")` shows the evidence for the one you use. Four
+defaults changed in 2.0, and the
+[migration guide](https://github.com/brycewang-stanford/statspai/blob/main/MIGRATION.md)
+says how to keep the old numbers.
+
 ## Try it in one minute
 
 `pip install statspai`, then run a staggered difference-in-differences on real
@@ -940,12 +949,12 @@ release; `sp.list_functions(validation_status=...)` gives the live numbers):
 
 | `validation_status` | Meaning | Functions |
 | --- | --- | ---: |
-| `certified` | compared with a named external reference implementation (R, Stata, or the method authors' Python package) on identical inputs, within a pre-registered tolerance | 1235 |
+| `certified` | compared with a named external reference implementation (R, Stata, or the method authors' Python package) on identical inputs, within a pre-registered tolerance | 1234 |
 | `validated` | known-truth simulation, published-number, coverage, or documented-convention evidence, but not in the main R/Stata harness | 154 |
 | `api_stable` | stable public interface; unit tests exist, but **no numerical-validation claim** | 886 |
 | `experimental` | method or API may still change | 4 |
 
-In other words, 1,389 of the 2,278 registered functions carry numerical
+In other words, 1,388 of the 2,278 registered functions carry numerical
 evidence. Breadth is not the same as validation; check the tier of the
 functions you depend on.
 
