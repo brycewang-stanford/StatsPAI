@@ -224,6 +224,10 @@ class CausalForest(BaseModel):
     >>> ate = float(cate.mean())  # average treatment effect
     """
 
+    # cross-fitted nuisances of the training rows, set by fit()
+    _m_insample: np.ndarray
+    _e_insample: np.ndarray
+
     def __init__(
         self,
         n_estimators: int = 2000,
