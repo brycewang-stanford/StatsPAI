@@ -259,3 +259,31 @@ def test_ping_and_tool_error_over_the_wire(server, tmp_path):
     assert msg["result"]["isError"] is True
     assert msg["result"]["structuredContent"]["error_kind"] == "file_not_found"
     assert "no.csv" in msg["result"]["structuredContent"]["message"]
+
+
+def test_windows_start_up_leaves_no_library_to_a_tool_call():
+    """On Windows a library loaded while stdin is being read can wait for it.
+
+    The reader of the stdio server always reads, so a fit that loads SciPy's
+    compiled modules hung there (Python 3.10, SciPy 1.15). The fits over the
+    wire in this file show it on Windows itself; this holds the list of
+    preloaded modules against the deferred names on every platform.
+    """
+    code = """
+import sys
+from statspai import _deferred
+from statspai.agent import mcp_server
+
+mcp_server._load_deferred_libraries()
+loaded = set(sys.modules)
+deferred = [v for v in vars(_deferred).values() if isinstance(v, _deferred._Deferred)]
+assert len(deferred) > 20
+for value in deferred:
+    value._real()
+late = {m for m in set(sys.modules) - loaded if m.startswith("scipy")}
+assert not late, sorted(late)
+"""
+    done = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, encoding="utf-8"
+    )
+    assert done.returncode == 0, done.stderr

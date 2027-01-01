@@ -3038,10 +3038,42 @@ def _prepare_for_threads() -> None:
     and every later result silently lacks it. Reading it here, on the
     thread that starts the server, keeps the fork single-threaded. An
     installed wheel has no checkout and runs nothing.
+
+    On Windows the libraries the package loads on first use are loaded here
+    as well, see :func:`_load_deferred_libraries`.
     """
     from .._build_info import source_revision
 
     source_revision()
+    if os.name == "nt":
+        _load_deferred_libraries()
+
+
+def _load_deferred_libraries() -> None:
+    """Import what ``statspai`` itself leaves to the first computation.
+
+    The stdio server always has a thread blocked in a read of stdin. On
+    Windows a library whose start-up code looks at stdin then waits for that
+    read, which ends only when the client sends its next line; the client is
+    waiting for the answer to the call that loads the library. With SciPy
+    1.15, the last release for Python 3.10, every fit that reached one of
+    these modules hung until the tool timeout. Loaded before the reader
+    starts, they cannot wait for it.
+    """
+    import importlib
+    import importlib.util
+
+    from .. import _deferred
+
+    modules = {
+        value.__dict__["_where"][1]
+        for value in vars(_deferred).values()
+        if isinstance(value, _deferred._Deferred)
+    }
+    if importlib.util.find_spec("polars") is not None:
+        modules.add("polars")
+    for module in sorted(modules):
+        importlib.import_module(module)
 
 
 def serve_stdio(

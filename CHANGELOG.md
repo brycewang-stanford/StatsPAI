@@ -93,7 +93,8 @@ naming either value silences it.
   no longer waits for `scipy.stats`. SciPy's statistics, optimisation and
   sparse modules, numba and polars are now loaded by the first computation
   that needs them. Every public name is available as before, and p-values and
-  critical values are the same to the last bit.
+  critical values are the same to the last bit. On Windows the MCP
+  server still loads them when it starts.
 - **Small regressions take about a quarter less time.** This matters in loops
   over many subsamples or outcomes. HC0 and HC1 standard errors of small
   designs now use the same routine as large ones and can differ from 1.69.0 by
