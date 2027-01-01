@@ -12,12 +12,12 @@ independent of the change.
 
 | Call | Default in 1.70 | Default in 2.0 | What moves |
 | --- | --- | --- | --- |
-| `sp.rdrobust`, `sp.rdbwselect`, `sp.rkd` without `rdrobust_version=` | `'4.0.0'` | `'4.1.4'` | with repeated values of the running variable, bandwidths, estimates and standard errors by about 0.1% to 1%; otherwise about 1e-7. The other RD functions, which call these, move with them |
+| `sp.rdrobust`, `sp.rdbwselect`, `sp.rkd` without `rdrobust_version=` | `'4.0.0'` | `'4.1.4'` | with a running variable rounded to two or three decimals, bandwidths, estimates and standard errors by about 0.1% to 1%; otherwise about 1e-7, also when a unit repeats its value. The other RD functions, which call these, move with them |
 | `sp.rkd` without `vce=` and `cluster=` | `'hc1'` | `'nn'` | standard error, selected bandwidth, estimate |
 | `sp.iv_diag` without `test_vcov=` and `cluster=` | `'classic'` | `'vcov'` | the Anderson-Rubin, CLR and K statistics, p-values and sets |
 | `sp.synth(method="discos")` with one value per unit and period | a warning and a substitute method | refused | use `method="classic"`, `"augmented"` or `"sdid"`, or `sp.discos()` |
 
-## 1.70.0 → next: ⚠️ regressors far from zero in panel models; `parity="stata"`
+## 1.70.0 → 1.71.0: ⚠️ regressors far from zero in panel models; `parity="stata"` (2027-01-01)
 
 | Call | What changes | For the old numbers |
 | --- | --- | --- |

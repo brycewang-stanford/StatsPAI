@@ -4,6 +4,12 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+## [1.71.0] — 2027-01-01
+
+1.71.0 corrects fixed-effects and panel regressions when a regressor lies far
+from zero, such as a Unix timestamp. `sp.stata` now runs `csdid2` and
+`stackedev`. The default changes announced for 2.0 are not in this release.
+
 ### ⚠️ Correctness fixes
 
 - **Fixed-effects regressions with a regressor whose mean is far above its
