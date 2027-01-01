@@ -21,6 +21,11 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Changed
 
+- **Ctrl-C stops a running fixed-effects fit within about 50 ms.** It used to
+  act only after the Rust kernel had returned, which took up to 20 seconds on
+  large problems. This comes with `statspai-hdfe` 0.9.2, which StatsPAI now
+  requires where it has a wheel; the numbers are bit-identical to 0.9.1. With
+  an older StatsPAI, `pip install -U statspai-hdfe` is enough.
 - **The first `sp.ivreg` takes 0.1 seconds.** It no longer waits for
   `scipy.stats` to load. The numbers are the same to the last bit.
 - **`sp.stata` and `sp.from_stata` carry over more options of the `rdrobust`

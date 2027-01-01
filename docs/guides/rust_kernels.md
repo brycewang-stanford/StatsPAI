@@ -2,8 +2,7 @@
 
 StatsPAI's fixed-effect machinery runs on Rust kernels:
 high-dimensional fixed-effect (HDFE) demeaning, the whole IRLS loop of
-Poisson, logit and probit models with absorbed effects, and the
-cluster-robust sandwich meat. They ship as a separate package,
+Poisson, logit and probit models with absorbed effects. They ship as a separate package,
 `statspai-hdfe`, so that StatsPAI itself stays a pure-Python wheel.
 
 From the release after 1.39.6, `pip install statspai` installs
@@ -25,7 +24,7 @@ is bit-identical whatever the number of threads.
 import statspai as sp
 
 sp.fast.backend_info()
-# {'available': True, 'version': '0.9.1', 'api_version': 3, 'threads': 8, ...}
+# {'available': True, 'version': '0.9.2', 'api_version': 3, 'threads': 8, ...}
 
 sp.fast.set_num_threads(4)   # or STATSPAI_NUM_THREADS=4 before starting Python
 fit = sp.fast.feols("y ~ x1 + x2 | firm + year", data=df)
@@ -34,6 +33,10 @@ fit.fe_kernel                # 'rust' or 'numpy'
 
 Set `STATSPAI_SKIP_RUST=1` to make StatsPAI ignore an installed extension
 (for example to reproduce a result computed without it).
+
+From crate 0.9.2, Ctrl-C (or "interrupt kernel" in a notebook) stops a
+running fit within about 50 ms. Before, Python could act on it only after
+the Rust kernel had returned, which took up to 20 seconds on large problems.
 
 ## What uses it
 
@@ -44,7 +47,6 @@ Set `STATSPAI_SKIP_RUST=1` to make StatsPAI ignore an installed extension
 | `sp.hdfe_ols`, `sp.absorb_ols`, `sp.demean`, `sp.Absorber` | demeaning, for plain fixed effects with `solver="map"` (varying slopes and the LSMR / LSQR solvers stay on Numba / SciPy) |
 | `sp.ppmlhdfe` (two or more fixed effects) | weighted demeaning inside IRLS |
 | `sp.iv(..., absorb=)`, `sp.didregress`, `sp.iv.iv_diag`, weak-IV diagnostics | demeaning |
-| `sp.regress(..., cluster=)` (one-way) | cluster-robust meat |
 
 `sp.feols`, `sp.fepois` and `sp.feglm(family="logit" | "probit")` use it
 for every call their own engine fits (`backend="auto"`, the default:
@@ -75,8 +77,8 @@ coefficients, the approach of fixest (Bergé 2018, `berge2018efficient`):
   residual between two sweeps is at most `tol_abs + tol * max|x|`.
 
 Columns run in parallel. Results do not depend on the number of threads:
-each column is processed by one thread, and the cluster meat adds fixed
-blocks of clusters in a fixed order.
+each column is processed by one thread, and passes over the rows add fixed
+blocks in a fixed order.
 
 ## Speed
 
