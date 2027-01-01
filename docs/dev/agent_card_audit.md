@@ -6,7 +6,7 @@ Each card is checked against a real call on small data: the required arguments, 
 
 - functions audited: **93**
 - functions with a card defect: **0**
-- enum values tried: **902** (786 accepted, 116 need a precondition, 0 refused by the function)
+- enum values tried: **900** (783 accepted, 117 need a precondition, 0 refused by the function)
 
 `precondition` means the call failed for a reason other than the value itself: it needs other arguments, other data or an optional package. Those are listed below so the card can say what the value needs. `rejected` means the schema advertises a value the function does not accept, which is a defect.
 
@@ -14,7 +14,7 @@ Each card is checked against a real call on small data: the required arguments, 
 | --- | --- | ---: | ---: | --- |
 | `regress` | EconometricResults | 19 / 7 / 0 | 8 / 0 / 0 | none |
 | `ivreg` | EconometricResults | 4 / 3 / 0 | 4 / 0 / 6 | none |
-| `iv` | EconometricResults | 24 / 22 / 0 | 10 / 0 / 0 | none |
+| `iv` | EconometricResults | 24 / 21 / 0 | 10 / 0 / 0 | none |
 | `logit` | EconometricResults | 4 / 0 / 0 | 1 / 0 / 8 | none |
 | `probit` | EconometricResults | 6 / 0 / 0 | 1 / 0 / 8 | none |
 | `poisson` | EconometricResults | 2 / 0 / 0 | 1 / 0 / 8 | none |
@@ -32,11 +32,11 @@ Each card is checked against a real call on small data: the required arguments, 
 | `bacon_decomposition` | BaconDecompositionResult | 3 / 0 / 0 | 10 / 0 / 0 | none |
 | `rdrobust` | CausalResult | 25 / 1 / 0 | 9 / 0 / 1 | none |
 | `rddensity` | CausalResult | 2 / 0 / 0 | 6 / 0 / 3 | none |
-| `synth` | CausalResult | 36 / 8 / 0 | 10 / 0 / 0 | none |
+| `synth` | CausalResult | 34 / 10 / 0 | 10 / 0 / 0 | none |
 | `sdid` | CausalResult | 12 / 3 / 0 | 3 / 0 / 7 | none |
 | `dml` | CausalResult | 9 / 2 / 0 | 10 / 0 / 0 | none |
 | `metalearner` | CausalResult | 5 / 0 / 0 | 8 / 0 / 0 | none |
-| `causal_forest` | CausalForest | 2 / 3 / 0 | 8 / 0 / 0 | none |
+| `causal_forest` | CausalForest | 1 / 3 / 0 | 8 / 0 / 0 | none |
 | `psm` | CausalResult | 0 / 0 / 0 | 1 / 0 / 6 | none |
 | `match` | CausalResult | 43 / 2 / 0 | 9 / 0 / 0 | none |
 | `ipw` | CausalResult | 9 / 2 / 0 | 3 / 0 / 5 | none |
@@ -120,7 +120,6 @@ Each card is checked against a real call on small data: the required arguments, 
 - `sp.ivreg(hac_kernel='quadraticspectral')`: MethodIncompatibility: hac_lags= / hac_kernel= set the HAC weight matrix or variance and need wmatrix='hac' or robust='hac'. -> recovery: Pass robust='hac', hac_
 - `sp.iv(method='jive_mw')`: TypeError: jive() missing 3 required positional arguments: 'y', 'endog', and 'instruments'
 - `sp.iv(method='many_weak_ar')`: TypeError: many_weak_ar() missing 3 required positional arguments: 'y', 'endog', and 'instruments'
-- `sp.iv(method='post_lasso')`: TypeError: bch_post_lasso_iv() missing 3 required positional arguments: 'y', 'endog', and 'instruments'
 - `sp.iv(method='mte')`: TypeError: mte() missing 3 required positional arguments: 'y', 'treat', and 'instruments'
 - `sp.iv(method='ivmte_bounds')`: TypeError: ivmte_bounds() missing 3 required positional arguments: 'y', 'treat', and 'instruments'
 - `sp.iv(method='plausibly_exog_ltz')`: TypeError: plausibly_exogenous_ltz() missing 3 required positional arguments: 'y', 'endog', and 'instruments'
@@ -162,6 +161,8 @@ Each card is checked against a real call on small data: the required arguments, 
 - `sp.etwfe(response_se='unconditional')`: MethodIncompatibility: etwfe(response_se='unconditional') applies to the nonlinear families (family='poisson' / 'logit'); the linear ETWFE accepts only 'profile' o
 - `sp.rdrobust(engine='bayes')`: ImportError: The statspai.bayes module requires PyMC + ArviZ. Install with: pip install 'statspai[bayes]' or directly: pip install pymc arviz
 - `sp.synth(method='staggered')`: MethodIncompatibility: method='staggered' requires the `treatment` parameter (binary treatment indicator column name)
+- `sp.synth(method='discos')`: MethodIncompatibility: synth(method='discos'): the distributional synthetic control compares the distribution of individual outcomes within each unit and period, a
+- `sp.synth(method='distributional')`: MethodIncompatibility: synth(method='distributional'): the distributional synthetic control compares the distribution of individual outcomes within each unit and p
 - `sp.synth(method='multi_outcome')`: ValueError: Need at least 2 outcome columns for multi-outcome SCM.
 - `sp.synth(method='multi')`: ValueError: Need at least 2 outcome columns for multi-outcome SCM.
 - `sp.synth(method='rcm')`: MethodIncompatibility: sp.synth(method='rcm'): selection='best' starts from the model with all 38 candidate predictors, which 19 pre-treatment periods cannot fit.

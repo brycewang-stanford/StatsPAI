@@ -406,7 +406,7 @@ FIFTH_10_CALLS: Dict[str, Tuple[str, List[Any], Dict[str, Any]]] = {
     "drdid": (
         "twobytwo",
         ["@"],
-        dict(y="lemp", group="treat_grp", time="post", id="countyreal"),
+        dict(y="lemp", treat="treat_grp", time="post", id="countyreal"),
     ),
     "did_multiplegt": (
         "staggered",

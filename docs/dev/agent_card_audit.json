@@ -4,8 +4,8 @@
   "n_functions": 93,
   "n_with_defects": 0,
   "enum_values": {
-    "ok": 786,
-    "precondition": 116,
+    "ok": 783,
+    "precondition": 117,
     "rejected": 0
   },
   "functions": [
@@ -334,10 +334,6 @@
           },
           "rlasso": {
             "status": "ok"
-          },
-          "post_lasso": {
-            "status": "precondition",
-            "error": "TypeError: bch_post_lasso_iv() missing 3 required positional arguments: 'y', 'endog', and 'instruments'"
           },
           "mte": {
             "status": "precondition",
@@ -2213,10 +2209,12 @@
             "status": "ok"
           },
           "discos": {
-            "status": "ok"
+            "status": "precondition",
+            "error": "MethodIncompatibility: synth(method='discos'): the distributional synthetic control compares the distribution of individual outcomes within each unit and period, a"
           },
           "distributional": {
-            "status": "ok"
+            "status": "precondition",
+            "error": "MethodIncompatibility: synth(method='distributional'): the distributional synthetic control compares the distribution of individual outcomes within each unit and p"
           },
           "multi_outcome": {
             "status": "precondition",
@@ -2624,9 +2622,6 @@
           "cffe": {
             "status": "precondition",
             "error": "MethodIncompatibility: CausalForest: split_rule='cffe' is the tau-heterogeneity criterion of a causal forest with fixed effects.\n  -> recovery: Pass fe='twoway' (w"
-          },
-          "legacy": {
-            "status": "ok"
           }
         }
       },
