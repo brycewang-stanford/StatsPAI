@@ -984,7 +984,7 @@ wheels = [
 
 [[package]]
 name = "statspai"
-version = "1.71.1"
+version = "2.0.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "formulaic" },
@@ -1006,21 +1006,21 @@ dependencies = [
     { name = "tabulate" },
     { name = "xlsxwriter" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/a2/1e/4d51e735bb8518ba8638de8acea89284c52080b7963a7cf69d777ea505f7/statspai-1.71.1.tar.gz", hash = "sha256:73d4f8aac222015f17a93e42a72e4d45d119d4ed656ca6247df586bf155a11e4", size = 75244627, upload-time = "2027-01-01T19:59:23.339Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/81/f4/d9e84e769193d110953c51b25ba88b0d2046b326aea339d3073fa64f022a/statspai-2.0.0.tar.gz", hash = "sha256:415879d3a0e9937d35f71ab9e5cde39f7a20f5fb275d2936e425775d10b83d9f", size = 75232800, upload-time = "2027-01-01T20:32:25.284Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/aa/d3/bbf0a7d8b71c6b55ad49505d3197b24101504b155e643f44e51182f0878a/statspai-1.71.1-py3-none-any.whl", hash = "sha256:c8d4b19daea25e1a768d1967220594eed39a10be4c1819ffdea4966d700f8b72", size = 17993462, upload-time = "2027-01-01T19:58:25.349Z" },
+    { url = "https://files.pythonhosted.org/packages/a5/87/65a93c701c14aff57e3bccb588d3b21571efdf93026e4d7d48b55039c9db/statspai-2.0.0-py3-none-any.whl", hash = "sha256:d38c10b53a768e8960d5981583ef8f3ba496a4c8c6b141559d48bd82e1d1adf9", size = 17965621, upload-time = "2027-01-01T20:31:20.538Z" },
 ]
 
 [[package]]
 name = "statspai-claude-plugin"
-version = "1.71.1"
+version = "2.0.0"
 source = { virtual = "." }
 dependencies = [
     { name = "statspai" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "statspai", specifier = "==1.71.1" }]
+requires-dist = [{ name = "statspai", specifier = "==2.0.0" }]
 
 [[package]]
 name = "statspai-hdfe"
