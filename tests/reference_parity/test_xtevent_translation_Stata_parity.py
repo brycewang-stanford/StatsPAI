@@ -54,8 +54,10 @@ def _compare(session: StataSession, terms, b, se, nobs, *, se_too: bool = True):
     )
     assert session.last.model_info["n_obs"] == nobs
     names = [terms[i] for i in kept]
+    ref_b = [b[i] for i in kept]
+    # trend() fixes one coefficient at 0; ours is 0 up to rounding (3e-17)
     np.testing.assert_allclose(
-        [ours_b[t] for t in names], [b[i] for i in kept], rtol=1e-6
+        [ours_b[t] for t in names], ref_b, rtol=1e-6, atol=1e-12 * np.abs(ref_b).max()
     )
     if se_too:
         np.testing.assert_allclose(

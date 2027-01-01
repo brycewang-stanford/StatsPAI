@@ -305,7 +305,7 @@
     "inputs": {
       "tests/reference_parity/_fixtures/_generate_xtevent_translation_Stata.do": "679db98b5bae0c8c28f37b71fa85aa6152128162fdc9ac8b8d0a0411c41a0d99",
       "tests/reference_parity/_fixtures/xtevent_translation_Stata.csv": "939381f921c2ddeb08ac869406c07db2b555748402ed5891d148f314f8027359",
-      "tests/reference_parity/test_xtevent_translation_Stata_parity.py": "b54942b191af966315fec41b50e688709b41db86dcf8a88d930a0e4137cb5908"
+      "tests/reference_parity/test_xtevent_translation_Stata_parity.py": "3e03b671c9c4c944085a7fb6044e6130a9ee1c4ab78d2b31b6f913ebeb344236"
     }
   }
 }
