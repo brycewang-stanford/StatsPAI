@@ -178921,7 +178921,8 @@
     "typical_n_min": 30,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R quantreg::rq (Barrodale-Roberts), Koenker 2005 [quantreg see sqreg_R.json provenance]; tolerance Coefficients 1e-10 rel (observed 1.5e-13) against quantreg::rq at tau = 0.25 / 0.50 / 0.75. Standard errors 1e-10 rel against summary.rq(se = 'nid') with vce='nid'. The default is Stata qreg's (fitted sparsity); it differs from R's se='iid' by one scalar per quantile, the sparsity estimate, constant across coefficients to 6e-16. -- tests/reference_parity/test_sqreg_parity.py",
-      "tests/reference_parity/test_side_s3_robust_parity.py"
+      "tests/reference_parity/test_side_s3_robust_parity.py",
+      "tests/reference_parity/test_stata_five_commands_parity.py"
     ],
     "validation_status": "certified"
   },

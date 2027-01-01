@@ -174,19 +174,39 @@ def test_ips_without_lags(data):
 
 @pytest.mark.parametrize("gap, command", _keys("sqreg"))
 def test_sqreg(gap, command, data):
-    """Coefficients are exact. The bootstrap draws differ from Stata's, so
-    standard errors are compared only with 1,000 replications on both sides
-    (sampling error of the ratio about 3%, of nine ratios within 15%)."""
+    """Coefficients are exact; the draws of the bootstrap differ from Stata's,
+    so its standard errors have their own test below."""
     frame = _cross(data, gap)
     fit = _run(command, frame)
     rows = CASES[gap, command]
-    big = "reps(1000)" in command
     for r in rows:
         name = r["term"].replace("_cons", "Intercept")
         assert fit.params[name] == pytest.approx(float(r["b"]), rel=1e-6, abs=1e-8)
-        if big:
-            assert fit.std_errors[name] == pytest.approx(float(r["se"]), rel=0.15)
     assert len(fit.params) == len(rows)
+
+
+@pytest.mark.parametrize("gap", [0, 1])
+def test_sqreg_standard_errors(gap, data):
+    """The reference is the mean of 15 Stata runs of 1,000 replications
+    (``_generate_stata_sqreg_seeds.do``). One run is no reference: the one in
+    stata_five_commands_Stata.csv is 9% below that mean for q25:_cons of gap 1.
+    Our run has a fixed seed and a sampling error of 2-3%, so 10% is at least
+    three standard deviations. Over 60 seeds the ratio of the two means is
+    between 0.990 and 1.005 for all 18 standard errors."""
+    runs = pd.read_csv(FIXTURES / "stata_sqreg_seeds_Stata.csv", sep=";")
+    ref = runs[runs["gap"] == gap].groupby("term")["se"].agg(["mean", "size"])
+    assert (ref["size"] == 15).all() and len(ref) == 9
+    fit = sp.sqreg(
+        _cross(data, gap),
+        y="y",
+        x=["x1", "x2"],
+        quantiles=[0.25, 0.5, 0.75],
+        reps=1000,
+        seed=1,
+    )
+    for term, value in ref["mean"].items():
+        name = term.replace("_cons", "Intercept")
+        assert fit.std_errors[name] == pytest.approx(value, rel=0.10), term
 
 
 @pytest.mark.parametrize("gap, command", _keys("hausman"))
