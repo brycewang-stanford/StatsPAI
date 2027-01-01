@@ -425,6 +425,7 @@ def test_csdid_follows_the_documented_mapping():
         "g": "g",
         "x": ["x1", "x2"],
         "estimator": "dr",
+        "parity": "stata",
         "base_period": "varying",
         "pscore_trim": 1.0,
     }

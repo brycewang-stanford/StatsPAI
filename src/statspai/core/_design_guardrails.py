@@ -472,6 +472,7 @@ def _staggered(
     fe: List[str],
     unit: Optional[str],
     time: Optional[str],
+    interactions: Optional[Dict[str, List[str]]] = None,
 ) -> Optional[Dict[str, Any]]:
     frame = codes.frame
     if unit and time:
@@ -501,8 +502,43 @@ def _staggered(
         return None
     found.sort(key=lambda r: (r[0], r[1]))
     _, _, u, t, g, tcode, n_t = found[0]
+    if _one_date_per_stack(codes, interactions or {}, u, t, g, tcode, n_t):
+        return None
     share, n_cohorts = bacon_forbidden_share(g, tcode, n_t)
     return {"unit": u, "time": t, "share": share, "n_cohorts": n_cohorts}
+
+
+def _one_date_per_stack(
+    codes: _CodeCache,
+    interactions: Dict[str, List[str]],
+    u: str,
+    t: str,
+    g: np.ndarray,
+    tcode: np.ndarray,
+    n_t: int,
+) -> bool:
+    """Whether the effects are crossed with a stack that holds one cohort.
+
+    With ``unit^s + period^s`` absorbed, rows are compared within a level of
+    ``s`` only. If the treated units of a level are treated in the same
+    periods, as in a stacked design, no already-treated unit serves as a
+    control (a unit with a missing year is still one of them). ``u`` and ``t`` are
+    the orientation found: an absorbed effect, or for ``t`` the calendar
+    column one of the effects contains.
+    """
+    period = [set(f) for name, f in interactions.items() if t == name or t in f]
+    for s in interactions.get(u, []):
+        if s == t or s not in codes.frame.columns or not any(s in f for f in period):
+            continue
+        code, n_s = codes.get(s)
+        if code.min() < 0:
+            continue
+        ever = g < n_t
+        cell = code[ever].astype(np.int64) * n_t + tcode[ever]
+        on = (tcode[ever] >= g[ever]).astype(float)
+        if _within(cell, n_s * n_t, on)[0]:
+            return True
+    return False
 
 
 def _adoption_dates(g: pd.Series, t: pd.Series, d: np.ndarray) -> bool:
@@ -803,7 +839,7 @@ def _run(
         d = arrays[name].astype(float)
         t_col = time if time in cols else None
         if len(fe) >= 2:
-            st = _staggered(codes, d, fe, unit, time)
+            st = _staggered(codes, d, fe, unit, time, inter)
             if st is not None:
                 t_col = st["time"]
                 if st["share"] >= FORBIDDEN_SHARE_MIN:

@@ -315,8 +315,8 @@ def _cs_query_variance_convention(cfg: Mapping[str, Optional[str]]) -> str:
     )
     if not relevant:
         return "na"
-    # parity='r' / 'stata' set the reference sign; the default is 'delta'
-    return "reference" if cfg.get("parity") in ("r", "stata") else "delta"
+    # every parity= value sets the reference sign; the default is 'delta'
+    return "delta" if cfg.get("parity") in (None, "none") else "reference"
 
 
 def _cs_variance_convention(mi: Mapping[str, Any]) -> str:
@@ -1694,7 +1694,7 @@ _CS_DOMAINS = {
     "base_period": ("universal", "varying"),
     "anticipation": ("0", ">0"),
     "clustering": ("none", "set"),
-    "parity": ("none", "r", "stata"),
+    "parity": ("none", "r", "stata", "csdid2"),
     # 'na' where the DR variance sign cannot matter (see
     # _cs_variance_convention); R did, DRDID and csdid all use 'reference'.
     "variance_convention": ("na", "delta", "reference"),
@@ -1726,6 +1726,7 @@ _CS_GAPS = _RP + "test_cs_gaps_parity.py"
 _CS_NONEVER = _RP + "test_cs_no_never_unbalanced_parity.py"
 _CS_PAR = _RP + "test_cs_parity_switch.py"
 _CS_PAR_RU = _RP + "test_cs_parity_rc_unbal.py"
+_CS_C2 = _RP + "test_csdid2_Stata_parity.py"
 #: parity= rows compare the fit's simple ATT and its SE, the pre-test (Wald
 #: statistic and chi-squared p-value) and, through sp.aggte, the four
 #: aggregations and every cell.
@@ -2248,6 +2249,143 @@ _add(
                 "sp.callaway_santanna(",
             ),
             _Row(
+                "T2",
+                _CS_C2,
+                _cs(
+                    parity=("csdid2",),
+                    estimator=("dr", "drimp", "reg", "ipw"),
+                    covariates=("set",),
+                ),
+                _EST_SE,
+                "every ATT(g, t) and SE and the four aggregates vs Stata csdid2 1.3 "
+                "on a panel with gaps, a cohort treated after the last period "
+                "and one treated from the first, to 1e-7",
+                "sp.callaway_santanna(",
+            ),
+            _Row(
+                "T2",
+                _CS_C2,
+                _cs(parity=("csdid2",)),
+                _EST_SE,
+                "every ATT(g, t) and SE and the four aggregates vs Stata csdid2 1.3 "
+                "(no covariates) on a panel with gaps, a cohort treated after the last period "
+                "and one treated from the first, to 1e-7",
+                "sp.callaway_santanna(",
+            ),
+            _Row(
+                "T2",
+                _CS_C2,
+                _cs(parity=("csdid2",), covariates=("set",), clustering=("set",)),
+                _EST_SE,
+                "every ATT(g, t) and SE and the four aggregates vs Stata csdid2 1.3 "
+                "(cluster()) on a panel with gaps, a cohort treated after the last period "
+                "and one treated from the first, to 1e-7",
+                "sp.callaway_santanna(",
+            ),
+            _Row(
+                "T2",
+                _CS_C2,
+                _cs(
+                    parity=("csdid2",),
+                    covariates=("set",),
+                    control_group=("notyettreated",),
+                    notyet_cutoff=("cohort",),
+                ),
+                _EST_SE,
+                "every ATT(g, t) and SE and the four aggregates vs Stata csdid2 1.3 "
+                "(notyet) on a panel with gaps, a cohort treated after the last period "
+                "and one treated from the first, to 1e-7",
+                "sp.callaway_santanna(",
+            ),
+            _Row(
+                "T2",
+                _CS_C2,
+                _cs(parity=("csdid2",), covariates=("set",), base_period=("varying",)),
+                _EST_SE,
+                "every ATT(g, t) and SE and the four aggregates vs Stata csdid2 1.3 "
+                "(short) on a panel with gaps, a cohort treated after the last period "
+                "and one treated from the first, to 1e-7",
+                "sp.callaway_santanna(",
+            ),
+            _Row(
+                "T2",
+                _CS_C2,
+                _cs(
+                    parity=("csdid2",),
+                    estimator=("reg",),
+                    covariates=("set",),
+                    weights=("weighted",),
+                ),
+                _EST_SE,
+                "every ATT(g, t) and SE and the four aggregates vs Stata csdid2 1.3 "
+                "([pw=w]) on a panel with gaps, a cohort treated after the last period "
+                "and one treated from the first, to 1e-7",
+                "sp.callaway_santanna(",
+            ),
+            _Row(
+                "T2",
+                _CS_C2,
+                _cs(parity=("csdid2",), weights=("weighted",)),
+                _EST_SE,
+                "every ATT(g, t) and SE and the four aggregates vs Stata csdid2 1.3 "
+                "([pw=w], no covariates) on a panel with gaps, a cohort treated after the last period "
+                "and one treated from the first, to 1e-7",
+                "sp.callaway_santanna(",
+            ),
+            _Row(
+                "T2",
+                _CS_C2,
+                _cs(
+                    parity=("csdid2",), covariates=("set",), sample=("unbalanced_pair",)
+                ),
+                _EST_SE,
+                "every ATT(g, t) and SE and the four aggregates vs Stata csdid2 1.3 "
+                "(rows removed) on a panel with gaps, a cohort treated after the last period "
+                "and one treated from the first, to 1e-7",
+                "sp.callaway_santanna(",
+            ),
+            _Row(
+                "T2",
+                _CS_C2,
+                _cs(
+                    parity=("csdid2",),
+                    covariates=("set",),
+                    sample=("rcs",),
+                    variance_convention=("reference",),
+                ),
+                _EST_SE,
+                "every ATT(g, t) and SE and the four aggregates vs Stata csdid2 1.3 "
+                "(without ivar()) on a panel with gaps, a cohort treated after the last period "
+                "and one treated from the first, to 1e-7",
+                "sp.callaway_santanna(",
+            ),
+            _Row(
+                "T2",
+                _CS_C2,
+                _cs(
+                    parity=("stata",),
+                    covariates=("set",),
+                    control_group=("notyettreated",),
+                    notyet_cutoff=("asinr",),
+                    base_period=("varying",),
+                ),
+                _EST_SE,
+                "every ATT(g, t) and SE and the four aggregates vs csdid 1.81, "
+                "notyet asinr, on the panel of the csdid2 rows, to 1e-7",
+                "sp.callaway_santanna(",
+            ),
+            _Row(
+                "T2",
+                _CS_C2,
+                _cs(
+                    parity=("stata",), sample=("unbalanced_pair",), covariates=("set",)
+                ),
+                _EST_SE,
+                "every ATT(g, t) and SE and the four aggregates vs csdid 1.81, "
+                "long2, on the unbalanced panel of the csdid2 rows, to 1e-7",
+                "sp.callaway_santanna(",
+            ),
+            _Row(
                 "S",
                 _RP + "test_cs_inference_parity.py",
                 _cs(inference=("bootstrap",), clustering=("none", "set")),
@@ -2293,11 +2431,12 @@ _add(
         "balance='pair' (csdid 1.8x's pairwise rule); R did drops incomplete "
         "units instead (balance='full'), so its references are Stata csdid's. "
         "The headline is the simple ATT of the fit; sp.aggte results do not "
-        "carry the fit's configuration and read as unchecked. parity='r' / "
-        "'stata' fits are their own cells: under 'stata' off a balanced panel "
-        "the headline is csdid's count-weighted estat simple, and both set "
-        "the varying base period and the reference DR variance sign, so the "
-        "rows without parity do not vouch for them.",
+        "carry the fit's configuration and read as unchecked. Fits with "
+        "parity= are their own cells: under 'stata' and 'csdid2' off a "
+        "balanced panel the headline is csdid's count-weighted estat simple, "
+        "late cohorts and gaps follow csdid's sample rules, and every value "
+        "sets the reference DR variance sign, so the rows without parity do "
+        "not vouch for them.",
     )
 )
 

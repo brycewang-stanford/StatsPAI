@@ -1,0 +1,531 @@
+{
+  "programs": {
+    "R": {
+      "status": "not_comparable",
+      "reference": "did::att_gt",
+      "reason": "the value selects the conventions of Stata csdid2; those of R did are parity='r', compared in test_cs_parity_switch.py",
+      "searched": [
+        "cran: 13 packages mention csdid or Callaway in the title or description (did 2.5.1, fastdid, cdid, contdid, fixes, qte and others); none names csdid2 (2027-01-01)",
+        "github: search csdid and csdid2 in repositories (csdid2 itself is Stata), and csdid2 in R code: teaching scripts and a test of b-rodrigues/dodo, which was not read (2027-01-01)"
+      ]
+    },
+    "Stata": {
+      "status": "compared",
+      "reference": "csdid2 (github.com/friosavila/csdid2), agg(attgt)",
+      "version": "csdid2 1.3, Stata 18 MP",
+      "evidence": [
+        "tests/reference_parity/test_csdid2_Stata_parity.py::test_every_cell_and_standard_error"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/csdid2_Stata.csv",
+        "tests/reference_parity/_fixtures/csdid2_Stata_cases.csv",
+        "tests/reference_parity/_fixtures/csdid2_panel.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_csdid2_Stata.do"
+    }
+  },
+  "quantities": {
+    "estimate": "tests/reference_parity/test_csdid2_Stata_parity.py::test_every_cell_and_standard_error",
+    "std_error": "tests/reference_parity/test_csdid2_Stata_parity.py::test_every_cell_and_standard_error",
+    "interval": "none: the normal interval of the estimate and standard error compared here",
+    "p_value": "none: a fixed function of the estimate and standard error compared here"
+  },
+  "options_not_compared": {},
+  "measured": {
+    "tests": {
+      "tests/reference_parity/test_csdid2_Stata_parity.py::test_every_cell_and_standard_error[cluster]": {
+        "n": 20,
+        "worst": 1.6832002124446718e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid2_Stata_parity.py::test_every_cell_and_standard_error[drimp]": {
+        "n": 20,
+        "worst": 4.902633987265473e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid2_Stata_parity.py::test_every_cell_and_standard_error[dripw]": {
+        "n": 20,
+        "worst": 1.003833002485781e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid2_Stata_parity.py::test_every_cell_and_standard_error[missing]": {
+        "n": 20,
+        "worst": 2.5184602076874556e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid2_Stata_parity.py::test_every_cell_and_standard_error[nocov]": {
+        "n": 20,
+        "worst": 2.6716026076491312e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid2_Stata_parity.py::test_every_cell_and_standard_error[nonever]": {
+        "n": 20,
+        "worst": 2.8418594694577926e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid2_Stata_parity.py::test_every_cell_and_standard_error[notyet]": {
+        "n": 20,
+        "worst": 6.342787978552173e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid2_Stata_parity.py::test_every_cell_and_standard_error[rcdripw]": {
+        "n": 20,
+        "worst": 7.976482986540544e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid2_Stata_parity.py::test_every_cell_and_standard_error[rcstdipw]": {
+        "n": 20,
+        "worst": 1.3131355013296059e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid2_Stata_parity.py::test_every_cell_and_standard_error[reg]": {
+        "n": 20,
+        "worst": 6.120593665521961e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid2_Stata_parity.py::test_every_cell_and_standard_error[short]": {
+        "n": 22,
+        "worst": 1.003833002485781e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid2_Stata_parity.py::test_every_cell_and_standard_error[shortnotyet]": {
+        "n": 22,
+        "worst": 4.4015526688826777e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid2_Stata_parity.py::test_every_cell_and_standard_error[stdipw]": {
+        "n": 20,
+        "worst": 1.3510054465259108e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid2_Stata_parity.py::test_every_cell_and_standard_error[twocov]": {
+        "n": 20,
+        "worst": 1.5136207103755253e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid2_Stata_parity.py::test_every_cell_and_standard_error[unbal]": {
+        "n": 20,
+        "worst": 8.137827781075133e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid2_Stata_parity.py::test_every_cell_and_standard_error[unbalnotyet]": {
+        "n": 20,
+        "worst": 5.629314001396728e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid2_Stata_parity.py::test_every_cell_and_standard_error[unbalweight]": {
+        "n": 20,
+        "worst": 2.625258894323579e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid2_Stata_parity.py::test_every_cell_and_standard_error[v1]": {
+        "n": 28,
+        "worst": 1.0038329892378023e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid2_Stata_parity.py::test_every_cell_and_standard_error[v1asinr]": {
+        "n": 28,
+        "worst": 1.35616512724048e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid2_Stata_parity.py::test_every_cell_and_standard_error[v1ipw]": {
+        "n": 30,
+        "worst": 2.0912906546878e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid2_Stata_parity.py::test_every_cell_and_standard_error[v1long2]": {
+        "n": 30,
+        "worst": 1.5136207103755253e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid2_Stata_parity.py::test_every_cell_and_standard_error[v1missing]": {
+        "n": 28,
+        "worst": 2.9283103495146145e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid2_Stata_parity.py::test_every_cell_and_standard_error[v1nonever]": {
+        "n": 20,
+        "worst": 2.8418594694577926e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid2_Stata_parity.py::test_every_cell_and_standard_error[v1notyet]": {
+        "n": 28,
+        "worst": 3.157651704989125e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid2_Stata_parity.py::test_every_cell_and_standard_error[v1rc]": {
+        "n": 28,
+        "worst": 7.976483379476395e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid2_Stata_parity.py::test_every_cell_and_standard_error[v1rcnocov]": {
+        "n": 30,
+        "worst": 1.673568204934687e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid2_Stata_parity.py::test_every_cell_and_standard_error[v1rcreg]": {
+        "n": 30,
+        "worst": 6.554207643054933e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid2_Stata_parity.py::test_every_cell_and_standard_error[v1unbal]": {
+        "n": 30,
+        "worst": 8.137827902170113e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid2_Stata_parity.py::test_every_cell_and_standard_error[v1weight]": {
+        "n": 30,
+        "worst": 3.712659005663809e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid2_Stata_parity.py::test_every_cell_and_standard_error[weightnocov]": {
+        "n": 20,
+        "worst": 3.9583531183791905e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_csdid2_Stata_parity.py::test_every_cell_and_standard_error[weightreg]": {
+        "n": 20,
+        "worst": 7.919902846363405e-16,
+        "outcome": "passed"
+      }
+    },
+    "calls": [
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'t'",
+        "estimator": "'dr'",
+        "pscore_trim": "1.0",
+        "base_period": "'universal'",
+        "panel": "False",
+        "parity": "'stata'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'t'",
+        "i": "'id'",
+        "estimator": "'dr'",
+        "pscore_trim": "1.0",
+        "base_period": "'universal'",
+        "parity": "'csdid2'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'t'",
+        "i": "'id'",
+        "weights": "'w'",
+        "estimator": "'dr'",
+        "pscore_trim": "1.0",
+        "base_period": "'universal'",
+        "parity": "'csdid2'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'t'",
+        "i": "'id'",
+        "x": "<list>",
+        "estimator": "'dr'",
+        "control_group": "'notyettreated'",
+        "notyet_cutoff": "'asinr'",
+        "pscore_trim": "1.0",
+        "base_period": "'varying'",
+        "parity": "'stata'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'t'",
+        "i": "'id'",
+        "x": "<list>",
+        "estimator": "'dr'",
+        "control_group": "'notyettreated'",
+        "notyet_cutoff": "'cohort'",
+        "pscore_trim": "1.0",
+        "base_period": "'universal'",
+        "clustervars": "'c'",
+        "parity": "'csdid2'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'t'",
+        "i": "'id'",
+        "x": "<list>",
+        "estimator": "'dr'",
+        "control_group": "'notyettreated'",
+        "notyet_cutoff": "'cohort'",
+        "pscore_trim": "1.0",
+        "base_period": "'universal'",
+        "parity": "'csdid2'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'t'",
+        "i": "'id'",
+        "x": "<list>",
+        "estimator": "'dr'",
+        "control_group": "'notyettreated'",
+        "notyet_cutoff": "'cohort'",
+        "pscore_trim": "1.0",
+        "base_period": "'varying'",
+        "parity": "'stata'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'t'",
+        "i": "'id'",
+        "x": "<list>",
+        "estimator": "'dr'",
+        "pscore_trim": "1.0",
+        "base_period": "'universal'",
+        "clustervars": "'c'",
+        "parity": "'csdid2'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'t'",
+        "i": "'id'",
+        "x": "<list>",
+        "estimator": "'dr'",
+        "pscore_trim": "1.0",
+        "base_period": "'universal'",
+        "parity": "'csdid2'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'t'",
+        "i": "'id'",
+        "x": "<list>",
+        "estimator": "'dr'",
+        "pscore_trim": "1.0",
+        "base_period": "'universal'",
+        "parity": "'stata'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'t'",
+        "i": "'id'",
+        "x": "<list>",
+        "estimator": "'dr'",
+        "pscore_trim": "1.0",
+        "base_period": "'varying'",
+        "parity": "'csdid2'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'t'",
+        "i": "'id'",
+        "x": "<list>",
+        "estimator": "'dr'",
+        "pscore_trim": "1.0",
+        "base_period": "'varying'",
+        "parity": "'stata'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'t'",
+        "i": "'id'",
+        "x": "<list>",
+        "estimator": "'drimp'",
+        "control_group": "'notyettreated'",
+        "notyet_cutoff": "'cohort'",
+        "pscore_trim": "1.0",
+        "base_period": "'varying'",
+        "parity": "'csdid2'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'t'",
+        "i": "'id'",
+        "x": "<list>",
+        "estimator": "'drimp'",
+        "pscore_trim": "1.0",
+        "base_period": "'universal'",
+        "parity": "'csdid2'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'t'",
+        "i": "'id'",
+        "x": "<list>",
+        "estimator": "'ipw_abadie'",
+        "pscore_trim": "1.0",
+        "base_period": "'universal'",
+        "parity": "'stata'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'t'",
+        "i": "'id'",
+        "x": "<list>",
+        "estimator": "'reg'",
+        "pscore_trim": "1.0",
+        "base_period": "'universal'",
+        "parity": "'csdid2'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'t'",
+        "i": "'id'",
+        "x": "<list>",
+        "estimator": "'stdipw'",
+        "pscore_trim": "1.0",
+        "base_period": "'universal'",
+        "parity": "'csdid2'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'t'",
+        "i": "'id'",
+        "x": "<list>",
+        "weights": "'w'",
+        "estimator": "'dr'",
+        "pscore_trim": "1.0",
+        "base_period": "'universal'",
+        "parity": "'stata'",
+        "weights_period": "'earlier'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'t'",
+        "i": "'id'",
+        "x": "<list>",
+        "weights": "'w'",
+        "estimator": "'reg'",
+        "pscore_trim": "1.0",
+        "base_period": "'universal'",
+        "parity": "'csdid2'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'t'",
+        "i": "'id'",
+        "x": "<list>",
+        "weights": "'w'",
+        "estimator": "'stdipw'",
+        "pscore_trim": "1.0",
+        "base_period": "'universal'",
+        "parity": "'csdid2'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'t'",
+        "x": "<list>",
+        "estimator": "'dr'",
+        "pscore_trim": "1.0",
+        "base_period": "'universal'",
+        "panel": "False",
+        "parity": "'csdid2'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'t'",
+        "x": "<list>",
+        "estimator": "'dr'",
+        "pscore_trim": "1.0",
+        "base_period": "'varying'",
+        "panel": "False",
+        "parity": "'stata'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'t'",
+        "x": "<list>",
+        "estimator": "'reg'",
+        "pscore_trim": "1.0",
+        "base_period": "'universal'",
+        "panel": "False",
+        "parity": "'stata'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'t'",
+        "x": "<list>",
+        "estimator": "'stdipw'",
+        "pscore_trim": "1.0",
+        "base_period": "'universal'",
+        "panel": "False",
+        "clustervars": "'c'",
+        "parity": "'csdid2'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'gm'",
+        "t": "'t'",
+        "i": "'id'",
+        "x": "<list>",
+        "estimator": "'dr'",
+        "pscore_trim": "1.0",
+        "base_period": "'universal'",
+        "parity": "'csdid2'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'gm'",
+        "t": "'t'",
+        "i": "'id'",
+        "x": "<list>",
+        "estimator": "'dr'",
+        "pscore_trim": "1.0",
+        "base_period": "'varying'",
+        "clustervars": "'c'",
+        "parity": "'stata'"
+      }
+    ],
+    "unread": [],
+    "inputs": {
+      "tests/reference_parity/_fixtures/_generate_csdid2_Stata.do": "f0fd92c22d8e1c573fb09b41d50b73462f27148c82e492847acacbc5cee02d85",
+      "tests/reference_parity/_fixtures/csdid2_Stata.csv": "a3a6a6ab379b07c3d0c9aa7c2ed0e97f251602515ee17c32ae99972a03dab440",
+      "tests/reference_parity/_fixtures/csdid2_Stata_cases.csv": "093bb539d6b4aadf08c023022d4e8332a52fdb5ad4ebaea1f8a832b6939bc40b",
+      "tests/reference_parity/_fixtures/csdid2_panel.csv": "4e294989730bf972866241dd171bf5772165794bf37fdac47bae3a76b810d65b",
+      "tests/reference_parity/test_csdid2_Stata_parity.py": "5fe7a03092e528ceaf267df0b13fd0b352d5c391860954033f471cce3d5af623"
+    }
+  }
+}

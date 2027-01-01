@@ -1,0 +1,35 @@
+case|sample|command
+dripw|all|csdid2 y x, ivar(id) time(t) gvar(g)
+nocov|all|csdid2 y, ivar(id) time(t) gvar(g)
+twocov|all|csdid2 y x4 z, ivar(id) time(t) gvar(g)
+drimp|all|csdid2 y x, ivar(id) time(t) gvar(g) method(drimp)
+reg|all|csdid2 y x, ivar(id) time(t) gvar(g) method(reg)
+stdipw|all|csdid2 y x, ivar(id) time(t) gvar(g) method(stdipw)
+short|all|csdid2 y x, ivar(id) time(t) gvar(g) short
+notyet|all|csdid2 y x, ivar(id) time(t) gvar(g) notyet
+shortnotyet|all|csdid2 y x, ivar(id) time(t) gvar(g) short notyet method(drimp)
+cluster|all|csdid2 y x, ivar(id) time(t) gvar(g) cluster(c)
+missing|all|csdid2 y x, ivar(id) time(t) gvar(gm)
+weightreg|all|csdid2 y x [pw=w], ivar(id) time(t) gvar(g) method(reg)
+weightnocov|all|csdid2 y [pw=w], ivar(id) time(t) gvar(g)
+unbal|unbal|csdid2 y x, ivar(id) time(t) gvar(g)
+unbalnotyet|unbal|csdid2 y x, ivar(id) time(t) gvar(g) notyet cluster(c)
+unbalweight|unbal|csdid2 y x [pw=w], ivar(id) time(t) gvar(g) method(stdipw)
+nonever|nonever|csdid2 y x, ivar(id) time(t) gvar(g)
+rcdripw|all|csdid2 y x, time(t) gvar(g)
+rcstdipw|all|csdid2 y x, time(t) gvar(g) method(stdipw) cluster(c)
+rcnocov|all|csdid2 y, time(t) gvar(g)
+rcreg|all|csdid2 y x, time(t) gvar(g) method(reg)
+weightdripw|all|csdid2 y x [pw=w], ivar(id) time(t) gvar(g)
+v1rcnocov|all|csdid y, time(t) gvar(g) long2
+v1rcreg|all|csdid y x, time(t) gvar(g) method(reg) long2
+v1weight|all|csdid y x [iw=w], ivar(id) time(t) gvar(g) long2
+v1|all|csdid y x, ivar(id) time(t) gvar(g)
+v1long2|all|csdid y x4 z, ivar(id) time(t) gvar(g) long2
+v1notyet|all|csdid y x, ivar(id) time(t) gvar(g) notyet
+v1asinr|all|csdid y x, ivar(id) time(t) gvar(g) notyet asinr
+v1ipw|all|csdid y x, ivar(id) time(t) gvar(g) method(ipw) long2
+v1missing|all|csdid y x, ivar(id) time(t) gvar(gm) cluster(c)
+v1unbal|unbal|csdid y x, ivar(id) time(t) gvar(g) long2
+v1nonever|nonever|csdid y x, ivar(id) time(t) gvar(g) long2
+v1rc|all|csdid y x, time(t) gvar(g)

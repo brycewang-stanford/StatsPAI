@@ -3486,7 +3486,13 @@ def _build_registry() -> None:
                     ),
                 ),
                 ParamSpec("t", "str", True, description="Time period column"),
-                ParamSpec("i", "str", True, description="Unit identifier"),
+                ParamSpec(
+                    "i",
+                    "str",
+                    False,
+                    None,
+                    "Unit identifier; required unless panel=False",
+                ),
                 ParamSpec(
                     "x",
                     "list",
@@ -3643,8 +3649,9 @@ def _build_registry() -> None:
                     "str",
                     False,
                     None,
-                    "Use every convention of R did 2.5 ('r') or Stata csdid "
-                    "1.8 ('stata') where StatsPAI's default differs: "
+                    "Use every convention of R did 2.5 ('r'), Stata csdid "
+                    "1.8 ('stata') or Stata csdid2 1.3 ('csdid2': long gaps, "
+                    "base_period='universal') where StatsPAI's default differs: "
                     "base_period='varying', the not-yet-treated cutoff "
                     "('period' / 'cohort'), the chi2 pre-test p-value, R's "
                     "balance='full' on unbalanced panels (parity='r' also "
@@ -3659,7 +3666,7 @@ def _build_registry() -> None:
                     "on mpdta, a repeated cross-section and an unbalanced "
                     "panel of it to 1e-10 (1e-6 with covariates). Recorded "
                     "in model_info['conventions'].",
-                    ["r", "stata"],
+                    ["r", "stata", "csdid2"],
                 ),
                 _MISSING_PARAM,
                 ParamSpec(
@@ -43117,14 +43124,15 @@ def _build_registry() -> None:
                     "str",
                     False,
                     None,
-                    "Aggregate with R did::aggte's ('r') or Stata csdid "
-                    "estat's ('stata') conventions. None inherits the fit's "
+                    "Aggregate with R did::aggte's ('r'), Stata csdid "
+                    "estat's ('stata') or csdid2 estat's ('csdid2') "
+                    "conventions. None inherits the fit's "
                     "parity; one that differs from the fit's raises. "
                     "'stata': analytic SEs even after a bootstrap fit, "
                     "cohort-share term everywhere except the group average, "
                     "csdid cell counts on repeated cross-sections and "
                     "unbalanced panels.",
-                    ["r", "stata"],
+                    ["r", "stata", "csdid2"],
                 ),
             ],
             returns="CausalResult",

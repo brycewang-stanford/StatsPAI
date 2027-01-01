@@ -628,3 +628,35 @@ def test_reset_forgets_every_dataset_of_the_outcome():
         warnings.simplefilter("ignore")
         again = sp.regress("y ~ x", df)
     assert again.model_info["multiplicity"]["specifications_tried"] == 1
+
+
+def _stacked_panel(balanced=True):
+    rng = np.random.default_rng(36)
+    unit = pd.DataFrame({"id": np.arange(90)})
+    unit["g"] = np.repeat([0, 4, 6], 30)
+    df = unit.merge(pd.DataFrame({"year": np.arange(1, 9)}), how="cross")
+    if not balanced:
+        # a unit without its first treated year is first seen treated later
+        df = df[~((df["id"] == 30) & (df["year"] == 4))]
+    df["D"] = ((df["g"] > 0) & (df["year"] >= df["g"])).astype(int)
+    df["y"] = df["D"] * (1 + 0.5 * (df["year"] - df["g"])) + rng.normal(size=len(df))
+    parts = [df[df["g"].isin([0, g])].assign(stack=g) for g in (4, 6)]
+    return df, pd.concat(parts, ignore_index=True)
+
+
+@pytest.mark.parametrize("balanced", [True, False])
+def test_a_stacked_regression_is_not_staggered_twfe(balanced):
+    """unit^stack + year^stack compares within a stack, one cohort in each."""
+    df, stacked = _stacked_panel(balanced)
+    with warnings.catch_warnings(record=True) as seen:
+        warnings.simplefilter("always")
+        sp.hdfe_ols("y ~ D | id^stack + year^stack", stacked, cluster="id")
+    assert not any("switches on at" in str(w.message) for w in seen)
+    # the plain panel, and a stack that holds both cohorts, still warn
+    for data, fe in (
+        (df, "id + year"),
+        (df.assign(stack=1), "id^stack + year^stack"),
+        (stacked, "id^stack + year"),
+    ):
+        with pytest.warns(UserWarning, match="switches on at"):
+            sp.hdfe_ols(f"y ~ D | {fe}", data, cluster="id")

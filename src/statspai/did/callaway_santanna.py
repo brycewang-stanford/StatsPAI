@@ -63,6 +63,7 @@ from ._core import weight_influence as _weight_influence
 from ._cs_overlap import OVERLAP_SUSPECT, SeparatedCell, cohort_is_separated
 from ._cs_rcs import cs_repeated_cross_sections as _callaway_santanna_rcs
 from ._cs_rcs import gt_cells as _get_gt_pairs
+from ._cs_stata_rules import apply_cohort_rules, cells_on_grid
 from ._cs_tv_weights import check_weights_period, unit_period_weights
 from ._validate import inference_note as _inference_note
 from ._validate import require_constant_cohort as _require_constant_cohort
@@ -309,7 +310,7 @@ def callaway_santanna(
     y: str,
     g: str,
     t: str,
-    i: str,
+    i: Optional[str] = None,
     x: Optional[List[str]] = None,
     weights: Optional[str] = None,
     estimator: str = "dr",
@@ -334,7 +335,7 @@ def callaway_santanna(
     design: Optional[Any] = None,
     variance_convention: Literal["delta", "reference"] = "delta",
     always_treated: Literal["drop", "error"] = "drop",
-    parity: Optional[Literal["r", "stata"]] = None,
+    parity: Optional[Literal["r", "stata", "csdid2"]] = None,
     *,
     missing: MissingPolicy = "drop",
     weights_period: Literal["constant", "base", "earlier"] = "constant",
@@ -357,8 +358,10 @@ def callaway_santanna(
         the units whose treatment date is unknown.
     t : str
         Time period variable.
-    i : str
-        Unit identifier variable.
+    i : str, optional
+        Unit identifier variable. Required unless ``panel=False``, where the
+        rows are not matched over time and it is not used (R ``did``'s
+        ``idname``, Stata ``csdid`` without ``ivar()``).
     x : list of str or str, optional
         Covariates for conditional parallel trends, either as column
         names (``["lpop"]``) or as an R-style one-sided formula
@@ -513,7 +516,8 @@ def callaway_santanna(
         left unset, ``summary()`` says so in one line, and
         ``model_info['conventions']['base_period_explicit']`` records
         whether it was passed. ``parity='r'`` / ``'stata'`` sets
-        ``'varying'``.
+        ``'varying'``; ``parity='csdid2'`` keeps ``'universal'``, which is
+        ``csdid2``'s own default.
 
         Maps onto Stata ``csdid``'s pre-treatment gap options:
         ``'universal'`` is ``long2``, ``'varying'`` is the csdid default
@@ -753,9 +757,10 @@ def callaway_santanna(
            changes is ``n_units`` / ``n_obs``, the unit count in the
            Hotelling-F pre-test p-value, and the draws of a seeded
            multiplier bootstrap.
-    parity : {'r', 'stata'}, optional
-        Use every convention of R ``did`` 2.5 (``'r'``) or Stata
-        ``csdid`` 1.8 (``'stata'``) where StatsPAI's default differs:
+    parity : {'r', 'stata', 'csdid2'}, optional
+        Use every convention of R ``did`` 2.5 (``'r'``), Stata
+        ``csdid`` 1.8 (``'stata'``) or Stata ``csdid2`` 1.3
+        (``'csdid2'``) where StatsPAI's default differs:
 
         - ``base_period='varying'`` (both);
         - the not-yet-treated cutoff: ``notyet_cutoff='period'`` (R) or
@@ -785,9 +790,35 @@ def callaway_santanna(
           options: an explicit ``boot_weight_type`` / ``biters`` /
           ``cband`` is used as given.
 
+        ``'stata'`` and ``'csdid2'`` also follow the two programs in which
+        cells exist. A cohort first treated after the last period is not a
+        never-treated unit: it is a comparison only under
+        ``control_group='notyettreated'``. The base period is exactly one
+        step before (``g - d``, with ``d`` the smallest distance between two
+        periods), and a cell whose base period is not observed is left out.
+        Without any never-treated unit the not-yet-treated ones are used,
+        with a warning.
+
+        ``'csdid2'`` shares the conventions of ``'stata'`` except that the
+        base period defaults to ``'universal'`` (``csdid2``'s ``short`` is
+        ``base_period='varying'``), ``notyet_cutoff='asinr'`` is not
+        available, and the group average's standard error also carries the
+        estimation of the cohort shares. Estimates and standard errors
+        agree with ``csdid2`` to 1e-7 or better, with two exceptions where
+        ``csdid`` and R ``DRDID`` agree with StatsPAI instead: on repeated
+        cross-sections ``csdid2``'s standard errors of ``method(reg)``, and
+        of every method without covariates, are smaller; and with both
+        weights and covariates its ``method(dripw)`` differs by about 1e-7
+        in the estimates and up to 5% in the standard errors. Weights that
+        change over time raise under ``'csdid2'``
+        (``tests/reference_parity/test_csdid2_Stata_parity.py``).
+
         Passing a convention that contradicts the chosen parity (say
-        ``parity='stata', base_period='universal'``) raises
-        :class:`~statspai.exceptions.MethodIncompatibility`. The critical
+        ``parity='r', base_period='universal'``) raises
+        :class:`~statspai.exceptions.MethodIncompatibility`. Options of
+        the Stata command are accepted: ``base_period='universal'`` under
+        ``'stata'`` is ``csdid, long2``, and ``notyet_cutoff='asinr'`` is
+        ``csdid, notyet asinr``. The critical
         value is the normal one in both programs, clustered or not. With
         ``bstrap=False`` the standard errors are those of
         ``att_gt(bstrap = FALSE)`` and ``csdid`` without ``wboot``; on
@@ -807,6 +838,10 @@ def callaway_santanna(
            Repeated cross-sections and unbalanced panels: csdid's
            cell-count weights in every aggregate, the reference DR variance
            convention, and R's ``allow_unbalanced_panel=True``.
+        .. versionchanged:: 1.71.0
+           ``'csdid2'``; ``'stata'`` follows csdid for late-treated cohorts,
+           gaps in the periods and samples without never-treated units, and
+           accepts ``long2`` and ``asinr``.
 
     References
     ----------
@@ -827,6 +862,18 @@ def callaway_santanna(
             callaway_santanna, _args, design, function="sp.callaway_santanna"
         )
     data = _require_dataframe(data, function="callaway_santanna")
+    if i is None:
+        if panel is not False:
+            raise MethodIncompatibility(
+                "callaway_santanna: i= (the unit identifier) is required for a "
+                "panel.",
+                recovery_hint="Pass i=, or panel=False if the rows are repeated "
+                "cross-sections.",
+                diagnostics={"argument": "i", "panel": panel},
+            )
+        # a repeated cross-section does not match rows over time: every use
+        # of the column below is a check that the period column passes
+        i = t
     weights_period = check_weights_period(
         weights_period, weights=weights, panel=panel, design=design
     )
@@ -901,6 +948,15 @@ def callaway_santanna(
         estimator=estimator,
         variance_convention=variance_convention,
     )
+    if parity == "csdid2" and weights_period != "constant":
+        raise MethodIncompatibility(
+            "callaway_santanna: parity='csdid2' needs a weight that is constant "
+            "within unit. With one that changes over time csdid2 weights the "
+            "cells of an aggregate by a rule this does not reproduce.",
+            recovery_hint="Use parity='stata' (csdid [iw=]) with "
+            f"weights_period={weights_period!r}, or a unit-level weight.",
+            diagnostics={"parity": parity, "weights_period": weights_period},
+        )
     base_period = _resolved_conv["base_period"]
     notyet_cutoff = _resolved_conv["notyet_cutoff"]
     balance = _resolved_conv["balance"]
@@ -1044,7 +1100,12 @@ def callaway_santanna(
     )
     x = _independent_covariates(data, x, function="callaway_santanna")
     n_missing_cohort = _missing_cohort_rows(data, g, function="callaway_santanna")
-    data = _never_treated_beyond_horizon(data, g, t)
+    if parity in _conv.STATA_PROGRAMS:
+        data, control_group = apply_cohort_rules(
+            data, parity=parity, g=g, t=t, control_group=control_group
+        )
+    else:
+        data = _never_treated_beyond_horizon(data, g, t)
     if panel:
         # R `did` stops on a cohort that varies within a unit; the reshape
         # below would otherwise keep each unit's first row only.
@@ -1185,7 +1246,10 @@ def callaway_santanna(
     # last never-treated unit.
     if control_group == "notyettreated":
         data, _last = _cut_after_last_cohort(data, g, t, anticipation)
-        excluded_cohorts += _last
+        # csdid, asinr compares with the units untreated at t, which the last
+        # cohort's own earlier cells have
+        if not (parity == "stata" and notyet_cutoff == "asinr"):
+            excluded_cohorts += _last
 
     # ---- Repeated cross-sections / unbalanced-panel branch --------------
     #
@@ -1244,7 +1308,8 @@ def callaway_santanna(
             exclude_cohorts=excluded_cohorts,
             variance_convention=variance_convention,
             pretest_pvalue=pretest_pvalue,
-            analytic_aggregates=parity == "stata",
+            analytic_aggregates=parity in _conv.STATA_PROGRAMS,
+            stata_rules=parity in _conv.STATA_PROGRAMS,
         )
         _record_conventions(
             _rcs_result.model_info,
@@ -1281,7 +1346,14 @@ def callaway_santanna(
 
     # 1. Prepare panel data
     y_wide, unit_info, time_periods, cohorts, n_units, unit_weights = _prepare_panel(
-        data, y, g, t, i, x, weights if weights_period == "constant" else None
+        data,
+        y,
+        g,
+        t,
+        i,
+        x,
+        weights if weights_period == "constant" else None,
+        keep_late=parity in _conv.STATA_PROGRAMS,
     )
     base_weights: Optional[pd.DataFrame] = None
     if weights_period != "constant":
@@ -1307,6 +1379,10 @@ def callaway_santanna(
 
     # 2. Determine (g, t, base) estimation triples
     gt_pairs = _get_gt_pairs(cohorts, time_periods, base_period, anticipation)
+    if parity in _conv.STATA_PROGRAMS:
+        gt_pairs = cells_on_grid(
+            gt_pairs, time_periods, base_period=base_period, anticipation=anticipation
+        )
     if not gt_pairs:
         raise DataInsufficient(
             "No valid (group, time) pairs to estimate.",
@@ -1483,7 +1559,7 @@ def callaway_santanna(
         else None
     )
     # Stata csdid's estat aggregates with analytic SEs even after wboot.
-    agg_boot_cfg = None if parity == "stata" else boot_cfg
+    agg_boot_cfg = None if parity in _conv.STATA_PROGRAMS else boot_cfg
     agg_est, agg_se, agg_pval, agg_ci = _aggregate_simple(
         detail[post_mask],
         post_inf,
@@ -1773,7 +1849,7 @@ def _csdid_headline(result: CausalResult, parity: Optional[str]) -> CausalResult
     ``result.estimate`` is ``estat simple``. Every other fit is returned
     unchanged.
     """
-    if parity != "stata" or result._influence_funcs is None:
+    if parity not in _conv.STATA_PROGRAMS or result._influence_funcs is None:
         return result
     from .aggte import _has_csdid_cells, aggte
 
@@ -1903,6 +1979,8 @@ def _prepare_panel(
     i: str,
     x: Optional[List[str]],
     weights_col: Optional[str] = None,
+    *,
+    keep_late: bool = False,
 ) -> Tuple[pd.DataFrame, pd.DataFrame, list, list, int, np.ndarray]:
     """Validate and reshape panel data to wide format.
 
@@ -1982,7 +2060,9 @@ def _prepare_panel(
 
     g_values = sorted(unit_info[g].unique())
     # Cohorts: groups that actually get treated within the sample period
-    cohorts = [v for v in g_values if v > 0 and v <= max_time]
+    # (``keep_late``: Stata csdid also reports the pre-treatment cells of a
+    # cohort first treated after it)
+    cohorts = [v for v in g_values if v > 0 and (keep_late or v <= max_time)]
 
     n_units = len(unit_info)
     return y_wide, unit_info, time_periods, cohorts, n_units, unit_weights
@@ -3673,6 +3753,7 @@ def _estimate_single_att_rcs_sz(
     anticipation: int = 0,
     notyet_cutoff: str = "period",
     variance_convention: str = "delta",
+    earlier_first: bool = False,
 ) -> Tuple[float, float, np.ndarray]:
     """Sant'Anna-Zhao ATT(g, t) for one (g, t) cell of a repeated cross-section.
 
@@ -3698,7 +3779,11 @@ def _estimate_single_att_rcs_sz(
 
     idx = np.where(relevant)[0]
     d_sub = is_treated[relevant].astype(float)
-    post_sub = (t_arr[relevant] == t_val).astype(float)
+    # Stata csdid forms a pre-treatment cell of the universal base period from
+    # the earlier to the later period and turns its sign. Only the 'reference'
+    # variance, which is not symmetric in the two periods, can tell.
+    backwards = earlier_first and base_val > t_val
+    post_sub = (t_arr[relevant] == (base_val if backwards else t_val)).astype(float)
     y_sub = y_arr[relevant]
     x_sub = None if x_mat is None else x_mat[relevant]
     if x_sub is not None:
@@ -3736,6 +3821,8 @@ def _estimate_single_att_rcs_sz(
 
     inf_full = np.zeros(n_obs)
     inf_full[idx] = res.influence * (n_obs / n_rel)
+    if backwards:
+        return -float(res.att), float(res.se), -inf_full
     return float(res.att), float(res.se), inf_full
 
 

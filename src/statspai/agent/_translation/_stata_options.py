@@ -248,6 +248,7 @@ _COMMAND_OPTIONS: Dict[str, _Table] = {
     "drdid": (("ivar", 1), ("time", 1), ("treatment", 2)),
     "did2s": (("treatment", 5),),
     "csdid": (("ivar", 1), ("time", 1), ("gvar", 1)),
+    "csdid2": (("ivar", 1), ("time", 1), ("gvar", 1)),
     "ttest": (("unpaired", 3), ("unequal", 3), ("welch", 1)),
     "ttesti": (("unequal", 3), ("welch", 1)),
     "sktest": (("noadjust", 3),),
@@ -724,6 +725,7 @@ _SE_ARGUMENTS = (
     "se_method",
     # the variance of weak-IV-robust tests (sp.weakrobust, from weakiv)
     "test_vcov",
+    "clustervars",
 )
 
 

@@ -26,6 +26,7 @@ def _translated_tool(line: str, lang: str = "stata") -> str:
 # (query, a line the translator accepts, language)
 TRANSLATED = [
     ("csdid", "csdid y, ivar(id) time(t) gvar(g)", "stata"),
+    ("csdid2", "csdid2 y, ivar(id) time(t) gvar(g)", "stata"),
     ("ivreghdfe", "ivreghdfe y (d = z), absorb(id)", "stata"),
     ("ivreg2", "ivreg2 y (d = z)", "stata"),
     ("ivregress", "ivregress 2sls y (d = z)", "stata"),
@@ -58,7 +59,6 @@ def test_command_name_ranks_translator_target_first(query, line, lang):
         ("sunab", "sun_abraham"),
         ("fixest::sunab", "sun_abraham"),
         ("xtabond2", "xtabond"),
-        ("csdid2", "callaway_santanna"),
         ("honestdid", "honest_did"),
         ("synthdid", "sdid"),
     ],

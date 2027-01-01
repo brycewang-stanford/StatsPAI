@@ -147,7 +147,7 @@ through. If deleting some cluster leaves the aggregate unidentified (the only
 never-treated unit, a cohort carried by one cluster), the call raises and names
 that cluster instead of quietly dropping the replicate.
 
-## One-argument parity (`parity='r' | 'stata'`)
+## One-argument parity (`parity='r' | 'stata' | 'csdid2'`)
 
 `parity=` sets every convention on which StatsPAI's default differs from
 R `did` 2.5 or Stata `csdid` 1.8, so the numbers of either program come
@@ -176,7 +176,7 @@ st_fit.model_info['conventions']      # what was used
 
 The critical value is normal in both programs, clustered or not.
 Always-treated units are dropped by all three. An explicit argument that
-contradicts a convention raises (`parity='stata', base_period='universal'`);
+contradicts a convention raises (`parity='r', base_period='universal'`);
 the bootstrap options stay options and an explicit value is used as
 given. Without `bstrap` the SEs are those of `att_gt(bstrap = FALSE)` and
 of `csdid` without `wboot`. On `mpdta`, with and without `lpop`, never- and
@@ -199,6 +199,38 @@ cross-section and an unbalanced panel built from `mpdta`, every ATT(g, t),
 pre-test and aggregate matches to 1e-10, and with `lpop` to 1e-7 (R) and
 1e-6 (Stata, whose SEs differ from R's by 3e-7 there).
 Evidence: `tests/reference_parity/test_cs_parity_rc_unbal.py`.
+
+Three sample rules come with `parity='stata'` as well. They matter when a
+cohort is treated after the data end, when the periods have gaps, or when
+every unit is eventually treated:
+
+- a cohort first treated after the last period is not a never-treated
+  control. It is a control only under `notyet`. R `did` and StatsPAI's
+  default count it as never treated;
+- the base period is exactly one step before treatment. A cell whose base
+  period is not in the data is left out. R and StatsPAI's default use the
+  last period that is;
+- without any never-treated unit, the not-yet-treated units are the
+  controls, and a warning says so.
+
+### `csdid2`
+
+`parity='csdid2'` follows `csdid2` 1.3. It is `parity='stata'` with long
+gaps as the default (`base_period='universal'`; `csdid2`'s `short` is
+`'varying'`) and with a group average whose standard error also carries the
+estimation of the cohort shares. `sp.stata("csdid2 y x, ...")` writes it out
+for you. On a balanced and an unbalanced panel, with gaps, weights, clusters
+and covariates, every ATT(g, t), standard error and aggregate agrees to 1e-7
+or better. In two cases `csdid2` has standard errors of its own, and `csdid`
+and R `DRDID` agree with StatsPAI instead:
+
+- without `ivar()`, for `method(reg)` and for every method without
+  covariates (see [Stata defaults](stata_defaults.md));
+- with weights and covariates together, for `method(dripw)`: up to 5% in the
+  standard errors, 1e-7 in the estimates.
+
+Weights that change over time raise under `parity='csdid2'`.
+Evidence: `tests/reference_parity/test_csdid2_Stata_parity.py`.
 
 ## Always-treated units
 

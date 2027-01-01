@@ -53,6 +53,7 @@ from ._stata_session import (
     teffects_before,
     xtreg_extras,
 )
+from ._stata_stack import stack_after, stacked_rows
 from ._stata_tsops import (
     check_delta,
     derived_column,
@@ -1848,6 +1849,11 @@ class StataSession:
                 ),
                 diagnostics={"command": line, "translation": out},
             )
+        if out.get("rows_need") and run_data is not None and not chained:
+            held = [c for c in out["rows_need"] if c in run_data.columns]
+            run_data = run_data.dropna(subset=held)
+        if out.get("stack") and run_data is not None:
+            run_data = stacked_rows(run_data, out["stack"], line)
         _check_event_codes(line, out, self.survival, run_data)
         for note in notes:
             # "pipe the previous result" is advice for callers of
@@ -1968,6 +1974,8 @@ class StataSession:
                 self._last_call = out
                 self.estimation_commands.append(" ".join(typed_line.split()))
                 self._store_estimates(self.output)
+                if out.get("stack"):
+                    stack_after(self, run_data)
                 record_sample(self, run_data)
                 if re.match(r"\s*(?:\w+\s*:\s*)*(?:qui\w*\s+)?xtreg\b", line):
                     xtreg_extras(self, out, run_data)
@@ -2024,6 +2032,10 @@ class StataSession:
                 for part in str(post["tool"]).split("."):
                     post_fn = getattr(post_fn, part)
                 derived = post_fn(self.output, **dict(post.get("arguments") or {}))
+                if post.get("returned"):
+                    # `csdid, agg(event)`: the line shows the aggregation and
+                    # a later `estat` still starts from the fit
+                    self.output = derived
                 key = post.get("attach")
                 if key:
                     drop = post.get("drop") or ()

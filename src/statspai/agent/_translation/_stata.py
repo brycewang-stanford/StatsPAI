@@ -1918,92 +1918,6 @@ def _h_ivreghdfe_fit(cmd: StataCommand) -> Dict[str, Any]:
     return _emit("hdfe_ols", args, python, notes)
 
 
-def _h_csdid(cmd: StataCommand) -> Dict[str, Any]:
-    """``csdid y [x], ivar(id) time(t) gvar(g)`` → ``sp.callaway_santanna``.
-
-    The two commands differ in their defaults, so csdid's are written out:
-    ``base_period='varying'`` unless ``long2``, and with ``notyet`` the
-    cohort cutoff ``notyet_cutoff='cohort'`` unless ``asinr``.
-    """
-    # csdid method() -> estimator=; the table in docs/guides/
-    # callaway_santanna.md, shared with sp.callaway_santanna(method=).
-    # method(ipw) is Abadie's IPW, StatsPAI's 'ipw_abadie'.
-    from ...did.callaway_santanna import CSDID_METHODS as _CSDID_METHODS
-
-    if not cmd.varlist:
-        return _emit_error("csdid requires an outcome variable", command="csdid")
-    opts = cmd.options
-    y, xs = cmd.varlist[0], list(cmd.varlist[1:])
-    i = opts.get("ivar") or opts.get("id")
-    t = opts.get("tvar") or opts.get("time")
-    g = opts.get("gvar") or opts.get("cohort")
-    missing = [name for name, val in (("ivar", i), ("tvar", t), ("gvar", g)) if not val]
-    if missing:
-        return _emit_error(
-            f"csdid translation needs {missing} option(s); supply them "
-            "via Stata's `ivar()` / `tvar()` / `gvar()`.",
-            command="csdid",
-        )
-    notes: List[str] = []
-    lost: List[str] = []
-    args: Dict[str, Any] = {"y": y, "i": i, "t": t, "g": g}
-    if xs:
-        args["x"] = xs
-    method = (opts.get("method") or "dripw").split()[0].lower()
-    if method in _CSDID_METHODS:
-        args["estimator"] = _CSDID_METHODS[method]
-    else:
-        return _emit_error(
-            f"csdid method({method}) has no sp.callaway_santanna estimator; "
-            f"translated methods: {sorted(_CSDID_METHODS)}.",
-            command="csdid",
-        )
-    bare = [name for name in _CSDID_METHODS if name in opts]
-    if bare:
-        # csdid's syntax ends in `*`, so a method written as a bare option
-        # (as drdid takes it) is accepted and discarded: the fit is the
-        # one method() or the default selects.
-        notes.append(
-            f"csdid takes the estimator as method(); the bare option "
-            f"{', '.join(bare)} is accepted by csdid and has no effect, so "
-            f"the call is method({method}), as Stata runs it."
-        )
-    if "long" in opts:
-        lost.append("long")
-        notes.append(
-            "csdid `long` flips the sign of the pre-treatment cells, which "
-            "sp.callaway_santanna does not mirror; translated as `long2`."
-        )
-    args["base_period"] = (
-        "universal" if "long2" in opts or "long" in lost else "varying"
-    )
-    if "notyet" in opts:
-        args["control_group"] = "notyettreated"
-        args["notyet_cutoff"] = "asinr" if "asinr" in opts else "cohort"
-    # csdid's own default is pscoretrim(1): no control is dropped for a high
-    # propensity score. sp.callaway_santanna's is 0.995, R did's.
-    args["pscore_trim"] = 1.0
-    if opts.get("pscoretrim") is not None:
-        try:
-            args["pscore_trim"] = float(opts.get("pscoretrim") or "")
-        except ValueError:
-            lost.append("pscoretrim")
-            notes.append(f"pscoretrim({opts.get('pscoretrim')}) is not a number.")
-    kw = ", ".join(f"{k}={v!r}" for k, v in args.items())
-    out = _emit(
-        "callaway_santanna", args, f"sp.callaway_santanna(data=df, {kw})", notes
-    )
-    out["untranslated_options"] = lost
-    out["semantics"] = [
-        "csdid defaults written out: base_period='varying' (short gaps) "
-        "unless long2; notyet_cutoff='cohort' unless asinr; "
-        "pscore_trim=1.0 (csdid drops no control for a high propensity "
-        "score unless pscoretrim() says so). csdid's method(ipw) is "
-        "estimator='ipw_abadie'."
-    ]
-    return out
-
-
 def _h_didregress(cmd: StataCommand) -> Dict[str, Any]:
     """``didregress (y x) (D), group(g) time(t)`` -> ``sp.didregress``.
 
@@ -5014,7 +4928,6 @@ STATA_COMMAND_MAP: Dict[str, Handler] = {
     "ivregress": _h_ivreg2,  # close-enough mapping
     "ivreg": _h_ivreg2,  # pre-Stata-10 syntax, still common in teaching files
     "ivreghdfe": _h_ivreghdfe,
-    "csdid": _h_csdid,
     "didregress": _h_didregress,
     "xtdidregress": _h_didregress,
     "did_imputation": _h_did_imputation,
@@ -6001,6 +5914,8 @@ def _apply_weight(payload: Dict[str, Any], weight: Tuple[str, str]) -> Dict[str,
         )
     code = payload["python_code"]
     sem = payload.setdefault("semantics", [])
+    if kind == "iw" and payload.get("iweight_is_sampling"):
+        kind = "pw"  # csdid's [iw=] is a sampling weight
     if kind == "iw":
         return _emit_error(
             f"[iw={var}] (importance weights) has no StatsPAI equivalent; "
@@ -6063,6 +5978,7 @@ from . import _stata_panel_gls as _panel_gls  # noqa: E402
 from . import _stata_postest as _postest  # noqa: E402
 from . import _stata_rd as _rd  # noqa: E402
 from . import _stata_sensitivity as _sensitivity  # noqa: E402
+from . import _stata_stack as _stack  # noqa: E402
 from . import _stata_survival as _survival  # noqa: E402
 from . import _stata_systems as _systems  # noqa: E402
 from . import _stata_ts as _ts  # noqa: E402
@@ -6073,6 +5989,7 @@ STATA_COMMAND_MAP.update(_panel.HANDLERS)
 STATA_COMMAND_MAP.update(_design.HANDLERS)
 STATA_COMMAND_MAP.update(_rd.HANDLERS)
 STATA_COMMAND_MAP.update(_did.HANDLERS)
+STATA_COMMAND_MAP.update(_stack.HANDLERS)
 STATA_COMMAND_MAP.update(_basics.HANDLERS)
 STATA_COMMAND_MAP.update(_sensitivity.HANDLERS)
 STATA_COMMAND_MAP.update(_models.HANDLERS)
@@ -6284,6 +6201,11 @@ def from_stata(line: str, columns: Optional[Sequence[str]] = None) -> Dict[str, 
     payload = handler(parsed)
     if not payload.get("ok"):
         return payload
+    if payload.get("ignores_sample"):
+        # the command accepts these and does not use them (stackedev); its
+        # handler has said so in the notes
+        info["weight"] = None
+        parsed.if_cond = parsed.in_range = None
     lost = _lost_clusters(parsed.command, canonical, payload)
     if lost is not None:
         return lost
@@ -6323,6 +6245,16 @@ def from_stata(line: str, columns: Optional[Sequence[str]] = None) -> Dict[str, 
         payload = _report_options(
             payload, tracked, dict(canonical), expanded, prefixes, parsed
         )
+        after = payload.get("postprocess") or {}
+        if after.get("returned"):
+            # the command reports a transformation of the fit (`csdid, agg()`),
+            # at the level() the fit was given
+            if "alpha" in payload["arguments"]:
+                after["arguments"]["alpha"] = payload["arguments"]["alpha"]
+            given = ", ".join(f"{k}={v!r}" for k, v in after["arguments"].items())
+            payload["python_code"] = (
+                f"sp.{after['tool']}({payload['python_code']}, {given})"
+            )
         # the saved fixed effects: python_script = fit + fixef + columns
         _akm.saved_effects_code(payload)
     return mark_completeness(payload)

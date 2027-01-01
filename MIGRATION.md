@@ -17,13 +17,16 @@ independent of the change.
 | `sp.iv_diag` without `test_vcov=` and `cluster=` | `'classic'` | `'vcov'` | the Anderson-Rubin, CLR and K statistics, p-values and sets |
 | `sp.synth(method="discos")` with one value per unit and period | a warning and a substitute method | refused | use `method="classic"`, `"augmented"` or `"sdid"`, or `sp.discos()` |
 
-## 1.70.0 → next: ⚠️ regressors far from zero in panel models
+## 1.70.0 → next: ⚠️ regressors far from zero in panel models; `parity="stata"`
 
 | Call | What changes | For the old numbers |
 | --- | --- | --- |
 | `sp.hdfe_ols`, `sp.panel(method="fe")` and `"twoway"`, `sp.feols` with fixed effects, `sp.demean`, when the mean of a regressor (or of the variable of a varying slope) is more than 1,000 times its standard deviation, such as a timestamp in seconds | coefficients and standard errors, by a rounding error at 1,000 times and by up to half at 100 million times | none; it was rounding error, and R `fixest` gives the new numbers |
 | `sp.panel` with `method="mle"`, `"system"` or `effect="twoways"`, `sp.xtabond(method="system")`, `sp.xtdpdsys`, and `bp_lm_test()` / `f_test_effects()` of a `sp.panel` result, for the same regressors | coefficients, standard errors and test statistics; they could be meaningless at 100 million times | none; they were rounding error |
 | `sp.panel` with `method="re"`, `"be"`, `"pooled"`, `"fd"`, `"mundlak"` or `"chamberlain"`, and `hausman_test()`, for the same regressors | fitted; they were refused, or standard errors were off by rounding | none |
+| `sp.callaway_santanna(parity="stata")`, when a cohort is first treated after the last period, when the periods have gaps, or without never-treated units | the cells, estimates and standard errors are those of `csdid`; they followed R `did`, and the last case was refused | `parity="r"`, or set the options one by one: `base_period="varying"`, `notyet_cutoff="cohort"`, `variance_convention="reference"` |
+| the same with `base_period="universal"` and `panel=False` | allowed (it is `csdid, long2`); it was refused | none |
+| `sp.stata` / `sp.from_stata` of `csdid` | the call carries `parity="stata"`, so the two rows above apply, and aggregates use `csdid`'s weights and standard errors | drop `parity=` from the translated call |
 
 ## 1.69.0 → 1.70.0: ⚠️ several cluster variables; the radial kernel of `sp.rd2d` (2027-01-01)
 

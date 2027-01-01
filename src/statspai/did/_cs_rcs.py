@@ -34,6 +34,7 @@ import pandas as pd
 from .._deferred import stats
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
+from ._cs_stata_rules import cells_on_grid
 
 __all__ = ["cs_repeated_cross_sections", "gt_cells"]
 
@@ -207,6 +208,7 @@ def cs_repeated_cross_sections(
     variance_convention: str = "delta",
     pretest_pvalue: str = "hotelling_f",
     analytic_aggregates: bool = False,
+    stata_rules: bool = False,
 ) -> CausalResult:
     """Callaway-Sant'Anna ATT(g, t) when the rows are not a balanced panel.
 
@@ -214,7 +216,9 @@ def cs_repeated_cross_sections(
     ``unit_col`` switches on the unbalanced-panel reading (influence
     functions summed within unit); without it every row is its own unit.
     ``analytic_aggregates`` keeps the simple ATT and the event study on
-    analytic standard errors under ``bstrap=True`` (``parity='stata'``).
+    analytic standard errors under ``bstrap=True`` (``parity='stata'``);
+    ``stata_rules`` applies csdid's rules for the cells
+    (:mod:`statspai.did._cs_stata_rules`).
     The remaining arguments are those of
     :func:`statspai.did.callaway_santanna`.
     """
@@ -259,7 +263,9 @@ def cs_repeated_cross_sections(
     cohorts = sorted(
         c
         for c in pd.unique(g_arr)
-        if 0 < c <= max_time and not any(c == e for e in exclude_cohorts)
+        if 0 < c
+        and (stata_rules or c <= max_time)
+        and not any(c == e for e in exclude_cohorts)
     )
 
     unit_codes: Optional[np.ndarray] = None
@@ -289,6 +295,10 @@ def cs_repeated_cross_sections(
             diagnostics={"function": "callaway_santanna"},
         )
     cells = gt_cells(cohorts, time_periods, base_period, anticipation)
+    if stata_rules:
+        cells = cells_on_grid(
+            cells, time_periods, base_period=base_period, anticipation=anticipation
+        )
     if not cells:
         raise DataInsufficient(
             "No valid (group, time) pairs to estimate.",
@@ -348,6 +358,7 @@ def cs_repeated_cross_sections(
                 anticipation=anticipation,
                 notyet_cutoff=notyet_cutoff,
                 variance_convention=variance_convention,
+                earlier_first=stata_rules,
             )
         inf = to_units(inf_rows)
         if unbalanced and np.isfinite(se):

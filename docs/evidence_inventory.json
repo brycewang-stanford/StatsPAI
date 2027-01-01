@@ -2348,7 +2348,8 @@
         "parity": [
           "none",
           "r",
-          "stata"
+          "stata",
+          "csdid2"
         ],
         "variance_convention": [
           "na",
@@ -2375,37 +2376,37 @@
           "reason": "the headline is the simple aggregate of the post-treatment cells, whose base period is g - 1 - anticipation under both schemes; only the pre-treatment placebos (and so the event-study covariance) differ (asserted equal in tests/test_validation_scope.py)"
         }
       },
-      "cells": 69120,
+      "cells": 92160,
       "overall": {
-        "covered": 686,
-        "estimate_only": 694,
-        "not_covered": 67740
+        "covered": 710,
+        "estimate_only": 718,
+        "not_covered": 90732
       },
       "by_output": {
         "estimate": {
-          "reference": 1380,
-          "not_covered": 67740
+          "reference": 1428,
+          "not_covered": 90732
         },
         "se": {
-          "reference": 686,
+          "reference": 710,
           "stochastic_screen": 4,
-          "not_covered": 68430
+          "not_covered": 91446
         },
         "coverage": {
           "coverage_simulation": 1,
-          "not_covered": 69119
+          "not_covered": 92159
         },
         "vcov": {
           "reference": 1,
-          "not_covered": 69119
+          "not_covered": 92159
         },
         "joint_test": {
           "reference": 257,
-          "not_covered": 68863
+          "not_covered": 91903
         },
         "interval": {
-          "reference": 373,
-          "not_covered": 68747
+          "reference": 387,
+          "not_covered": 91773
         }
       },
       "rows": [
@@ -4285,6 +4286,548 @@
             ]
           },
           "compares": "parity='stata' on the balanced mpdta with sampling weights: the same comparison vs csdid [iw=w], to 1e-10 without lpop and 1e-6 with it; p-values and 95% / 90% limits on the reference's distribution"
+        },
+        {
+          "kind": "T2",
+          "artifact": "tests/reference_parity/test_csdid2_Stata_parity.py",
+          "entry_point": "sp.callaway_santanna(",
+          "outputs": [
+            "estimate",
+            "se",
+            "interval"
+          ],
+          "configuration": {
+            "sample": [
+              "panel"
+            ],
+            "estimator": [
+              "dr",
+              "drimp",
+              "ipw",
+              "reg"
+            ],
+            "control_group": [
+              "nevertreated"
+            ],
+            "notyet_cutoff": [
+              "period"
+            ],
+            "weights": [
+              "none"
+            ],
+            "covariates": [
+              "set"
+            ],
+            "inference": [
+              "analytic"
+            ],
+            "base_period": [
+              "universal"
+            ],
+            "anticipation": [
+              "0"
+            ],
+            "clustering": [
+              "none"
+            ],
+            "parity": [
+              "csdid2"
+            ],
+            "variance_convention": [
+              "na"
+            ]
+          },
+          "compares": "every ATT(g, t) and SE and the four aggregates vs Stata csdid2 1.3 on a panel with gaps, a cohort treated after the last period and one treated from the first, to 1e-7; p-values and 95% / 90% limits on the reference's distribution"
+        },
+        {
+          "kind": "T2",
+          "artifact": "tests/reference_parity/test_csdid2_Stata_parity.py",
+          "entry_point": "sp.callaway_santanna(",
+          "outputs": [
+            "estimate",
+            "se",
+            "interval"
+          ],
+          "configuration": {
+            "sample": [
+              "panel"
+            ],
+            "estimator": [
+              "dr"
+            ],
+            "control_group": [
+              "nevertreated"
+            ],
+            "notyet_cutoff": [
+              "period"
+            ],
+            "weights": [
+              "none"
+            ],
+            "covariates": [
+              "none"
+            ],
+            "inference": [
+              "analytic"
+            ],
+            "base_period": [
+              "universal"
+            ],
+            "anticipation": [
+              "0"
+            ],
+            "clustering": [
+              "none"
+            ],
+            "parity": [
+              "csdid2"
+            ],
+            "variance_convention": [
+              "na"
+            ]
+          },
+          "compares": "every ATT(g, t) and SE and the four aggregates vs Stata csdid2 1.3 (no covariates) on a panel with gaps, a cohort treated after the last period and one treated from the first, to 1e-7; p-values and 95% / 90% limits on the reference's distribution"
+        },
+        {
+          "kind": "T2",
+          "artifact": "tests/reference_parity/test_csdid2_Stata_parity.py",
+          "entry_point": "sp.callaway_santanna(",
+          "outputs": [
+            "estimate",
+            "se",
+            "interval"
+          ],
+          "configuration": {
+            "sample": [
+              "panel"
+            ],
+            "estimator": [
+              "dr"
+            ],
+            "control_group": [
+              "nevertreated"
+            ],
+            "notyet_cutoff": [
+              "period"
+            ],
+            "weights": [
+              "none"
+            ],
+            "covariates": [
+              "set"
+            ],
+            "inference": [
+              "analytic"
+            ],
+            "base_period": [
+              "universal"
+            ],
+            "anticipation": [
+              "0"
+            ],
+            "clustering": [
+              "set"
+            ],
+            "parity": [
+              "csdid2"
+            ],
+            "variance_convention": [
+              "na"
+            ]
+          },
+          "compares": "every ATT(g, t) and SE and the four aggregates vs Stata csdid2 1.3 (cluster()) on a panel with gaps, a cohort treated after the last period and one treated from the first, to 1e-7; p-values and 95% / 90% limits on the reference's distribution"
+        },
+        {
+          "kind": "T2",
+          "artifact": "tests/reference_parity/test_csdid2_Stata_parity.py",
+          "entry_point": "sp.callaway_santanna(",
+          "outputs": [
+            "estimate",
+            "se",
+            "interval"
+          ],
+          "configuration": {
+            "sample": [
+              "panel"
+            ],
+            "estimator": [
+              "dr"
+            ],
+            "control_group": [
+              "notyettreated"
+            ],
+            "notyet_cutoff": [
+              "cohort"
+            ],
+            "weights": [
+              "none"
+            ],
+            "covariates": [
+              "set"
+            ],
+            "inference": [
+              "analytic"
+            ],
+            "base_period": [
+              "universal"
+            ],
+            "anticipation": [
+              "0"
+            ],
+            "clustering": [
+              "none"
+            ],
+            "parity": [
+              "csdid2"
+            ],
+            "variance_convention": [
+              "na"
+            ]
+          },
+          "compares": "every ATT(g, t) and SE and the four aggregates vs Stata csdid2 1.3 (notyet) on a panel with gaps, a cohort treated after the last period and one treated from the first, to 1e-7; p-values and 95% / 90% limits on the reference's distribution"
+        },
+        {
+          "kind": "T2",
+          "artifact": "tests/reference_parity/test_csdid2_Stata_parity.py",
+          "entry_point": "sp.callaway_santanna(",
+          "outputs": [
+            "estimate",
+            "se",
+            "interval"
+          ],
+          "configuration": {
+            "sample": [
+              "panel"
+            ],
+            "estimator": [
+              "dr"
+            ],
+            "control_group": [
+              "nevertreated"
+            ],
+            "notyet_cutoff": [
+              "period"
+            ],
+            "weights": [
+              "none"
+            ],
+            "covariates": [
+              "set"
+            ],
+            "inference": [
+              "analytic"
+            ],
+            "base_period": [
+              "varying"
+            ],
+            "anticipation": [
+              "0"
+            ],
+            "clustering": [
+              "none"
+            ],
+            "parity": [
+              "csdid2"
+            ],
+            "variance_convention": [
+              "na"
+            ]
+          },
+          "compares": "every ATT(g, t) and SE and the four aggregates vs Stata csdid2 1.3 (short) on a panel with gaps, a cohort treated after the last period and one treated from the first, to 1e-7; p-values and 95% / 90% limits on the reference's distribution"
+        },
+        {
+          "kind": "T2",
+          "artifact": "tests/reference_parity/test_csdid2_Stata_parity.py",
+          "entry_point": "sp.callaway_santanna(",
+          "outputs": [
+            "estimate",
+            "se",
+            "interval"
+          ],
+          "configuration": {
+            "sample": [
+              "panel"
+            ],
+            "estimator": [
+              "reg"
+            ],
+            "control_group": [
+              "nevertreated"
+            ],
+            "notyet_cutoff": [
+              "period"
+            ],
+            "weights": [
+              "weighted"
+            ],
+            "covariates": [
+              "set"
+            ],
+            "inference": [
+              "analytic"
+            ],
+            "base_period": [
+              "universal"
+            ],
+            "anticipation": [
+              "0"
+            ],
+            "clustering": [
+              "none"
+            ],
+            "parity": [
+              "csdid2"
+            ],
+            "variance_convention": [
+              "na"
+            ]
+          },
+          "compares": "every ATT(g, t) and SE and the four aggregates vs Stata csdid2 1.3 ([pw=w]) on a panel with gaps, a cohort treated after the last period and one treated from the first, to 1e-7; p-values and 95% / 90% limits on the reference's distribution"
+        },
+        {
+          "kind": "T2",
+          "artifact": "tests/reference_parity/test_csdid2_Stata_parity.py",
+          "entry_point": "sp.callaway_santanna(",
+          "outputs": [
+            "estimate",
+            "se",
+            "interval"
+          ],
+          "configuration": {
+            "sample": [
+              "panel"
+            ],
+            "estimator": [
+              "dr"
+            ],
+            "control_group": [
+              "nevertreated"
+            ],
+            "notyet_cutoff": [
+              "period"
+            ],
+            "weights": [
+              "weighted"
+            ],
+            "covariates": [
+              "none"
+            ],
+            "inference": [
+              "analytic"
+            ],
+            "base_period": [
+              "universal"
+            ],
+            "anticipation": [
+              "0"
+            ],
+            "clustering": [
+              "none"
+            ],
+            "parity": [
+              "csdid2"
+            ],
+            "variance_convention": [
+              "na"
+            ]
+          },
+          "compares": "every ATT(g, t) and SE and the four aggregates vs Stata csdid2 1.3 ([pw=w], no covariates) on a panel with gaps, a cohort treated after the last period and one treated from the first, to 1e-7; p-values and 95% / 90% limits on the reference's distribution"
+        },
+        {
+          "kind": "T2",
+          "artifact": "tests/reference_parity/test_csdid2_Stata_parity.py",
+          "entry_point": "sp.callaway_santanna(",
+          "outputs": [
+            "estimate",
+            "se",
+            "interval"
+          ],
+          "configuration": {
+            "sample": [
+              "unbalanced_pair"
+            ],
+            "estimator": [
+              "dr"
+            ],
+            "control_group": [
+              "nevertreated"
+            ],
+            "notyet_cutoff": [
+              "period"
+            ],
+            "weights": [
+              "none"
+            ],
+            "covariates": [
+              "set"
+            ],
+            "inference": [
+              "analytic"
+            ],
+            "base_period": [
+              "universal"
+            ],
+            "anticipation": [
+              "0"
+            ],
+            "clustering": [
+              "none"
+            ],
+            "parity": [
+              "csdid2"
+            ],
+            "variance_convention": [
+              "na"
+            ]
+          },
+          "compares": "every ATT(g, t) and SE and the four aggregates vs Stata csdid2 1.3 (rows removed) on a panel with gaps, a cohort treated after the last period and one treated from the first, to 1e-7; p-values and 95% / 90% limits on the reference's distribution"
+        },
+        {
+          "kind": "T2",
+          "artifact": "tests/reference_parity/test_csdid2_Stata_parity.py",
+          "entry_point": "sp.callaway_santanna(",
+          "outputs": [
+            "estimate",
+            "se",
+            "interval"
+          ],
+          "configuration": {
+            "sample": [
+              "rcs"
+            ],
+            "estimator": [
+              "dr"
+            ],
+            "control_group": [
+              "nevertreated"
+            ],
+            "notyet_cutoff": [
+              "period"
+            ],
+            "weights": [
+              "none"
+            ],
+            "covariates": [
+              "set"
+            ],
+            "inference": [
+              "analytic"
+            ],
+            "base_period": [
+              "universal"
+            ],
+            "anticipation": [
+              "0"
+            ],
+            "clustering": [
+              "none"
+            ],
+            "parity": [
+              "csdid2"
+            ],
+            "variance_convention": [
+              "reference"
+            ]
+          },
+          "compares": "every ATT(g, t) and SE and the four aggregates vs Stata csdid2 1.3 (without ivar()) on a panel with gaps, a cohort treated after the last period and one treated from the first, to 1e-7; p-values and 95% / 90% limits on the reference's distribution"
+        },
+        {
+          "kind": "T2",
+          "artifact": "tests/reference_parity/test_csdid2_Stata_parity.py",
+          "entry_point": "sp.callaway_santanna(",
+          "outputs": [
+            "estimate",
+            "se",
+            "interval"
+          ],
+          "configuration": {
+            "sample": [
+              "panel"
+            ],
+            "estimator": [
+              "dr"
+            ],
+            "control_group": [
+              "notyettreated"
+            ],
+            "notyet_cutoff": [
+              "asinr"
+            ],
+            "weights": [
+              "none"
+            ],
+            "covariates": [
+              "set"
+            ],
+            "inference": [
+              "analytic"
+            ],
+            "base_period": [
+              "varying"
+            ],
+            "anticipation": [
+              "0"
+            ],
+            "clustering": [
+              "none"
+            ],
+            "parity": [
+              "stata"
+            ],
+            "variance_convention": [
+              "na"
+            ]
+          },
+          "compares": "every ATT(g, t) and SE and the four aggregates vs csdid 1.81, notyet asinr, on the panel of the csdid2 rows, to 1e-7; p-values and 95% / 90% limits on the reference's distribution"
+        },
+        {
+          "kind": "T2",
+          "artifact": "tests/reference_parity/test_csdid2_Stata_parity.py",
+          "entry_point": "sp.callaway_santanna(",
+          "outputs": [
+            "estimate",
+            "se",
+            "interval"
+          ],
+          "configuration": {
+            "sample": [
+              "unbalanced_pair"
+            ],
+            "estimator": [
+              "dr"
+            ],
+            "control_group": [
+              "nevertreated"
+            ],
+            "notyet_cutoff": [
+              "period"
+            ],
+            "weights": [
+              "none"
+            ],
+            "covariates": [
+              "set"
+            ],
+            "inference": [
+              "analytic"
+            ],
+            "base_period": [
+              "universal"
+            ],
+            "anticipation": [
+              "0"
+            ],
+            "clustering": [
+              "none"
+            ],
+            "parity": [
+              "stata"
+            ],
+            "variance_convention": [
+              "na"
+            ]
+          },
+          "compares": "every ATT(g, t) and SE and the four aggregates vs csdid 1.81, long2, on the unbalanced panel of the csdid2 rows, to 1e-7; p-values and 95% / 90% limits on the reference's distribution"
         },
         {
           "kind": "S",
@@ -47266,21 +47809,21 @@
   },
   "totals_by_output": {
     "estimate": {
-      "reference": 16965,
+      "reference": 17013,
       "seed_equivalence": 3,
       "stochastic_screen": 3,
       "disclosure": 5,
-      "not_covered": 95658570
+      "not_covered": 95681562
     },
     "se": {
-      "reference": 7109,
+      "reference": 7133,
       "stochastic_screen": 33,
       "disclosure": 46,
-      "not_covered": 93234890
+      "not_covered": 93257906
     },
     "coverage": {
       "coverage_simulation": 15,
-      "not_covered": 143361
+      "not_covered": 166401
     },
     "diagnostic": {
       "reference": 227,
@@ -47290,18 +47833,18 @@
     },
     "vcov": {
       "reference": 46,
-      "not_covered": 89808
+      "not_covered": 112848
     },
     "joint_test": {
       "reference": 484,
       "disclosure": 1,
-      "not_covered": 96539
+      "not_covered": 119579
     },
     "interval": {
-      "reference": 3493,
+      "reference": 3507,
       "stochastic_screen": 15,
       "disclosure": 4,
-      "not_covered": 93238425
+      "not_covered": 93261451
     }
   },
   "option_fixtures": [

@@ -117,6 +117,67 @@ def test_csdid_method_drimp():
     assert out["ok"] and out["arguments"]["estimator"] == "drimp"
 
 
+def test_csdid2_writes_its_defaults_out():
+    """Checked against Stata in test_csdid2_Stata_parity.py."""
+    out = sp.from_stata("csdid2 y x, ivar(id) time(t) gvar(g)")
+    assert out["complete"] and out["arguments"] == {
+        "y": "y",
+        "i": "id",
+        "t": "t",
+        "g": "g",
+        "x": ["x"],
+        "estimator": "dr",
+        "parity": "csdid2",
+        "base_period": "universal",
+        "pscore_trim": 1.0,
+    }
+    short = sp.from_stata("csdid2 y, time(t) gvar(g) short cluster(c)")
+    assert short["complete"]
+    assert short["arguments"]["base_period"] == "varying"
+    assert short["arguments"]["panel"] is False and "i" not in short["arguments"]
+    assert short["arguments"]["clustervars"] == "c"
+
+
+@pytest.mark.parametrize(
+    "line, word",
+    [
+        ("csdid2 y, ivar(id) time(t) gvar(g) notyet asinr", "conformability"),
+        ("csdid2 y, ivar(id) time(t) gvar(g) method(ipw)", "method(ipw)"),
+        ("csdid y [pw=w], ivar(id) time(t) gvar(g)", "[iw=] only"),
+        ("csdid2 y, ivar(id) gvar(g)", "time"),
+        ("stackedev y D, cohort(g) time(t) unit_fe(id) clust_unit(id)", "never_treat"),
+        (
+            "stackedev y i.D, cohort(g) time(t) never_treat(n) unit_fe(id) "
+            "clust_unit(id)",
+            "plain variable names",
+        ),
+    ],
+)
+def test_lines_stata_refuses_are_refused(line, word):
+    out = sp.from_stata(line)
+    assert not out["ok"] and word in out["error"]
+
+
+@pytest.mark.parametrize("option", ["wboot", "level(90) wboot"])
+def test_csdid2_reports_an_option_it_does_not_carry(option):
+    out = sp.from_stata(f"csdid2 y, ivar(id) time(t) gvar(g) {option}")
+    assert out["untranslated_options"] == ["wboot"]
+
+
+def test_csdid_agg_returns_the_aggregation_and_keeps_the_fit(panel):
+    """``agg()`` shows the aggregation; ``estat`` still starts from the fit."""
+    data = panel.assign(g=panel["first_treat"].fillna(0))
+    line = "csdid2 y, ivar(unit) time(time) gvar(g)"
+    fit = sp.stata(line, data)
+    event = sp.stata(f"{line} agg(event) level(90)", data)
+    direct = sp.estat(fit, "event", print_results=False, alpha=0.1)
+    assert event.estimate == direct.estimate and event.se == direct.se
+    np.testing.assert_allclose(event.ci, direct.ci)
+    again = sp.stata(f"{line} agg(event)\nestat simple", data)
+    simple = sp.estat(fit, "simple", print_results=False)
+    assert again.estimate == simple.estimate and again.se == simple.se
+
+
 def test_unknown_estimator_is_refused_by_callaway_santanna(panel):
     with pytest.raises(MethodIncompatibility):
         sp.callaway_santanna(

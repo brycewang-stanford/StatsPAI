@@ -221,6 +221,28 @@ TIER1_ROUND_TRIPS = [
         {"y": "wage", "i": "worker_id", "t": "year", "g": "first_treat"},
     ),
     (
+        "csdid2 wage, ivar(worker_id) time(year) gvar(first_treat) notyet",
+        "callaway_santanna",
+        {
+            "y": "wage",
+            "i": "worker_id",
+            "parity": "csdid2",
+            "base_period": "universal",
+            "control_group": "notyettreated",
+        },
+    ),
+    (
+        "stackedev wage lead2 lag0 lag1, cohort(first_treat) time(year) "
+        "never_treat(never) unit_fe(worker_id) clust_unit(worker_id) "
+        "covariates(education) other_fe(state#year)",
+        "hdfe_ols",
+        {
+            "formula": "wage ~ lead2 + lag0 + lag1 + education | "
+            "worker_id^_stack + year^_stack + state^year",
+            "cluster": "_stack_cluster",
+        },
+    ),
+    (
         "didregress (wage education) (treated), group(worker_id) time(year) "
         "vce(cluster worker_id)",
         "didregress",

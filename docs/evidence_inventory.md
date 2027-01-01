@@ -17,7 +17,7 @@ Functions without a scope map are not listed. That is not a claim that they lack
 | `bacon_decomposition` | 12 | 6 / 12 | -- | -- | -- | -- | -- | 6 / 12 |
 | `betareg` | 80 | 80 / 80 | 45 / 80 | -- | -- | -- | 45 / 80 | 45 / 80 |
 | `biprobit` | 5 | 5 / 5 | 5 / 5 | -- | -- | -- | 5 / 5 | 5 / 5 |
-| `callaway_santanna` | 69120 | 1380 / 69120 | 686 / 69120 | 1 / 69120 | 257 / 69120 | -- | 373 / 69120 | 686 / 69120 |
+| `callaway_santanna` | 92160 | 1428 / 92160 | 710 / 92160 | 1 / 92160 | 257 / 92160 | -- | 387 / 92160 | 710 / 92160 |
 | `causal_forest` | 96 | 0 / 96 | 0 / 96 | -- | -- | -- | -- | 0 / 96 |
 | `cic` | 3 | 3 / 3 | 0 / 3 | -- | -- | -- | -- | 0 / 3 |
 | `clogit` | 40 | 25 / 40 | 23 / 40 | -- | -- | -- | 23 / 40 | 23 / 40 |
@@ -115,12 +115,12 @@ Cells whose strongest evidence for an output is not a reference row. These are r
 | `biprobit` | estimate | 0 | 0 | 0 | 0 | 0 |
 | `biprobit` | se | 0 | 0 | 0 | 0 | 0 |
 | `biprobit` | interval | 0 | 0 | 0 | 0 | 0 |
-| `callaway_santanna` | estimate | 0 | 0 | 0 | 0 | 67740 |
-| `callaway_santanna` | se | 0 | 4 | 0 | 0 | 68430 |
-| `callaway_santanna` | coverage | 0 | 0 | 1 | 0 | 69119 |
-| `callaway_santanna` | vcov | 0 | 0 | 0 | 0 | 69119 |
-| `callaway_santanna` | joint_test | 0 | 0 | 0 | 0 | 68863 |
-| `callaway_santanna` | interval | 0 | 0 | 0 | 0 | 68747 |
+| `callaway_santanna` | estimate | 0 | 0 | 0 | 0 | 90732 |
+| `callaway_santanna` | se | 0 | 4 | 0 | 0 | 91446 |
+| `callaway_santanna` | coverage | 0 | 0 | 1 | 0 | 92159 |
+| `callaway_santanna` | vcov | 0 | 0 | 0 | 0 | 92159 |
+| `callaway_santanna` | joint_test | 0 | 0 | 0 | 0 | 91903 |
+| `callaway_santanna` | interval | 0 | 0 | 0 | 0 | 91773 |
 | `causal_forest` | estimate | 3 | 0 | 0 | 0 | 93 |
 | `causal_forest` | se | 0 | 1 | 0 | 0 | 95 |
 | `causal_forest` | coverage | 0 | 0 | 1 | 0 | 95 |
@@ -476,7 +476,7 @@ Dimensions: `vce` in {classical, robust, hc0, hc1, cluster}.
 
 ### `callaway_santanna`
 
-Dimensions: `sample` in {panel, unbalanced_panel, rcs, unbalanced_pair}; `estimator` in {dr, drimp, reg, ipw, ipw_abadie}; `control_group` in {nevertreated, notyettreated}; `notyet_cutoff` in {period, asinr, cohort}; `weights` in {none, weighted}; `covariates` in {none, set}; `inference` in {analytic, bootstrap}; `base_period` in {universal, varying}; `anticipation` in {0, >0}; `clustering` in {none, set}; `parity` in {none, r, stata}; `variance_convention` in {na, delta, reference}.
+Dimensions: `sample` in {panel, unbalanced_panel, rcs, unbalanced_pair}; `estimator` in {dr, drimp, reg, ipw, ipw_abadie}; `control_group` in {nevertreated, notyettreated}; `notyet_cutoff` in {period, asinr, cohort}; `weights` in {none, weighted}; `covariates` in {none, set}; `inference` in {analytic, bootstrap}; `base_period` in {universal, varying}; `anticipation` in {0, >0}; `clustering` in {none, set}; `parity` in {none, r, stata, csdid2}; `variance_convention` in {na, delta, reference}.
 
 | Kind | Outputs | Configuration run | Artifact | Entry point |
 | --- | --- | --- | --- | --- |
@@ -517,6 +517,17 @@ Dimensions: `sample` in {panel, unbalanced_panel, rcs, unbalanced_pair}; `estima
 | T2 | estimate, se, joint_test, interval | sample=panel/rcs/unbalanced_panel; estimator=dr; control_group=nevertreated/notyettreated; notyet_cutoff=period; weights=none/weighted; covariates=none/set; inference=analytic; base_period=varying; anticipation=0; clustering=none/set; parity=r; variance_convention=na/reference | `tests/reference_parity/test_cs_parity_rc_unbal.py` | `sp.callaway_santanna(` |
 | T2 | estimate, se, joint_test, interval | sample=rcs/unbalanced_pair; estimator=dr; control_group=nevertreated/notyettreated; notyet_cutoff=cohort/period; weights=none/weighted; covariates=none/set; inference=analytic; base_period=varying; anticipation=0; clustering=none/set; parity=stata; variance_convention=na/reference | `tests/reference_parity/test_cs_parity_rc_unbal.py` | `sp.callaway_santanna(` |
 | T2 | estimate, se, joint_test, interval | sample=panel; estimator=dr; control_group=nevertreated/notyettreated; notyet_cutoff=cohort/period; weights=weighted; covariates=none/set; inference=analytic; base_period=varying; anticipation=0; clustering=none/set; parity=stata; variance_convention=na | `tests/reference_parity/test_cs_parity_rc_unbal.py` | `sp.callaway_santanna(` |
+| T2 | estimate, se, interval | sample=panel; estimator=dr/drimp/ipw/reg; control_group=nevertreated; notyet_cutoff=period; weights=none; covariates=set; inference=analytic; base_period=universal; anticipation=0; clustering=none; parity=csdid2; variance_convention=na | `tests/reference_parity/test_csdid2_Stata_parity.py` | `sp.callaway_santanna(` |
+| T2 | estimate, se, interval | sample=panel; estimator=dr; control_group=nevertreated; notyet_cutoff=period; weights=none; covariates=none; inference=analytic; base_period=universal; anticipation=0; clustering=none; parity=csdid2; variance_convention=na | `tests/reference_parity/test_csdid2_Stata_parity.py` | `sp.callaway_santanna(` |
+| T2 | estimate, se, interval | sample=panel; estimator=dr; control_group=nevertreated; notyet_cutoff=period; weights=none; covariates=set; inference=analytic; base_period=universal; anticipation=0; clustering=set; parity=csdid2; variance_convention=na | `tests/reference_parity/test_csdid2_Stata_parity.py` | `sp.callaway_santanna(` |
+| T2 | estimate, se, interval | sample=panel; estimator=dr; control_group=notyettreated; notyet_cutoff=cohort; weights=none; covariates=set; inference=analytic; base_period=universal; anticipation=0; clustering=none; parity=csdid2; variance_convention=na | `tests/reference_parity/test_csdid2_Stata_parity.py` | `sp.callaway_santanna(` |
+| T2 | estimate, se, interval | sample=panel; estimator=dr; control_group=nevertreated; notyet_cutoff=period; weights=none; covariates=set; inference=analytic; base_period=varying; anticipation=0; clustering=none; parity=csdid2; variance_convention=na | `tests/reference_parity/test_csdid2_Stata_parity.py` | `sp.callaway_santanna(` |
+| T2 | estimate, se, interval | sample=panel; estimator=reg; control_group=nevertreated; notyet_cutoff=period; weights=weighted; covariates=set; inference=analytic; base_period=universal; anticipation=0; clustering=none; parity=csdid2; variance_convention=na | `tests/reference_parity/test_csdid2_Stata_parity.py` | `sp.callaway_santanna(` |
+| T2 | estimate, se, interval | sample=panel; estimator=dr; control_group=nevertreated; notyet_cutoff=period; weights=weighted; covariates=none; inference=analytic; base_period=universal; anticipation=0; clustering=none; parity=csdid2; variance_convention=na | `tests/reference_parity/test_csdid2_Stata_parity.py` | `sp.callaway_santanna(` |
+| T2 | estimate, se, interval | sample=unbalanced_pair; estimator=dr; control_group=nevertreated; notyet_cutoff=period; weights=none; covariates=set; inference=analytic; base_period=universal; anticipation=0; clustering=none; parity=csdid2; variance_convention=na | `tests/reference_parity/test_csdid2_Stata_parity.py` | `sp.callaway_santanna(` |
+| T2 | estimate, se, interval | sample=rcs; estimator=dr; control_group=nevertreated; notyet_cutoff=period; weights=none; covariates=set; inference=analytic; base_period=universal; anticipation=0; clustering=none; parity=csdid2; variance_convention=reference | `tests/reference_parity/test_csdid2_Stata_parity.py` | `sp.callaway_santanna(` |
+| T2 | estimate, se, interval | sample=panel; estimator=dr; control_group=notyettreated; notyet_cutoff=asinr; weights=none; covariates=set; inference=analytic; base_period=varying; anticipation=0; clustering=none; parity=stata; variance_convention=na | `tests/reference_parity/test_csdid2_Stata_parity.py` | `sp.callaway_santanna(` |
+| T2 | estimate, se, interval | sample=unbalanced_pair; estimator=dr; control_group=nevertreated; notyet_cutoff=period; weights=none; covariates=set; inference=analytic; base_period=universal; anticipation=0; clustering=none; parity=stata; variance_convention=na | `tests/reference_parity/test_csdid2_Stata_parity.py` | `sp.callaway_santanna(` |
 | S | se | sample=panel; estimator=dr; control_group=nevertreated; notyet_cutoff=period; weights=none; covariates=none; inference=bootstrap; base_period=universal; anticipation=0; clustering=none/set; parity=none; variance_convention=na | `tests/reference_parity/test_cs_inference_parity.py` | `sp.callaway_santanna(bstrap=True)` |
 | B | coverage | sample=panel; estimator=reg; control_group=nevertreated; notyet_cutoff=period; weights=none; covariates=none; inference=analytic; base_period=universal; anticipation=0; clustering=none; parity=none; variance_convention=na | `tests/coverage_monte_carlo/results_b1000/coverage_b1000.json` | `sp.callaway_santanna(estimator='reg')` |
 

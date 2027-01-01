@@ -30,9 +30,42 @@ All notable changes to StatsPAI will be documented in this file.
   lose its digits themselves. A predetermined or endogenous variable in
   dynamic panel GMM keeps its origin, which is part of that model; when it is
   far from zero, a warning now says that the estimates are unreliable.
+- **`sp.callaway_santanna(parity="stata")` on samples with a cohort treated
+  after the data end, with gaps in the periods, or without never-treated
+  units.** The option promises the numbers of Stata `csdid`, and on such
+  samples it gave R's. A cohort first treated after the last period was used
+  as a never-treated control; `csdid` uses it only under `notyet`. A cell
+  whose base period is not in the data was compared with an earlier period;
+  `csdid` leaves it out. Without never-treated units the fit was refused;
+  `csdid` takes the not-yet-treated ones. `sp.stata("csdid ...")`, which
+  passes the option now, had the same differences. The default and
+  `parity="r"` keep their numbers.
+
+### Added
+
+- **`csdid2` in `sp.stata` and `sp.from_stata`**, with `agg()`, `short`,
+  `notyet`, `method()`, `cluster()`, weights and repeated cross-sections. It
+  uses the new `parity="csdid2"` of `sp.callaway_santanna` and `sp.aggte`.
+  Every ATT(g, t), standard error and aggregate agrees with `csdid2` 1.3 to
+  1e-7 or better in 19 configurations. In three others `csdid2` has standard
+  errors of its own, and the translation says so: without `ivar()` for
+  `method(reg)` and for every method without covariates, and for
+  `method(dripw)` with both weights and covariates. There `csdid` and R
+  `DRDID` agree with StatsPAI.
+- **`stackedev` in `sp.stata` and `sp.from_stata`.** The stacked regression
+  agrees with Stata to 2e-8 in 19 configurations. `stackedev` accepts `if`,
+  `in`, weights and `interact_cov()` and ignores them; the translation does
+  the same, with a warning.
+- **`csdid` in `sp.stata`** also runs without `ivar()`, and with `agg()`,
+  `[iw=]` weights and `notyet asinr`. `parity="stata"` accepts the options
+  behind them, `base_period="universal"` (`long2`) and
+  `notyet_cutoff="asinr"`, which it refused.
 
 ### Changed
 
+- The warning about staggered treatment under two-way fixed effects is no
+  longer given for stacked regressions, where no already-treated unit is a
+  control.
 - **Ctrl-C stops a running fixed-effects fit within about 50 ms.** It used to
   act only after the Rust kernel had returned, which took up to 20 seconds on
   large problems. This comes with `statspai-hdfe` 0.9.2, which StatsPAI now

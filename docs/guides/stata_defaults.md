@@ -23,7 +23,7 @@ by a test in `tests/reference_parity/`.
 | `csdid2 y, ivar(id) time(t) gvar(g)` on an unbalanced panel | `sp.callaway_santanna(..., allow_unbalanced_panel=True)` | The default (`False`) keeps only units observed in both periods of a comparison and gives a different point estimate. |
 | `csdid` 2.0.0 or R `did::att_gt` on an unbalanced panel, at their defaults (`bal(full)`, `allow_unbalanced_panel = FALSE`) | `sp.callaway_santanna(..., balance="full")` | Both drop every unit not observed in all periods before estimating. StatsPAI's default is `balance="pair"`, the rule of `csdid` 1.8x (`bal(pair)` in 2.0.0). |
 | `csdid y, time(t) gvar(g) cluster(c) agg(group)` without `ivar()` (rows as repeated cross-sections) | `sp.callaway_santanna(..., panel=False, clustervars="c")` then `sp.aggte(r, type="group", agg_weights="csdid", share_variance=False)` | Any row-level cluster, e.g. `city#year`. Equal to `csdid` v1, including its estimated cell-count weights. |
-| `csdid2` with no never-treated units | `control_group="notyettreated"` | `csdid2` switches to not-yet-treated controls without saying so; StatsPAI asks for it explicitly. |
+| `csdid` or `csdid2` with no never-treated units | `control_group="notyettreated"`, or `parity="stata"` / `"csdid2"` | Both commands switch to not-yet-treated controls. StatsPAI does so only under `parity=`, with a warning. |
 
 ## Textbook commands (Wooldridge, Mixtape)
 

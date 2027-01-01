@@ -35,6 +35,14 @@ R's ``allow_unbalanced_panel = TRUE`` is an option of the same kind:
 ``parity='r'`` accepts ``allow_unbalanced_panel=True`` (or
 ``balance='none'``) and then reproduces it.
 
+``parity='csdid2'`` is Stata's ``csdid2`` 1.3, the rewrite of ``csdid``,
+which differs from it in two rows: the base period is universal (``csdid2``
+prints "Producing Long Gaps by default"), and the group average carries the
+estimation of the cohorts' counts. Its standard errors on repeated
+cross-sections, and for ``dripw`` with both covariates and weights, are its
+own and are not reproduced (``csdid`` and R ``DRDID`` agree with StatsPAI
+there); see ``tests/reference_parity/test_csdid2_Stata_parity.py``.
+
 Two rows only bite off a balanced panel. "DR pre-period regression" is the
 sign of the comparison-group pre-period regression's estimation effect in
 the doubly robust estimator on repeated cross-sections (and on an
@@ -69,7 +77,14 @@ from ..exceptions import DataInsufficient, IdentificationFailure, MethodIncompat
 F = TypeVar("F", bound=Callable[..., Any])
 
 #: Name of each reference program, for messages and notes.
-PROGRAMS = {"r": "R did 2.5", "stata": "Stata csdid 1.8"}
+PROGRAMS = {
+    "r": "R did 2.5",
+    "stata": "Stata csdid 1.8",
+    "csdid2": "Stata csdid2 1.3",
+}
+
+#: The values of ``parity=`` that name a Stata program.
+STATA_PROGRAMS = ("stata", "csdid2")
 
 #: Conventions of the fit that ``parity=`` fixes.
 _FIT_CONVENTIONS: Dict[str, Dict[str, Any]] = {
@@ -83,15 +98,30 @@ _FIT_CONVENTIONS: Dict[str, Dict[str, Any]] = {
         "notyet_cutoff": "cohort",
         "variance_convention": "reference",
     },
+    "csdid2": {
+        "base_period": "universal",
+        "notyet_cutoff": "cohort",
+        "variance_convention": "reference",
+    },
+}
+
+#: Conventions that a Stata program exposes as an option: ``csdid, long2`` is
+#: the universal base period and ``csdid, asinr`` the cutoff of R's authors;
+#: ``csdid2, short`` is the varying one (its ``asinr`` stops with an error).
+_STATA_OPTIONS: Dict[Tuple[str, str], Tuple[str, ...]] = {
+    ("stata", "base_period"): ("universal",),
+    ("stata", "notyet_cutoff"): ("asinr",),
+    ("csdid2", "base_period"): ("varying",),
 }
 
 #: How each program handles a panel with missing unit-periods.
-_BALANCE = {"r": "full", "stata": "pair"}
+_BALANCE = {"r": "full", "stata": "pair", "csdid2": "pair"}
 
 #: Bootstrap defaults, applied only to arguments the caller left unset.
 _BOOT_DEFAULTS: Dict[str, Dict[str, Any]] = {
     "r": {"boot_weight_type": "rademacher", "biters": 1000, "cband": True},
     "stata": {"boot_weight_type": "mammen", "biters": 999, "cband": True},
+    "csdid2": {"boot_weight_type": "mammen", "biters": 999, "cband": True},
 }
 
 #: One line printed by ``summary()`` when the base period was left at the
@@ -148,8 +178,10 @@ def require_parity(parity: Any, *, function: str) -> Optional[str]:
     if parity is None or parity in PROGRAMS:
         return parity
     raise MethodIncompatibility(
-        f"{function}: parity must be None, 'r' or 'stata'; got {parity!r}.",
-        recovery_hint="Pass parity='r' (R did) or parity='stata' (Stata csdid).",
+        f"{function}: parity must be None, 'r', 'stata' or 'csdid2'; "
+        f"got {parity!r}.",
+        recovery_hint="Pass parity='r' (R did), parity='stata' (Stata csdid) "
+        "or parity='csdid2' (Stata csdid2).",
         diagnostics={"parity": parity},
     )
 
@@ -198,6 +230,8 @@ def resolve_fit_parity(
         "variance_convention": variance_convention,
     }
     for name, required in _FIT_CONVENTIONS[parity].items():
+        if name in explicit and given[name] in _STATA_OPTIONS.get((parity, name), ()):
+            continue
         if name in explicit and given[name] != required:
             raise _conflict(function, parity, name, given[name], required)
         out[name] = required
@@ -215,7 +249,7 @@ def resolve_fit_parity(
             or ("allow_unbalanced_panel" in explicit and allow_unbalanced_panel is True)
         )
         if (
-            parity == "stata"
+            parity in STATA_PROGRAMS
             and "allow_unbalanced_panel" in explicit
             and allow_unbalanced_panel is True
         ):
@@ -228,11 +262,12 @@ def resolve_fit_parity(
             )
         if parity == "r":
             out["balance"] = "none" if r_unbalanced else required_balance
-    if parity == "stata" and estimator in ("ipw", "stdipw") and "estimator" in explicit:
+    if parity in STATA_PROGRAMS and estimator == "ipw" and "estimator" in explicit:
         warnings.warn(
             "callaway_santanna: estimator='ipw' is the stabilised IPW, which "
             "Stata csdid calls method(stdipw). csdid's method(ipw) is "
-            "estimator='ipw_abadie'.",
+            "estimator='ipw_abadie'"
+            + (" (csdid2 has no method(ipw))." if parity == "csdid2" else "."),
             UserWarning,
             stacklevel=4,
         )
@@ -358,14 +393,14 @@ def resolve_aggte_parity(
         return out
     # Stata csdid: estat reports analytic SEs even after wboot, and its group
     # average holds the cohort shares fixed (every other aggregate, and every
-    # cell, carries the share term).
+    # cell, carries the share term). csdid2's group average carries it too.
     if "bstrap" in explicit and bstrap:
         raise _conflict(function, parity, "bstrap", bstrap, False)
     if "cband" in explicit and cband:
         raise _conflict(function, parity, "cband", cband, False)
     if "n_boot" in explicit and n_boot is not None:
         raise _conflict(function, parity, "n_boot", n_boot, None)
-    required_share = type != "group"
+    required_share = parity == "csdid2" or type != "group"
     if "share_variance" in explicit and bool(share_variance) != required_share:
         raise _conflict(
             function, parity, "share_variance", share_variance, required_share
@@ -380,7 +415,7 @@ def resolve_aggte_parity(
         bstrap=False,
         cband=False,
         share_cells=True,
-        share_overall=type != "group",
+        share_overall=required_share,
         agg_weights=weights,
     )
     return out

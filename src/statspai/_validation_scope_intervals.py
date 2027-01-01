@@ -96,6 +96,7 @@ CHECKED: Dict[str, Tuple[str, ...]] = {
     _RP + "test_cs_rc_weighted_aggte_did_parity.py": _CS,
     _RP + "test_cs_rcs_parity.py": _CS,
     _RP + "test_cs_weighted_parity.py": _CS,
+    _RP + "test_csdid2_Stata_parity.py": _CS,
     _RP + "test_csdid_options_stata_parity.py": _CS,
     _RP + "test_stata_did_commands_parity.py": (*_CS, "gardner_did"),
     _RP + "test_event_study_vcov_R_parity.py": ("gardner_did", "event_study"),

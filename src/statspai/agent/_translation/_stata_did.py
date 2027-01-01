@@ -1,6 +1,7 @@
 """Translations of the user-written difference-in-differences commands.
 
-``drdid`` maps to ``sp.drdid``; ``fuzzydid`` to ``sp.fuzzy_did`` (handler
+``csdid`` and ``csdid2`` map to ``sp.callaway_santanna`` (handlers in
+``_stata_csdid``); ``drdid`` to ``sp.drdid``; ``fuzzydid`` to ``sp.fuzzy_did`` (handler
 in ``_stata_fuzzydid``); ``xtswitchdid`` to ``sp.did_multiplegt_dyn``
 (``_stata_switchdid``); ``did2s`` to the general form of
 ``sp.gardner_did``; ``jwdid`` to ``sp.jwdid``; ``csdid_estat`` and the
@@ -15,6 +16,7 @@ import re
 from typing import Any, Callable, Dict, FrozenSet, List, Optional
 
 from ._stata import _emit, _emit_error, _expand_abbreviations, _numlist
+from ._stata_csdid import _h_csdid, _h_csdid2
 from ._stata_fuzzydid import _h_fuzzydid
 from ._stata_lexer import StataCommand
 from ._stata_switchdid import _h_xtswitchdid
@@ -377,7 +379,8 @@ def did_aggregation(
         f"sp.estat(result, {shown})",
         semantics=[
             "After sp.callaway_santanna this is sp.aggte with csdid's "
-            "conventions (cohort shares held fixed in the group average); "
+            "conventions (cohort shares held fixed in the group average; "
+            "estimated after csdid2); "
             "after sp.jwdid it is sp.etwfe_emfx."
         ],
     )
@@ -782,6 +785,8 @@ def _h_did_multiplegt_old(cmd: StataCommand) -> Dict[str, Any]:
 
 
 HANDLERS: Dict[str, Callable[[StataCommand], Dict[str, Any]]] = {
+    "csdid": _h_csdid,
+    "csdid2": _h_csdid2,
     "did2s": _h_did2s,
     "twowayfeweights": _h_twowayfeweights,
     "did_multiplegt_dyn": _h_did_multiplegt_dyn,
@@ -790,6 +795,7 @@ HANDLERS: Dict[str, Callable[[StataCommand], Dict[str, Any]]] = {
     "drdid": _h_drdid,
     "jwdid": _h_jwdid,
     "csdid_estat": _h_csdid_estat,
+    "csdid2_estat": _h_csdid_estat,
     "fuzzydid": _h_fuzzydid,
     "xtswitchdid": _h_xtswitchdid,
 }

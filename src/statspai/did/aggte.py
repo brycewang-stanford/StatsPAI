@@ -70,7 +70,7 @@ def aggte(
     random_state: Optional[int] = None,
     share_variance: bool = True,
     agg_weights: str = "did",
-    parity: Optional[Literal["r", "stata"]] = None,
+    parity: Optional[Literal["r", "stata", "csdid2"]] = None,
 ) -> CausalResult:
     """
     Aggregate group-time ATT(g, t) estimates from ``callaway_santanna``.
@@ -163,9 +163,9 @@ def aggte(
         Seed for the multiplier bootstrap.  When the bootstrap runs without
         one, a seed is drawn and recorded in ``model_info['random_state']``
         so the reported SE can be reproduced exactly.
-    parity : {'r', 'stata'}, optional
+    parity : {'r', 'stata', 'csdid2'}, optional
         Aggregate with the conventions of R ``did::aggte`` or Stata
-        ``csdid``'s ``estat``. ``None`` (default) inherits the parity of
+        ``csdid``'s or ``csdid2``'s ``estat``. ``None`` (default) inherits the parity of
         the fit (``sp.callaway_santanna(parity=...)``); passing a parity
         that differs from the fit's raises, because the base period and
         comparison group are fixed when ATT(g, t) is estimated.
@@ -179,6 +179,9 @@ def aggte(
           aggregate and every cell carries the share term; on repeated
           cross-sections and unbalanced panels every aggregate uses csdid's
           per-cell counts (``agg_weights='csdid'``).
+        - ``'csdid2'``: as ``'stata'``, except that the group average also
+          carries the share term, with each cohort's mean treated count per
+          cell as its size.
 
         An explicit ``share_variance`` / ``agg_weights`` / ``bstrap`` /
         ``cband`` / ``n_boot`` that contradicts the parity raises. The
@@ -568,6 +571,14 @@ def aggte(
             #     estimated share, so the term applies here instead (the
             #     per-cohort cells are single-cohort, so their share term is zero).
             overall_inf = np.asarray(psi_cells @ w_overall, dtype=float)
+            if type == "group" and csdid_ind is not None and parity == "csdid2":
+                # csdid2 treats the cohorts' mean cell counts as estimated;
+                # csdid holds them fixed.
+                mean_ind = _cohort_mean_indicators(detail, csdid_ind, labels)
+                overall_inf = (
+                    overall_inf
+                    + _weight_influence(mean_ind.mean(axis=0), mean_ind) @ est_cells
+                )
             if type == "group" and ind_cells is not None and share_overall:
                 pg_g, ind_g = _cohort_share_context(
                     np.asarray(labels, dtype=float), unit_cohorts, unit_weights
@@ -882,6 +893,26 @@ def _csdid_count_weight_influence(
         ind = indicators[:, keep].astype(float)
         out[:, r] = _weight_influence(ind.mean(axis=0), ind) @ att_vec[keep]
     return out
+
+
+def _cohort_mean_indicators(
+    detail: pd.DataFrame, indicators: np.ndarray, cohorts: np.ndarray
+) -> np.ndarray:
+    """Per cohort, the mean of its post-treatment cells' indicators.
+
+    The column means are the cohort weights of csdid's group average (the
+    mean treated count of a cohort's post-treatment cells), written as an
+    average over the influence-function rows so that their sampling error
+    has an influence function.
+    """
+    post = detail["relative_time"].to_numpy(dtype=float) >= 0
+    group = detail["group"].to_numpy(dtype=float)
+    return np.column_stack(
+        [
+            indicators[:, post & (group == float(g))].astype(float).mean(axis=1)
+            for g in cohorts
+        ]
+    )
 
 
 def _cohort_weight_series(

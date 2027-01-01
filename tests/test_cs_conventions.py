@@ -68,8 +68,8 @@ def test_parity_stata_is_the_conventions_passed_one_by_one():
 @pytest.mark.parametrize(
     "parity, kwargs",
     [
-        ("stata", dict(base_period="universal")),
         ("r", dict(base_period="universal")),
+        ("csdid2", dict(notyet_cutoff="asinr", control_group="notyettreated")),
         ("r", dict(notyet_cutoff="cohort", control_group="notyettreated")),
         ("stata", dict(notyet_cutoff="period", control_group="notyettreated")),
         ("r", dict(balance="pair")),

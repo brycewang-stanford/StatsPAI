@@ -97,9 +97,9 @@ def prepare_weights(session: "StataSession", line: str) -> Tuple[str, Optional[s
     m = _WEIGHT.search(line)
     if m is None or session._steps is None:
         return line, None
-    if re.match(r"\s*collapse\b", line):
+    if re.match(r"\s*(?:qui\w*\s+)?(?:collapse|stackedev)\b", line):
         # `collapse` reads its own weight clause; expanding the rows here
-        # would leave the command unweighted
+        # would leave the command unweighted. `stackedev` ignores the weight.
         return line, None
     kind = m.group("kind").lower()[:2]
     exp = m.group("exp").strip()

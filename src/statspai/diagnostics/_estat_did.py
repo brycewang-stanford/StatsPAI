@@ -49,7 +49,8 @@ def estat_did_aggregate(
 
     After :func:`statspai.callaway_santanna` the call is
     ``sp.aggte(result, type=...)`` with ``csdid``'s conventions: the cohort
-    shares of ``estat group`` are held fixed (``share_variance=False``) and
+    shares of ``estat group`` are held fixed (``share_variance=False``; not
+    after ``parity='csdid2'``, whose command carries their estimation) and
     ``window=(a, b)`` keeps the event times ``a..b``. After
     :func:`statspai.jwdid` / :func:`statspai.etwfe` it is
     ``sp.etwfe_emfx(result, type=...)``, with the pre-treatment effects
@@ -82,7 +83,7 @@ def estat_did_aggregate(
         from ..did import aggte
 
         kwargs: dict = {"type": DID_AGGREGATIONS[kind], "alpha": alpha}
-        if kind == "group":
+        if kind == "group" and info.get("parity") != "csdid2":
             kwargs["share_variance"] = False
         if span is not None:
             kwargs["min_e"], kwargs["max_e"] = span
