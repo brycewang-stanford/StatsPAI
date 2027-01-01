@@ -39891,6 +39891,14 @@ def _build_registry() -> None:
                     "their event-time coefficients normalised) and / or external "
                     "instrument columns",
                 ),
+                ParamSpec(
+                    "subset",
+                    "str",
+                    False,
+                    None,
+                    "Rows that enter the regression (Stata if / in): a boolean "
+                    "column or mask; leads and lags still read every row",
+                ),
             ],
             returns=(
                 "CausalResult: mean post-event effect; event_study table, "

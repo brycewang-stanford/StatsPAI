@@ -268,6 +268,7 @@ always-current list):
 | `csdid`, `didregress`, `did_imputation` | `sp.callaway_santanna` / `sp.did` / `sp.did_imputation` |
 | `csdid2 y x, ivar() time() gvar() [short notyet method() cluster() agg()]` | `sp.callaway_santanna(parity='csdid2')`, and `sp.estat` with `agg()` |
 | `stackedev y leads_lags, cohort() time() never_treat() unit_fe() clust_unit()` | `sp.hdfe_ols` on the stacked rows |
+| `xtevent y x, policyvar() window() [norm() static trend() proxy() proxyiv() reghdfe addabsorb()]` | `sp.xtevent`; `if` and `in` become `subset=` |
 | `drdid` (`drimp`, `dripw`, `reg`, `stdipw`, `ipw` or `all`; panel or repeated cross-sections) | `sp.drdid` |
 | `did2s y, first_stage() second_stage() treatment() cluster() [unit()]` | `sp.gardner_did(treat=, fe=, second_stage=)` |
 | `jwdid` | `sp.jwdid` |
@@ -354,7 +355,12 @@ These are part of the queryable contract — `sp.translation_coverage()["limitat
   the data in memory become the stacked rows, as in Stata. `stackedev`
   accepts `if`, `in`, weights and `interact_cov()` but ignores them; the
   translation does the same and says so.
-  In `did2s`, a first stage with a continuous-by-factor interaction
+- **`xtevent`.** `if` and `in` choose the rows of the regression, and the leads
+  and lags of the policy are still read from every row, as in Stata. Filtering
+  the data first gives another sample. `impute()`, `sunabraham`, `cohort()`,
+  `repeatedcs`, `nofe` and `note` are reported, and `sp.stata` does not run
+  a line that has them.
+- **`did2s`.** A first stage with a continuous-by-factor interaction
   (`c.x#i.year`) is refused.
 - **`reghdfe` factor variables.** `i.x` and `ib<k>.x` are translated; a
   factor inside an interaction (`i.x#c.z` among the regressors) is refused.

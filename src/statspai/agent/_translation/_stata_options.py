@@ -249,6 +249,21 @@ _COMMAND_OPTIONS: Dict[str, _Table] = {
     "did2s": (("treatment", 5),),
     "csdid": (("ivar", 1), ("time", 1), ("gvar", 1)),
     "csdid2": (("ivar", 1), ("time", 1), ("gvar", 1)),
+    # xtevent (SSC) help file; t() is timevar(), tr() is trend()
+    "xtevent": (
+        ("policyvar", 3),
+        ("panelvar", 1),
+        ("timevar", 1),
+        ("window", 1),
+        ("static", 2),
+        ("impute", 3),
+        ("diffavg", 4),
+        ("savek", 3),
+        ("trend", 2),
+        ("sunabraham", 5),
+        ("repeatedcs", 3),
+        ("kvars", 1),
+    ),
     "ttest": (("unpaired", 3), ("unequal", 3), ("welch", 1)),
     "ttesti": (("unequal", 3), ("welch", 1)),
     "sktest": (("noadjust", 3),),
@@ -643,6 +658,7 @@ _DISPLAY_BY_COMMAND = {
     "sureg": {"nofooter", "corr"},
     "alpha": {"item", "label", "detail"},
     "stintreg": {"nohr", "noshow"},
+    "xtevent": {"plot"},
 }
 
 

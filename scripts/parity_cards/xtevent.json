@@ -1,0 +1,311 @@
+{
+  "programs": {
+    "R": {
+      "status": "no_reference",
+      "searched": "eventstudyr::EventStudy, by the authors of xtevent, has no subset argument (names(formals(EventStudy)) lists none), and filtering its data also removes the leads and lags. CRAN package names with 'event' searched: none besides eventstudyr fits this model. GitHub repository search for 'xtevent' returns the Stata package, two copies of it and an unrelated project, 2027-01-02"
+    },
+    "Stata": {
+      "status": "compared",
+      "reference": "xtevent ... if / in",
+      "version": "xtevent 3.1.0, Stata 18 MP",
+      "evidence": [
+        "tests/reference_parity/test_xtevent_translation_Stata_parity.py::test_new_lines_give_statas_numbers"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/xtevent_translation_Stata.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_xtevent_translation_Stata.do"
+    }
+  },
+  "quantities": {
+    "estimate": "tests/reference_parity/test_xtevent_translation_Stata_parity.py::test_new_lines_give_statas_numbers",
+    "std_error": "tests/reference_parity/test_xtevent_translation_Stata_parity.py::test_new_lines_give_statas_numbers",
+    "interval": "none: the t interval of the estimate and standard error compared here",
+    "p_value": "none: a fixed function of the estimate and standard error compared here"
+  },
+  "options_not_compared": {},
+  "measured": {
+    "tests": {
+      "tests/reference_parity/test_xtevent_translation_Stata_parity.py::test_new_lines_give_statas_numbers[addabsorb]": {
+        "n": 14,
+        "worst": 2.7086681228606816e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_xtevent_translation_Stata_parity.py::test_new_lines_give_statas_numbers[bin_if_early]": {
+        "n": 14,
+        "worst": 9.387491137813228e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_xtevent_translation_Stata_parity.py::test_new_lines_give_statas_numbers[bin_if_hole]": {
+        "n": 14,
+        "worst": 3.466887193862048e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_xtevent_translation_Stata_parity.py::test_new_lines_give_statas_numbers[bin_if_hole_cluster]": {
+        "n": 14,
+        "worst": 1.1913485968338176e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_xtevent_translation_Stata_parity.py::test_new_lines_give_statas_numbers[bin_if_static]": {
+        "n": 4,
+        "worst": 9.640674948620715e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_xtevent_translation_Stata_parity.py::test_new_lines_give_statas_numbers[bin_ols_if]": {
+        "n": 14,
+        "worst": 1.1495353192354693e-12,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_xtevent_translation_Stata_parity.py::test_new_lines_give_statas_numbers[bin_recode12]": {
+        "n": 14,
+        "worst": 1.8345191592720953e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_xtevent_translation_Stata_parity.py::test_new_lines_give_statas_numbers[bin_select_if3]": {
+        "n": 20,
+        "worst": 1.2289206381132481e-12,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_xtevent_translation_Stata_parity.py::test_new_lines_give_statas_numbers[bin_select_if]": {
+        "n": 20,
+        "worst": 4.751029361527966e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_xtevent_translation_Stata_parity.py::test_new_lines_give_statas_numbers[bin_select_y3]": {
+        "n": 20,
+        "worst": 1.3703083875289022e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_xtevent_translation_Stata_parity.py::test_new_lines_give_statas_numbers[bin_select_y]": {
+        "n": 20,
+        "worst": 7.669688328320145e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_xtevent_translation_Stata_parity.py::test_new_lines_give_statas_numbers[bin_y_missing]": {
+        "n": 14,
+        "worst": 2.768850160891879e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_xtevent_translation_Stata_parity.py::test_new_lines_give_statas_numbers[bin_z_missing]": {
+        "n": 14,
+        "worst": 2.2501948588373974e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_xtevent_translation_Stata_parity.py::test_new_lines_give_statas_numbers[if_early]": {
+        "n": 14,
+        "worst": 4.332426020851198e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_xtevent_translation_Stata_parity.py::test_new_lines_give_statas_numbers[if_hole]": {
+        "n": 16,
+        "worst": 3.332316121153338e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_xtevent_translation_Stata_parity.py::test_new_lines_give_statas_numbers[if_reghdfe]": {
+        "n": 14,
+        "worst": 2.738890013181774e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_xtevent_translation_Stata_parity.py::test_new_lines_give_statas_numbers[if_static]": {
+        "n": 4,
+        "worst": 1.343279810626497e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_xtevent_translation_Stata_parity.py::test_new_lines_give_statas_numbers[if_trend]": {
+        "n": 18,
+        "worst": 2.819728869466788e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_xtevent_translation_Stata_parity.py::test_new_lines_give_statas_numbers[in_range]": {
+        "n": 14,
+        "worst": 4.291379533651105e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_xtevent_translation_Stata_parity.py::test_new_lines_give_statas_numbers[prepost0]": {
+        "n": 16,
+        "worst": 1.5937354320451392e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_xtevent_translation_Stata_parity.py::test_new_lines_give_statas_numbers[prepost]": {
+        "n": 18,
+        "worst": 4.948513232384117e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_xtevent_translation_Stata_parity.py::test_new_lines_give_statas_numbers[y_missing]": {
+        "n": 14,
+        "worst": 3.2669664820026005e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_xtevent_translation_Stata_parity.py::test_new_lines_give_statas_numbers[z_missing]": {
+        "n": 14,
+        "worst": 5.6710123255659276e-14,
+        "outcome": "passed"
+      }
+    },
+    "calls": [
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "policy": "'z'",
+        "panel": "'id'",
+        "time": "'t'",
+        "covariates": "<list>",
+        "static": "True",
+        "subset": "<ndarray>"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "policy": "'z'",
+        "panel": "'id'",
+        "time": "'t'",
+        "window": "2",
+        "covariates": "<list>",
+        "cluster": "'cl'",
+        "subset": "<ndarray>"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "policy": "'z'",
+        "panel": "'id'",
+        "time": "'t'",
+        "window": "2",
+        "covariates": "<list>",
+        "engine": "'reghdfe'",
+        "absorb": "'g2^t'",
+        "cluster": "'cl'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "policy": "'z'",
+        "panel": "'id'",
+        "time": "'t'",
+        "window": "2",
+        "covariates": "<list>",
+        "engine": "'reghdfe'",
+        "cluster": "'cl'",
+        "subset": "<ndarray>"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "policy": "'z'",
+        "panel": "'id'",
+        "time": "'t'",
+        "window": "2",
+        "covariates": "<list>",
+        "subset": "<ndarray>"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "policy": "'z'",
+        "panel": "'id'",
+        "time": "'t'",
+        "window": "2",
+        "covariates": "<list>",
+        "vce": "'robust'",
+        "subset": "<ndarray>"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "policy": "'z'",
+        "panel": "'id'",
+        "time": "'t'",
+        "window": "2",
+        "covariates": "<list>"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "policy": "'z'",
+        "panel": "'id'",
+        "time": "'t'",
+        "window": "3",
+        "covariates": "<list>",
+        "trend": "-3",
+        "subset": "<ndarray>"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "policy": "'z'",
+        "panel": "'id'",
+        "time": "'t'",
+        "window": "3",
+        "trend": "-3",
+        "trend_method": "'ols'",
+        "subset": "<ndarray>"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "policy": "'z'",
+        "panel": "'id'",
+        "time": "'t'",
+        "window": "4",
+        "cluster": "'cl'",
+        "proxy": "<list>",
+        "subset": "<ndarray>"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "policy": "'z'",
+        "panel": "'id'",
+        "time": "'t'",
+        "window": "4",
+        "proxy": "<list>",
+        "subset": "<ndarray>"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "policy": "'z'",
+        "panel": "'id'",
+        "time": "'t'",
+        "window": "4",
+        "proxy": "<list>"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "policy": "'z'",
+        "panel": "'id'",
+        "time": "'t'",
+        "window": "<tuple>",
+        "covariates": "<list>",
+        "cluster": "'cl'",
+        "subset": "<ndarray>"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "policy": "'z'",
+        "panel": "'id'",
+        "time": "'t'",
+        "window": "<tuple>",
+        "covariates": "<list>",
+        "norm": "-2"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "policy": "'z'",
+        "panel": "'id'",
+        "time": "'t'",
+        "window": "<tuple>",
+        "covariates": "<list>"
+      }
+    ],
+    "unread": [],
+    "inputs": {
+      "tests/reference_parity/_fixtures/_generate_xtevent_translation_Stata.do": "679db98b5bae0c8c28f37b71fa85aa6152128162fdc9ac8b8d0a0411c41a0d99",
+      "tests/reference_parity/_fixtures/xtevent_translation_Stata.csv": "939381f921c2ddeb08ac869406c07db2b555748402ed5891d148f314f8027359",
+      "tests/reference_parity/test_xtevent_translation_Stata_parity.py": "b54942b191af966315fec41b50e688709b41db86dcf8a88d930a0e4137cb5908"
+    }
+  }
+}

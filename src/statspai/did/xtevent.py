@@ -72,6 +72,70 @@ def _label(k: int) -> str:
     return f"_k_eq_m{-k}" if k < 0 else f"_k_eq_p{k}"
 
 
+#: Column that marks the rows of ``subset=``.
+_IN = "__in_subset"
+
+
+def _subset_mask(data: pd.DataFrame, subset: Any) -> np.ndarray:
+    """``subset=`` as one boolean per row of ``data``."""
+    if subset is None:
+        return np.ones(len(data), dtype=bool)
+    if isinstance(subset, str):
+        check_columns(data, {"subset": subset})
+        subset = data[subset]
+    raw = pd.Series(np.asarray(subset)).reset_index(drop=True)
+    valid = len(raw) == len(data) and raw.notna().all() and raw.isin([0, 1]).all()
+    if not valid:
+        raise MethodIncompatibility(
+            "xtevent: subset must be a boolean column or a mask with one entry "
+            "per row of data, without missing values.",
+            recovery_hint="E.g. subset=df['year'] <= 2015.",
+        )
+    return np.asarray(raw.astype(bool))
+
+
+def _untimed_units(
+    df: pd.DataFrame, z: pd.Series, dz: pd.Series, z_next: np.ndarray, panel: str
+) -> List[Any]:
+    """Units that adopt a 0/1 policy at a period the sample does not show.
+
+    Applies to a policy with two values that never goes back. A unit seen
+    both without (0) and with the policy, but with no row where it changes,
+    has no event time; Stata ``xtevent`` removes the whole unit.
+    """
+    inside = df[_IN]
+    seen = z.where(inside)
+    if seen.nunique() > 2 or not seen.notna().any():
+        return []
+    held = z.groupby(df[panel]).ffill()
+    after = pd.Series(z_next, index=df.index)
+    if (after[inside] < held[inside]).any():
+        return []
+    unit = df[panel]
+    both = (seen.groupby(unit).max() > 0) & (seen.groupby(unit).min() == 0)
+    timed = (inside & dz.notna() & (dz != 0)).groupby(unit).any()
+    return list(both.index[both & ~timed])
+
+
+def _require_adoption_inside(
+    df: pd.DataFrame, z: pd.Series, dz: pd.Series, panel: str, untimed: List[Any]
+) -> None:
+    """``trend_method='ols'`` needs each event time; refuse when ``subset=``
+    leaves out the adoption period of a unit that stays in."""
+    unit = df[panel]
+    change = dz.notna() & (dz != 0)
+    adopts = change.groupby(unit).any() & df[_IN].groupby(unit).any()
+    timed = (change & df[_IN]).groupby(unit).any()
+    hidden = [u for u in adopts.index[adopts & ~timed] if u not in set(untimed)]
+    if hidden:
+        raise MethodIncompatibility(
+            f"xtevent: trend_method='ols' with subset= leaves out the adoption "
+            f"period of {len(hidden)} unit(s), e.g. {hidden[0]!r}.",
+            recovery_hint="Keep those periods in subset=, drop the units, or use "
+            "trend_method='gmm'.",
+        )
+
+
 @records_call("xtevent")
 @accepts_aliases(controls="covariates")
 def xtevent(
@@ -94,6 +158,7 @@ def xtevent(
     trend_method: str = "gmm",
     proxy: Optional[List[str]] = None,
     proxy_iv: Union[None, str, int, Sequence[Union[int, str]]] = None,
+    subset: Optional[Union[str, Sequence[bool]]] = None,
 ) -> CausalResult:
     """Event study of a (possibly continuous, repeatedly changing) policy.
 
@@ -161,6 +226,14 @@ def xtevent(
         external variables (each normalises one more pre-event
         coefficient). Default: ``'select'`` (the lead with the strongest
         first stage) for one proxy, leads ``1..len(proxy)`` otherwise.
+    subset : str or array of bool, optional
+        Rows that enter the regression (Stata's ``if`` / ``in``): a boolean
+        column or a mask with one entry per row of ``data``. The leads and
+        lags of the policy are still read from every row, so this is not
+        the same as filtering ``data`` first, which also loses the rows
+        near the edge of the sample.
+
+        .. versionadded:: 1.72.0
 
     Returns
     -------
@@ -260,11 +333,13 @@ def xtevent(
     )
 
     df = data[list(dict.fromkeys(need))].copy()
+    df[_IN] = _subset_mask(data, subset)
     df = df.sort_values([panel, time]).reset_index(drop=True)
     tt = pd.to_numeric(df[time], errors="coerce")
     if tt.isna().any() or not np.allclose(tt, np.round(tt)):
         raise MethodIncompatibility("xtevent: time must be integer periods.")
 
+    untimed: List[Any] = []
     if static:
         regs = [policy] + controls
         names_event: List[str] = []
@@ -293,6 +368,18 @@ def xtevent(
             df[_label(k)] = shift(k) - shift(k + 1)
         df[_label(hi + 1)] = shift(hi + 1)
         df[_label(lo - 1)] = 1.0 - shift(lo)
+        untimed = _untimed_units(df, z, df[_label(0)], shift(-1), panel)
+        if untimed:
+            shown = ", ".join(str(u) for u in untimed[:5])
+            warnings.warn(
+                f"xtevent: {len(untimed)} unit(s) left out ({shown}"
+                f"{', ...' if len(untimed) > 5 else ''}): the policy switches on, "
+                "but the period of the switch is missing or outside subset=, so "
+                "their event time is ambiguous. Stata xtevent leaves them out "
+                "too.",
+                UserWarning,
+                stacklevel=2,
+            )
         zeroed = [norm]
         iv_leads: List[int] = []
         iv_external: List[str] = []
@@ -307,14 +394,21 @@ def xtevent(
             if trend_method == "ols":
                 zeroed += list(range(trend, -1))
                 df["_ttrend"] = _ols_trend_column(df, policy, panel, time, lo, hi)
+                _require_adoption_inside(df, z, df[_label(0)], panel, untimed)
         if proxies:
+            # the first stages behind 'select' run on the rows with an outcome
+            # and controls, as in Stata
+            fit_rows = df[_IN] & df[[y] + controls].notna().all(axis=1)
             iv_leads, ivnorm, iv_external, selected_lead = _proxy_normalisations(
                 proxies,
                 proxy_iv,
                 norm,
                 lo,
-                {k: df[_label(k)].to_numpy(dtype=float) for k in range(lo, 0)},
-                df,
+                {
+                    k: df.loc[fit_rows, _label(k)].to_numpy(dtype=float)
+                    for k in range(lo, 0)
+                },
+                df[fit_rows],
             )
             zeroed += [k for k in ivnorm if k not in zeroed]
             for v in iv_leads:
@@ -329,9 +423,18 @@ def xtevent(
         if not static and proxies
         else []
     )
-    use = df.dropna(
-        subset=[y] + regs + proxies + iv_cols + effects + ([cluster] if cluster else [])
-    ).copy()
+    use = (
+        df[df[_IN] & ~df[panel].isin(untimed)]
+        .dropna(
+            subset=[y]
+            + regs
+            + proxies
+            + iv_cols
+            + effects
+            + ([cluster] if cluster else [])
+        )
+        .copy()
+    )
     if len(use) == 0:
         raise DataInsufficient("xtevent: no observations with every lead and lag.")
     fe = " + ".join([panel, time] + ([absorb] if absorb else []))
@@ -441,6 +544,7 @@ def xtevent(
                 static=True,
                 coef_table=coef_table,
                 formula=fml,
+                subset=subset is not None,
             ),
             **common,
         )
@@ -516,6 +620,8 @@ def xtevent(
             norm=norm,
             normalized=sorted(zeroed),
             omitted=omitted,
+            untimed_units=untimed,
+            subset=subset is not None,
             trend=trend_info,
             proxy=(
                 {

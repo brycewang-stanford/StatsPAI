@@ -17,6 +17,15 @@ independent of the change.
 | `sp.iv_diag` without `test_vcov=` and `cluster=` | `'classic'` | `'vcov'` | the Anderson-Rubin, CLR and K statistics, p-values and sets |
 | `sp.synth(method="discos")` with one value per unit and period | a warning and a substitute method | refused | use `method="classic"`, `"augmented"` or `"sdid"`, or `sp.discos()` |
 
+## 1.71.0 → next version: ⚠️ `sp.xtevent` with missing values
+
+Panels without missing values keep their numbers.
+
+| Call | What changes | For the old numbers |
+| --- | --- | --- |
+| `sp.xtevent`, when a 0/1 policy that never switches off is missing in the period where a unit adopts it | the unit is left out, as in Stata `xtevent`, with a warning; some of its rows were used | none |
+| `sp.xtevent(proxy=[...])` with one proxy and no `proxy_iv=`, when the outcome or a covariate is missing in some rows | the lead is chosen on the rows of the fit, as in Stata; another lead gives other estimates | name the lead: `proxy_iv=1` |
+
 ## 1.70.0 → 1.71.0: ⚠️ regressors far from zero in panel models; `parity="stata"` (2027-01-01)
 
 | Call | What changes | For the old numbers |

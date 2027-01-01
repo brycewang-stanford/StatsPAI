@@ -5982,6 +5982,7 @@ from . import _stata_stack as _stack  # noqa: E402
 from . import _stata_survival as _survival  # noqa: E402
 from . import _stata_systems as _systems  # noqa: E402
 from . import _stata_ts as _ts  # noqa: E402
+from . import _stata_xtevent as _xtevent  # noqa: E402
 
 STATA_COMMAND_MAP.update(_postest.HANDLERS)
 STATA_COMMAND_MAP.update(_ts.HANDLERS)
@@ -5990,6 +5991,7 @@ STATA_COMMAND_MAP.update(_design.HANDLERS)
 STATA_COMMAND_MAP.update(_rd.HANDLERS)
 STATA_COMMAND_MAP.update(_did.HANDLERS)
 STATA_COMMAND_MAP.update(_stack.HANDLERS)
+STATA_COMMAND_MAP.update(_xtevent.HANDLERS)
 STATA_COMMAND_MAP.update(_basics.HANDLERS)
 STATA_COMMAND_MAP.update(_sensitivity.HANDLERS)
 STATA_COMMAND_MAP.update(_models.HANDLERS)

@@ -4,6 +4,33 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+### ⚠️ Correctness fixes
+
+- **`sp.xtevent` on panels with missing values.** Two rules now follow Stata
+  `xtevent` 3.1.0; complete panels keep their numbers. A 0/1 policy that
+  switches on in a period where it is missing has no known event time, so the
+  whole unit is left out, with a warning that names it. Rows of such units
+  stayed in before, and a test panel with four of them was off by up to 1.6%.
+  With one proxy and no `proxy_iv=`, the lead used as the instrument is chosen
+  on the rows that have the outcome and the covariates. It was chosen on all
+  rows, which could pick another lead and another estimate.
+
+### Added
+
+- **`xtevent` in `sp.stata` and `sp.from_stata`.** The translation covers
+  `window()`, `pre()` / `post()` / `overidpre()` / `overidpost()`, `norm()`,
+  `static`, `trend()`, `proxy()`, `proxyiv()`, `reghdfe`, `addabsorb()`,
+  `diffavg`, robust and one-way clustered errors, and a panel declared by
+  `xtset`. 42 command lines give Stata's estimates to 1e-6, and the standard
+  errors in all but one of them. The exception is a documented difference:
+  after `trend()` starting later than the window, `xtevent` weights the wrong
+  coefficients. `impute()`, `sunabraham`, `cohort()`, `repeatedcs`, `nofe`,
+  `note`, weights and factor variables are reported or refused.
+- **`sp.xtevent(subset=)`** chooses the rows of the regression, as Stata's `if`
+  and `in` do. The leads and lags of the policy are still read from every row.
+  Filtering the data first is not the same: in a test panel it left 560 of the
+  720 rows Stata uses.
+
 ## [1.71.0] — 2027-01-01
 
 1.71.0 corrects fixed-effects and panel regressions when a regressor lies far

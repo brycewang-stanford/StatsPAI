@@ -67696,6 +67696,10 @@
           "description": "Regress on the policy level instead",
           "type": "boolean"
         },
+        "subset": {
+          "description": "Rows that enter the regression (Stata if / in): a boolean column or mask; leads and lags still read every row",
+          "type": "string"
+        },
         "time": {
           "description": "Integer period",
           "type": "string",

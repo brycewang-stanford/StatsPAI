@@ -40597,6 +40597,7 @@
         "tests/reference_parity/test_twfe_decomposition_known_truth.py",
         "tests/reference_parity/test_w5_causes_parity.py",
         "tests/reference_parity/test_westfall_young_wyoung_parity.py",
+        "tests/reference_parity/test_xtevent_translation_Stata_parity.py",
         "tests/reference_parity/test_xtreg_singletons_stata_parity.py"
       ],
       "tolerance": ""
@@ -45277,7 +45278,8 @@
         "tests/reference_parity/test_common_options_parity.py",
         "tests/reference_parity/test_side_s1_did2_parity.py",
         "tests/reference_parity/test_side_s2_did_parity.py",
-        "tests/reference_parity/test_xtevent_smpath_Stata_screen.py"
+        "tests/reference_parity/test_xtevent_smpath_Stata_screen.py",
+        "tests/reference_parity/test_xtevent_translation_Stata_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"

@@ -116,7 +116,7 @@ _EXIT = re.compile(r"\s*exit\s*(?:,\s*clear\s*)?$", re.I)
 #: the snippet goes on; a warning says the graph or file was not produced.
 _NOT_PRODUCED = re.compile(
     r"\s*(?:(?:twoway|tw|scatter|line|histogram|hist|kdensity|tsline|xtline|"
-    r"ac|pac|rvfplot|rvpplot|avplots?|lvr2plot|qnorm|pnorm|coefplot|"
+    r"ac|pac|rvfplot|rvpplot|avplots?|lvr2plot|qnorm|pnorm|coefplot|xteventplot|"
     r"teoverlap|lsens|estat\s+classification\s*,[^,]*\bgraph)\b|"
     r"teffects\s+overlap\b|tebalance\s+(?:box|density)\b|"
     r"(?:irf|fcast)\s+(?:c?graph|ograph)\b|graph\s+"
@@ -257,14 +257,18 @@ def _macro_number(value: float) -> str:
     return ("-" if value < 0 else "") + text
 
 
-def _qualified(line: str, data: pd.DataFrame, stored: Dict[str, Any]) -> pd.DataFrame:
-    """``data`` restricted by the ``if`` / ``in`` qualifier of ``line``."""
+def _qualified(
+    line: str, data: pd.DataFrame, stored: Dict[str, Any], *, mask: bool = False
+) -> Any:
+    """``data`` restricted by the ``if`` / ``in`` qualifier of ``line``
+    (``mask=True``: the selected rows as booleans)."""
     from . import _stata_options as _opts
     from ._stata_lexer import parse as _parse
 
     _, _, core = _opts.peel_prefixes(line)
     cmd = _parse(core)
-    return data.loc[row_mask(data, cmd.if_cond, cmd.in_range, stored)]
+    rows = row_mask(data, cmd.if_cond, cmd.in_range, stored)
+    return rows if mask else data.loc[rows]
 
 
 #: Notes from sp.from_stata telling its caller to filter the data first.
@@ -1173,6 +1177,10 @@ class StataSession:
     def _store_estimates(self, result: Any) -> None:
         params = getattr(result, "params", None)
         ses = getattr(result, "std_errors", None)
+        if (self._last_call or {}).get("tool") == "xtevent":
+            # params is the average effect; e(b) has the event times
+            table = result.model_info["coef_table"]
+            params, ses = table["estimate"], table["se"]
         if params is None:
             return
         if isinstance(params, np.ndarray):
@@ -1808,7 +1816,12 @@ class StataSession:
         if sample and not lost and not chained and data is not None:
             # apply the qualifier with Stata's missing-value rules
             try:
-                run_data = _qualified(line, data, self.stored)
+                if out.get("sample_as_subset"):
+                    # xtevent reads leads and lags from every row
+                    rows = _qualified(line, data, self.stored, mask=True)
+                    out["arguments"] = {**out["arguments"], "subset": rows}
+                else:
+                    run_data = _qualified(line, data, self.stored)
             except StataExprError as exc:
                 raise MethodIncompatibility(
                     f"sp.stata: {line!r} cannot be run as written: "

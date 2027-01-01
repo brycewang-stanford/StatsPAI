@@ -243,6 +243,21 @@ TIER1_ROUND_TRIPS = [
         },
     ),
     (
+        "xtevent wage education, policyvar(treated) panelvar(worker_id) "
+        "timevar(year) window(-3 2) norm(-2) vce(cluster state)",
+        "xtevent",
+        {
+            "y": "wage",
+            "policy": "treated",
+            "panel": "worker_id",
+            "time": "year",
+            "covariates": ["education"],
+            "window": (-3, 2),
+            "norm": -2,
+            "cluster": "state",
+        },
+    ),
+    (
         "didregress (wage education) (treated), group(worker_id) time(year) "
         "vce(cluster worker_id)",
         "didregress",
