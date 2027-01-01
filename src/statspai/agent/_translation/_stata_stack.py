@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import re
 import warnings
-from typing import TYPE_CHECKING, Any, Dict, List
+from typing import TYPE_CHECKING, Any, Callable, Dict, List
 
 import pandas as pd
 
@@ -179,4 +179,6 @@ def stack_after(session: "StataSession", stacked: pd.DataFrame) -> None:
         session._steps.replace_data(stacked.drop(columns=[_STACK, _CLUSTER]))
 
 
-HANDLERS = {"stackedev": _h_stackedev}
+HANDLERS: Dict[str, Callable[[StataCommand], Dict[str, Any]]] = {
+    "stackedev": _h_stackedev
+}

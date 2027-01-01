@@ -1513,7 +1513,7 @@ def _dispatch_panel_impl(
             work = data.assign(
                 **{held[c]: data[c] for c in held}, **{c: moved[c] for c in origin}
             )
-            fit_keys = {
+            fit_keys: Dict[str, Any] = {
                 "weights": weights,
                 "conley_lat": conley_lat,
                 "conley_lon": conley_lon,
@@ -1521,7 +1521,10 @@ def _dispatch_panel_impl(
                 **{name: held.get(c, c) for name, c in keys.items()},
             }
             if isinstance(cluster, (list, tuple)):
-                fit_keys["cluster"] = type(cluster)(held.get(c, c) for c in cluster)
+                columns = [held.get(c, c) for c in cluster]
+                fit_keys["cluster"] = (
+                    tuple(columns) if isinstance(cluster, tuple) else columns
+                )
             result = _dispatch_panel_impl(
                 work,
                 dep_var + " ~ " + " + ".join(indep_vars),

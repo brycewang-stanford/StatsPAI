@@ -33,7 +33,7 @@ post-period ATT(g, t) are the same, the pre-period ones are not. The
 pre-test p-value in `pretrend_test['pvalue']` carries a Hotelling-F
 small-sample correction; the chi2 p-value the two programs print is
 `pretrend_test['pvalue_chi2']` (0.1740 and 0.1681 on `mpdta`). To get
-their numbers in one argument, see [One-argument parity](#one-argument-parity-parityr-stata).
+their numbers in one argument, see [One-argument parity](#one-argument-parity-parityr-stata-csdid2).
 
 ## Aggregation with uniform bands
 
