@@ -10,13 +10,13 @@ pip install statspai-hdfe        # StatsPAI releases after 1.39.6 install it the
 ```
 
 StatsPAI releases after 1.39.6 depend on this package on every platform
-with a wheel (Linux x86_64 / aarch64, macOS, Windows x64). Without it the
+with a wheel (Linux x86_64 / aarch64, macOS, Windows x64 / ARM64). Without it the
 same functions run on NumPy / Numba and agree with the Rust path to within
 the residualisation tolerance. Check which one is in use:
 
 ```python
 import statspai as sp
-sp.fast.backend_info()      # {'available': True, 'version': '0.9.1', 'threads': 8, ...}
+sp.fast.backend_info()      # {'available': True, 'version': '0.9.2', 'threads': 8, ...}
 sp.fast.set_num_threads(4)  # or set STATSPAI_NUM_THREADS before starting Python
 ```
 
@@ -75,6 +75,15 @@ running and raises `ValueError` on bad input. The crate is built with
 `panic = "unwind"`, so an unexpected panic surfaces as a Python exception
 instead of aborting the interpreter. The kernels run on their own thread
 pool (never Rayon's global one), which is rebuilt in a forked child.
+
+## Interrupting a fit
+
+From 0.9.2, Ctrl-C stops the demeaning and IRLS kernels within about 50 ms.
+Before, the signal was handled only after the kernel had returned, which
+could take many seconds on a large problem. The calling thread waits for
+the kernel and lets Python run its signal handlers; if one raises, the
+kernel stops and the exception is passed on. Results are bit-identical to
+0.9.1. `statspai_hdfe.INTERRUPTIBLE` is `True` in versions that do this.
 
 ## Build from source
 

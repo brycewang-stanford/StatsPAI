@@ -95,6 +95,10 @@ def test_set_num_threads_without_extension_names_the_install():
 
 
 @needs_rust
+@pytest.mark.skipif(
+    os.environ.get("STATSPAI_REQUIRE_RUST") != "1",
+    reason="the installed extension comes from PyPI, not from this checkout",
+)
 def test_extension_version_matches_the_crate():
     cargo = (REPO / "rust" / "statspai_hdfe" / "Cargo.toml").read_text(encoding="utf-8")
     version = re.search(r'^version = "([^"]+)"', cargo, re.M).group(1)
@@ -459,6 +463,8 @@ x = np.asfortranarray(np.random.default_rng(0).standard_normal((n, 2)))
 x[:, 0] += np.sqrt(i)
 kept = x.copy()
 {setup}
+# A shell starts a background job with SIGINT ignored, and children inherit it.
+signal.signal(signal.SIGINT, signal.default_int_handler)
 threading.Timer(1.0, signal.raise_signal, [signal.SIGINT]).start()
 start = time.perf_counter()
 try:
@@ -498,7 +504,7 @@ def test_ctrl_c_stops_a_running_kernel(setup, call):
         capture_output=True,
         text=True,
         encoding="utf-8",
-        timeout=300,
+        timeout=60,
     )
     assert out.stdout.strip() == "stopped True True", out.stdout + out.stderr
 
