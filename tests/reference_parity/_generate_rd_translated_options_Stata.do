@@ -1,6 +1,14 @@
+* Stata 18 with rdrobust 11.1.3 (21 December 2026); run from the repository root:
+*   stata-mp -b do tests/reference_parity/_generate_rd_translated_options_Stata.do [ado dir]
+* 11.1.3 comes from
+*   net install rdrobust, from(https://raw.githubusercontent.com/rdpackages/rdrobust/main/stata)
+* With 11.1.1 only the conventional standard errors of vce(cluster) and vce(hc1)
+* at data-driven bandwidths differ.
 version 18
+args plus
+if "`plus'" != "" sysdir set PLUS "`plus'"
+which rdrobust
 import delimited "tests/reference_parity/_fixtures/rd_translated_options_data.csv", clear asdouble
-* Stata 18 with rdrobust 11.1.1; run from the repository root
 file open f using "tests/reference_parity/_fixtures/rd_translated_options_Stata.txt", write replace
 file write f "opt|h|b|tau|tau_bc|se|se_rb" _n
 foreach o in "" "scaleregul(0)" "scaleregul(0.5)" "vce(nn 5)" "vce(cluster g)" "vce(nncluster g)" "vce(nncluster g 5)" "vce(hc2)" "covs(z) bwselect(cerrd) scaleregul(0) rho(1)" "bwselect(msetwo) vce(hc3) scaleregul(0)" "h(.3) vce(nncluster g)" "h(.3) vce(cluster g)" {

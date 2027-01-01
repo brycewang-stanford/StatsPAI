@@ -1,8 +1,7 @@
 """``inference=`` of the decompositions without an analytical variance.
 
 ``dfl_decompose``, ``ffl_decompose`` and ``gap_closing`` have no variance
-formula. Their default was ``"analytical"``, which returned no standard error;
-it is ``"none"`` now and the old word is a deprecated spelling of it.
+formula, so the default is ``"none"`` and ``"analytical"`` is refused.
 """
 
 from __future__ import annotations
@@ -46,7 +45,7 @@ def _values(name: str, res: Any) -> np.ndarray:
 
 @pytest.mark.parametrize("route", ["direct", "dispatcher"])
 @pytest.mark.parametrize("name", sorted(DIRECT))
-def test_analytical_is_a_deprecated_none(
+def test_the_default_is_none_and_analytical_is_refused(
     name: str, route: str, data: pd.DataFrame
 ) -> None:
     args = dict(y="y", group="g", x=["x1", "x2"])
@@ -60,12 +59,10 @@ def test_analytical_is_a_deprecated_none(
         warnings.simplefilter("error", DeprecationWarning)
         default = call()
         none = call(inference="none")
-    with pytest.warns(DeprecationWarning, match="inference='none'") as caught:
-        old = call(inference="analytical")
-    # Python's default filter hides the warning unless it names the caller's file
-    where = [w.filename for w in caught if w.category is DeprecationWarning]
-    assert where == [__file__]
-    for res in (default, none, old):
+    with pytest.raises(MethodIncompatibility, match="no analytical") as refused:
+        call(inference="analytical")
+    assert "bootstrap" in refused.value.recovery_hint
+    for res in (default, none):
         assert res.se is None and res.ci is None
         np.testing.assert_array_equal(_values(name, res), _values(name, default))
     boot = call(inference="bootstrap", n_boot=20)

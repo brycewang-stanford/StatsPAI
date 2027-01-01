@@ -104,7 +104,7 @@ def test_sp_drdid_matches_the_drdid_function(long, reference, fn, kwargs):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         got = sp.drdid(
-            long, y="y", group="D", time="post", covariates=_COVARIATES, **kwargs
+            long, y="y", treat="D", time="post", covariates=_COVARIATES, **kwargs
         )
     assert got.estimate == pytest.approx(want["att"], rel=_RTOL_ATT)
     se_rtol = _RTOL_SE_TILTED if fn in _TILTED else _RTOL_SE
@@ -154,10 +154,10 @@ def test_method_is_not_inert_on_repeated_cross_sections(long):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         imp = sp.drdid(
-            long, y="y", group="D", time="post", covariates=_COVARIATES, method="imp"
+            long, y="y", treat="D", time="post", covariates=_COVARIATES, method="imp"
         )
         trad = sp.drdid(
-            long, y="y", group="D", time="post", covariates=_COVARIATES, method="trad"
+            long, y="y", treat="D", time="post", covariates=_COVARIATES, method="trad"
         )
     assert abs(imp.estimate - trad.estimate) > 1e-4
     assert imp.model_info["engine"] == "drdid_imp_rc"
@@ -171,7 +171,7 @@ def test_standard_errors_are_analytic_not_resampled(long):
         a = sp.drdid(
             long,
             y="y",
-            group="D",
+            treat="D",
             time="post",
             covariates=_COVARIATES,
             random_state=1,
@@ -179,7 +179,7 @@ def test_standard_errors_are_analytic_not_resampled(long):
         b = sp.drdid(
             long,
             y="y",
-            group="D",
+            treat="D",
             time="post",
             covariates=_COVARIATES,
             random_state=99,
@@ -196,20 +196,20 @@ def test_weights_are_honoured(long):
     df["w"] = rng.uniform(0.5, 2.0, len(df))
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        plain = sp.drdid(df, y="y", group="D", time="post", covariates=_COVARIATES)
+        plain = sp.drdid(df, y="y", treat="D", time="post", covariates=_COVARIATES)
         wtd = sp.drdid(
-            df, y="y", group="D", time="post", covariates=_COVARIATES, weights="w"
+            df, y="y", treat="D", time="post", covariates=_COVARIATES, weights="w"
         )
     assert abs(plain.estimate - wtd.estimate) > 1e-6
 
     df["bad"] = -1.0
     with pytest.raises(Exception, match="non-negative"):
         sp.drdid(
-            df, y="y", group="D", time="post", covariates=_COVARIATES, weights="bad"
+            df, y="y", treat="D", time="post", covariates=_COVARIATES, weights="bad"
         )
     with pytest.raises(Exception, match="not in data"):
         sp.drdid(
-            df, y="y", group="D", time="post", covariates=_COVARIATES, weights="nope"
+            df, y="y", treat="D", time="post", covariates=_COVARIATES, weights="nope"
         )
 
 
@@ -219,7 +219,7 @@ def test_inapplicable_flags_warn_rather_than_pass_silently(long):
         sp.drdid(
             long,
             y="y",
-            group="D",
+            treat="D",
             time="post",
             covariates=_COVARIATES,
             est_method="reg",
@@ -229,7 +229,7 @@ def test_inapplicable_flags_warn_rather_than_pass_silently(long):
         sp.drdid(
             long,
             y="y",
-            group="D",
+            treat="D",
             time="post",
             covariates=_COVARIATES,
             est_method="ipw",
@@ -242,7 +242,7 @@ def test_bad_est_method_raises(long):
         sp.drdid(
             long,
             y="y",
-            group="D",
+            treat="D",
             time="post",
             covariates=_COVARIATES,
             est_method="nonsense",

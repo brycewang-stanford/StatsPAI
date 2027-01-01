@@ -1,8 +1,8 @@
 {
   "counts": {
-    "agent_cards": 1426,
-    "functions": 1624,
-    "tools": 985
+    "agent_cards": 1425,
+    "functions": 1623,
+    "tools": 971
   },
   "files": [
     "tools.json",

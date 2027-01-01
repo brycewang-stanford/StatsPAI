@@ -279,11 +279,9 @@ release:
   (`sp.RlassoRegressor` / `sp.RlassoClassifier`, clone-safe across
   folds).
 
-This **resolves** the previously-tracked divergence: the earlier
-hand-rolled reconstruction (`iv.bch_post_lasso_iv`, with the asymptotic
-penalty `λ = 2c√{2n log(2p/α)}`) does not reproduce `hdm`'s selection
-because it used a different penalty and selected only instruments. `iv.bch_post_lasso_iv` retains its original numerics for
-backward compatibility, but `sp.rlasso_iv` is the hdm-faithful path; see
+`sp.rlasso_iv` is the only rigorous-Lasso IV estimator. An earlier
+reconstruction (`iv.bch_post_lasso_iv`), which used a different penalty and
+selected only instruments, was removed in 2.0. See
 [`docs/guides/rigorous_lasso_hdm.md`](rigorous_lasso_hdm.md). `LassoCV`
 (CV-tuned) remains available as the alternative sparse-linear nuisance.
 

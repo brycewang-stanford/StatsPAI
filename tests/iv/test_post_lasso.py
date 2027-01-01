@@ -1,14 +1,11 @@
-"""Tests for BCH post-Lasso IV."""
+"""The rigorous penalty and the instruments it keeps."""
 
 import numpy as np
 import pandas as pd
 import pytest
 
 import statspai.iv as iv
-
-# bch_post_lasso_iv is deprecated in favour of sp.rlasso_iv; these legacy
-# tests still pin its (unchanged) behaviour, so silence the warning here.
-pytestmark = pytest.mark.filterwarnings("ignore::DeprecationWarning")
+from statspai.iv.post_lasso import _lasso_with_loadings
 
 
 @pytest.fixture
@@ -27,65 +24,29 @@ def high_dim_dgp():
 
 
 class TestBCHPostLasso:
-    def test_basic_recovers_true_beta(self, high_dim_dgp):
-        df, zs = high_dim_dgp
-        r = iv.bch_post_lasso_iv(y="y", endog="d", instruments=zs, data=df)
-        assert abs(r.beta["d"] - 2.0) < 0.1
-        assert r.n_selected >= 1
-        assert r.n_selected <= len(zs)
-        assert r.first_stage_f > 20  # strong on selected subset
-        assert r.lambda_used > 0
-
-    def test_outperforms_naive_2sls(self, high_dim_dgp):
-        import statspai as sp
-
-        df, zs = high_dim_dgp
-        post = iv.bch_post_lasso_iv(y="y", endog="d", instruments=zs, data=df)
-        naive = sp.ivreg("y ~ (d ~ " + "+".join(zs) + ")", data=df)
-        # Post-Lasso should be closer to truth under many weak instruments
-        assert abs(post.beta["d"] - 2.0) <= abs(naive.params["d"] - 2.0) + 0.05
-
     def test_lambda_formula(self):
         lam = iv.bch_lambda(n=1000, p=50, alpha=0.05, c=1.1)
         # Check monotonicity: λ ↑ in both n and p
         assert iv.bch_lambda(n=2000, p=50) > lam  # strictly increases with n
         assert iv.bch_lambda(n=1000, p=500) > lam  # increases with p
 
-    def test_ensure_min_instruments(self, high_dim_dgp):
+    def test_selected_keeps_the_strongest_instruments(self, high_dim_dgp):
         df, zs = high_dim_dgp
-        # Force aggressive α so LASSO selects nothing, then verify fallback
-        r = iv.bch_post_lasso_iv(
-            y="y",
-            endog="d",
-            instruments=zs,
-            data=df,
-            alpha=1e-10,  # essentially no LASSO selection
-            c=50.0,  # enormous λ to starve LASSO
-            ensure_min_instruments=3,
-        )
-        assert r.n_selected >= 3
+        sel, loadings, lam = iv.bch_selected(df["d"].to_numpy(), df[zs].to_numpy())
+        # the three largest first-stage coefficients are 0.5, 0.4 and 0.35
+        assert {0, 1, 2} <= set(sel) and len(sel) <= 10
+        assert loadings.shape == (len(zs),) and lam > 0
 
-    def test_result_summary_runs(self, high_dim_dgp):
+    def test_the_solution_meets_the_optimality_conditions(self, high_dim_dgp):
+        """Minimum of RSS + lam * sum(psi |b|): 2 x'r = lam psi sign(b)."""
         df, zs = high_dim_dgp
-        r = iv.bch_post_lasso_iv(y="y", endog="d", instruments=zs, data=df)
-        s = r.summary()
-        assert "Belloni-Chen-Chernozhukov-Hansen" in s
-        assert "Selected instruments" in s
-
-
-def test_bch_post_lasso_iv_emits_deprecation(high_dim_dgp):
-    """bch_post_lasso_iv steers users to sp.rlasso_iv via DeprecationWarning.
-
-    Uses a manual ``catch_warnings`` (not ``pytest.warns``) so it is robust
-    to the module-level ``filterwarnings("ignore")`` that silences the legacy
-    behavioural tests above.
-    """
-    import warnings
-
-    df, zs = high_dim_dgp
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
-        iv.bch_post_lasso_iv(y="y", endog="d", instruments=zs, data=df)
-    dep = [w for w in caught if issubclass(w.category, DeprecationWarning)]
-    assert dep, "expected a DeprecationWarning"
-    assert any("rlasso_iv" in str(w.message) for w in dep)
+        X, y = df[zs].to_numpy(), df["d"].to_numpy()
+        psi = np.sqrt((X**2).mean(axis=0))
+        lam = iv.bch_lambda(*X.shape)
+        b = _lasso_with_loadings(X, y, lam, psi, tol=1e-12)
+        score = 2.0 * X.T @ (y - X @ b)
+        kept = b != 0
+        assert kept.any() and not kept.all()
+        target = lam * psi[kept] * np.sign(b[kept])
+        np.testing.assert_allclose(score[kept], target, rtol=1e-9)
+        assert np.all(np.abs(score[~kept]) <= lam * psi[~kept])

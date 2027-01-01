@@ -693,10 +693,6 @@
       "status": "known_truth",
       "reason": "numerical tuning: with bins the standard error goes to that of the unbinned programme as the bins get finer, and with fewer distinct distances than num_bins it is that number. optrdd discretises by default (test_rd_optimized_optrdd.py)",
       "evidence": "tests/reference_parity/test_opt27_rd_multi_R_parity.py::test_optimized_bins_converge_to_the_unbinned_programme"
-    },
-    "n_cells": {
-      "status": "not_numeric",
-      "reason": "without effect since 1.62.0, with a warning; kept so that old calls run (test_optimized_cells_have_no_effect_and_say_so)"
     }
   },
   "rdrobust": {

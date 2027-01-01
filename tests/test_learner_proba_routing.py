@@ -139,10 +139,9 @@ def test_single_learner_superlearner_equals_the_learner(cs, name):
         )
 
 
-@pytest.mark.parametrize("split_rule", ["grf", "legacy"])
-def test_causal_forest_model_t_superlearner(cs, split_rule):
-    want = _cf(cs, _lr(), split_rule=split_rule)
-    got = _cf(cs, _sl1(), split_rule=split_rule)
+def test_causal_forest_model_t_superlearner(cs):
+    want = _cf(cs, _lr())
+    got = _cf(cs, _sl1())
     np.testing.assert_allclose(got, want, rtol=1e-9, atol=0)
 
 

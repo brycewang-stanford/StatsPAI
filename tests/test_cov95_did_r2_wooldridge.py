@@ -130,7 +130,7 @@ def test_drdid_with_covariates():
     r = sp.drdid(
         df,
         y="y",
-        group="treated",
+        treat="treated",
         time="post",
         covariates=["x"],
         n_boot=80,
@@ -152,7 +152,7 @@ def test_drdid_traditional_method():
     r = sp.drdid(
         df,
         y="y",
-        group="treated",
+        treat="treated",
         time="post",
         covariates=["x"],
         method="trad",
@@ -169,7 +169,7 @@ def test_drdid_no_covariates():
     T = rng.integers(0, 2, n)
     y = 1 + 2 * G + 3 * T + 4 * G * T + rng.normal(0, 1, n)
     df = pd.DataFrame({"y": y, "treated": G, "post": T})
-    r = sp.drdid(df, y="y", group="treated", time="post", n_boot=60, random_state=2)
+    r = sp.drdid(df, y="y", treat="treated", time="post", n_boot=60, random_state=2)
     assert r.se >= 0
 
 

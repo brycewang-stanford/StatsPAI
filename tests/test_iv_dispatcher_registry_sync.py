@@ -2,7 +2,7 @@
 
 ``sp.iv`` is a callable subpackage and the entry point for the whole IV
 family — ``sp.iv(..., method='ujive')``, ``method='mte'``,
-``method='post_lasso'`` and 23 others all route through
+``method='rlasso'`` and 23 others all route through
 ``statspai.iv._METHOD_ALIASES``.
 
 The registry advertised only five of them (``2sls``, ``liml``, ``fuller``,

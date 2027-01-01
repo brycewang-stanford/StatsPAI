@@ -7536,11 +7536,10 @@
         },
         "split_rule": {
           "default": "grf",
-          "description": "'cffe' (fe= only) uses the tau-heterogeneity criterion of Kattenberg, Scheer and Thiel instead of the GRF gradient; 'legacy' reproduces the pre-1.29 estimator (deprecated).",
+          "description": "'cffe' (fe= only) uses the tau-heterogeneity criterion of Kattenberg, Scheer and Thiel instead of the GRF gradient.",
           "enum": [
             "grf",
-            "cffe",
-            "legacy"
+            "cffe"
           ],
           "type": "string"
         },
@@ -7715,36 +7714,6 @@
       "type": "object"
     },
     "name": "causal_impact"
-  },
-  {
-    "description": "Simulate a logged decision problem with a known best action. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Assumptions: Sequential ignorability: no unobserved confounders of actions and outcomes; Positivity: the behaviour policy explores all evaluated actions; The environment satisfies the assumed (Markov) dynamics. Pre-conditions: Logged trajectories (states, actions, rewards) from a known or estimable behaviour policy. Failure modes: Poor behaviour-policy coverage -- the target policy queries unseen state-action regions -> Use offline-safe / pessimistic methods and report effective sample size of the importance weights. Alternatives: sp.offline_safe_policy, sp.policy_value. Typical minimum N: 1000.",
-    "input_schema": {
-      "properties": {
-        "confounding_strength": {
-          "default": 0.5,
-          "description": "Coefficient of the hidden variable. It moves the action and the reward in ``'confounded_bandit'`` and ``'confounded_targeting'``, only the reward in ``'confounded_dosage'`` and ``'confounded_pricing'``, and has no effect in ``'confounded_routing'``.",
-          "type": "number"
-        },
-        "n_episodes": {
-          "default": 1000,
-          "description": "Number of episodes.",
-          "type": "integer"
-        },
-        "name": {
-          "default": "confounded_bandit",
-          "description": "'confounded_targeting', 'confounded_routing'}",
-          "type": "string"
-        },
-        "seed": {
-          "default": 0,
-          "description": "Seed of the simulation.",
-          "type": "integer"
-        }
-      },
-      "required": [],
-      "type": "object"
-    },
-    "name": "causal_rl_benchmark"
   },
   {
     "description": "Causal survival forest (Cui et al. 2023; grf::causal_survival_forest): heterogeneous effects on right-censored outcomes -- RMST or survival-probability difference at a horizon -- under unconfoundedness and conditionally independent censoring. Nuisance survival and censoring curves come from out-of-bag survival forests on [X, W]; the censoring-robust scores follow grf's discretisation exactly (T2 on the score map), with doubly-robust averages and BLPs. Validation: certified parity evidence. Assumptions: unconfoundedness given X; censoring independent of T given (X, W); positivity of treatment and of remaining uncensored up to the horizon. Pre-conditions: binary treatment; events before the horizon; censoring survival positive up to the horizon. Failure modes: DataInsufficient: censoring survival ... is zero -> Choose a shorter horizon; MethodIncompatibility: treat must be binary -> Encode a binary treatment. Alternatives: sp.survival_forest, sp.cox, sp.ltmle_survival. Typical minimum N: 1000.",
@@ -10895,7 +10864,7 @@
     "name": "constrained_factor"
   },
   {
-    "description": "DiD with continuous treatment intensity. Four modes: (i) 'twfe' TWFE with dosexpost interaction; (ii) 'att_gt' dose-quantile group-time ATT versus the untreated (dose=0) arm with bootstrap SE (heuristic); (iii) 'dose_response' local-linear regression of DeltaY=Y_post-Y_pre on baseline dose; (iv) 'cgs' Callaway-Goodman-Bacon-Sant'Anna (2024) ATT(d|g,t) MVP -- 2-period design, OR only, bootstrap SE, [formulas unverified] markers on paper formulas. Full CGS parity (cohort aggregation, DR/IPW, analytical IF variance) is on the roadmap -- see docs/rfc/continuous_did_cgs.md. Validation: certified evidence with scoped limitations. Known limitations: method='cgs' is an MVP -- 2-period design, OR only, bootstrap SE; full CGS parity (cohort aggregation, DR/IPW, analytical IF variance) is on the roadmap (see docs/rfc/continuous_did_cgs.md). Other modes (twfe / att_gt / dose_response) are stable. Do NOT use when: a paper-faithful continuous-treatment ATT(d|g,t) is required -- this is a heuristic family; use sp.cgs_continuous_did. Cost: method='att_gt' / 'dose_response' bootstrap n_boot fits. Assumptions: Parallel trends in potential outcomes across dose levels; No anticipation of treatment; S...",
+    "description": "DiD with continuous treatment intensity. Three modes: (i) 'twfe' TWFE with dosexpost interaction; (ii) 'att_gt' dose-quantile group-time ATT versus the untreated (dose=0) arm with bootstrap SE (heuristic); (iii) 'dose_response' local-linear regression of DeltaY=Y_post-Y_pre on baseline dose. The Callaway, Goodman-Bacon and Sant'Anna (2024) estimator is sp.cgs_continuous_did, compared with R contdid. Validation: certified evidence with scoped limitations. Known limitations: method='att_gt' and 'dose_response' are only heuristics for a first look; for the estimands of Callaway, Goodman-Bacon and Sant'Anna (2024) use sp.cgs_continuous_did. Do NOT use when: a paper-faithful continuous-treatment ATT(d|g,t) is required -- this is a heuristic family; use sp.cgs_continuous_did. Cost: method='att_gt' / 'dose_response' bootstrap n_boot fits. Assumptions: Parallel trends in potential outcomes across dose levels; No anticipation of treatment; Strong parallel trends (CGS 2024) required for ATT(d|g,t) interpretation in att_gt mode. Pre-conditions: panel data with unit x time x outcome x continuous dose; at least one unit with dose == 0 acts as untreated control (or the lowest dose quantile is u...",
     "input_schema": {
       "properties": {
         "alpha": {
@@ -10938,8 +10907,7 @@
           "enum": [
             "att_gt",
             "twfe",
-            "dose_response",
-            "cgs"
+            "dose_response"
           ],
           "type": "string"
         },
@@ -17630,11 +17598,6 @@
           "description": "Significance level for confidence intervals and tests.",
           "type": "number"
         },
-        "binary_treatment": {
-          "default": false,
-          "description": "**Deprecated.** Previously routed binary D through a classifier path that mixed within-demeaned features with raw {0,1} labels -- the resulting propensity had no clean interpretation as :math:`E[\\tilde D_{it} \\mid \\tilde X_{it}]`. The flag is now",
-          "type": "boolean"
-        },
         "covariates": {
           "description": "Covariate columns X_it",
           "items": {
@@ -18314,7 +18277,7 @@
           "x-statspai-role": "column"
         },
         "treat": {
-          "description": "Binary 0/1 treatment-group indicator, constant within a unit. Not the unit identifier (that is id=). A column without exactly two values is refused. The old keyword group= still works with a DeprecationWarning (removed no earlier than 1.42); elsewhere in the DiD family group= is the unit id.",
+          "description": "Binary 0/1 treatment-group indicator, constant within a unit. Not the unit identifier (that is id=). A column without exactly two values is refused. The keyword was group= until 2.0.",
           "type": "string",
           "x-aliases": [
             "dname"
@@ -20723,67 +20686,6 @@
     "name": "fama_macbeth"
   },
   {
-    "description": "Run FCI. Returns a :class:`FCIResult` with the learned PAG. Validation: certified parity evidence. Assumptions: Causal Markov condition and faithfulness (PC/GES/FCI); Causal sufficiency for PC/GES (no latent confounders); FCI relaxes this; Acyclicity; LiNGAM additionally assumes a linear non-Gaussian model. Pre-conditions: Constraint-/score-based discovery needs i.i.d. observational data with enough samples for reliable conditional-independence tests; Invariance-based discovery (ICP) needs data labelled by environment / intervention. Failure modes: Unstable skeleton / many undirected edges -- faithfulness or sample size is the likely culprit -> Increase the sample, relax the CI-test threshold, or switch to FCI if latent confounders are plausible. Alternatives: sp.pc_algorithm, sp.ges, sp.lingam. Typical minimum N: 500.",
-    "input_schema": {
-      "properties": {
-        "alpha": {
-          "default": 0.05,
-          "description": "Significance level for CI tests.",
-          "type": "number"
-        },
-        "ci_options": {
-          "description": "Options of ``ci_test='kci'``, as in :func:`sp.kci_test`: ``width``, ``method`` ('gamma' or 'spectral'), ``n_null``, ``seed``.",
-          "type": "object"
-        },
-        "ci_test": {
-          "default": "fisherz",
-          "description": "Conditional independence test, default ``'fisherz'``, the same ones as :func:`sp.pc_algorithm`. ``'fisherz'`` is the partial-correlation test for numeric columns; ``'kci'`` the kernel test (:func:`sp.kci_test`) for numeric columns with relations of any form; ``'chi-square'`` / ``'g-test'`` / ``'cressie-read'`` cross-tabulate categorical columns (at most 20 levels each), summing Pearson's statistic, the likelihood ratio or the power divergence with exponent 2/3 over the strata of the conditioning set with degrees of freedom counted from the levels present in each stratum (``bnlearn``'s ``\"x2-adf\"`` / ``\"mi-adf\"``). Aliases: ``'chi2'`` / ``'chisq'`` and ``'g2'`` / ``'gsq'``.",
-          "enum": [
-            "fisherz",
-            "kci",
-            "chi-square",
-            "g-test",
-            "cressie-read"
-          ],
-          "type": "string"
-        },
-        "forbidden": {
-          "description": "Background knowledge, as in :func:`sp.pc_algorithm`: pairs that must not be adjacent (either order). They are absent from the start, are never tested, and have no separating set, so they orient no collider. ``pcalg::fci(fixedGaps = )``.",
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "max_cond_size": {
-          "description": "Max size of conditioning set.",
-          "type": "integer"
-        },
-        "possible_dsep": {
-          "default": true,
-          "description": "Run the Possible-D-SEP pass, which FCI needs to be correct when there are latent common causes: without it an edge can survive that no subset of either node's neighbours separates but a larger set does. ``False`` keeps the PC skeleton, which is faster on wide data and is what this function returned before 1.39.",
-          "type": "boolean"
-        },
-        "required": {
-          "description": "Background knowledge: ``(a, b)`` means ``a -> b``, i.e. ``a`` is an ancestor of ``b`` and ``b`` is not an ancestor of ``a``. The edge is never removed (``pcalg::fci(fixedEdges = )``), and its tail at ``a`` and arrowhead at ``b`` are written after the colliders and before Zhang's rules, which then propagate them. A pair in both lists counts as required. A collider that put an arrowhead at ``a`` is overruled and listed in ``orientation_conflicts``.",
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "variables": {
-          "description": "Columns to use. Defaults to all numeric columns under ``ci_test='fisherz'`` or ``'kci'`` and to all columns under the categorical tests.",
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        }
-      },
-      "required": [],
-      "type": "object"
-    },
-    "name": "fci"
-  },
-  {
     "description": "Counterfactual estimators for time-series cross-sectional data (Liu, Wang and Xu 2024): impute the untreated potential outcome of every treated unit-period from a model fitted on untreated cells only -- two-way fixed effects ('fe', the imputation estimator), interactive fixed effects with r factors ('ife'), or nuclear-norm matrix completion ('mc') -- and average Y - Y(0) over treated cells, with the ATT path by relative period. Native port of the R package fect; handles staggered adoption, many treated units, unbalanced panels and treatment reversals. Validation: certified evidence with scoped limitations. Known limitations: Inference is resampling-only (unit bootstrap or jackknife on request); the default returns point estimates only; cv=True selects r / lam over random holdout folds, so the selection is reproducible only with a fixed random_state; cross-language parity covers only fits at a user-supplied r / lam (the selector is checked by per-fold score equality with fect and a stochastic screen of the selection, not an equivalence test). Do NOT use when: the treated units have fewer than min_t0 untreated periods -- they are dropped and the ATT no longer describes the treated g...",
     "input_schema": {
       "properties": {
@@ -22570,11 +22472,6 @@
           "type": "integer",
           "x-statspai-source": "signature"
         },
-        "n_mc": {
-          "description": "Not used. .. deprecated:: 1.64.0 Formerly the number of simulated mediator values. The integral is now exact, so there is nothing to simulate; passing a value gives a ``DeprecationWarning``.",
-          "type": "integer",
-          "x-statspai-source": "signature"
-        },
         "outcome_model": {
           "default": "by_arm",
           "description": "E[Y | D, M]: a regression per arm, or one pooled regression without D-by-M interaction (the linear two-stage front door)",
@@ -24319,21 +24216,6 @@
       "type": "object"
     },
     "name": "german_reunification"
-  },
-  {
-    "description": "Greedy Equivalence Search. Validation: certified parity evidence. Assumptions: Causal Markov condition and faithfulness (PC/GES/FCI); Causal sufficiency for PC/GES (no latent confounders); FCI relaxes this; Acyclicity; LiNGAM additionally assumes a linear non-Gaussian model. Pre-conditions: Constraint-/score-based discovery needs i.i.d. observational data with enough samples for reliable conditional-independence tests; Invariance-based discovery (ICP) needs data labelled by environment / intervention. Failure modes: Unstable skeleton / many undirected edges -- faithfulness or sample size is the likely culprit -> Increase the sample, relax the CI-test threshold, or switch to FCI if latent confounders are plausible. Alternatives: sp.pc_algorithm, sp.fci, sp.lingam. Typical minimum N: 500.",
-    "input_schema": {
-      "properties": {
-        "max_iter": {
-          "default": 500,
-          "description": "Maximum number of operators applied (forward insertions plus backward deletions). A search cut short warns.",
-          "type": "integer"
-        }
-      },
-      "required": [],
-      "type": "object"
-    },
-    "name": "ges"
   },
   {
     "description": "Doubly-robust scores behind a forest's average effect (grf::get_scores): AIPW for causal and multi-arm forests, compliance-weighted for instrumental forests, censoring-adjusted for causal survival forests. Their mean is the average effect; use them for custom averages, subgroup contrasts or policy values. Validation: certified parity evidence. Assumptions: the forest's nuisances are consistent. Pre-conditions: forest with doubly-robust scores. Failure modes: MethodIncompatibility: has no doubly-robust scores -> Prediction forests have no causal scores. Alternatives: sp.best_linear_projection, sp.policy_tree.",
@@ -27427,35 +27309,6 @@
     "name": "honest_did_from_result"
   },
   {
-    "description": "Half-sample spread of the mean CATE prediction (deprecated). Validation: certified parity evidence. Assumptions: Unconfoundedness given the covariates; Overlap / positivity; Honesty: separate subsamples are used to choose splits and to estimate effects. Pre-conditions: Covariates, treatment, and outcome with enough data to grow an honest forest. Failure modes: Calibration test rejects -- the forest's heterogeneity is not well calibrated -> Increase the sample / number of trees, or fall back to a doubly-robust learner. Alternatives: sp.dml, sp.auto_cate, sp.tmle. Typical minimum N: 1000.",
-    "input_schema": {
-      "properties": {
-        "X": {
-          "description": "Feature matrix or covariate DataFrame.",
-          "type": "string"
-        },
-        "forest": {
-          "description": "forest parameter ('CausalForest').",
-          "type": "string"
-        },
-        "n_splits": {
-          "default": 25,
-          "description": "Number of random half-sample draws.",
-          "type": "integer"
-        },
-        "seed": {
-          "description": "Random seed for reproducible stochastic steps.",
-          "type": "integer"
-        }
-      },
-      "required": [
-        "forest"
-      ],
-      "type": "object"
-    },
-    "name": "honest_variance"
-  },
-  {
     "description": "Horowitz-Manski (2000) bounds conditioning on covariates. Validation: certified parity evidence. Assumptions: Only weak (set-identifying) assumptions are imposed; the result is an interval, not a point; Lee bounds add monotonicity of selection; Oster's delta adds proportional selection on observed vs. unobserved. Pre-conditions: The data needed for the point-identifying analysis, plus the weakest credible identifying restriction; For Lee bounds: a binary selection/attrition indicator. Failure modes: Bounds are too wide to be informative -> Add a credible auxiliary restriction (monotone treatment response, instrument) to tighten the bounds. Alternatives: sp.oster_delta, sp.lee_bounds, sp.manski_bounds. Typical minimum N: 100.",
     "input_schema": {
       "properties": {
@@ -27782,50 +27635,6 @@
       "type": "object"
     },
     "name": "icc"
-  },
-  {
-    "description": "Possible causal effects of ``x`` on ``y`` under a CPDAG (IDA). Validation: certified parity evidence. Assumptions: Linear-Gaussian structural model: an effect is the coefficient of x in the regression of y on x and a parent set of x; The CPDAG is the true Markov equivalence class (causal sufficiency and faithfulness, as in the discovery step that produced it); The output is a set of possible effects, one per admissible parent set (local) or per DAG (global), not one estimate. Pre-conditions: A CPDAG adjacency (A[i, j] = 1 for i -> j, both entries for an undirected edge) over the data's columns; x and y are different variables. Failure modes: More than 18 undirected edges with method='global' -> Use method='local', which gives the same distinct values; The graph has no consistent DAG extension -> Pass a CPDAG from causal discovery. Alternatives: sp.pc_algorithm, sp.ges, sp.identify. Typical minimum N: 100.",
-    "input_schema": {
-      "properties": {
-        "cpdag": {
-          "description": "CPDAG adjacency with ``A[i, j] = 1`` for ``i -> j`` and both entries for an undirected edge -- the ``'cpdag'`` of ``sp.pc_algorithm`` (the dict itself is accepted) or ``sp.ges``.",
-          "type": "string"
-        },
-        "method": {
-          "default": "local",
-          "description": "``'local'``: one effect per admissible parent set of ``x``. ``'global'``: one effect per DAG in the equivalence class.",
-          "enum": [
-            "local",
-            "global"
-          ],
-          "type": "string"
-        },
-        "names": {
-          "description": "Node names when ``cpdag`` is an array.",
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "x": {
-          "description": "Cause and effect variables.",
-          "type": "string",
-          "x-statspai-role": "column"
-        },
-        "y": {
-          "description": "Cause and effect variables.",
-          "type": "string",
-          "x-statspai-role": "column"
-        }
-      },
-      "required": [
-        "cpdag",
-        "x",
-        "y"
-      ],
-      "type": "object"
-    },
-    "name": "ida"
   },
   {
     "description": "Causal Impact visualization (Google-style 3-panel plot). Failure modes: No detail table. Use causal_impact() result -> Plot the result returned by sp.causal_impact().",
@@ -28241,10 +28050,6 @@
           "description": "Candidate variables per split (grf default ``min(ceil(sqrt(p) + 20), p)``).",
           "type": "integer"
         },
-        "n_bootstrap": {
-          "description": "Ignored. Standard errors now come from the doubly-robust scores.",
-          "type": "string"
-        },
         "n_estimators": {
           "description": "Trees (grf ``num.trees``).",
           "type": "integer"
@@ -28318,10 +28123,9 @@
         },
         "method": {
           "default": "iterative",
-          "description": "Bai's (2009) iterated least squares: alternate principal components of ``Y - Xbeta`` (factors) and least squares of ``Y M_F`` on ``X M_F`` (slopes) until the slopes move by less than ``tol``. ``'pca'`` is accepted for backward compatibility and runs the same algorithm (it always did); it is deprecated.",
+          "description": "Bai's (2009) iterated least squares: alternate principal components of ``Y - Xbeta`` (factors) and least squares of ``Y M_F`` on ``X M_F`` (slopes) until the slopes move by less than ``tol``.",
           "enum": [
-            "iterative",
-            "pca"
+            "iterative"
           ],
           "type": "string"
         },
@@ -29238,11 +29042,7 @@
         },
         "assumption": {
           "default": "monotone_iv",
-          "description": "- ``'monotone_iv'``: Nevo-Rosen A3 and A4, the sharp set above. - ``'less_than_late'``: deprecated. It returned ``Wald +/- |OLS - Wald|``, an interval with no source in the literature that can exclude the true slope under the assumption it was described with; it is kept, unchanged up to rounding, until the next minor release.",
-          "enum": [
-            "monotone_iv",
-            "less_than_late"
-          ],
+          "description": "Nevo-Rosen A3 and A4, which give the sharp set above.",
           "type": "string"
         },
         "controls": {
@@ -29583,10 +29383,6 @@
         },
         "mtry": {
           "description": "Candidate variables per split (grf default ``min(ceil(sqrt(p) + 20), p)``).",
-          "type": "string"
-        },
-        "n_bootstrap": {
-          "description": "Ignored. Standard errors now come from the doubly-robust scores.",
           "type": "string"
         },
         "n_estimators": {
@@ -32067,21 +31863,6 @@
     "name": "lincom"
   },
   {
-    "description": "Fit DirectLiNGAM (Shimizu et al. 2011). Validation: certified parity evidence. Assumptions: Causal Markov condition and faithfulness (PC/GES/FCI); Causal sufficiency for PC/GES (no latent confounders); FCI relaxes this; Acyclicity; LiNGAM additionally assumes a linear non-Gaussian model. Pre-conditions: Constraint-/score-based discovery needs i.i.d. observational data with enough samples for reliable conditional-independence tests; Invariance-based discovery (ICP) needs data labelled by environment / intervention. Failure modes: Unstable skeleton / many undirected edges -- faithfulness or sample size is the likely culprit -> Increase the sample, relax the CI-test threshold, or switch to FCI if latent confounders are plausible. Alternatives: sp.pc_algorithm, sp.fci, sp.ges. Typical minimum N: 500.",
-    "input_schema": {
-      "properties": {
-        "standardize": {
-          "default": true,
-          "description": "Scale each variable to unit variance before the algorithm. The variables are centred either way, so ``adjacency`` (OLS slopes in the original units) does not depend on the column means. Rows with a missing value are dropped.",
-          "type": "boolean"
-        }
-      },
-      "required": [],
-      "type": "object"
-    },
-    "name": "lingam"
-  },
-  {
     "description": "List all available replication datasets and guides.",
     "input_schema": {
       "properties": {},
@@ -32178,138 +31959,6 @@
       "type": "object"
     },
     "name": "ljungbox"
-  },
-  {
-    "description": "Propose a candidate DAG from variable names + domain description. Known limitations: LLM output is a proposal, not evidence -- only a heuristic step: it is not reproducible across model versions or providers, has no numerical evidence, and must be checked against domain knowledge and data (e.g. sp.llm_dag_validate) before it constrains an analysis. Assumptions: LLM-proposed graphs / priors are hypotheses to validate, not statistical identification; Human review or data-driven falsification is required before any causal claim. Pre-conditions: Domain context and a bounded list of candidate variables; A configured, logged LLM provider for reproducibility. Failure modes: Proposals are unstable across runs or include hallucinated variables/edges -> Fix the model release and seed, add constraints, and cross-check with constraint-based discovery. Alternatives: sp.llm_dag_constrained, sp.causal_discovery, sp.dag. Typical minimum N: 1.",
-    "input_schema": {
-      "properties": {
-        "client": {
-          "description": "An LLM client implementing ``.complete(prompt: str) -> str``. If ``None``, use the deterministic heuristic backend.",
-          "type": "string"
-        },
-        "domain": {
-          "default": "",
-          "description": "Free-text domain description (e.g. \"labor economics, education and earnings\"). Helps the LLM but ignored by the heuristic backend.",
-          "type": "string"
-        },
-        "seed": {
-          "default": 0,
-          "description": "Unused. The heuristic is deterministic, and ``seed`` is not passed to ``client``; set sampling options on the client itself. A value other than 0 together with a client warns.",
-          "type": "integer"
-        },
-        "variables": {
-          "description": "Names of variables in the dataset.",
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        }
-      },
-      "required": [
-        "variables"
-      ],
-      "type": "object"
-    },
-    "name": "llm_dag_propose"
-  },
-  {
-    "description": "Propose sensitivity-analysis priors for the substantive setting. Known limitations: LLM output is a proposal, not evidence -- only a heuristic step: it is not reproducible across model versions or providers, has no numerical evidence, and must be checked against domain knowledge and data (e.g. sp.llm_dag_validate) before it constrains an analysis. Assumptions: LLM-proposed graphs / priors are hypotheses to validate, not statistical identification; Human review or data-driven falsification is required before any causal claim. Pre-conditions: Domain context and a bounded list of candidate variables; A configured, logged LLM provider for reproducibility. Failure modes: Proposals are unstable across runs or include hallucinated variables/edges -> Fix the model release and seed, add constraints, and cross-check with constraint-based discovery. Alternatives: sp.llm_dag_constrained, sp.causal_discovery, sp.dag. Typical minimum N: 1.",
-    "input_schema": {
-      "properties": {
-        "client": {
-          "description": "LLM client with ``.complete(prompt: str) -> str``.",
-          "type": "string"
-        },
-        "domain": {
-          "default": "health",
-          "description": "domain parameter (str).",
-          "enum": [
-            "health",
-            "education",
-            "labor",
-            "policy",
-            "marketing"
-          ],
-          "type": "string"
-        },
-        "outcome": {
-          "description": "Outcome variable column name or outcome array.",
-          "type": "string",
-          "x-aliases": [
-            "y"
-          ],
-          "x-canonical": "y",
-          "x-statspai-role": "column"
-        },
-        "treatment": {
-          "description": "Treatment indicator, treatment variable, or treatment array.",
-          "type": "string",
-          "x-aliases": [
-            "treat"
-          ],
-          "x-canonical": "treat",
-          "x-statspai-role": "column"
-        }
-      },
-      "required": [
-        "outcome",
-        "treatment"
-      ],
-      "type": "object"
-    },
-    "name": "llm_sensitivity_priors"
-  },
-  {
-    "description": "Enumerate plausible unobserved confounders for a study. Known limitations: LLM output is a proposal, not evidence -- only a heuristic step: it is not reproducible across model versions or providers, has no numerical evidence, and must be checked against domain knowledge and data (e.g. sp.llm_dag_validate) before it constrains an analysis. Assumptions: LLM-proposed graphs / priors are hypotheses to validate, not statistical identification; Human review or data-driven falsification is required before any causal claim. Pre-conditions: Domain context and a bounded list of candidate variables; A configured, logged LLM provider for reproducibility. Failure modes: Proposals are unstable across runs or include hallucinated variables/edges -> Fix the model release and seed, add constraints, and cross-check with constraint-based discovery. Alternatives: sp.llm_dag_constrained, sp.causal_discovery, sp.dag. Typical minimum N: 1.",
-    "input_schema": {
-      "properties": {
-        "client": {
-          "description": "LLM client with ``.complete(prompt: str) -> str``.",
-          "type": "string"
-        },
-        "domain": {
-          "default": "health",
-          "description": "domain parameter (str).",
-          "enum": [
-            "health",
-            "education",
-            "labor",
-            "policy",
-            "marketing"
-          ],
-          "type": "string"
-        },
-        "outcome": {
-          "description": "Free-text descriptions (used by LLM, ignored by heuristic).",
-          "type": "string",
-          "x-aliases": [
-            "y"
-          ],
-          "x-canonical": "y",
-          "x-statspai-role": "column"
-        },
-        "point_estimate_rr": {
-          "default": 1.5,
-          "description": "Observed risk ratio; suggested E-values are scaled relative to this so the user can read \"to nullify a RR of X you'd need an unobserved RR of Y\".",
-          "type": "number"
-        },
-        "treatment": {
-          "description": "Free-text descriptions (used by LLM, ignored by heuristic).",
-          "type": "string",
-          "x-aliases": [
-            "treat"
-          ],
-          "x-canonical": "treat",
-          "x-statspai-role": "column"
-        }
-      },
-      "required": [
-        "outcome",
-        "treatment"
-      ],
-      "type": "object"
-    },
-    "name": "llm_unobserved_confounders"
   },
   {
     "description": "Linear-model forest (grf::lm_forest): covariate-varying coefficients h_k(x) in Y = c(x) + sum_k h_k(x) W_k, by forest-weighted local least squares of the centred outcome(s) on the centred regressors. Use for varying-coefficient models and continuous multi-dimensional treatments; for mutually exclusive arms use sp.multi_arm_forest. Validation: certified parity evidence. Assumptions: the conditional model is linear in W given X. Pre-conditions: regressors vary conditionally on X. Failure modes: DataInsufficient: coefficient forest left rows without an out-of-bag prediction -> Increase n_estimators. Alternatives: sp.multi_arm_forest, sp.causal_forest. Typical minimum N: 500.",
@@ -40867,57 +40516,6 @@
     "name": "notch"
   },
   {
-    "description": "Learn a DAG from data using NOTEARS (Zheng et al. 2018). Validation: certified parity evidence. Assumptions: Causal Markov condition and faithfulness (PC/GES/FCI); Causal sufficiency for PC/GES (no latent confounders); FCI relaxes this; Acyclicity; LiNGAM additionally assumes a linear non-Gaussian model. Pre-conditions: Constraint-/score-based discovery needs i.i.d. observational data with enough samples for reliable conditional-independence tests; Invariance-based discovery (ICP) needs data labelled by environment / intervention. Failure modes: Unstable skeleton / many undirected edges -- faithfulness or sample size is the likely culprit -> Increase the sample, relax the CI-test threshold, or switch to FCI if latent confounders are plausible. Alternatives: sp.pc_algorithm, sp.fci, sp.ges, sp.lingam. Typical minimum N: 500.",
-    "input_schema": {
-      "properties": {
-        "h_tol": {
-          "default": 1e-08,
-          "description": "Convergence threshold for acyclicity constraint h(W).",
-          "type": "number"
-        },
-        "lambda1": {
-          "default": 0.1,
-          "description": "L1 penalty weight for sparsity. Higher = sparser graph.",
-          "type": "number"
-        },
-        "max_iter": {
-          "default": 100,
-          "description": "Maximum augmented Lagrangian iterations.",
-          "type": "integer"
-        },
-        "random_state": {
-          "default": 42,
-          "description": "Random seed.",
-          "type": "integer",
-          "x-aliases": [
-            "seed"
-          ],
-          "x-canonical": "seed"
-        },
-        "rho_max": {
-          "default": 1e+16,
-          "description": "Maximum penalty parameter rho.",
-          "type": "number"
-        },
-        "variables": {
-          "description": "Column names to use. If None, uses all numeric columns.",
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "w_threshold": {
-          "default": 0.3,
-          "description": "Threshold for pruning small edge weights. Edges with |W_ij| < w_threshold are removed.",
-          "type": "number"
-        }
-      },
-      "required": [],
-      "type": "object"
-    },
-    "name": "notears"
-  },
-  {
     "description": "Number of seasonal differences a series needs: one while the strength of seasonality of an STL decomposition exceeds 0.64. R forecast::nsdiffs(test='seas'), feasts unitroot_nsdiffs. Validation: certified parity evidence. Failure modes: nsdiffs: non-seasonal data (period=1) have no seasonal difference -> Pass the seasonal period, or use sp.ndiffs. Alternatives: sp.ndiffs, sp.stl.",
     "input_schema": {
       "properties": {
@@ -41020,57 +40618,6 @@
       "type": "object"
     },
     "name": "oaxaca"
-  },
-  {
-    "description": "Best logged action per state subject to a limit on its mean cost. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Assumptions: Sequential ignorability: no unobserved confounders of actions and outcomes; Positivity: the behaviour policy explores all evaluated actions; The environment satisfies the assumed (Markov) dynamics. Pre-conditions: Logged trajectories (states, actions, rewards) from a known or estimable behaviour policy. Failure modes: Poor behaviour-policy coverage -- the target policy queries unseen state-action regions -> Use offline-safe / pessimistic methods and report effective sample size of the importance weights. Alternatives: sp.policy_value. Typical minimum N: 1000.",
-    "input_schema": {
-      "properties": {
-        "action": {
-          "description": "Column names. state and action must be discrete.",
-          "type": "string"
-        },
-        "cost": {
-          "description": "Column names. state and action must be discrete.",
-          "type": "string"
-        },
-        "cost_threshold": {
-          "default": 0.5,
-          "description": "Largest mean cost an action may have in a state.",
-          "type": "number"
-        },
-        "discount": {
-          "default": 0.95,
-          "description": "Unused. Rewards and costs are one-step cell means, so there is nothing to discount. A value other than the default warns.",
-          "type": "number"
-        },
-        "n_iter": {
-          "default": 100,
-          "description": "Unused. The rule is a single pass over the states.",
-          "type": "integer"
-        },
-        "reward": {
-          "description": "Column names. state and action must be discrete.",
-          "type": "string"
-        },
-        "seed": {
-          "default": 0,
-          "description": "Unused. The rule is deterministic.",
-          "type": "integer"
-        },
-        "state": {
-          "description": "Column names. state and action must be discrete.",
-          "type": "string"
-        }
-      },
-      "required": [
-        "action",
-        "cost",
-        "reward",
-        "state"
-      ],
-      "type": "object"
-    },
-    "name": "offline_safe_policy"
   },
   {
     "description": "Ordered logit (proportional odds) model via MLE. Validation: certified parity evidence. Do NOT use when: the goal is a causal treatment effect under unconfoundedness -- use sp.ipw, sp.aipw or sp.match and let the outcome model be a nuisance. Assumptions: The link function (logistic / normal / complementary log-log) and the index form are correctly specified; coefficients are index weights, not marginal effects; Observations are independent conditional on covariates, or the dependence is declared through cluster= / the random-effects structure; No perfect separation: every outcome category occurs at every level of each discrete covariate. Pre-conditions: Outcome is coded as integers (0/1, ordered levels, or category ids), not as floats or strings; Each outcome category has enough cases (rule of thumb: >= 10 events per estimated coefficient). Failure modes: ConvergenceWarning / coefficients drifting to +/-inf -> Quasi-complete separation: drop or coarsen the separating covariate, or use a penalised (Firth-type) or linear-probability specification; Coefficients reported but the question is about effects on the probability scale -> Report average marginal effects with sp.margins rathe...",
@@ -43352,31 +42899,6 @@
     "name": "parallel_trends_robustness"
   },
   {
-    "description": "Partial-correlation p-value for H0: ``X Y | Z``. Validation: certified parity evidence.",
-    "input_schema": {
-      "properties": {
-        "Z": {
-          "description": "Conditioning variables. ``None`` or an empty array gives the marginal (Pearson) test.",
-          "type": "string"
-        },
-        "x": {
-          "description": "The two variables being tested.",
-          "type": "string"
-        },
-        "y": {
-          "description": "The two variables being tested.",
-          "type": "string"
-        }
-      },
-      "required": [
-        "x",
-        "y"
-      ],
-      "type": "object"
-    },
-    "name": "partial_corr_pvalue"
-  },
-  {
     "description": "Partial identification of ATE -- article alias for the ``bounds`` module. Validation: certified parity evidence. Assumptions: Only weak (set-identifying) assumptions are imposed; the result is an interval, not a point; Lee bounds add monotonicity of selection; Oster's delta adds proportional selection on observed vs. unobserved. Pre-conditions: The data needed for the point-identifying analysis, plus the weakest credible identifying restriction; For Lee bounds: a binary selection/attrition indicator. Failure modes: Bounds are too wide to be informative -> Add a credible auxiliary restriction (monotone treatment response, instrument) to tighten the bounds. Alternatives: sp.oster_delta, sp.lee_bounds, sp.manski_bounds. Typical minimum N: 100.",
     "input_schema": {
       "properties": {
@@ -43512,71 +43034,6 @@
     "name": "pate"
   },
   {
-    "description": "Learn causal structure using the PC algorithm. Validation: certified parity evidence. Assumptions: Causal Markov condition and faithfulness (PC/GES/FCI); Causal sufficiency for PC/GES (no latent confounders); FCI relaxes this; Acyclicity; LiNGAM additionally assumes a linear non-Gaussian model. Pre-conditions: Constraint-/score-based discovery needs i.i.d. observational data with enough samples for reliable conditional-independence tests; Invariance-based discovery (ICP) needs data labelled by environment / intervention. Failure modes: Unstable skeleton / many undirected edges -- faithfulness or sample size is the likely culprit -> Increase the sample, relax the CI-test threshold, or switch to FCI if latent confounders are plausible. Alternatives: sp.fci, sp.ges, sp.lingam. Typical minimum N: 500.",
-    "input_schema": {
-      "properties": {
-        "alpha": {
-          "default": 0.05,
-          "description": "Significance level for conditional independence tests. Lower alpha = sparser graph (fewer edges).",
-          "type": "number"
-        },
-        "ci_options": {
-          "description": "Options of ``ci_test='kci'``, as in :func:`sp.kci_test`: ``width``, ``method`` ('gamma' or 'spectral'), ``n_null``, ``seed``.",
-          "type": "object"
-        },
-        "ci_test": {
-          "default": "fisherz",
-          "description": "Conditional independence test, default ``'fisherz'``. The spellings of gCastle and causal-learn are accepted as aliases: ``'chi2'`` / ``'chisq'`` for ``'chi-square'``, ``'g2'`` / ``'gsq'`` for ``'g-test'``; the result reports the canonical name. - ``'fisherz'``: partial correlation, for numeric columns with linear relations. - ``'kci'``: the kernel test of [@zhang2011kernel] (:func:`sp.kci_test`), for numeric columns with relations of any form. One test costs of the order of ``n**3``: seconds in all for a few hundred rows, minutes for a few thousand. - ``'chi-square'`` / ``'g-test'`` / ``'cressie-read'``: for categorical columns. Pearson's statistic (or the likelihood ratio, or the power divergence with exponent 2/3 of [@cressie1984multinomial]) is summed over the strata of the conditioning set, with degrees of freedom counted from the levels present in each stratum (``bnlearn``'s ``\"x2-adf\"`` / ``\"mi-adf\"``). An independence no stratum can test is not rejected, so with little data per stratum edges are removed for lack of evidence: keep ``max_cond_size`` small on small samples.",
-          "enum": [
-            "fisherz",
-            "kci",
-            "chi-square",
-            "g-test",
-            "cressie-read"
-          ],
-          "type": "string"
-        },
-        "collider_conflict": {
-          "default": "first",
-          "description": "Which collider decides when two of them claim one edge in opposite directions, which a finite sample can produce and a faithful distribution cannot. ``'first'`` keeps the orientation of the collider met first in column order. ``'last'`` lets a later collider overwrite an earlier one, which is what ``pcalg::pc`` does by default: with it the CPDAG equals pcalg's edge for edge on the 24 small-sample reference cases of ``tests/reference_parity/test_pc_pcalg_parity.py``, 14 of which have such clashes. Neither choice is more right; the clashes are listed in ``orientation_conflicts`` under both, and a graph with any is one the sample contradicts itself about. Without clashes the two give the same graph.",
-          "enum": [
-            "first",
-            "last"
-          ],
-          "type": "string"
-        },
-        "forbidden": {
-          "description": "Background knowledge: edges that must NOT appear in the final graph (treated as undirected -- both ``(a, b)`` and ``(b, a)`` are forbidden when either is given). A pair that names no variable of the analysis is ignored with a warning, also in ``required``. The skeleton phase keeps these absent regardless of CI test outcomes. The pair is not tested, so it has no separating set and orients no collider; ``pcalg::pc(fixedGaps=)`` takes every common neighbour of such a pair for a collider, also in a chain.",
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "max_cond_size": {
-          "description": "Maximum conditioning set size. If None, goes up to d-2.",
-          "type": "integer"
-        },
-        "required": {
-          "description": "Background knowledge: directed edges ``a -> b`` that must appear in the CPDAG. The skeleton phase preserves them regardless of CI rejection, and the orientation phase pins their direction and draws its consequences with Meek's four rules, as ``pcalg::addBgKnowledge`` does.",
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "variables": {
-          "description": "Column names to use. If None: all numeric columns under ``ci_test='fisherz'``, all columns under the categorical tests.",
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        }
-      },
-      "required": [],
-      "type": "object"
-    },
-    "name": "pc_algorithm"
-  },
-  {
     "description": "Cross-sectional dependence tests for panels: Pesaran CD, Breusch-Pagan LM, scaled and bias-corrected scaled LM, average correlations, and local CD with a weight matrix (plm::pcdtest). Validation: certified parity evidence. Assumptions: Null of no cross-sectional correlation; Each pair of units shares at least two periods. Alternatives: sp.cortab, sp.cips.",
     "input_schema": {
       "properties": {
@@ -43701,50 +43158,6 @@
       "type": "object"
     },
     "name": "pci_mtp"
-  },
-  {
-    "description": "PCMCI causal discovery for stationary time-series. Validation: certified parity evidence. Assumptions: Causal Markov condition and faithfulness (PC/GES/FCI); Causal sufficiency for PC/GES (no latent confounders); FCI relaxes this; Acyclicity; LiNGAM additionally assumes a linear non-Gaussian model. Pre-conditions: Constraint-/score-based discovery needs i.i.d. observational data with enough samples for reliable conditional-independence tests; Invariance-based discovery (ICP) needs data labelled by environment / intervention. Failure modes: Unstable skeleton / many undirected edges -- faithfulness or sample size is the likely culprit -> Increase the sample, relax the CI-test threshold, or switch to FCI if latent confounders are plausible. Alternatives: sp.pc_algorithm, sp.fci, sp.ges, sp.lingam. Typical minimum N: 500.",
-    "input_schema": {
-      "properties": {
-        "ci_test": {
-          "description": "Custom CI test ``(x, y, Z) -> p_value``. Defaults to :func:`partial_corr_pvalue`, the Fisher z test. ``tigramite``'s ``ParCorr`` refers the same partial correlation to a t distribution with ``n - dim(Z) - 2`` degrees of freedom; pass that test here to reproduce its p-values. Candidates are ranked by absolute partial correlation whatever the test.",
-          "type": "number"
-        },
-        "max_conds_dim": {
-          "description": "Hard cap on the conditioning-set size during PC1. ``None`` means no cap (the algorithm stops automatically when fewer candidates than conditions remain).",
-          "type": "integer"
-        },
-        "mci_alpha": {
-          "description": "Significance threshold for the final MCI adjacency. Defaults to ``pc_alpha``.",
-          "type": "number"
-        },
-        "pc_alpha": {
-          "default": 0.05,
-          "description": "Significance threshold used during the PC1 selection stage.",
-          "type": "number"
-        },
-        "tau_max": {
-          "default": 3,
-          "description": "Maximum lag to consider for parent candidates.",
-          "type": "integer"
-        },
-        "variables": {
-          "description": "Columns to use. Defaults to all columns.",
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "verbose": {
-          "default": false,
-          "description": "verbose parameter (bool).",
-          "type": "boolean"
-        }
-      },
-      "required": [],
-      "type": "object"
-    },
-    "name": "pcmci"
   },
   {
     "description": "Performance table of return series: annualised return and volatility, Sharpe, Sortino, Omega and Calmar ratios, maximum and average drawdown, ulcer and pain index, VaR and expected shortfall, and against a benchmark alpha, beta, tracking error, information ratio and capture ratios. R PerformanceAnalytics. Validation: certified parity evidence. Assumptions: Simple returns per period, not log returns and not percentages; Annualising by periods assumes serially uncorrelated returns. Pre-conditions: No missing returns; Rows in time order. Failure modes: Returns in percent: a loss beyond 100 percent cannot be compounded -> Divide the returns by 100, or pass geometric=False; Missing returns in one of the series -> Drop the rows or align the series first. Alternatives: sp.portfolio_risk, sp.value_at_risk. Typical minimum N: 30.",
@@ -46438,13 +45851,6 @@
           },
           "type": "array",
           "x-statspai-role": "columns"
-        },
-        "propensity_bounds": {
-          "description": "Deprecated and ignored. It clipped a propensity score that the estimator no longer uses.",
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
         },
         "treat": {
           "description": "Binary treatment column (0/1).",
@@ -50425,10 +49831,6 @@
         "h": {
           "description": "Use only |x - c| <= h; default 2.5 times the optimal local linear bandwidth",
           "type": "number"
-        },
-        "n_cells": {
-          "description": "Deprecated, ignored since 1.62.0: the curvature is not discretised",
-          "type": "integer"
         },
         "num_bins": {
           "default": 1000,
@@ -55634,10 +55036,6 @@
           ],
           "type": "string"
         },
-        "lasso_lambda": {
-          "description": "Deprecated and ignored (a ``DeprecationWarning`` is raised); the weights are norm-bounded, use ``Q`` / ``Q2``.",
-          "type": "number"
-        },
         "outcome": {
           "description": "Outcome variable column name.",
           "type": "string",
@@ -55646,10 +55044,6 @@
           ],
           "x-canonical": "y",
           "x-statspai-role": "column"
-        },
-        "ridge_lambda": {
-          "description": "Deprecated and ignored (a ``DeprecationWarning`` is raised); the weights are norm-bounded, use ``Q`` / ``Q2``.",
-          "type": "number"
         },
         "time": {
           "description": "Time period column name.",
@@ -55974,10 +55368,6 @@
           ],
           "type": "string"
         },
-        "lasso_lambda": {
-          "description": "Deprecated and ignored; see :func:`scest`.",
-          "type": "number"
-        },
         "outcome": {
           "description": "Outcome variable column name.",
           "type": "string",
@@ -56011,10 +55401,6 @@
         "rho_max": {
           "default": 0.2,
           "description": "Upper bound on the data-driven rho.",
-          "type": "number"
-        },
-        "ridge_lambda": {
-          "description": "Deprecated and ignored; see :func:`scest`.",
           "type": "number"
         },
         "seed": {

@@ -105,14 +105,14 @@ def test_did_imputation_normal_call_has_no_role_warning(staggered):
 # ------------------------------------------------------------------------- drdid
 def test_drdid_refuses_a_unit_id_as_treatment(two_period):
     with pytest.raises(sp.MethodIncompatibility, match="must be binary") as e:
-        sp.drdid(two_period, y="y", group="unit", time="post")
+        sp.drdid(two_period, y="y", treat="unit", time="post")
     assert "treat=" in e.value.recovery_hint and "id=" in e.value.recovery_hint
     assert "unit identifier" in str(e.value)
 
 
 def test_drdid_refuses_unit_id_in_both_roles(two_period):
     with pytest.raises(sp.MethodIncompatibility, match="also the id= column"):
-        sp.drdid(two_period, y="y", group="unit", time="post", id="unit")
+        sp.drdid(two_period, y="y", treat="unit", time="post", id="unit")
 
 
 def test_drdid_non_01_coding_runs_with_the_arm_named(two_period):

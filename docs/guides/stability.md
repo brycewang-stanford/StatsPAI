@@ -109,7 +109,7 @@ These are machine-readable through `sp.describe_function(name)["limitations"]` a
 - `hal_tmle`: `variant="projection"` is reserved and raises `NotImplementedError`.
 - `network_exposure`: only `design="bernoulli"` is implemented.
 - `etwfe`: `panel=False` with `cgroup="nevertreated"` is not implemented.
-- `continuous_did`: `method="cgs"` is an MVP without full CGS parity.
+- `continuous_did`: three descriptive modes. The estimator of Callaway, Goodman-Bacon and Sant'Anna (2024) is `sp.cgs_continuous_did`.
 - `did_multiplegt_dyn`: experimental. Effects, placebos, switcher counts, `Av_tot_eff` and the analytic influence-function SEs are pinned to `DIDmultiplegtDYN` / Stata `did_multiplegt_dyn` (Track A 78 and the castle-doctrine reference test); `controls=`, `trends_nonparam=`, `normalized=` and `continuous=` are implemented and pinned to `DIDmultiplegtDYN` 2.3.4 at machine precision (`tests/reference_parity/test_dcdh_options_parity.py`). **Not implemented:** `trends_lin` (an implementation following the reference's documentation does not reproduce its numbers past horizon 0, so it is withheld rather than shipped wrong — see `docs/rfc/multiplegt_dyn.md`), `predict_het`, and the heteroskedastic-weights variant; joint tests come from the cluster bootstrap only.
 
 ## Auditing

@@ -170,7 +170,8 @@ LIMITATIONS_DESCRIPTIVE_ONLY: Dict[str, List[str]] = {
         "the aggregation convention differs",
     ],
     "continuous_did": [
-        "method='cgs' is an MVP",
+        # a first look by design; the estimator is sp.cgs_continuous_did
+        "method='att_gt' and 'dose_response' are only heuristics",
     ],
     "text_treatment_effect": [
         "embedder='sbert' requires the optional sentence-transformers",

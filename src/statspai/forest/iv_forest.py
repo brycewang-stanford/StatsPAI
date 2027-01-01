@@ -43,6 +43,7 @@ import numpy as np
 import pandas as pd
 
 from .._aliases import accepts_aliases
+from .._deprecated_keywords import removed_keywords
 from .._frame_input import accepts_frames
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from . import _grf_engine as engine
@@ -293,6 +294,10 @@ def _compliance_forest(
     return np.asarray(delta, dtype=float)
 
 
+@removed_keywords(
+    removed_in="2.0",
+    n_bootstrap="it had no effect, leave it out",
+)
 @accepts_aliases(
     _strict=True,
     n_trees="n_estimators",
@@ -329,7 +334,6 @@ def iv_forest(
     random_state: Optional[int] = 42,
     n_jobs: int = 1,
     alpha: float = 0.05,
-    n_bootstrap: Optional[int] = None,
 ) -> IVForestResult:
     """
     Instrumental forest: heterogeneous local average treatment effects.
@@ -393,8 +397,6 @@ def iv_forest(
     n_jobs : int, default 1
     alpha : float, default 0.05
         Significance level of the reported interval.
-    n_bootstrap : deprecated
-        Ignored.  Standard errors now come from the doubly-robust scores.
 
     Returns
     -------
@@ -424,14 +426,6 @@ def iv_forest(
     ----------
     [@athey2019generalized], [@aronow2013beyond], [@chernozhukov2022locally]
     """
-    if n_bootstrap is not None:
-        warnings.warn(
-            "iv_forest(n_bootstrap=) is deprecated and ignored: the LATE's "
-            "standard error now comes from the doubly-robust scores, not a "
-            "bootstrap of fixed residuals.",
-            DeprecationWarning,
-            stacklevel=3,
-        )
     alpha = validate_alpha(alpha, _CONTEXT)
     rfw = float(reduced_form_weight)
     if not 0.0 <= rfw <= 1.0:

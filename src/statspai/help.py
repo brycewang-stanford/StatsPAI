@@ -199,7 +199,6 @@ _MODULE_CATEGORY_PREFIXES: List[tuple[str, str]] = [
     ("statspai.nonparametric", "nonparametric"),
     ("statspai.structural", "structural"),
     ("statspai.frontier", "frontier"),
-    ("statspai.causal", "causal"),
     ("statspai.core", "core"),
     # Three-school + frontier modules that previously fell through to
     # the ``other`` bucket.  Specific labels (rather than collapsing

@@ -3,9 +3,9 @@
 Part of the core-module ≥95% coverage initiative (see
 ``.coverage_campaign/CAMPAIGN.md``). These tests drive the ``method=`` branches
 in ``statspai/iv/__init__.py`` that ``test_iv_dispatcher.py`` does not cover —
-``jive_mw``, ``many_weak_ar``, ``lasso``, ``post_lasso``, ``mte``,
+``jive_mw``, ``many_weak_ar``, ``lasso``, ``mte``,
 ``ivmte_bounds``, ``plausibly_exog_uci/ltz`` — and, transitively, the underlying
-estimator modules (``many_weak.py``, ``post_lasso.py``, ``mte.py``,
+estimator modules (``many_weak.py``, ``mte.py``,
 ``ivmte_lp.py``, ``plausibly_exogenous.py``).
 
 Each test asserts a *real* property of the returned result, not just that the
@@ -127,21 +127,6 @@ def test_route_lasso(iv_data):
     beta_d = float(res.params["d"])
     assert np.isfinite(beta_d)
     assert abs(beta_d - 2.0) < 1.0
-
-
-def test_route_post_lasso(iv_data):
-    res = sp.iv(
-        method="post_lasso",
-        data=iv_data,
-        y="y",
-        endog="d",
-        instruments=["z1", "z2", "z3"],
-        exog=["x1"],
-    )
-    assert res is not None
-    pt = _point(res)
-    assert pt is not None and np.isfinite(pt)
-    assert abs(pt - 2.0) < 1.0
 
 
 # ─── MTE / IVMTE bounds (binary treatment) ──────────────────────────────

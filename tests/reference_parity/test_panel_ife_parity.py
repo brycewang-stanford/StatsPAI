@@ -129,13 +129,6 @@ def test_first_order_condition_holds():
         assert abs(np.sum(P(v) * (E @ MF))) < 1e-8
 
 
-def test_pca_method_is_deprecated_and_identical():
-    a = _fit()
-    with pytest.warns(DeprecationWarning):
-        b = _fit(method="pca")
-    np.testing.assert_array_equal(a.params.values, b.params.values)
-
-
 def test_unbalanced_panel_drops_units_loudly():
     d = D[~((D["unit"] == 3) & (D["period"] == 7))]
     with pytest.warns(RuntimeWarning, match="dropping 1 of 40 units"):

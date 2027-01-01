@@ -290,7 +290,7 @@ def _two_by_two(seed=0, n=400):
 
 def test_drdid_guards_and_unit_weights():
     df = _two_by_two()
-    kw = dict(y="y", group="treated", time="post", covariates=["x"])
+    kw = dict(y="y", treat="treated", time="post", covariates=["x"])
     with pytest.raises(MethodIncompatibility, match="trim_level must be in"):
         sp.drdid(df, trim_level=0.0, **kw)
     plain = sp.drdid(df, **kw)
@@ -308,7 +308,7 @@ def test_drdid_panel_missing_weight_column_is_named():
         sp.drdid(
             df,
             y="y",
-            group="treated",
+            treat="treated",
             time="post",
             covariates=["x"],
             id="id",

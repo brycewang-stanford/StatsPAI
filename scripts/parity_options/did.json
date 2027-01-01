@@ -703,13 +703,6 @@
       "evidence": "tests/reference_parity/test_opt27_did_cells_R_parity.py::test_curve_on_a_dose_grid; tests/reference_parity/test_opt27_did_cells_R_parity.py::test_not_yet_treated_units_join_the_comparison"
     }
   },
-  "continuous_did": {
-    "method=cgs": {
-      "status": "known_truth",
-      "reason": "superseded by sp.cgs_continuous_did, which is compared with R contdid; this one is a kernel average of contdid's parameter that no package computes, and warns that it is deprecated",
-      "evidence": "tests/test_continuous_did_cgs.py::TestCGSMVPRecovery::test_acrt_approximates_true_slope"
-    }
-  },
   "did_timevarying_covariates": {
     "never_value": {
       "status": "equals",

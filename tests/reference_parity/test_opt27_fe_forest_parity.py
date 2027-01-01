@@ -316,13 +316,6 @@ def test_training_arrays_can_be_given():
     pd.testing.assert_frame_equal(
         sp.test_calibration(cf), sp.test_calibration(cf, X, Y, T)
     )
-    # honest_variance(X=) is documented to describe the predictions at X: the
-    # spread of half-sample means of fixed numbers is sd / sqrt(n)
-    tau = cf.effect(X[:80])
-    spread = sp.honest_variance(cf, X=X[:80], n_splits=4000, seed=1)
-    assert spread["ate"] == pytest.approx(tau.mean(), rel=1e-12)
-    # 4,000 draws: 1.1 percent of noise
-    assert spread["se"] == pytest.approx(tau.std(ddof=1) / 80**0.5, rel=0.05)
     with pytest.raises(sp.exceptions.StatsPAIError):
         sp.rate(cf, X[::-1], Y, T, priorities=prio)
 

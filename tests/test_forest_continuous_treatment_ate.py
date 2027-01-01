@@ -22,7 +22,6 @@ import numpy as np
 import pytest
 
 import statspai as sp
-from statspai.exceptions import AssumptionWarning
 
 
 @pytest.fixture(scope="module")
@@ -30,15 +29,13 @@ def card():
     return sp.datasets.card_1995()
 
 
-def _forest(data, treatment, *, discrete, split_rule="grf"):
-    kwargs = {} if split_rule == "grf" else {"split_rule": "legacy"}
+def _forest(data, treatment, *, discrete):
     return sp.causal_forest(
         f"lwage ~ {treatment} | exper + black + south + smsa",
         data=data,
         n_estimators=200,
         discrete_treatment=discrete,
         random_state=42,
-        **kwargs,
     )
 
 
@@ -96,32 +93,3 @@ class TestContinuousTreatmentAggregation:
     def test_atc_on_a_continuous_treatment_raises(self, educ_forest):
         with pytest.raises(sp.MethodIncompatibility, match="needs a binary treatment"):
             educ_forest.average_treatment_effect(target_sample="control")
-
-
-class TestLegacyEngineContinuousTreatment:
-    @pytest.fixture(scope="class")
-    def legacy(self, card):
-        with pytest.warns(DeprecationWarning):
-            return _forest(card, "educ", discrete=False, split_rule="legacy")
-
-    def test_legacy_warns_and_falls_back_to_plug_in(self, legacy):
-        with pytest.warns(AssumptionWarning, match="requires a binary treatment"):
-            payload = legacy.average_treatment_effect()
-        assert payload["method"] == "plug_in"
-        assert payload["plug_in_reason"] == "non_binary_treatment"
-
-    def test_legacy_estimate_tracks_the_mean_cate(self, legacy, card):
-        mean_cate = float(np.mean(legacy.effect(card)))
-        with pytest.warns(AssumptionWarning):
-            payload = legacy.average_treatment_effect()
-        assert payload["estimate"] == pytest.approx(mean_cate, rel=1e-10)
-        assert abs(payload["estimate"]) < 1.0
-
-    def test_legacy_printed_effect_labels_the_descriptive_standard_error(self, legacy):
-        with pytest.warns(AssumptionWarning):
-            effect = legacy.ate()
-        assert "descriptive SE" in str(effect)
-
-    def test_legacy_treated_target_raises(self, legacy):
-        with pytest.raises(sp.MethodIncompatibility, match="needs a binary treatment"):
-            legacy.average_treatment_effect(target_sample="treated")

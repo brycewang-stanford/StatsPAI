@@ -54,6 +54,7 @@ import numpy as np
 import pandas as pd
 
 from .._deferred import optimize, stats
+from .._deprecated_keywords import removed_keywords
 from .._input_validation import check_columns
 from ..core._units import binary_scale
 from ..core.results import CausalResult
@@ -205,6 +206,10 @@ def _project(xc: np.ndarray, n: np.ndarray, gamma: np.ndarray) -> np.ndarray:
 # --------------------------------------------------------------------
 
 
+@removed_keywords(
+    removed_in="2.0",
+    n_cells="it had no effect, leave it out",
+)
 def rd_optimized(
     data: pd.DataFrame,
     y: str,
@@ -218,7 +223,6 @@ def rd_optimized(
     h: Optional[float] = None,
     sigma2: Optional[float] = None,
     num_bins: Optional[int] = 1000,
-    n_cells: Optional[int] = None,
     alpha: float = 0.05,
 ) -> CausalResult:
     """
@@ -266,9 +270,6 @@ def rd_optimized(
         grouped into that many equal-width bins and units in a bin share
         a weight (``None``: never). The reported bias and standard error are
         computed from the unit-level data in either case.
-    n_cells : int, optional
-        Ignored since 1.62.0 (with a ``DeprecationWarning``): the least
-        favourable curvature is no longer approximated on a mesh.
     alpha : float, default 0.05
 
     Returns
@@ -330,13 +331,6 @@ def rd_optimized(
     if not 0 < alpha < 1:
         raise MethodIncompatibility(
             f"sp.rd_optimized: alpha must be in (0, 1); got {alpha!r}."
-        )
-    if n_cells is not None:
-        warnings.warn(
-            "rd_optimized: n_cells has no effect since 1.62.0 (the curvature "
-            "is not discretised) and will be removed.",
-            DeprecationWarning,
-            stacklevel=2,
         )
     cols = [y, x] + ([fuzzy] if fuzzy is not None else [])
     check_columns(data, {"y": y, "x": x, "fuzzy": fuzzy}, function="sp.rd_optimized")

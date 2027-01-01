@@ -261,9 +261,9 @@ def test_formula_works_on_drdid_too():
     long = pd.read_csv(Path(__file__).parent / "_fixtures" / "drdid_family_long.csv")
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        by_list = sp.drdid(long, y="y", group="D", time="post", covariates=["x1", "x2"])
+        by_list = sp.drdid(long, y="y", treat="D", time="post", covariates=["x1", "x2"])
         by_formula = sp.drdid(
-            long, y="y", group="D", time="post", covariates="~ x1 + x2"
+            long, y="y", treat="D", time="post", covariates="~ x1 + x2"
         )
     assert by_formula.estimate == pytest.approx(by_list.estimate, rel=_RTOL)
     assert by_formula.se == pytest.approx(by_list.se, rel=_RTOL)

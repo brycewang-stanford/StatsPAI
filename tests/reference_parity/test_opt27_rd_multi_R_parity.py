@@ -277,15 +277,6 @@ def test_optimized_bins_converge_to_the_unbinned_programme():
     assert gaps[0] > gaps[1] > gaps[2] and gaps[2] < 1e-3
 
 
-def test_optimized_cells_have_no_effect_and_say_so():
-    d = D.dropna(subset=["y"])
-    fixed = dict(M=2.0, sigma2=0.8, h=0.4)
-    with pytest.warns(Warning, match="n_cells has no effect"):
-        a = sp.rd_optimized(d, "y", "x", n_cells=7, **fixed)
-    b = sp.rd_optimized(d, "y", "x", **fixed)
-    assert (a.estimate, a.se) == (b.estimate, b.se)
-
-
 # --- boundary points of sp.rd2d ---------------------------------------------------
 def test_rd2d_grid_is_a_list_of_boundary_points():
     d = D.dropna(subset=["y"]).assign(tx=lambda s: (s.x >= 0).astype(int))

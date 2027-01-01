@@ -156,7 +156,7 @@ def test_drdid_methods_recover_att(method):
     r = sp.drdid(
         df,
         y="y",
-        group="group",
+        treat="group",
         time="time",
         covariates=["x1"],
         method=method,
@@ -173,7 +173,7 @@ def test_drdid_traditional_no_covariates_equals_raw_did():
     means = df.groupby(["group", "time"])["y"].mean()
     raw = (means[(1, 1)] - means[(1, 0)]) - (means[(0, 1)] - means[(0, 0)])
     r = sp.drdid(
-        df, y="y", group="group", time="time", method="trad", n_boot=1, random_state=0
+        df, y="y", treat="group", time="time", method="trad", n_boot=1, random_state=0
     )
     assert abs(_est(r) - raw) < 1e-6
 
@@ -181,7 +181,7 @@ def test_drdid_traditional_no_covariates_equals_raw_did():
 def test_drdid_unknown_method_raises():
     df = _two_by_two()
     with pytest.raises(ValueError, match="method must be"):
-        sp.drdid(df, y="y", group="group", time="time", method="ipw")
+        sp.drdid(df, y="y", treat="group", time="time", method="ipw")
 
 
 # ── twfe_decomposition ──────────────────────────────────────────────────

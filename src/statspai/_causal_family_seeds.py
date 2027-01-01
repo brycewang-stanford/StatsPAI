@@ -491,7 +491,6 @@ CAUSAL_FAMILY_SEEDS: List[Tuple[Dict[str, Any], List[str]]] = [
             "test_calibration",
             "calibration_test",
             "forest_diagnostics",
-            "honest_variance",
         ],
     ),
     (

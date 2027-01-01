@@ -14,7 +14,6 @@ from statspai.forest.forest_inference import (
     average_treatment_effect,
     calibration_test,
     forest_diagnostics,
-    honest_variance,
     rate,
 )
 
@@ -164,36 +163,6 @@ def test_calibration_and_rate_validate_inputs_and_subsamples():
     out_explicit = rate(cf, X=X, Y=Y, T=T, target="autoc", q_grid=5)
     assert out_explicit["estimate"] == out["estimate"]
     assert out["toc_curve"].shape == (5, 2)
-
-
-def test_honest_variance_reports_ci():
-    cf, X, _, _ = _fit_forest()
-    out = honest_variance(cf, X=X, n_splits=10, seed=0)
-    assert "ate" in out
-    assert "ci_low" in out
-    assert "ci_high" in out
-    assert out["ci_low"] <= out["ate"] <= out["ci_high"]
-    # honest_variance ATE/SE/CI ride on the causal forest (not bit-portable
-    # across BLAS backends); assert structure rather than dev-machine goldens.
-    assert np.all(np.isfinite([out["ate"], out["se"], out["ci_low"], out["ci_high"]]))
-    assert out["se"] > 0
-
-
-def test_honest_variance_validates_inputs():
-    cf, X, _, _ = _fit_forest()
-
-    with pytest.raises(MethodIncompatibility, match="fitted"):
-        honest_variance(CausalForest())
-
-    with pytest.raises(MethodIncompatibility, match="n_splits"):
-        honest_variance(cf, X=X, n_splits=1)
-
-    with pytest.raises(MethodIncompatibility) as wrong_shape:
-        honest_variance(cf, X=np.ones((2, 2)), n_splits=2)
-    assert wrong_shape.value.diagnostics["expected_features"] == 3
-
-    with pytest.raises(DataInsufficient, match="at least 2 CATE rows"):
-        honest_variance(cf, X=X[:1], n_splits=2)
 
 
 def test_average_treatment_effect_targets_run():

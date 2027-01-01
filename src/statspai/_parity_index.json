@@ -18956,39 +18956,6 @@
     },
     {
       "additional_tests": [
-        "tests/reference_parity/test_dayone_forest_parity.py",
-        "tests/reference_parity/test_forest_rate_honest_parity.py",
-        "tests/reference_parity/test_ml_causal_R_parity.py",
-        "tests/reference_parity/test_opt27_fe_forest_parity.py"
-      ],
-      "also_verified_by": [
-        "reference_parity"
-      ],
-      "function": "honest_variance",
-      "notes": [
-        "Deprecated function. For a GRF-engine forest with X omitted (what a default sp.causal_forest gives) it returns the AIPW average effect and its influence-function standard error, which is what is compared, on grf's own forest outputs. Its other branch (half-sample spread of fixed predictions, with X supplied or a legacy forest) has no R counterpart and is backed by identities in test_forest_rate_honest_parity.py and test_ml_causal_R_parity.py. Propensity clipping at 0.01 is inert on the fixture (asserted)."
-      ],
-      "reference": "R grf::average_treatment_effect (target.sample='all') with the forest held fixed",
-      "reference_versions": {
-        "R": "R version 4.5.2 (2025-10-31)",
-        "grf": "2.6.1"
-      },
-      "sides": [
-        "py",
-        "R",
-        "Stata"
-      ],
-      "source": "reference_parity_frozen",
-      "status": "bit-exact",
-      "test": [
-        "tests/reference_parity/test_forest_ops_fixed_forest_parity.py",
-        "tests/reference_parity/_fixtures/forest_ops_R.json",
-        "tests/reference_parity/_fixtures/ml_causal_cate.csv"
-      ],
-      "tolerance": "1e-10 relative on the estimate and its standard error (observed 2e-16)"
-    },
-    {
-      "additional_tests": [
         "tests/reference_parity/test_horowitz_manski_parity.py",
         "tests/reference_parity/test_side_s1_te_parity.py"
       ],
@@ -50707,15 +50674,6 @@
       "side": "Stata",
       "status": "reference_numerics",
       "worst": 5.8e-05
-    },
-    "honest_variance": {
-      "compares": "average effect and standard error on the predictions of the command",
-      "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_scores_and_averages_differ_by_the_variance_of_the_treatment",
-      "reason": "The command divides the residual by the sample variance of W - W.hat, also for a binary treatment, where grf and StatsPAI use W.hat (1 - W.hat). With its variance our numbers are its numbers to 1e-9, with ours they are those of R grf (same test).",
-      "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_ate",
-      "side": "Stata",
-      "status": "reference_numerics",
-      "worst": 0.0072
     },
     "horowitz_manski": {
       "compares": "worst-case bounds, binary and continuous outcome",

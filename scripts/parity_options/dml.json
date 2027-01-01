@@ -823,12 +823,6 @@
     }
   },
   "dml_panel": {
-    "binary_treatment=True": {
-      "status": "compared",
-      "reference": "R, composed: fixest::demean, lm by fold, sandwich::vcovCL",
-      "worst": 2e-14,
-      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_panel_weights_and_binary_treatment"
-    },
     "sample_weight": {
       "status": "compared",
       "reference": "R, composed: fixest::demean, lm by fold, sandwich::vcovCL",

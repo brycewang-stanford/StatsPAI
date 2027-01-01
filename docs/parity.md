@@ -13,7 +13,7 @@ sp.parity_summary()           # honest coverage counts
 
 ## The claim
 
-> As of 31 December 2026, 1,213 of the 1,356 estimators in StatsPAI have been compared with a run of R or Stata, and each of the other 143 has a recorded reason. Every difference above one part in a million is explained.
+> As of 31 December 2026, 1,212 of the 1,355 estimators in StatsPAI have been compared with a run of R or Stata, and each of the other 143 has a recorded reason. Every difference above one part in a million is explained.
 
 A comparison covers the data and the options it ran, not every input. That a function has no counterpart rests on a search of SSC, CRAN and the Stata repositories on GitHub on that date. `sp.parity_summary()["claim"]` builds the sentence from the ledgers and returns none while an entry is open.
 
@@ -33,10 +33,10 @@ Read the two evidence kinds separately. Only the first answers "does StatsPAI ag
 
 | evidence kind | grade | functions |
 | --- | --- | ---: |
-| **Compared against an external implementation** | bit-exact | 844 |
+| **Compared against an external implementation** | bit-exact | 843 |
 | | aligned | 394 |
-| | **subtotal** | **1238** |
-| | of which the same numbers (T2) | 1178 |
+| | **subtotal** | **1237** |
+| | of which the same numbers (T2) | 1177 |
 | | of which seed-replicated equivalence (T3, see below) | 59 |
 | | of which a documented disagreement with the reference (T4) | 1 |
 | | of which the reference is composed (see below) | 62 |
@@ -55,10 +55,10 @@ The all-registered denominator understates coverage: it counts result and except
 
 | denominator | cross-language | any evidence | total | cross-lang share |
 | --- | ---: | ---: | ---: | ---: |
-| estimator callables | 1227 | 1354 | 1356 | 90.5% |
+| estimator callables | 1226 | 1353 | 1355 | 90.5% |
 | infrastructure (parity N/A) | 11 | 28 | 267 | 4.1% |
 | result / exception classes | 0 | 10 | 656 | 0.0% |
-| **all registered** | 1238 | 1392 | 2279 | 54.3% |
+| **all registered** | 1237 | 1391 | 2278 | 54.3% |
 
 ### Which software the estimators are compared with
 
@@ -66,10 +66,10 @@ An estimator with both an R and a Stata reference is in both of the first two ro
 
 | reference | estimators | share |
 | --- | ---: | ---: |
-| R | 1187 | 87.5% |
-| Stata | 877 | 64.7% |
-| both R and Stata | 851 | 62.8% |
-| **R or Stata** | 1213 | 89.5% |
+| R | 1186 | 87.5% |
+| Stata | 876 | 64.6% |
+| both R and Stata | 850 | 62.7% |
+| **R or Stata** | 1212 | 89.4% |
 | only another reference (Python, Octave) | 14 | 1.0% |
 
 ### Coverage by estimator family
@@ -78,7 +78,7 @@ Families with zero cross-language rows are the highest-leverage targets when a r
 
 | family | cross-language | any evidence | estimator callables |
 | --- | ---: | ---: | ---: |
-| causal | 343 | 391 | 393 |
+| causal | 333 | 379 | 381 |
 | timeseries | 126 | 127 | 127 |
 | regression | 109 | 110 | 110 |
 | bayes | 78 | 88 | 88 |
@@ -91,12 +91,12 @@ Families with zero cross-language rows are the highest-leverage targets when a r
 | postestimation | 25 | 25 | 25 |
 | decomposition | 25 | 25 | 25 |
 | network | 23 | 24 | 24 |
+| causal_discovery | 19 | 23 | 23 |
 | structural | 14 | 20 | 20 |
 | mendelian | 20 | 20 | 20 |
 | epi | 17 | 18 | 18 |
 | multivariate | 15 | 15 | 15 |
 | power | 15 | 15 | 15 |
-| causal_discovery | 10 | 14 | 14 |
 | survival | 14 | 14 | 14 |
 | frontier | 11 | 14 | 14 |
 | robustness | 6 | 10 | 10 |
@@ -109,10 +109,10 @@ Families with zero cross-language rows are the highest-leverage targets when a r
 | interference | 5 | 6 | 6 |
 | fairness | 4 | 6 | 6 |
 | longitudinal | 2 | 5 | 5 |
+| causal_rl | 2 | 5 | 5 |
 | bartik | 4 | 4 | 4 |
 | other | 3 | 4 | 4 |
 | surrogate | 3 | 3 | 3 |
-| causal_rl | 2 | 3 | 3 |
 | causal_text | 2 | 3 | 3 |
 | assimilation | 3 | 3 | 3 |
 | missing | 3 | 3 | 3 |
@@ -124,7 +124,7 @@ Families with zero cross-language rows are the highest-leverage targets when a r
 | synth | 0 | 1 | 1 |
 | iv | 0 | 1 | 1 |
 
-## bit-exact — 844 functions
+## bit-exact — 843 functions
 
 Machine-tolerance agreement with a named R/Stata reference.
 
@@ -438,7 +438,6 @@ Machine-tolerance agreement with a named R/Stata reference.
 | `histogram` | R graphics::hist (Sturges on pretty breaks, given breaks, right = TRUE / FALSE); Stata twoway__histogram_gen, the engine of histogram (default bins, bin(), width() start(), density / frequency) | Stata 18 MP; R 4.5.2 | breaks and midpoints 1e-13 of scale, counts equal, density heights 1e-12 relative (observed <= 3e-15) | — / — | [`test_nonpar1_smooth_parity.py`](../tests/reference_parity/test_nonpar1_smooth_parity.py) (+6) |
 | `holm` | base R stats::p.adjust(method='holm') | R 4.5.2 | exact (atol 1e-15; observed 0) | — / — | [`test_mht_parity.py`](../tests/reference_parity/test_mht_parity.py) (+1) |
 | `honest_did` | HonestDiD::createSensitivityResults (exact quantile) + closed form at M = 0 | R 4.5.2; HonestDiD 0.2.8 | abs_est<=1e-06, abs_se<=1e-06 | 1.4e-08 / 9.4e-09 | [`10_honest_did.py`](../tests/r_parity/10_honest_did.py) (+2) |
-| `honest_variance` | R grf::average_treatment_effect (target.sample='all') with the forest held fixed | R 4.5.2; grf 2.6.1 | 1e-10 relative on the estimate and its standard error (observed 2e-16) | — / — | [`test_forest_ops_fixed_forest_parity.py`](../tests/reference_parity/test_forest_ops_fixed_forest_parity.py) (+2) |
 | `horowitz_manski` | Stata tebounds 1.8 worst-case bounds (identical estimand for ATE worst-case bounds) | Stata 18; tebounds 1.8 (SJ15-2 st0386) | 1e-12 rel / 1e-15 abs on both bounds | — / — | [`test_teffects_R_parity.py`](../tests/reference_parity/test_teffects_R_parity.py) (+2) |
 | `hpd_interval` | coda::HPDinterval | R 4.5.2; coda 0.19.4.1 | 1e-9 rel at 95 and 80 percent | — / — | [`test_bayes_mcmc_parity.py`](../tests/reference_parity/test_bayes_mcmc_parity.py) (+1) |
 | `huber_location` | R MASS::huber | R 4.5.2; MASS 7.3.65 | location and scale 1e-10 relative (observed 1e-15) | — / — | [`test_inference_dec20_parity.py`](../tests/reference_parity/test_inference_dec20_parity.py) (+2) |
@@ -1881,7 +1880,7 @@ The bar is a relative difference of 1e-6. Every comparison whose stated toleranc
 | `rdrbounds` | — | The bounds are randomisation p-values drawn on both sides, compared within four binomial standard errors at 4,000 draws. The observed statistic behind them is compared through sp.rdsensitivity at 1e-9. | — |
 | `rwtest` | — | A randomisation test: p-values within Monte Carlo error of splm. The observed statistic, which splm does not return, equals plm's local CD tests to 1e-14. | — |
 
-## The other of R and Stata — 941 functions
+## The other of R and Stata — 940 functions
 
 A function compared with only one of the two programs was looked up in the other. Where a command for the same quantity exists it was run. Source: `scripts/parity_second_side/*.json`; `sp.parity_status()` returns the entry under `second_side`.
 
@@ -1889,7 +1888,7 @@ A function compared with only one of the two programs was looked up in the other
 | --- | ---: |
 | `compared`: the second program gives the same numbers | 453 |
 | `convention`: the second program defines the quantity differently, and an argument of ours gives its number | 56 |
-| `reference_numerics`: the gap is the second program's own numerics, shown by a test | 23 |
+| `reference_numerics`: the gap is the second program's own numerics, shown by a test | 22 |
 | `stochastic`: a sampling method: seed distributions agree, the draws cannot | 35 |
 | `alias`: a thin alias, covered by the entry of the function it calls | 13 |
 | `not_comparable`: a command exists, but reports no comparable number | 1 |
@@ -1956,7 +1955,7 @@ A function compared with only one of the two programs was looked up in the other
 | `xtdpdsys` | R | R plm::pgmm(transformation = 'ld') and pdynmc(w.mat = 'identity') | The defaults follow Stata's xtdpdsys (level constant, h(2) one-step weight). plm has no constant and the h(3) weight, pdynmc's identity weight is h(1); with those arguments each package is reproduced. The switch is plm's; pdynmc's is constant=False, h=1. | `constant=False, h=3` |
 | `xtoverid` | R | R plm::phtest(method = 'aux', vcov = vcovHC(method = 'arellano', type = 'HC0')) | plm leaves out the small-sample factor of the clustered variance that Stata's xtoverid and the default apply. | `small_sample=False` |
 
-### Second program: `reference_numerics` — 23 functions
+### Second program: `reference_numerics` — 22 functions
 
 | function | program | reference | why | how to get its number |
 | --- | --- | --- | --- | --- |
@@ -1970,7 +1969,6 @@ A function compared with only one of the two programs was looked up in the other
 | `get_scores` | Stata | grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_get_scores | The command divides the residual by the sample variance of W - W.hat, also for a binary treatment, where grf and StatsPAI use W.hat (1 - W.hat). With its variance our numbers are its numbers to 1e-9, with ours they are those of R grf (same test). | — |
 | `gwr_bandwidth` | Stata | gwr (sg95, STB-46) and its leave-one-out score rebuilt with regress, Stata 18 | gwr's own search stops after a few steps at 150.3, where its score is 0.17% above the minimum; minimising the same score with regress in Stata gives our bandwidth to 6e-7. | `kernel="gaussian_unscaled"` |
 | `honest_did_from_result` | Stata | Stata honestdid 1.3.0 (mcaceresb) | FLCI: the reference minimises the interval length numerically (5.8e-5 relative at worst). C-LF: the least-favourable critical value is simulated on both sides, so an end can move by one grid point. | — |
-| `honest_variance` | Stata | grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_ate | The command divides the residual by the sample variance of W - W.hat, also for a binary treatment, where grf and StatsPAI use W.hat (1 - W.hat). With its variance our numbers are its numbers to 1e-9, with ours they are those of R grf (same test). | — |
 | `moran_residuals` | Stata | spatdiag (sg162, STB-60, Pisati), Stata 18 | spatdiag puts tr(QQ) where the variance of I needs tr(Q (X'X)^-1 X'W'X), Q = (X'X)^-1 X'WX. Doing the same reproduces its z to 1e-10; the unmodified variance agrees with spdep. | — |
 | `rd_bias_aware_fuzzy` | Stata | rdhonest 0.2, m() h() kernel() (Armstrong, Kolesar and coauthors), Stata 18 | rdhonest gives the units ranked second and third from the top of each side one and two neighbours instead of three in the nearest-neighbour variance (SE off by 1.2%). Repeating that reproduces its SE to 1e-9; RDHonest in R agrees with the unmodified one. At the selected bandwidth (2.8e-6 apart) the criterion is no lower in Stata. | — |
 | `rd_discrete` | Stata | Stata rdhonest 0.2 | Only the selected bandwidth differs: rdhonest stops its search early. method="bme" has no Stata command. | — |

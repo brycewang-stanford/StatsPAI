@@ -161,8 +161,6 @@ def test_scores_and_averages_differ_by_the_variance_of_the_treatment(
     forest = _StataForest(d, tau)
     ours = sp.average_treatment_effect(forest)
     close([ours["estimate"], ours["se"]], R["ate"])
-    ours = sp.honest_variance(forest)
-    close([ours["ate"], ours["se"]], R["ate"])
     inputs = dict(Y=d["Y"], T=d["W"], m_hat=d["yh"], e_hat=d["wh"], tau=tau)
     inputs = {k: np.asarray(v, float) for k, v in inputs.items()}
     close(aipw_scores(target="all", **inputs), R["scores"])

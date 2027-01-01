@@ -61,14 +61,7 @@ E. **Continuous-DiD naive-bias contrast** (naive_bias).  With a
    ~3.50 vs truth 0.50); the DiD differences the fixed effect away and
    recovers ``TAU`` within 4 sigma (probed z ~-0.1).  Asserts BOTH.
 
-F. **Continuous-DiD cross-method consistency** (consistency).  The
-   ``method='cgs'`` level ATT averaged over the treated support equals
-   ``TAU * E[D | D>0]`` (probed 2.72 vs 2.77) and the ``cgs`` ACRT(d)
-   derivative recovers the per-unit-dose slope ``TAU`` (probed 0.506) —
-   the level and the slope are tied to the same hand-set ``TAU`` through
-   two different estimands.
-
-G. **Determinism / seed-stability** (determinism).  Both estimators pin
+F. **Determinism / seed-stability** (determinism).  Both estimators pin
    their bootstrap on an explicit seed, so two identical calls return
    bitwise-equal ``estimate`` and ``se`` (probed diff 0.0).
 
@@ -86,11 +79,6 @@ Implementation facts the anchors rely on (cited file:line)
 - ``src/statspai/did/continuous_did.py:171-255`` — ``method='twfe'``
   two-way-demeans ``Y`` and ``dose*post`` then OLS; ``estimate`` is the
   dose x post coefficient = the DiD slope (anchors D, E).
-- ``continuous_did.py:442-624`` — ``method='cgs'`` long-differences each
-  unit, subtracts the dose=0 control mean and reports both the level
-  ``estimate`` (mean ATT over treated support) and
-  ``model_info['acrt_overall']`` (mean derivative of the ATT(d) curve)
-  (anchor F).
 
 References (bib keys verified present in paper.bib via grep)
 ------------------------------------------------------------
@@ -99,9 +87,6 @@ References (bib keys verified present in paper.bib via grep)
   ``sp.dose_response`` implements.
 - Kennedy, Ma, McHugh & Small (2017), JRSS-B 79(4) — doubly-robust
   continuous-treatment effects. [@kennedy2017parametric]
-- Callaway, Goodman-Bacon & Sant'Anna (2024), "Difference-in-Differences
-  with a Continuous Treatment". [@callaway2024difference] — target of
-  ``method='cgs'``.
 - de Chaisemartin & D'Haultfoeuille (2018), "Fuzzy
   Differences-in-Differences". [@dechaisemartin2018fuzzy]
 """
@@ -420,68 +405,7 @@ class TestContinuousDiDNaiveBias:
 
 
 # ---------------------------------------------------------------------------
-# F. Continuous-DiD cross-method consistency (level vs slope).
-# ---------------------------------------------------------------------------
-
-
-class TestContinuousDiDCGSConsistency:
-    """cgs level ATT == TAU*mean_dose; cgs ACRT == TAU."""
-
-    # SE-band multiplier for the level/slope recovery (suite convention).
-    N_SIGMA = 4.0
-
-    def test_cgs_level_equals_tau_times_mean_dose(self, did_clean):
-        df, dose = did_clean
-        r = sp.continuous_did(
-            df,
-            y="wage",
-            dose="dose",
-            time="year",
-            id="id",
-            t_pre=2019,
-            t_post=2020,
-            method="cgs",
-            n_boot=120,
-            seed=0,
-        )
-        mean_treated_dose = float(dose[dose > 0].mean())
-        level_truth = TAU * mean_treated_dose
-        # The cgs estimand is the mean ATT over the treated dose support,
-        # which under the linear DGP equals TAU * E[D | D>0].  Probed
-        # 2.72 vs 2.77 (z ~-0.6).  Ties the level to the SAME hand-set
-        # TAU as the twfe slope, through a different estimand.
-        assert _within_n_se(r.estimate, level_truth, r.se, n_sigma=self.N_SIGMA), (
-            f"cgs level ATT {r.estimate:.4f} (SE {r.se:.4f}) missed "
-            f"TAU*mean_dose {level_truth:.4f} by "
-            f"{abs(r.estimate - level_truth) / r.se:.1f} sigma."
-        )
-
-    def test_cgs_acrt_recovers_tau_slope(self, did_clean):
-        df, _dose = did_clean
-        r = sp.continuous_did(
-            df,
-            y="wage",
-            dose="dose",
-            time="year",
-            id="id",
-            t_pre=2019,
-            t_post=2020,
-            method="cgs",
-            n_boot=120,
-            seed=0,
-        )
-        acrt = float(r.model_info["acrt_overall"])
-        acrt_se = float(r.model_info["acrt_se"])
-        # ACRT(d) = d/dd ATT(d) is the per-unit-dose derivative, which is
-        # the structural TAU.  Probed 0.506 (SE 0.015; z ~0.4).
-        assert _within_n_se(acrt, TAU, acrt_se, n_sigma=self.N_SIGMA), (
-            f"cgs ACRT {acrt:.4f} (SE {acrt_se:.4f}) missed slope TAU "
-            f"{TAU} by {abs(acrt - TAU) / acrt_se:.1f} sigma."
-        )
-
-
-# ---------------------------------------------------------------------------
-# G. Determinism / seed-stability.
+# F. Determinism / seed-stability.
 # ---------------------------------------------------------------------------
 
 

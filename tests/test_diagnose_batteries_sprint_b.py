@@ -352,7 +352,6 @@ def test_front_door_battery_records_integrate_by():
         mediator_type="continuous",
         integrate_by="conditional",
         n_boot=30,
-        n_mc=50,
         seed=0,
     )
     diag = sp.diagnose_result(r, print_results=False)
@@ -575,7 +574,6 @@ def test_paper_tables_renders_multiple_sprint_b_results():
         mediator="m",
         mediator_type="continuous",
         n_boot=30,
-        n_mc=40,
         seed=0,
     )
 

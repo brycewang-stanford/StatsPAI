@@ -22,12 +22,11 @@ companions:
   pre-trends by predicted-effect group.
 - :func:`calibration_test` / :func:`test_calibration` /
   :func:`grf_calibration` (the same test on predictions made elsewhere) /
-  :func:`rate` / :func:`honest_variance` — post-fit honesty &
+  :func:`rate` — post-fit honesty &
   calibration diagnostics.
 
-This package was previously named ``statspai.causal`` — the old
-name is kept as a deprecation shim for one minor version cycle.
-Use ``from statspai.forest import ...`` going forward.
+This package was named ``statspai.causal`` until 1.10. The old import path
+was removed in 2.0; ``sp.causal`` is the workflow function.
 """
 
 from .causal_forest import CausalForest, causal_forest
@@ -44,7 +43,6 @@ from .forest_inference import (
     calibration_test,
     forest_diagnostics,
     grf_calibration,
-    honest_variance,
     rate,
     test_calibration,
 )
@@ -71,7 +69,6 @@ __all__ = [
     "grf_calibration",
     "test_calibration",
     "rate",
-    "honest_variance",
     "average_treatment_effect",
     "forest_diagnostics",
     "forest_group_effects",

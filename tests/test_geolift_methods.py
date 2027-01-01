@@ -271,15 +271,3 @@ def test_scest_ls_is_ols(panel):
     a = sp.scest(panel, "y", w_constr="ols", **W)
     b = sp.scest(panel, "y", w_constr="ls", **W)
     np.testing.assert_array_equal(a["weights"], b["weights"])
-
-
-@pytest.mark.parametrize("name", ["lasso_lambda", "ridge_lambda"])
-def test_scest_and_scpi_say_that_a_penalty_is_not_used(panel, name):
-    """The constraint is a bound on the norm (``Q=``), not a penalty."""
-    kind = name.split("_")[0]
-    for fn, extra in ((sp.scest, {}), (sp.scpi, {"sims": 10, "seed": 1})):
-        plain = fn(panel, "y", w_constr=kind, **W, **extra)
-        with pytest.warns(DeprecationWarning, match=name):
-            given = fn(panel, "y", w_constr=kind, **W, **extra, **{name: 3.0})
-        get = (lambda r: r["weights"]) if fn is sp.scest else (lambda r: r.estimate)
-        np.testing.assert_array_equal(get(given), get(plain))

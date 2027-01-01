@@ -16,8 +16,8 @@ In the PR-B output consolidation (see
 :func:`regtable`. The user-visible API (``OutReg2`` class,
 ``outreg2`` function) is preserved; the *rendered output* now matches
 :func:`regtable` exactly — strictly better in every case but
-NOT byte-identical to the legacy output. A :class:`DeprecationWarning`
-points users to ``sp.regtable(...).to_excel(...)`` for full control.
+NOT byte-identical to the legacy output. The facade is kept for good
+(decided for 2.0); ``sp.regtable(...).to_excel(...)`` gives full control.
 
 Migration notes
 ---------------
@@ -46,18 +46,6 @@ from ..core.results import EconometricResults
 
 if TYPE_CHECKING:
     from .regression_table import RegtableResult
-
-_DEPRECATION_MSG_OUTREG2 = (
-    "outreg2() is now a thin wrapper over sp.regtable() and will "
-    "be removed in a future minor release. Migrate to "
-    "sp.regtable(*models, ...) for the same output with full control "
-    "over labels, journal templates, and SE formats. "
-    "See docs/rfc/output_pr_b_consolidation.md for migration."
-)
-
-
-def _warn_outreg2_deprecation() -> None:
-    warnings.warn(_DEPRECATION_MSG_OUTREG2, DeprecationWarning, stacklevel=3)
 
 
 def _build_regtable(
@@ -112,12 +100,12 @@ def _build_regtable(
 class OutReg2:
     """Stata-style stateful regression-table builder.
 
-    .. deprecated::
-        Use :func:`statspai.output.regtable` directly. This class now
-        accumulates models and forwards to :func:`regtable` at export
-        time; the rendered output matches ``regtable``'s book-tab
-        style (and is no longer byte-identical to the legacy bespoke
-        renderer).
+    The class accumulates models and forwards to
+    :func:`statspai.regtable` at export time.
+
+    .. versionchanged:: 2.0.0
+       The class stays. The ``DeprecationWarning`` that announced its
+       removal is gone.
 
     Examples
     --------
@@ -142,7 +130,6 @@ class OutReg2:
     """
 
     def __init__(self) -> None:
-        _warn_outreg2_deprecation()
         self.results: List[Any] = []
         self.model_names: List[Optional[str]] = []
         self.title: Optional[str] = "Regression Results"
@@ -287,13 +274,14 @@ def outreg2(
     """
     Convenient export of multiple regression results (Stata-style).
 
-    .. deprecated::
-        Now a thin wrapper over :func:`statspai.output.regtable`. The
-        rendered output matches ``regtable``'s book-tab style and is
-        not byte-identical to the legacy bespoke renderer (label changes
-        documented in the module docstring). Migrate to::
+    Every table is built by :func:`statspai.regtable`; for its journal
+    templates call it directly::
 
-            sp.regtable(*models, model_labels=..., title=...).to_excel(filename)
+        sp.regtable(*models, model_labels=..., title=...).to_excel(filename)
+
+    .. versionchanged:: 2.0.0
+       The function stays. The ``DeprecationWarning`` that announced its
+       removal is gone.
 
     Parameters
     ----------
@@ -354,8 +342,6 @@ def outreg2(
     ...     model_names=["Base", "Full"], format="latex",
     ... )
     """
-    _warn_outreg2_deprecation()
-
     from ..exceptions import MethodIncompatibility
 
     fmt = format.lower()

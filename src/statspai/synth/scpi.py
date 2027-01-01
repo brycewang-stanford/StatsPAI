@@ -36,6 +36,7 @@ import numpy as np
 import pandas as pd
 
 from .._aliases import accepts_aliases
+from .._deprecated_keywords import removed_keywords
 from .._input_validation import check_columns
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import matrix_rank as _matrix_rank
@@ -222,17 +223,6 @@ def scdata(
 # ====================================================================== #
 
 
-def _warn_deprecated_lambdas(lasso_lambda: Any, ridge_lambda: Any) -> None:
-    if lasso_lambda is not None or ridge_lambda is not None:
-        warnings.warn(
-            "lasso_lambda / ridge_lambda are ignored: sp.scest and sp.scpi bound "
-            "the norm of the weights instead of penalising it. Pass Q= (and "
-            "Q2= for L1-L2) to set the bound.",
-            DeprecationWarning,
-            stacklevel=3,
-        )
-
-
 def _normalise_constr(w_constr: str) -> str:
     name = _W_ALIASES.get(w_constr, w_constr)
     if name not in _W_CONSTR:
@@ -344,6 +334,11 @@ def _fit_weights(
     return _solve_weights(A, B, spec), spec
 
 
+@removed_keywords(
+    removed_in="2.0",
+    lasso_lambda="the constraint is a bound on the norm, set by Q=",
+    ridge_lambda="the constraint is a bound on the norm, set by Q=",
+)
 @accepts_aliases(id="unit", y="outcome")
 def scest(
     data: pd.DataFrame,
@@ -353,8 +348,7 @@ def scest(
     treated_unit: Any = None,
     treatment_time: Any = None,
     w_constr: str = "simplex",
-    lasso_lambda: Optional[float] = None,
-    ridge_lambda: Optional[float] = None,
+    *,
     Q: Optional[float] = None,
     Q2: Optional[float] = None,
     treat: Optional[str] = None,
@@ -395,9 +389,6 @@ def scest(
         - ``'L1-L2'``: ``w >= 0``, ``sum(w) = 1`` and ``||w||_2 <= Q2``
           (Q2 as the ridge Q);
         - ``'ols'`` (alias ``'ls'``): unconstrained least squares.
-    lasso_lambda, ridge_lambda : float, optional
-        Deprecated and ignored (a ``DeprecationWarning`` is raised); the
-        weights are norm-bounded, use ``Q`` / ``Q2``.
     Q : float, optional
         Norm bound for ``'simplex'`` / ``'lasso'`` / ``'ridge'``.
     Q2 : float, optional
@@ -436,7 +427,6 @@ def scest(
     ----------
     [@cattaneo2025scpi]
     """
-    _warn_deprecated_lambdas(lasso_lambda, ridge_lambda)
     if treat is not None:
         if treatment_time is not None:
             raise MethodIncompatibility(
@@ -503,6 +493,11 @@ def _bound_key(pi_type: str, e_method: str) -> str:
     return _E_METHODS[e_method]
 
 
+@removed_keywords(
+    removed_in="2.0",
+    lasso_lambda="the constraint is a bound on the norm, set by Q=",
+    ridge_lambda="the constraint is a bound on the norm, set by Q=",
+)
 @accepts_aliases(id="unit", y="outcome")
 def scpi(
     data: pd.DataFrame,
@@ -517,8 +512,7 @@ def scpi(
     alpha: float = 0.05,
     cores: int = 1,
     seed: Optional[int] = None,
-    lasso_lambda: Optional[float] = None,
-    ridge_lambda: Optional[float] = None,
+    *,
     Q: Optional[float] = None,
     Q2: Optional[float] = None,
     sims: int = 200,
@@ -577,8 +571,6 @@ def scpi(
         Accepted for compatibility; the simulation runs serially.
     seed : int, optional
         Seed of the standard normal draws.
-    lasso_lambda, ridge_lambda : float, optional
-        Deprecated and ignored; see :func:`scest`.
     Q : float, optional
         Norm bound of the weights for ``'simplex'`` / ``'lasso'`` /
         ``'ridge'``; see :func:`scest`.
@@ -656,7 +648,6 @@ def scpi(
     [@cattaneo2021prediction],
     [@cattaneo2025scpi]
     """
-    _warn_deprecated_lambdas(lasso_lambda, ridge_lambda)
     if pi_type not in _PI_TYPES:
         raise MethodIncompatibility(
             "pi_type must be 'in_sample', 'out_of_sample', or 'both', got "

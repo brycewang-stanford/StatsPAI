@@ -72,8 +72,8 @@ cs_result.to_excel("event_study.xlsx")
 package. Pass `booktabs=True` for the `\toprule` /
 `\midrule` / `\bottomrule` rules that `esttab, booktabs` draws.
 
-`sp.esttab`, `sp.outreg2` and `sp.modelsummary` still exist as deprecated thin
-wrappers over `sp.regtable`.
+`sp.esttab`, `sp.outreg2` and `sp.modelsummary` accept the option names of the
+programs they are called after and build the same table with `sp.regtable`.
 
 ## Other Python options
 

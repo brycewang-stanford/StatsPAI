@@ -132,7 +132,7 @@ def test_drdid_canonical_spellings(two_by_two):
     b = _fit(
         "drdid",
         two_by_two,
-        dict(y="y", group="treated", time="post", id="unit", covariates=["x"]),
+        dict(y="y", treat="treated", time="post", id="unit", covariates=["x"]),
     )
     assert (a.estimate, a.se) == (b.estimate, b.se)
 

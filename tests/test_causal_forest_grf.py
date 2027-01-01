@@ -6,7 +6,6 @@ import numpy as np
 import pandas as pd
 import pytest
 from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
-from sklearn.tree import DecisionTreeRegressor
 
 from statspai.exceptions import DataInsufficient, MethodIncompatibility
 from statspai.forest.causal_forest import CausalForest
@@ -107,20 +106,6 @@ def test_blp_validates_prediction_inputs_and_scalar_contracts(fitted_cf):
         fitted_cf.best_linear_projection([[0.0, 0.0, 0.0], [1.0, 1.0, 1.0]])
 
 
-def test_legacy_blp_keeps_plug_in_fallback_for_new_rows():
-    rng = np.random.default_rng(3)
-    X = rng.normal(size=(300, 3))
-    T = rng.integers(0, 2, 300)
-    Y = X[:, 0] * T + rng.normal(size=300)
-    with pytest.warns(DeprecationWarning, match="legacy"):
-        cf = CausalForest(n_estimators=20, random_state=0, split_rule="legacy").fit(
-            Y=Y, T=T, X=X
-        )
-    with pytest.warns(UserWarning, match="different sample size"):
-        out = cf.best_linear_projection([[0.0, 0.0, 0.0], [1.0, 1.0, 1.0]])
-    assert "Intercept" in out.index
-
-
 def test_ate_finite(fitted_cf):
     ate = fitted_cf.ate()
     assert np.isfinite(ate)
@@ -143,19 +128,6 @@ def test_att_validates_external_treatment_vector(fitted_cf):
 
     with pytest.raises(DataInsufficient, match="no treated"):
         fitted_cf.att(T=np.zeros(600))
-
-
-def test_leaf_effect_uses_ols_slope_not_mixed_ddof_covariance():
-    cf = CausalForest(discrete_treatment=True)
-    tree = DecisionTreeRegressor(max_depth=1, random_state=0)
-    X = np.zeros((4, 1))
-    tree.fit(X, np.zeros(4))
-
-    t_resid = np.array([-0.5, 0.5, -0.5, 0.5])
-    y_resid = 2.0 * t_resid
-    cf._replace_leaf_values_with_causal_effects(tree, X, t_resid, y_resid)
-
-    np.testing.assert_allclose(tree.predict(X), np.full(4, 2.0), atol=1e-12)
 
 
 def _small_cf_data(n: int = 90) -> pd.DataFrame:

@@ -159,7 +159,7 @@ def test_drdid_matches_stata(df, spec, kw):
         sp.drdid,
         d,
         y="y",
-        group="d04",
+        treat="d04",
         time="post",
         id="id",
         covariates=["x1", "x2"],

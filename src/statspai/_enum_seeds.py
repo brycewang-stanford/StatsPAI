@@ -62,7 +62,7 @@ DIRECT: Dict[Key, List[str]] = {
     ("mr_ivw", "model"): ["default", "fixed", "random"],
     ("etregress", "method"): ["mle", "twostep"],
     ("rlasso_effect", "method"): ["partialling out", "double selection"],
-    ("interactive_fe", "method"): ["iterative", "pca"],
+    ("interactive_fe", "method"): ["iterative"],
     ("rd2d_bw", "method"): ["dpi", "rot"],
     ("zisf", "dist"): ["half-normal"],
     ("zisf", "vce"): ["oim", "opg", "robust"],

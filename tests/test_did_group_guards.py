@@ -8,9 +8,8 @@ Owner decision 2026-10-21 (follow-up to the replication report, item 5):
   the unit id fails loudly and the hint names ``id=``; a correct call
   returns exactly what it returned without the guard (checked by running
   it again with the guard switched off);
-* ``sp.drdid``'s parameter is ``treat``; the keyword ``group=`` still works
-  with a ``DeprecationWarning`` and the same result, positional calls are
-  silent;
+* ``sp.drdid``'s parameter is ``treat``; the keyword ``group=`` of earlier
+  releases was removed in 2.0;
 * ``sp.did(parity=)`` and ``sp.cs_report(parity=)`` forward to the
   estimators; the forwarded call equals the direct one exactly.
 """
@@ -206,16 +205,7 @@ def test_did_multiplegt_two_groups_one_row_each_runs(staggered):
     )
 
 
-# ------------------------------------------------- drdid group= -> treat=
-def test_drdid_group_keyword_is_deprecated_same_result(two_by_two):
-    with pytest.warns(DeprecationWarning, match=r"group=.*1\.42.*treat=") as rec:
-        old = sp.drdid(two_by_two, y="y", group="treated", time="post")
-    # The warning points at this file, not into the library.
-    assert any(w.filename == __file__ for w in rec)
-    new = sp.drdid(two_by_two, y="y", treat="treated", time="post")
-    _same(old, new)
-
-
+# ------------------------------------------------------ drdid takes treat=
 def test_drdid_positional_and_treat_calls_are_silent(two_by_two):
     with warnings.catch_warnings():
         warnings.simplefilter("error", DeprecationWarning)
@@ -224,11 +214,6 @@ def test_drdid_positional_and_treat_calls_are_silent(two_by_two):
         r_name = sp.drdid(two_by_two, yname="y", dname="treated", tname="post")
     _same(pos, kw)
     _same(pos, r_name)
-
-
-def test_drdid_group_and_treat_together_is_refused(two_by_two):
-    with pytest.raises(TypeError, match="only 'treat'"):
-        sp.drdid(two_by_two, y="y", group="treated", treat="treated", time="post")
 
 
 def test_drdid_schema_names_treat_not_group():
@@ -244,9 +229,8 @@ def test_drdid_schema_names_treat_not_group():
     schema = sp.function_schema("drdid")
     props = schema.get("parameters", schema).get("properties", {})
     assert "treat" in props and "group" not in props
-    # still accepted (tool layers check accepted names), not advertised
     assert "group" not in (card.get("aliases") or {})
-    assert sp.drdid.__statspai_aliases__["group"] == "treat"
+    assert "group" not in sp.drdid.__statspai_aliases__
 
 
 # ------------------------------------------------------- parity forwarding

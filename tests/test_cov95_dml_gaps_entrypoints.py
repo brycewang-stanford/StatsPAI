@@ -410,7 +410,6 @@ def _panel_fit(df, **kw):
         (dict(y=None), "`y` must be a non-empty column-name string"),
         (dict(alpha=1.5), "alpha must be between 0 and 1"),
         (dict(include_time_fe="yes"), "include_time_fe must be True or False"),
-        (dict(binary_treatment=1), "binary_treatment must be True or False"),
         (dict(fold_indices="fold"), "fold_indices column 'fold' not in data"),
         (dict(fold_indices=np.zeros(7)), "fold_indices must be 1-D of length 120"),
         (dict(fold_indices=np.zeros(120)), "must define at least two folds"),

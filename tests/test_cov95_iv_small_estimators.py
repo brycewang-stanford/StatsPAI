@@ -9,7 +9,6 @@ import warnings
 
 import numpy as np
 import pandas as pd
-import pytest
 
 warnings.filterwarnings("ignore")
 
@@ -48,39 +47,6 @@ def test_post_lasso_helpers():
     assert _pl._names(df, "z", 2) == ["a", "b"]
     assert _pl._names(["q", "r"], "z", 2) == ["q", "r"]
     assert _pl._names(np.zeros((3, 2)), "z", 2) == ["z0", "z1"]
-
-
-def test_post_lasso_summary_and_robust():
-    df = _many_iv_df(seed=1)
-    zs = [f"z{i}" for i in range(8)]
-    r = sp.iv.bch_post_lasso_iv(
-        y="y", endog="d", instruments=zs, exog="x", data=df, robust=True
-    )
-    s = r.summary()
-    assert "Post-Lasso IV" in s
-    assert np.isfinite(r.beta.iloc[0])
-
-
-def test_post_lasso_nonrobust_se():
-    df = _many_iv_df(seed=2)
-    zs = [f"z{i}" for i in range(8)]
-    r = sp.iv.bch_post_lasso_iv(y="y", endog="d", instruments=zs, data=df, robust=False)
-    assert np.isfinite(r.std_errors.iloc[0])
-
-
-def test_post_lasso_ensure_min_instruments():
-    # weak instruments forcing the ensure_min_instruments top-up path
-    rng = np.random.default_rng(3)
-    n, p = 300, 8
-    Z = rng.normal(size=(n, p))
-    d = 0.05 * Z[:, 0] + rng.normal(size=n)  # very weak
-    y = 1.0 + 2.0 * d + rng.normal(size=n)
-    df = pd.DataFrame({"y": y, "d": d, **{f"z{i}": Z[:, i] for i in range(p)}})
-    zs = [f"z{i}" for i in range(p)]
-    r = sp.iv.bch_post_lasso_iv(
-        y="y", endog="d", instruments=zs, data=df, ensure_min_instruments=2
-    )
-    assert r.n_selected >= 1
 
 
 def test_bch_lambda():

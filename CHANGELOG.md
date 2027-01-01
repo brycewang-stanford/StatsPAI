@@ -21,6 +21,44 @@ old value is still there under its name; `MIGRATION.md` has the table.
 - **`sp.synth(method="discos")` refuses a panel with one value per unit and
   period.** `sp.synth_compare` leaves the method out of such a panel.
 
+- **`sp.esttab`, `sp.outreg2` and `sp.modelsummary` stay.** They no longer warn
+  that they will be removed.
+
+### Fixed
+
+- **⚠️ Correctness: `sp.iv.bch_selected` applied twice the penalty it
+  documents**, so it kept too few instruments. The criterion is
+  `RSS + lam * sum(psi |b|)`, and the update used the threshold of a halved
+  residual sum of squares. With five relevant instruments among 100 and 500
+  rows it kept one, and now keeps the five. `sp.rlasso_iv`, which
+  follows R `hdm`, was not affected.
+
+### Removed
+
+Everything here warned in 1.70 and earlier. The error names the replacement,
+and `MIGRATION.md` has the table.
+
+- **Estimators with a better one beside them**: `sp.iv(method="post_lasso")`
+  and `sp.iv.bch_post_lasso_iv` (use `sp.rlasso_iv`),
+  `sp.continuous_did(method="cgs")` (use `sp.cgs_continuous_did`),
+  `sp.causal_forest(split_rule="legacy")`, `sp.honest_variance` (use
+  `sp.average_treatment_effect`) and
+  `sp.iv_bounds(assumption="less_than_late")`.
+- **Parameters that had no effect**: `n_bootstrap` of `sp.iv_forest`,
+  `beta_init` and `tau2_init` of `sp.mr_raps`, `n_mc` of `sp.front_door`,
+  `n_cells` of `sp.rd_optimized`, `lasso_lambda` and `ridge_lambda` of
+  `sp.scest` and `sp.scpi`, `propensity_bounds` of `sp.proximal_regression`,
+  `binary_treatment` of `sp.dml_panel`, and `method="pca"` of
+  `sp.interactive_fe`. In `sp.front_door`, `sp.scest`, `sp.scpi` and
+  `sp.proximal_regression` the parameters after the removed one are now
+  keyword-only, so an old positional call stops instead of reading a value as
+  the wrong option.
+- **Old spellings**: `group=` of `sp.drdid` (use `treat=`),
+  `inference="analytical"` of `sp.dfl_decompose`, `sp.ffl_decompose` and
+  `sp.gap_closing` (it returned no standard error, as `"none"` does), and the
+  import path `statspai.causal` (use `statspai.forest`). `sp.causal(...)` is
+  the workflow function, as before.
+
 ### Added
 
 - **`rdrobust_version=` in `sp.rdhte` and `sp.rdbwhte`**, compared with R

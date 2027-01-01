@@ -173,7 +173,7 @@ def test_no_conflict_function_morphs_to_module_after_lazy_traffic():
 # forests.  ``forest`` does *not* collide with a top-level function (no
 # ``sp.forest`` callable export), so the 8 leaf names (CausalForest /
 # causal_forest / calibration_test / test_calibration / rate /
-# honest_variance / multi_arm_forest / MultiArmForestResult / iv_forest /
+# multi_arm_forest / MultiArmForestResult / iv_forest /
 # IVForestResult) live in ``_LAZY_ATTRS`` keyed to dotted submodule paths
 # (e.g. ``forest.causal_forest``) and resolve via ``__getattr__`` on first
 # touch.
@@ -195,7 +195,6 @@ FOREST_LAZY_LEAVES = [
     ("calibration_test", "forest.forest_inference"),
     ("test_calibration", "forest.forest_inference"),
     ("rate", "forest.forest_inference"),
-    ("honest_variance", "forest.forest_inference"),
     ("multi_arm_forest", "forest.multi_arm_forest"),
     ("MultiArmForestResult", "forest.multi_arm_forest"),
     ("iv_forest", "forest.iv_forest"),

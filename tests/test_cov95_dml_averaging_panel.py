@@ -538,44 +538,6 @@ def test_panel_weight_validations(panel_df):
         )
 
 
-def test_panel_binary_treatment_deprecation():
-    rng = np.random.default_rng(17)
-    n_units, n_time = 40, 5
-    rows = []
-    for i in range(n_units):
-        alpha = rng.normal()
-        for t in range(n_time):
-            x = rng.normal()
-            d = float(rng.binomial(1, 0.5))
-            y = alpha + d + x + rng.normal(scale=0.5)
-            rows.append({"pid": i, "year": t, "y": y, "d": d, "x": x})
-    df = pd.DataFrame(rows)
-    with pytest.warns(DeprecationWarning, match="binary_treatment"):
-        res = dml_panel(
-            df,
-            y="y",
-            treat="d",
-            covariates=["x"],
-            unit="pid",
-            n_folds=4,
-            binary_treatment=True,
-        )
-    assert np.isfinite(res.estimate)
-
-
-def test_panel_binary_treatment_nonbinary_raises(panel_df):
-    with pytest.raises(MethodIncompatibility, match=r"requires D"):
-        dml_panel(
-            panel_df,
-            y="y",
-            treat="d",
-            covariates=["x1"],
-            unit="pid",
-            n_folds=4,
-            binary_treatment=True,
-        )
-
-
 # --------------------------------------------------------------------------
 # PLIV / IIVM weighted scale-invariance & error branches
 # --------------------------------------------------------------------------

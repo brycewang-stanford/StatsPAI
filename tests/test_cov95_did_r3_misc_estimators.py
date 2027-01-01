@@ -119,7 +119,7 @@ def dose_panel():
     return pd.DataFrame(rows, columns=["id", "time", "y", "dose", "xc"])
 
 
-@pytest.mark.parametrize("method", ["att_gt", "twfe", "dose_response", "cgs"])
+@pytest.mark.parametrize("method", ["att_gt", "twfe", "dose_response"])
 def test_continuous_did_methods(dose_panel, method):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -136,8 +136,6 @@ def test_continuous_did_methods(dose_panel, method):
             seed=1,
         )
     assert r.estimate is not None
-    # estimate may be nan for the cgs MVP on this DGP; the call must succeed.
-    assert np.isfinite(r.estimate) or np.isnan(r.estimate)
 
 
 def test_continuous_did_twfe_controls_cluster(dose_panel):
@@ -177,8 +175,8 @@ def test_continuous_did_explicit_post_column(dose_panel):
 
 @pytest.fixture(scope="module")
 def dose_panel_with_controls():
-    # ~1/3 of units have dose=0 (genuine controls) so att_gt / cgs reach
-    # the full curve-fitting paths instead of the degenerate guards.
+    # ~1/3 of units have dose=0 (genuine controls) so att_gt reaches
+    # the full curve-fitting path instead of the degenerate guards.
     rng = np.random.default_rng(0)
     periods = [2019, 2020]
     rows = []
@@ -209,45 +207,6 @@ def test_continuous_did_att_gt_with_zero_dose_controls(dose_panel_with_controls)
     assert np.isfinite(r.estimate)
     assert isinstance(r.detail, pd.DataFrame)
     assert {"dose_group", "att", "se"} <= set(r.detail.columns)
-
-
-def test_continuous_did_cgs_full_curve(dose_panel_with_controls):
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        r = sp.continuous_did(
-            dose_panel_with_controls,
-            y="y",
-            dose="dose",
-            time="time",
-            id="id",
-            t_pre=2019,
-            t_post=2020,
-            method="cgs",
-            n_boot=40,
-            seed=2,
-        )
-    assert np.isfinite(r.estimate)
-    assert isinstance(r.detail, pd.DataFrame)
-    assert {"dose", "att_d", "acrt_d"} <= set(r.detail.columns)
-
-
-def test_continuous_did_cgs_no_controls_returns_nan(dose_panel):
-    # dose is uniform(0, 5), so no dose==0 control units -> degenerate guard.
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        r = sp.continuous_did(
-            dose_panel,
-            y="y",
-            dose="dose",
-            time="time",
-            id="id",
-            t_pre=2019,
-            t_post=2020,
-            method="cgs",
-            n_boot=20,
-            seed=3,
-        )
-    assert np.isnan(r.estimate)
 
 
 def test_continuous_did_dose_response_curve(dose_panel_with_controls):

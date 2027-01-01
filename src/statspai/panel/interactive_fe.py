@@ -88,12 +88,10 @@ def interactive_fe(
         Time identifier.
     n_factors : int, default 1
         Number of interactive factors (r).
-    method : str, default 'iterative'
+    method : {'iterative'}, default 'iterative'
         Bai's (2009) iterated least squares: alternate principal components
         of ``Y − Xβ`` (factors) and least squares of ``Y M_F`` on ``X M_F``
-        (slopes) until the slopes move by less than ``tol``.  ``'pca'`` is
-        accepted for backward compatibility and runs the same algorithm (it
-        always did); it is deprecated.
+        (slopes) until the slopes move by less than ``tol``.
     maxiter : int, default 10000
     tol : float, default 1e-10
         Convergence criterion on max |Δβ|.  The iteration converges
@@ -145,15 +143,11 @@ def interactive_fe(
     *Econometrica*. [@bai2009panel]
     """
     robust = require_bool_flag(robust, argument="robust")
-    if method not in ("iterative", "pca"):
-        raise MethodIncompatibility(f"method must be 'iterative'; got {method!r}")
-    if method == "pca":
-        warnings.warn(
-            "interactive_fe(method='pca') runs the same iterated least-squares "
-            "algorithm as method='iterative' (it always has); the option is "
-            "deprecated and will be removed.",
-            DeprecationWarning,
-            stacklevel=2,
+    if method != "iterative":
+        raise MethodIncompatibility(
+            f"interactive_fe: method must be 'iterative'; got {method!r}.",
+            recovery_hint="Leave method= out; 'pca' was an alias of the same "
+            "algorithm and was removed in 2.0.",
         )
     if dof not in ("exact", "regife"):
         raise MethodIncompatibility(f"dof must be 'exact' or 'regife'; got {dof!r}")

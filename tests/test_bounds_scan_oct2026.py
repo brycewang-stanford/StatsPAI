@@ -183,26 +183,6 @@ def test_iv_bounds_controls_equal_partialled_model():
     assert res.model_info["beta_iv_v1"] == pytest.approx(iv(v1), rel=1e-10)
 
 
-def test_iv_bounds_less_than_late_is_deprecated_and_unchanged():
-    """'less_than_late' (Wald +/- |OLS - Wald|) has no source; it warns and
-    keeps its old numbers until removal."""
-    df = _imperfect_iv_frame(c_zu=0.2, c_vu=0.1, n=2000)
-    with pytest.warns(DeprecationWarning, match="less_than_late"):
-        res = sp.iv_bounds(
-            df,
-            y="y",
-            treatment="x",
-            instrument="z",
-            assumption="less_than_late",
-            n_boot=2,
-        )
-    x, y_, z = df["x"].to_numpy(), df["y"].to_numpy(), df["z"].to_numpy()
-    wald = np.cov(z, y_)[0, 1] / np.cov(z, x)[0, 1]
-    ols = np.cov(x, y_)[0, 1] / np.var(x, ddof=1)
-    assert res.lower == pytest.approx(wald - abs(ols - wald), rel=1e-10)
-    assert res.upper == pytest.approx(wald + abs(ols - wald), rel=1e-10)
-
-
 def test_iv_bounds_first_stage_f_is_the_regression_F():
     rng = np.random.default_rng(5)
     n = 400

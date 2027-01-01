@@ -45,8 +45,6 @@ Sub-method coverage (``method=`` keyword, all aliases lowercased):
   ``rlasso`` / ``rigorous_lasso`` (``rlasso.rlasso_iv`` — faithful
   ``hdm::rlassoIV`` port; instrument selection by default, double
   selection when ``exog=`` controls are given),
-  ``post_lasso`` / ``bch`` (``iv.post_lasso.bch_post_lasso_iv``,
-  **deprecated** — superseded by ``rlasso``).
 - **ML / nonparametric**:
   ``kernel`` (``iv.kernel_iv``), ``npiv`` (``iv.npiv``),
   ``ivdml`` (``iv.ivdml``), ``deepiv`` (``deepiv.deepiv``, optional).
@@ -130,6 +128,7 @@ from ..diagnostics.weak_iv import (
     effective_f_test,
     tF_critical_value,
 )
+from ..exceptions import MethodIncompatibility
 from ..regression.advanced_iv import jive as jive_legacy
 from ..regression.advanced_iv import lasso_iv, liml
 
@@ -178,7 +177,7 @@ from .plausibly_exogenous import (
 )
 
 # ─── Post-Lasso IV (Belloni-Chen-Chernozhukov-Hansen 2012) ──────────────
-from .post_lasso import PostLassoResult, bch_lambda, bch_post_lasso_iv, bch_selected
+from .post_lasso import bch_lambda, bch_selected
 
 # ─── ivreg2-family specification tests after 2SLS ───────────────────────
 from .residual_tests import (
@@ -245,6 +244,10 @@ def _load_optional_exports(group: str) -> Dict[str, Any]:
 #  Unified dispatcher — sp.iv(..., method=...)
 # ═══════════════════════════════════════════════════════════════════════
 
+# Spellings of the estimator removed in 2.0, refused with a pointer to
+# ``rlasso``.
+_REMOVED_METHODS = frozenset({"post_lasso", "bch", "bch_lasso"})
+
 # Canonical method name → group it lives in.  Aliases collapse to the
 # canonical name during normalisation.
 _METHOD_ALIASES: Dict[str, str] = {
@@ -270,9 +273,6 @@ _METHOD_ALIASES: Dict[str, str] = {
     # Lasso / post-Lasso
     "lasso": "lasso",
     "lasso_iv": "lasso",
-    "post_lasso": "post_lasso",
-    "bch": "post_lasso",
-    "bch_lasso": "post_lasso",
     "rlasso": "rlasso",
     "rigorous_lasso": "rlasso",
     "rlasso_iv": "rlasso",
@@ -449,6 +449,15 @@ def _dispatch(
     if small is not True:
         kwargs["small"] = small  # refused by the methods that have no such choice
     key = method.lower().strip().replace("-", "_")
+    if key in _REMOVED_METHODS:
+        raise MethodIncompatibility(
+            f"sp.iv(method={method!r}) was removed in StatsPAI 2.0. It was an "
+            "early reconstruction of the Belloni-Chen-Chernozhukov-Hansen "
+            "estimator whose penalty and selection differ from R hdm.",
+            recovery_hint="Use method='rlasso' (sp.rlasso_iv), which "
+            "reproduces hdm::rlassoIV.",
+            alternative_functions=["sp.rlasso_iv"],
+        )
     canon = _METHOD_ALIASES.get(key)
     if canon is None:
         # NB: keep the prefix "Unknown method" — older tests grep for it.
@@ -491,8 +500,6 @@ def _dispatch(
                 from ..regression.iv import ivreg as _ivreg
 
                 if small is not True:
-                    from ..exceptions import MethodIncompatibility
-
                     raise MethodIncompatibility(
                         f"small=False is not available with vce={delegate!r}.",
                         recovery_hint="Use robust= / cluster= with small=False.",
@@ -579,8 +586,6 @@ def _dispatch(
         if data is not None:
             kwargs.setdefault("data", data)
         return lasso_iv(**kwargs)
-    if canon == "post_lasso":
-        return bch_post_lasso_iv(data=data, **kwargs)
     if canon == "rlasso":
         # Faithful hdm::rlassoIV port. Map the dispatcher's canonical
         # ``endog``/``instruments``/``exog`` onto rlasso_iv's
@@ -740,7 +745,6 @@ def _resolve_iv_vce(
     rather than returning some other standard error.
     """
     from ..core._vcov_spec import normalize_vcov
-    from ..exceptions import MethodIncompatibility
 
     if vcov is not None:
         _robust, cluster, _vce = normalize_vcov(
@@ -1117,7 +1121,10 @@ def __getattr__(name: str) -> Any:
     for group, (_, names) in _OPTIONAL_IV_EXPORTS.items():
         if name in names:
             return _load_optional_exports(group)[name]
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    message = f"module {__name__!r} has no attribute {name!r}"
+    if name in ("bch_post_lasso_iv", "PostLassoResult"):
+        message += "; it was removed in 2.0, use sp.rlasso_iv"
+    raise AttributeError(message)
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -1188,10 +1195,8 @@ __all__ = [
     "ivmte_bounds",
     "IVMTEBounds",
     # Post-Lasso BCH
-    "bch_post_lasso_iv",
     "bch_lambda",
     "bch_selected",
-    "PostLassoResult",
     # Weak-IV-robust confidence sets
     "anderson_rubin_ci",
     "conditional_lr_ci",

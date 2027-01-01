@@ -696,9 +696,8 @@ def _html_escape(text: str) -> str:
 # The user-visible API (``esttab`` function, ``EstimateTableResult`` class,
 # all keyword args) is preserved.  Rendered output now matches ``regtable``'s
 # book-tab three-line style and is *not* byte-identical to the legacy bespoke
-# renderer.  A ``DeprecationWarning`` is emitted on first call pointing users
-# to ``sp.regtable``.  Plan to remove the facade in two minor releases (per
-# CLAUDE.md §3.8).
+# renderer.  The facade is kept for good (decided for 2.0): it is the name Stata
+# users look for, and it costs a few lines.
 #
 # Migration notes
 # ---------------
@@ -712,18 +711,6 @@ def _html_escape(text: str) -> str:
 #   renderer.
 # - ``filename=`` writes the rendered string with auto-detected extension,
 #   matching the legacy behaviour.
-
-_DEPRECATION_MSG_ESTTAB = (
-    "esttab() is now a thin wrapper over sp.regtable() and will be "
-    "removed in a future minor release.  Migrate to "
-    "sp.regtable(*models, ...) for the same output with full control "
-    "over labels, journal templates, and SE formats.  "
-    "See docs/rfc/output_pr_b_consolidation.md for migration."
-)
-
-
-def _warn_once_esttab() -> None:
-    warnings.warn(_DEPRECATION_MSG_ESTTAB, DeprecationWarning, stacklevel=3)
 
 
 @attach_result_protocol
@@ -843,10 +830,12 @@ def esttab(
     """
     Stata-style ``esttab`` — thin facade over :func:`sp.regtable`.
 
-    .. deprecated::
-        Now a thin wrapper over :func:`statspai.output.regtable`. Use
-        ``sp.regtable(*models, ...)`` directly for full control. See
-        the module docstring for the parameter mapping.
+    Every table is built by :func:`statspai.regtable`; call it directly
+    for journal templates and the options ``esttab`` has no name for.
+
+    .. versionchanged:: 2.0.0
+       The function stays. The ``DeprecationWarning`` that announced its
+       removal is gone.
 
     Accepts model results directly as positional arguments **or** reads
     from the global store populated by :func:`eststo`.  If both
@@ -907,20 +896,16 @@ def esttab(
 
     Examples
     --------
-    >>> import warnings
     >>> import statspai as sp
     >>> df = sp.cps_wage()
     >>> r1 = sp.regress("log_wage ~ education", data=df)
     >>> r2 = sp.regress("log_wage ~ education + experience", data=df)
-    >>> with warnings.catch_warnings():
-    ...     warnings.simplefilter("ignore", DeprecationWarning)
-    ...     tab = sp.esttab(r1, r2, output="text")
+    >>> tab = sp.esttab(r1, r2, output="text")
     >>> tab.to_dataframe().shape[1]  # one column per model
     2
     >>> "education" in tab.to_text()
     True
     """
-    _warn_once_esttab()
     _esttab_outputs = ("text", "latex", "tex", "html", "markdown", "md", "csv")
     if output not in _esttab_outputs:
         # An unknown keyword used to fall back to text silently.

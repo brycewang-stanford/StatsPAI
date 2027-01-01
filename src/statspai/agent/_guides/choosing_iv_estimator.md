@@ -13,7 +13,7 @@ How strong is your instrument?
 
 Do you have MANY instruments?
   Few (1-3)           -> 2SLS / LIML
-  Many                -> JIVE / Post-Lasso IV (sp.iv method='ujive'|'post_lasso')
+  Many                -> JIVE / rigorous Lasso IV (sp.iv method='ujive'|'rlasso')
 
 Do you have concerns about INSTRUMENT EXOGENEITY?
   Tight exogeneity    -> 2SLS
@@ -89,8 +89,8 @@ With more than 5-10 instruments relative to sample size, 2SLS has
 many-weak-instrument bias. Use:
 
 ```python
-r = sp.iv(method='post_lasso', y='y', endog='d',
-          instruments=['z1', 'z2', 'z50'], data=df)   # BCH rigorous penalty
+r = sp.iv(method='rlasso', y='y', endog='d',
+          instruments=['z1', 'z2', 'z50'], data=df)   # rigorous penalty, as hdm::rlassoIV
 # Or a jackknife variant: 'jive1' | 'ujive' | 'ijive' | 'rjive'
 r = sp.iv('y ~ (d ~ z1 + z2)', data=df, method='ujive')
 ```

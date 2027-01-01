@@ -14,8 +14,8 @@ every node and every honest leaf rather than once globally (Kattenberg,
 Scheer and Thiel 2023).
 
 The pre-1.29 estimator, which grew scikit-learn regression trees on the
-treatment residual, is retained as ``split_rule="legacy"`` for one release
-so earlier results can be reproduced; it is deprecated.
+treatment residual (``split_rule="legacy"``), was removed in 2.0. Releases up
+to 1.70 reproduce it.
 
 References
 ----------
@@ -32,14 +32,11 @@ import numpy as np
 import pandas as pd
 from sklearn.base import BaseEstimator
 from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
-from sklearn.model_selection import cross_val_predict
-from sklearn.tree import DecisionTreeRegressor
 
 # Import our core classes
 from .._aliases import accepts_aliases
 from .._frame_input import accepts_frames
 from .._input_validation import missing_named_columns
-from ..core._linalg import pinv as _pinv
 from ..core.base import BaseModel
 from ..exceptions import (
     AssumptionWarning,
@@ -123,8 +120,8 @@ class CausalForest(BaseModel):
         estimate leaves on the other.  The nuisance forests stay honest
         under ``honest=False``, as in grf.
     bootstrap : None
-        Not used by the grf engine (trees are grown on subsamples drawn
-        without replacement).  Retained for the legacy engine.
+        Trees are grown on subsamples drawn without replacement, as in grf;
+        ``True`` is refused.
     random_state : int, optional
         Seed.  Results are reproducible for a given seed and ``n_jobs``-
         independent.
@@ -138,12 +135,14 @@ class CausalForest(BaseModel):
            value (``tests/test_treatment_effects_oct19_fixes.py``).
     verbose : int, default=0
         Verbosity level
-    split_rule : {"grf", "cffe", "legacy"}, default="grf"
+    split_rule : {"grf", "cffe"}, default="grf"
         ``"cffe"`` (``fe=`` forests only) replaces the GRF gradient
         criterion with the tau-heterogeneity criterion of Kattenberg,
         Scheer and Thiel (2023), the rule the ``causalfe`` package
         implements; see :func:`statspai.causal_forest`.
-        ``"legacy"`` reproduces the pre-1.29 estimator and is deprecated.
+
+        .. versionchanged:: 2.0.0
+           ``"legacy"``, the pre-1.29 estimator, was removed.
     mtry : int, optional
         Mean number of candidate variables per split (grf default
         ``min(ceil(sqrt(p) + 20), p)``).  The number is drawn at every node
@@ -303,7 +302,6 @@ class CausalForest(BaseModel):
 
         # Initialize internal state
         self.fitted_ = False
-        self._forest: Optional[List[DecisionTreeRegressor]] = None
         self._treatment_values: Optional[np.ndarray] = None
         self._feature_names: Optional[List[str]] = None
         # Names of the w= columns when fitted through the column interface.
@@ -360,7 +358,7 @@ class CausalForest(BaseModel):
             Fitted estimator
         """
         self._validate_fit_controls()
-        split_rule = self._resolve_split_rule()
+        self._resolve_split_rule()
 
         # Parse inputs
         if formula is not None and data is not None:
@@ -534,116 +532,32 @@ class CausalForest(BaseModel):
                 recovery_hint="Provide a non-constant continuous treatment.",
             )
 
-        if split_rule in ("grf", "cffe"):
-            return self._fit_grf_path(
-                Y,
-                T,
-                X,
-                W,
-                clusters=clusters,
-                Y_hat=Y_hat,
-                W_hat=W_hat,
-                unit=id,
-                time=time,
-            )
-        if clusters is not None or id is not None or Y_hat is not None:
-            raise MethodIncompatibility(
-                "CausalForest.fit(): clusters, panel ids and precomputed "
-                "nuisances require split_rule='grf'.",
-                recovery_hint="Drop split_rule='legacy' to use these options.",
-            )
-
-        # Step 1: Fit first stage models (Double ML approach)
-        # This follows the EconML CausalForestDML implementation
-        if self.verbose > 0:
-            print("Fitting first stage models...")
-
-        # Prepare features for first stage
-        first_stage_features = X if W is None else np.hstack([X, W])
-
-        # Fit outcome model
-        if self.verbose > 0:
-            print("  Fitting outcome model...")
-        self.model_y.fit(first_stage_features, Y)
-        Y_pred = cross_val_predict(
-            self.model_y, first_stage_features, Y, cv=3, n_jobs=self.n_jobs
+        return self._fit_grf_path(
+            Y,
+            T,
+            X,
+            W,
+            clusters=clusters,
+            Y_hat=Y_hat,
+            W_hat=W_hat,
+            unit=id,
+            time=time,
         )
-        Y_residual = Y - Y_pred
-
-        # Fit treatment model
-        if self.verbose > 0:
-            print("  Fitting treatment model...")
-        self.model_t.fit(first_stage_features, T)
-        if self.discrete_treatment:
-            T_pred = cross_val_predict(
-                self.model_t,
-                first_stage_features,
-                T,
-                cv=3,
-                method="predict_proba",
-                n_jobs=self.n_jobs,
-            )
-            if T_pred.ndim == 2 and T_pred.shape[1] == 2:
-                # Binary case - use probability of positive class (class 1)
-                T_pred = T_pred[:, 1]
-                T_residual = T - T_pred
-            elif T_pred.ndim == 1 or T_pred.shape[1] == 1:
-                # Single class case
-                T_pred = T_pred.ravel()
-                T_residual = T - T_pred
-            else:
-                # Multi-class case - use one-hot encoding
-                T_onehot = np.zeros((len(T), len(self._treatment_values)))
-                for i, val in enumerate(self._treatment_values):
-                    T_onehot[T == val, i] = 1
-                T_residual = T_onehot - T_pred
-        else:
-            T_pred = cross_val_predict(
-                self.model_t, first_stage_features, T, cv=3, n_jobs=self.n_jobs
-            )
-            T_residual = T - T_pred
-
-        # Stash cross-fitted nuisance predictions for downstream inference
-        # (used by :func:`forest_inference.calibration_test` / :func:`rate`).
-        self._m_insample = Y_pred
-        self._e_insample = T_pred if np.asarray(T_pred).ndim == 1 else T_pred[:, 0]
-
-        # Step 2: Fit causal forest on residuals
-        if self.verbose > 0:
-            print("Fitting causal forest...")
-
-        self._forest = self._fit_causal_forest(X, T_residual, Y_residual)
-
-        # Mark as fitted
-        self.fitted_ = True
-
-        # Store results for compatibility with EconometricResults
-        # For non-parametric methods, we don't have traditional parameters
-        self.params = pd.Series([], dtype=float)
-        self.std_errors = pd.Series([], dtype=float)
-        self.tvalues = pd.Series([], dtype=float)
-        self.pvalues = np.array([])
-
-        # Compute diagnostics
-        ate = self.effect(X).mean()
-        self.diagnostics = {
-            "method": "Causal Forest",
-            "engine": "legacy",
-            "split_rule": "legacy",
-            "n_estimators": self.n_estimators,
-            "n_features": X.shape[1],
-            "average_treatment_effect": ate,
-            "treatment_type": "discrete" if self.discrete_treatment else "continuous",
-        }
-        self._record_nuisance_overlap()
-
-        return self
 
     def _resolve_split_rule(self) -> str:
         rule = str(self.split_rule).lower().strip()
-        if rule not in ("grf", "cffe", "legacy"):
+        if rule == "legacy":
             raise MethodIncompatibility(
-                "CausalForest: split_rule must be 'grf', 'cffe' or 'legacy'.",
+                "CausalForest: split_rule='legacy' (the pre-1.29 estimator) was "
+                "removed in StatsPAI 2.0. It split on the treatment residual "
+                "instead of on treatment-effect heterogeneity.",
+                recovery_hint="Use the default split_rule='grf'; StatsPAI 1.70 "
+                "still reproduces the old numbers.",
+                diagnostics={"split_rule": self.split_rule},
+            )
+        if rule not in ("grf", "cffe"):
+            raise MethodIncompatibility(
+                "CausalForest: split_rule must be 'grf' or 'cffe'.",
                 recovery_hint="Use the default split_rule='grf'.",
                 diagnostics={"split_rule": self.split_rule},
             )
@@ -672,106 +586,87 @@ class CausalForest(BaseModel):
                     AssumptionWarning,
                     stacklevel=3,
                 )
-        if rule == "legacy":
-            warnings.warn(
-                "CausalForest(split_rule='legacy') reproduces the pre-1.29 "
-                "estimator, which grew scikit-learn regression trees on the "
-                "treatment residual instead of splitting on treatment-effect "
-                "heterogeneity, and used in-sample predictions for "
-                "inference. It is deprecated and will be removed in a "
-                "future release; see MIGRATION.md.",
-                DeprecationWarning,
-                stacklevel=3,
+        if self.bootstrap:
+            raise MethodIncompatibility(
+                "CausalForest: bootstrap=True is not supported by the "
+                "GRF engine, whose honesty and variance theory require "
+                "subsampling without replacement.",
+                recovery_hint="Leave bootstrap unset (None).",
             )
-            if self.fe is not None:
-                raise MethodIncompatibility(
-                    "CausalForest: fe= requires split_rule='grf'.",
-                    recovery_hint="Drop split_rule='legacy'.",
+        if self.fe not in (None, "unit", "twoway"):
+            raise MethodIncompatibility(
+                "CausalForest: fe must be None, 'unit' or 'twoway'.",
+                recovery_hint="Use fe='twoway' for unit and period effects.",
+                diagnostics={"fe": self.fe},
+            )
+        if self.ci_group_size is None:
+            if float(self.max_samples) > 0.5:
+                warnings.warn(
+                    "CausalForest: max_samples > 0.5 leaves no room for "
+                    "little bags, so CATE variance estimates are "
+                    "disabled (ci_group_size=1). Use max_samples <= 0.5 "
+                    "for effect_interval() / effect_variance().",
+                    AssumptionWarning,
+                    stacklevel=3,
                 )
-        else:
-            if self.bootstrap:
-                raise MethodIncompatibility(
-                    "CausalForest: bootstrap=True is not supported by the "
-                    "GRF engine, whose honesty and variance theory require "
-                    "subsampling without replacement.",
-                    recovery_hint="Leave bootstrap unset (None).",
-                )
-            if self.fe not in (None, "unit", "twoway"):
-                raise MethodIncompatibility(
-                    "CausalForest: fe must be None, 'unit' or 'twoway'.",
-                    recovery_hint="Use fe='twoway' for unit and period effects.",
-                    diagnostics={"fe": self.fe},
-                )
-            if self.ci_group_size is None:
-                if float(self.max_samples) > 0.5:
-                    warnings.warn(
-                        "CausalForest: max_samples > 0.5 leaves no room for "
-                        "little bags, so CATE variance estimates are "
-                        "disabled (ci_group_size=1). Use max_samples <= 0.5 "
-                        "for effect_interval() / effect_variance().",
-                        AssumptionWarning,
-                        stacklevel=3,
-                    )
-                    self.ci_group_size = 1
-                else:
-                    self.ci_group_size = 2
-            for name in ("ci_group_size", "nuisance_folds"):
-                value = getattr(self, name)
-                if (
-                    isinstance(value, bool)
-                    or not isinstance(value, (int, np.integer))
-                    or int(value) < 1
-                ):
-                    raise MethodIncompatibility(
-                        f"CausalForest: {name} must be a positive integer.",
-                        recovery_hint=f"Use {name} >= 1.",
-                        diagnostics={name: value},
-                    )
-            if int(self.nuisance_folds) < 2 and (
-                self._user_model_y or self._user_model_t
+                self.ci_group_size = 1
+            else:
+                self.ci_group_size = 2
+        for name in ("ci_group_size", "nuisance_folds"):
+            value = getattr(self, name)
+            if (
+                isinstance(value, bool)
+                or not isinstance(value, (int, np.integer))
+                or int(value) < 1
             ):
                 raise MethodIncompatibility(
-                    "CausalForest: nuisance_folds must be >= 2 for "
-                    "user-supplied nuisance models.",
-                    recovery_hint="Use nuisance_folds=3 or more.",
+                    f"CausalForest: {name} must be a positive integer.",
+                    recovery_hint=f"Use {name} >= 1.",
+                    diagnostics={name: value},
                 )
-            if int(self.ci_group_size) > 1 and float(self.max_samples) > 0.5:
-                raise MethodIncompatibility(
-                    "CausalForest: max_samples must be at most 0.5 when "
-                    "ci_group_size > 1 (little bags draw half-samples).",
-                    recovery_hint=(
-                        "Use max_samples <= 0.5, or ci_group_size=1 to "
-                        "disable variance estimates."
-                    ),
-                    diagnostics={
-                        "max_samples": self.max_samples,
-                        "ci_group_size": self.ci_group_size,
-                    },
-                )
-            if not 0.0 < float(self.honesty_fraction) < 1.0:
-                raise MethodIncompatibility(
-                    "CausalForest: honesty_fraction must be in (0, 1).",
-                    recovery_hint="Use honesty_fraction=0.5.",
-                )
-            if not 0.0 <= float(self.alpha) < 0.25:
-                raise MethodIncompatibility(
-                    "CausalForest: alpha must be in [0, 0.25).",
-                    recovery_hint="Use alpha=0.05.",
-                )
-            if float(self.imbalance_penalty) < 0.0:
-                raise MethodIncompatibility(
-                    "CausalForest: imbalance_penalty must be non-negative.",
-                    recovery_hint="Use imbalance_penalty=0.",
-                )
-            if self.mtry is not None and (
-                isinstance(self.mtry, bool)
-                or not isinstance(self.mtry, (int, np.integer))
-                or int(self.mtry) < 1
-            ):
-                raise MethodIncompatibility(
-                    "CausalForest: mtry must be None or a positive integer.",
-                    recovery_hint="Leave mtry=None for the default.",
-                )
+        if int(self.nuisance_folds) < 2 and (self._user_model_y or self._user_model_t):
+            raise MethodIncompatibility(
+                "CausalForest: nuisance_folds must be >= 2 for "
+                "user-supplied nuisance models.",
+                recovery_hint="Use nuisance_folds=3 or more.",
+            )
+        if int(self.ci_group_size) > 1 and float(self.max_samples) > 0.5:
+            raise MethodIncompatibility(
+                "CausalForest: max_samples must be at most 0.5 when "
+                "ci_group_size > 1 (little bags draw half-samples).",
+                recovery_hint=(
+                    "Use max_samples <= 0.5, or ci_group_size=1 to "
+                    "disable variance estimates."
+                ),
+                diagnostics={
+                    "max_samples": self.max_samples,
+                    "ci_group_size": self.ci_group_size,
+                },
+            )
+        if not 0.0 < float(self.honesty_fraction) < 1.0:
+            raise MethodIncompatibility(
+                "CausalForest: honesty_fraction must be in (0, 1).",
+                recovery_hint="Use honesty_fraction=0.5.",
+            )
+        if not 0.0 <= float(self.alpha) < 0.25:
+            raise MethodIncompatibility(
+                "CausalForest: alpha must be in [0, 0.25).",
+                recovery_hint="Use alpha=0.05.",
+            )
+        if float(self.imbalance_penalty) < 0.0:
+            raise MethodIncompatibility(
+                "CausalForest: imbalance_penalty must be non-negative.",
+                recovery_hint="Use imbalance_penalty=0.",
+            )
+        if self.mtry is not None and (
+            isinstance(self.mtry, bool)
+            or not isinstance(self.mtry, (int, np.integer))
+            or int(self.mtry) < 1
+        ):
+            raise MethodIncompatibility(
+                "CausalForest: mtry must be None or a positive integer.",
+                recovery_hint="Leave mtry=None for the default.",
+            )
         return rule
 
     def _fit_grf_path(
@@ -955,13 +850,7 @@ class CausalForest(BaseModel):
             arr.setflags(write=False)
             out[key] = arr
         diag = self.diagnostics or {}
-        out["source"] = dict(
-            diag.get("nuisance_source")
-            or {
-                "Y_hat": "legacy cross_val_predict",
-                "W_hat": "legacy cross_val_predict",
-            }
-        )
+        out["source"] = dict(diag.get("nuisance_source") or {})
         out["overlap"] = dict(diag.get("nuisance_overlap") or {})
         return out
 
@@ -1195,149 +1084,6 @@ class CausalForest(BaseModel):
             )
         return np.asarray(X, dtype=float)
 
-    def _fit_causal_forest(
-        self, X: np.ndarray, T_residual: np.ndarray, Y_residual: np.ndarray
-    ) -> List[DecisionTreeRegressor]:
-        """
-        Fit the causal forest using honest estimation
-
-        This is the core of the causal forest algorithm, implementing honest
-        random forests as described in Wager & Athey (2018).
-        """
-        n_samples, n_features = X.shape
-        trees = []
-
-        # Set random seed for reproducibility
-        rng = np.random.RandomState(self.random_state)
-
-        for tree_idx in range(self.n_estimators):
-            if self.verbose > 1 and tree_idx % 50 == 0:
-                print(f"  Fitting tree {tree_idx + 1}/{self.n_estimators}")
-
-            # Sample for this tree
-            if self.bootstrap is None or self.bootstrap:
-                n_tree_samples = int(self.max_samples * n_samples)
-                tree_indices = rng.choice(n_samples, n_tree_samples, replace=True)
-            else:
-                n_tree_samples = int(self.max_samples * n_samples)
-                tree_indices = rng.choice(n_samples, n_tree_samples, replace=False)
-
-            # Honest estimation: split samples for tree building and effect estimation
-            if self.honest:
-                split_idx = len(tree_indices) // 2
-                build_indices = tree_indices[:split_idx]
-                estimate_indices = tree_indices[split_idx:]
-            else:
-                build_indices = tree_indices
-                estimate_indices = tree_indices
-
-            # Build tree structure using building sample
-            # For simplicity, we use sklearn's DecisionTreeRegressor
-            # but replace leaf predictions with causal effect estimates
-            tree = DecisionTreeRegressor(
-                max_depth=self.max_depth,
-                min_samples_leaf=self.min_samples_leaf,
-                random_state=rng.randint(0, 2**31),
-                max_features="sqrt" if n_features > 1 else None,
-            )
-
-            # Fit tree on building sample
-            if len(build_indices) > 0:
-                # Use treatment residual as target for tree structure
-                # Ensure T_residual is 1D for tree fitting
-                T_build = T_residual[build_indices]
-                if T_build.ndim > 1:
-                    T_build = T_build.ravel()
-
-                tree.fit(X[build_indices], T_build)
-
-                # Replace leaf values with honest causal effect estimates
-                self._replace_leaf_values_with_causal_effects(
-                    tree,
-                    X[estimate_indices],
-                    T_residual[estimate_indices],
-                    Y_residual[estimate_indices],
-                )
-            else:
-                # Fallback if not enough samples
-                T_tree = T_residual[tree_indices]
-                if T_tree.ndim > 1:
-                    T_tree = T_tree.ravel()
-                tree.fit(X[tree_indices], T_tree)
-
-            trees.append(tree)
-
-        return trees
-
-    def _replace_leaf_values_with_causal_effects(
-        self,
-        tree: DecisionTreeRegressor,
-        X_estimate: np.ndarray,
-        T_residual_estimate: np.ndarray,
-        Y_residual_estimate: np.ndarray,
-    ) -> None:
-        """
-        Replace leaf values with honest causal effect estimates
-
-        This implements the honest estimation procedure where leaf values
-        are computed using a separate sample from tree construction.
-        """
-        if len(X_estimate) == 0:
-            return
-
-        # Get leaf assignments for estimation sample
-        leaf_ids = tree.apply(X_estimate)
-
-        # For each leaf, compute causal effect estimate
-        for leaf_id in np.unique(leaf_ids):
-            leaf_mask = leaf_ids == leaf_id
-            if np.sum(leaf_mask) < 2:  # Need at least 2 samples
-                continue
-
-            # Get samples in this leaf
-            t_leaf = T_residual_estimate[leaf_mask]
-            y_leaf = Y_residual_estimate[leaf_mask]
-
-            # Estimate causal effect in this leaf
-            if self.discrete_treatment:
-                if t_leaf.ndim == 1:
-                    # Binary treatment
-                    if np.var(t_leaf) > 1e-8:  # Check for variation
-                        # OLS slope on residualized treatment.  Use one
-                        # consistent denominator; mixing np.cov's ddof=1
-                        # with np.var's ddof=0 inflates small leaves.
-                        t_centered = t_leaf - np.mean(t_leaf)
-                        y_centered = y_leaf - np.mean(y_leaf)
-                        causal_effect = np.sum(y_centered * t_centered) / np.sum(
-                            t_centered**2
-                        )
-                    else:
-                        causal_effect = 0.0
-                else:
-                    # Multi-class treatment - use first treatment effect
-                    if np.var(t_leaf[:, 0]) > 1e-8:
-                        t_centered = t_leaf[:, 0] - np.mean(t_leaf[:, 0])
-                        y_centered = y_leaf - np.mean(y_leaf)
-                        causal_effect = np.sum(y_centered * t_centered) / np.sum(
-                            t_centered**2
-                        )
-                    else:
-                        causal_effect = 0.0
-            else:
-                # Continuous treatment
-                if np.var(t_leaf) > 1e-8:
-                    t_centered = t_leaf - np.mean(t_leaf)
-                    y_centered = y_leaf - np.mean(y_leaf)
-                    causal_effect = np.sum(y_centered * t_centered) / np.sum(
-                        t_centered**2
-                    )
-                else:
-                    causal_effect = 0.0
-
-            # Update THIS leaf's value (leaf_id is the node index in tree.tree_)
-            original_shape = tree.tree_.value[leaf_id].shape
-            tree.tree_.value[leaf_id] = np.full(original_shape, causal_effect)
-
     def effect(self, X: np.ndarray) -> np.ndarray:
         """
         Estimate conditional average treatment effects
@@ -1359,28 +1105,8 @@ class CausalForest(BaseModel):
             )
 
         X = self._prepare_effect_matrix(X, context="effect()")
-        if self._engine is not None:
-            tau, _ = self._engine.predict(X)
-            return np.asarray(tau, dtype=float)
-        forest = self._forest
-        if forest is None:
-            raise MethodIncompatibility(
-                "CausalForest.effect() has no fitted forest.",
-                recovery_hint="Refit the causal forest before requesting effects.",
-            )
-
-        # Average predictions across all trees
-        predictions_list: List[np.ndarray] = []
-        for tree in forest:
-            pred = tree.predict(X)
-            # Ensure pred is 1D for each tree
-            if pred.ndim > 1:
-                pred = pred.ravel()
-            predictions_list.append(pred)
-
-        # Return average effect across trees
-        predictions = np.array(predictions_list)  # shape: (n_trees, n_samples)
-        return np.asarray(np.mean(predictions, axis=0), dtype=float)
+        tau, _ = self._engine.predict(X)
+        return np.asarray(tau, dtype=float)
 
     @accepts_frames
     def predict(self, data: Optional[pd.DataFrame] = None) -> np.ndarray:
@@ -1473,61 +1199,14 @@ class CausalForest(BaseModel):
             )
 
         X = self._prepare_effect_matrix(X, context="effect_interval()")
-        if self._engine is not None:
-            tau, var = self._engine_variance(X, context="effect_interval()")
-            z = float(_sp_stats().norm.ppf(1.0 - alpha / 2.0))
-            half = z * np.sqrt(var)
-            return tau - half, tau + half
-        warnings.warn(
-            "effect_interval() on a legacy forest returns percentiles of "
-            "individual tree predictions, which are not confidence intervals "
-            "for the forest's CATE; refit with split_rule='grf'.",
-            DeprecationWarning,
-            stacklevel=2,
-        )
-        forest = self._forest
-        if forest is None:
-            raise MethodIncompatibility(
-                "CausalForest.effect_interval() has no fitted forest.",
-                recovery_hint="Refit the causal forest before requesting intervals.",
-            )
-
-        # Use bootstrap of little bags approach
-        # Collect predictions from each tree (which are already bootstrap samples)
-        predictions_list: List[np.ndarray] = []
-        for tree in forest:
-            pred = tree.predict(X)
-            # Ensure pred is 1D
-            if pred.ndim > 1:
-                pred = pred.ravel()
-            predictions_list.append(pred)
-
-        # Convert to array and ensure consistent shapes
-        try:
-            predictions = np.array(predictions_list)  # shape: (n_trees, n_samples)
-        except ValueError:
-            # Handle inconsistent shapes by ensuring all predictions have same length
-            min_len = min(len(p) for p in predictions_list)
-            predictions = np.array([p[:min_len] for p in predictions_list])
-
-        # Compute percentiles across trees for each sample
-        lower_percentile = 100 * alpha / 2
-        upper_percentile = 100 * (1 - alpha / 2)
-
-        lower = np.percentile(predictions, lower_percentile, axis=0)
-        upper = np.percentile(predictions, upper_percentile, axis=0)
-
-        return lower, upper
+        tau, var = self._engine_variance(X, context="effect_interval()")
+        z = float(_sp_stats().norm.ppf(1.0 - alpha / 2.0))
+        half = z * np.sqrt(var)
+        return tau - half, tau + half
 
     def _engine_variance(
         self, X: Optional[np.ndarray], context: str
     ) -> Tuple[np.ndarray, np.ndarray]:
-        if self._engine is None:
-            raise MethodIncompatibility(
-                f"CausalForest.{context} needs a forest fitted with "
-                "split_rule='grf'.",
-                recovery_hint="Refit with the default split_rule='grf'.",
-            )
         if int(self.ci_group_size) < 2:
             raise MethodIncompatibility(
                 f"CausalForest.{context}: variance estimates need "
@@ -1550,12 +1229,11 @@ class CausalForest(BaseModel):
         return np.asarray(tau, dtype=float), np.asarray(var, dtype=float)
 
     def oob_effect(self) -> np.ndarray:
-        """Out-of-bag CATE predictions for the training rows (GRF engine)."""
-        if not self.fitted_ or self._oob_tau is None:
+        """Out-of-bag CATE predictions for the training rows."""
+        if not self.fitted_:
             raise MethodIncompatibility(
-                "CausalForest.oob_effect() needs a forest fitted with "
-                "split_rule='grf'.",
-                recovery_hint="Fit with the default split_rule='grf'.",
+                "CausalForest.oob_effect() requires a fitted model.",
+                recovery_hint="Call fit() first.",
             )
         return np.asarray(self._oob_tau, dtype=float).copy()
 
@@ -1577,27 +1255,21 @@ class CausalForest(BaseModel):
         """CATE for ``X``; out-of-bag when ``X`` is the training design.
 
         ``X=None`` or a matrix identical to the fitted effect modifiers gets
-        the OOB predictions of a GRF-engine forest (in-sample predictions for
-        legacy forests); any other ``X`` is predicted by the whole forest.
+        the OOB predictions; any other ``X`` is predicted by the whole forest.
         """
         if X is None:
-            if self._oob_tau is not None:
-                return np.asarray(self._oob_tau, dtype=float)
-            return self.effect(self._X_original)
-        if self._oob_tau is not None:
-            X_ = self._prepare_effect_matrix(X, context="effect()")
-            if X_.shape == self._X_original.shape and np.array_equal(
-                X_, self._X_original
-            ):
-                return np.asarray(self._oob_tau, dtype=float)
+            return np.asarray(self._oob_tau, dtype=float)
+        X_ = self._prepare_effect_matrix(X, context="effect()")
+        if X_.shape == self._X_original.shape and np.array_equal(X_, self._X_original):
+            return np.asarray(self._oob_tau, dtype=float)
         return self.effect(X)
 
     def split_frequencies(self, max_depth: int = 4) -> pd.DataFrame:
-        """Number of splits on each covariate at each depth (GRF engine)."""
-        if self._engine is None:
+        """Number of splits on each covariate at each depth."""
+        if not self.fitted_:
             raise MethodIncompatibility(
-                "split_frequencies() needs a forest fitted with split_rule='grf'.",
-                recovery_hint="Refit with the default split_rule='grf'.",
+                "CausalForest.split_frequencies() requires a fitted model.",
+                recovery_hint="Call fit() first.",
             )
         counts = self._engine.split_frequencies(int(max_depth))
         names = self._feature_names or [f"X{j}" for j in range(counts.shape[1])]
@@ -1724,7 +1396,7 @@ class CausalForest(BaseModel):
             f"Max depth:                {self.max_depth or 'None'}",
             f"Max samples per tree:     {self.max_samples}",
             f"Honest estimation:        {self.honest}",
-            f"Engine / split rule:      {self.diagnostics.get('split_rule', 'legacy')}",
+            f"Engine / split rule:      {self.diagnostics.get('split_rule', self.split_rule)}",
             f"Fixed effects:            {self.fe or 'none'}",
             f"Clusters:                 {self.diagnostics.get('n_clusters') or 'none'}",
             f"Treatment type:           {self.diagnostics.get('treatment_type', 'Unknown')}",
@@ -1776,9 +1448,6 @@ class CausalForest(BaseModel):
             uses in-bag trees, so it reflects the fitted function, not
             out-of-sample relevance).
 
-            A forest grown with ``split_rule="legacy"`` records no split
-            depths; for it the default is ``"permutation"``.
-
             .. versionchanged:: 1.39.0
                The default is ``"split"``. It was ``"permutation"``, with a
                ``FutureWarning`` announcing the change since 1.31.
@@ -1800,9 +1469,7 @@ class CausalForest(BaseModel):
                 recovery_hint="Call fit() before computing variable importance.",
             )
         if method is None:
-            from . import _grf_inference as _gi
-
-            method = "split" if _gi.is_grf_forest(self) else "permutation"
+            method = "split"
         if method == "split":
             from .forest_tools import variable_importance as _vi
 
@@ -1929,131 +1596,43 @@ class CausalForest(BaseModel):
                 recovery_hint="Use a small propensity clip such as 0.01.",
                 diagnostics={"clip": clip},
             )
-        from .._deferred import stats as _stats
-
-        if self._engine is not None:
-            from . import _grf_inference as _gi
-
-            if X_test is None:
-                A = np.asarray(self._X_original, dtype=float)
-                names = ["Intercept"] + list(
-                    self._feature_names or [f"X{j}" for j in range(A.shape[1])]
-                )
-            else:
-                A = self._prepare_effect_matrix(
-                    X_test, context="best_linear_projection()"
-                )
-                if A.shape[0] != len(self._Y_original):
-                    raise MethodIncompatibility(
-                        "best_linear_projection(): for GRF-engine forests the "
-                        "covariates must be aligned with the training rows "
-                        "(the doubly-robust scores are defined there).",
-                        recovery_hint=(
-                            "Pass one row of covariates per training row, or "
-                            "omit X_test to use the effect modifiers."
-                        ),
-                    )
-                names = ["Intercept"] + list(
-                    self._feature_names or [f"X{j}" for j in range(A.shape[1])]
-                )
-            e_hat = np.asarray(self._e_insample, dtype=float)
-            binary = bool(np.all(np.isin(np.unique(self._T_original), (0.0, 1.0))))
-            self.diagnostics = dict(self.diagnostics or {})
-            self.diagnostics["blp_n_clipped_propensities"] = (
-                int(np.sum((e_hat < clip_value) | (e_hat > 1 - clip_value)))
-                if binary
-                else 0
-            )
-            return _gi.best_linear_projection(
-                self,
-                A,
-                names,
-                alpha=alpha_value,
-                clip=clip_value,
-                covariates=covariates,
-            )
+        from . import _grf_inference as _gi
 
         if X_test is None:
-            X = self._X_original
-        else:
-            X = self._prepare_effect_matrix(
-                X_test,
-                context="best_linear_projection()",
+            A = np.asarray(self._X_original, dtype=float)
+            names = ["Intercept"] + list(
+                self._feature_names or [f"X{j}" for j in range(A.shape[1])]
             )
-        n, k = X.shape
-
-        # Use the in-sample DR construction (requires Y, T, m̂, ê).
-        if X_test is not None and X.shape[0] != self._Y_original.shape[0]:
-            warnings.warn(
-                "best_linear_projection: X_test has a different sample size "
-                "than the training data; falling back to the plug-in CATE "
-                "regression with HC1 SE (no DR construction possible "
-                "out-of-sample).",
-                UserWarning,
-                stacklevel=2,
-            )
-            cate = self.effect(X)
-            gamma = cate
         else:
-            tau = self.effect(self._X_original)
-            Y = self._Y_original.astype(float)
-            T = self._T_original.astype(float)
-            m_hat = np.asarray(self._m_insample, dtype=float)
-            e_hat = np.asarray(self._e_insample, dtype=float)
-
-            if self.discrete_treatment:
-                e_clip = np.clip(e_hat, clip_value, 1.0 - clip_value)
-                n_clipped = int(np.sum((e_hat < clip_value) | (e_hat > 1 - clip_value)))
-                weight = (T - e_clip) / (e_clip * (1.0 - e_clip))
-            else:
-                # Continuous treatment: use partialled-out Robinson form.
-                # Γ_i = τ̂(X_i) + (T_i - ê(X_i))(Y_i - m̂(X_i) - (T_i-ê)τ̂)/Var(T-ê)
-                resid_T = T - e_hat
-                var_T = float(np.mean(resid_T**2)) + 1e-12
-                weight = resid_T / var_T
-                n_clipped = 0
-
-            mu_hat = m_hat + (T - e_hat) * tau
-            gamma = tau + weight * (Y - mu_hat)
-
-            self.diagnostics = dict(self.diagnostics or {})
-            self.diagnostics["blp_n_clipped_propensities"] = n_clipped
-
-        # Regress Γ_i on (1, X_std) with HC1 SE.
-        X_mean = X.mean(axis=0)
-        X_sd = X.std(axis=0) + 1e-12
-        X_std = (X - X_mean) / X_sd
-        D = np.column_stack([np.ones(n), X_std])
-        DtD = D.T @ D
-        try:
-            DtD_inv = np.linalg.inv(DtD)
-        except np.linalg.LinAlgError:
-            DtD_inv = _pinv(DtD)
-        beta = DtD_inv @ (D.T @ gamma)
-        resid = gamma - D @ beta
-
-        # HC1 White SE with (n / (n - p)) finite-sample correction.
-        p = D.shape[1]
-        omega = D * resid[:, None]
-        meat = omega.T @ omega
-        cov = DtD_inv @ meat @ DtD_inv * (n / max(n - p, 1))
-        se = np.sqrt(np.diag(cov))
-        tvals = beta / np.where(se > 0, se, np.nan)
-        df = max(n - p, 1)
-        pvals = 2.0 * _stats.t.sf(np.abs(tvals), df=df)
-        z = float(_stats.t.ppf(1.0 - alpha_value / 2.0, df=df))
-
-        names = ["Intercept"] + (self._feature_names or [f"X{j}" for j in range(k)])
-        return pd.DataFrame(
-            {
-                "coef": beta,
-                "se": se,
-                "t": tvals,
-                "p": pvals,
-                "ci_lower": beta - z * se,
-                "ci_upper": beta + z * se,
-            },
-            index=names,
+            A = self._prepare_effect_matrix(X_test, context="best_linear_projection()")
+            if A.shape[0] != len(self._Y_original):
+                raise MethodIncompatibility(
+                    "best_linear_projection(): the "
+                    "covariates must be aligned with the training rows "
+                    "(the doubly-robust scores are defined there).",
+                    recovery_hint=(
+                        "Pass one row of covariates per training row, or "
+                        "omit X_test to use the effect modifiers."
+                    ),
+                )
+            names = ["Intercept"] + list(
+                self._feature_names or [f"X{j}" for j in range(A.shape[1])]
+            )
+        e_hat = np.asarray(self._e_insample, dtype=float)
+        binary = bool(np.all(np.isin(np.unique(self._T_original), (0.0, 1.0))))
+        self.diagnostics = dict(self.diagnostics or {})
+        self.diagnostics["blp_n_clipped_propensities"] = (
+            int(np.sum((e_hat < clip_value) | (e_hat > 1 - clip_value)))
+            if binary
+            else 0
+        )
+        return _gi.best_linear_projection(
+            self,
+            A,
+            names,
+            alpha=alpha_value,
+            clip=clip_value,
+            covariates=covariates,
         )
 
     def _scalar_effect(
@@ -2094,11 +1673,7 @@ class CausalForest(BaseModel):
             # diagnostic (it grows where the fitted propensity approaches
             # its bounds), so it is recorded rather than hidden.
             detail["plug_in_minus_aipw"] = float(value) - float(detail["estimate"])
-            point = (
-                float(detail["estimate"])
-                if detail.get("method") != "plug_in"
-                else float(value)
-            )
+            point = float(detail["estimate"])
             return ScalarEffect(
                 point,
                 estimand=estimand,

@@ -281,7 +281,6 @@ def test_diagnose_result_detects_front_door(proximal_dgp):
         mediator="w",
         mediator_type="continuous",
         n_boot=30,
-        n_mc=40,
         seed=0,
     )
     diag = sp.diagnose_result(r, print_results=False)

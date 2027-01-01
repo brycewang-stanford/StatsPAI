@@ -163,7 +163,6 @@ _ROUTES = {
         {"endog": "x_endog", "instruments": "z", "exog": "x_exog"},
         {**_MANY, "endog": ["d"]},
     ),
-    "post_lasso": ("bch_post_lasso_iv", {}, _MANY),
     "rlasso": ("rlasso_iv", {"endog": "d", "instruments": "z", "exog": "x"}, _MANY),
     "mte": ("mte", {"endog": "treat"}, _BINARY),
     "ivmte_bounds": (

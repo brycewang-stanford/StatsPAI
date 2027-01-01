@@ -13,7 +13,6 @@ from typing import Callable, Optional, Sequence, Tuple, Union, cast
 import numpy as np
 import pandas as pd
 
-from .._default_change import external_stacklevel
 from .._deferred import stats
 from .._input_validation import require_choice
 from ..core._binned_kde import binned_density_at, silverman_bandwidth
@@ -28,23 +27,13 @@ from ..exceptions import (
 
 
 def bootstrap_or_none(inference: str, function: str) -> str:
-    """``inference=`` of a method without an analytical variance formula.
-
-    ``"analytical"`` was the default through 1.67 and never gave a standard
-    error: it is a deprecated spelling of ``"none"``.
-    """
+    """``inference=`` of a method without an analytical variance formula."""
     if isinstance(inference, str) and inference == "analytical":
-        warnings.warn(
-            f"{function}: inference='analytical' is deprecated. There is no "
-            "analytical formula, so it returns no standard errors, as "
-            "inference='none' (the default) does; write that instead. Use "
-            "inference='bootstrap' for standard errors.",
-            DeprecationWarning,
-            # the user's line, also through sp.decompose: Python shows a
-            # DeprecationWarning only when it points at the script
-            stacklevel=external_stacklevel(),
+        raise MethodIncompatibility(
+            f"{function}: there is no analytical standard error for this method.",
+            recovery_hint="Use inference='bootstrap' for standard errors, or "
+            "inference='none' (the default) for the point estimates.",
         )
-        return "none"
     require_choice(
         inference, ("none", "bootstrap"), argument="inference", function=function
     )

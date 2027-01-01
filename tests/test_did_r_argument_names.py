@@ -61,7 +61,7 @@ def test_drdid_names(castle):
     df = df[df.effyear.isna() | (df.effyear == 2006)].copy()
     df["post"] = (df.year == 2006).astype(int)
     df["d"] = df.effyear.notna().astype(int)
-    py = sp.drdid(df, y="l_homicide", group="d", time="post", id="sid", method="trad")
+    py = sp.drdid(df, y="l_homicide", treat="d", time="post", id="sid", method="trad")
     r = sp.drdid(
         df, yname="l_homicide", dname="d", tname="post", idname="sid", estMethod="trad"
     )

@@ -488,14 +488,6 @@ class TestMissingValuesAreRefused:
         with pytest.raises(MethodIncompatibility, match="missing"):
             mte(y="y", treatment="d", instruments=["z0", "z1"], data=d)
 
-    def test_post_lasso(self):
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            with pytest.raises(MethodIncompatibility, match="missing"):
-                sp.iv.bch_post_lasso_iv(
-                    "y", "d1", Z_COLS, exog=["x"], data=self._holed()
-                )
-
     def test_nan_beta0(self):
         from statspai.iv.weak_identification import conditional_lr_test
 

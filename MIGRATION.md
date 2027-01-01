@@ -5,7 +5,7 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
-## 1.70 → 2.0: ⚠️ four defaults follow R and Stata
+## 1.70 → 2.0: ⚠️ four defaults follow R and Stata; expired deprecations are gone
 
 A call that names the option is not affected. To see which calls rely on a
 default, run them with 1.70 first: 1.70 keeps the numbers and warns.
@@ -21,7 +21,33 @@ default, run them with 1.70 first: 1.70 keeps the numbers and warns.
 `sp.rdrobust` with `engine="bayes"` or `bwselect="cct"` refuses any
 `rdrobust_version=`, `"4.0.0"` included: neither route can follow it.
 
-## 1.71.0 → 1.71.1: ⚠️ `sp.xtevent` with missing values (2027-01-02)
+**Removed.** Each of these warned in 1.70. Leaving out a parameter that had no
+effect gives the numbers of 1.70.
+
+| Removed | Use instead | Numbers |
+| --- | --- | --- |
+| `sp.drdid(group=)` | `sp.drdid(treat=)`, the same column | the same |
+| `sp.iv_forest(n_bootstrap=)`, `sp.mr_raps(beta_init=, tau2_init=)`, `sp.front_door(n_mc=)`, `sp.rd_optimized(n_cells=)`, `sp.scest` / `sp.scpi(lasso_lambda=, ridge_lambda=)`, `sp.proximal_regression(propensity_bounds=)`, `sp.dml_panel(binary_treatment=)`, `sp.interactive_fe(method="pca")` | leave it out | the same |
+| `inference="analytical"` of `sp.dfl_decompose`, `sp.ffl_decompose`, `sp.gap_closing` | `inference="none"` (the default), or `"bootstrap"` for standard errors | the same |
+| `sp.iv(method="post_lasso")`, `"bch"`, `"bch_lasso"`, `sp.iv.bch_post_lasso_iv` | `sp.iv(method="rlasso")` or `sp.rlasso_iv` | those of R `hdm`; the old penalty kept other instruments |
+| `sp.continuous_did(method="cgs")` | `sp.cgs_continuous_did` | those of R `contdid` |
+| `sp.causal_forest(split_rule="legacy")` | the default `split_rule="grf"` | those of the `grf` algorithm |
+| `sp.honest_variance(forest)` | `sp.average_treatment_effect(forest)`: `estimate`, `se` | the same for a default forest without `X=`. With `X=` the old `se` described fixed predictions: `tau.std(ddof=1) / len(tau)**0.5` |
+| `sp.iv_bounds(assumption="less_than_late")` | `assumption="monotone_iv"`, the bounds of Nevo and Rosen | different; the old interval has no source and can exclude the true slope |
+| `import statspai.causal` and its submodules | `statspai.forest`, or the names on `sp` | the same |
+
+In `sp.front_door`, `sp.scest`, `sp.scpi` and `sp.proximal_regression` the
+parameters after the removed one are keyword-only. An old positional call that
+went past it raises a `TypeError`.
+
+⚠️ `sp.iv.bch_selected` keeps more instruments than in 1.70, which applied
+twice the penalty it documents.
+
+`sp.esttab`, `sp.outreg2` and `sp.modelsummary` were announced for removal and
+stay. The old coefficient names in results (`_cons`, `const`) still work and
+still warn.
+
+## 1.71.0 → next version: ⚠️ `sp.xtevent` with missing values
 
 Panels without missing values keep their numbers.
 

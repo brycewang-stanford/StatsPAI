@@ -327,15 +327,6 @@
   "reason": "The command divides the residual by the sample variance of W - W.hat, also for a binary treatment, where grf and StatsPAI use W.hat (1 - W.hat). With its variance our numbers are its numbers to 1e-9, with ours they are those of R grf (same test).",
   "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_scores_and_averages_differ_by_the_variance_of_the_treatment"
  },
- "honest_variance": {
-  "side": "Stata",
-  "status": "reference_numerics",
-  "reference": "grf_stata (github.com/dylantmoore/grf_stata), compiled from its sources, grf_ate",
-  "worst": 0.0072,
-  "compares": "average effect and standard error on the predictions of the command",
-  "reason": "The command divides the residual by the sample variance of W - W.hat, also for a binary treatment, where grf and StatsPAI use W.hat (1 - W.hat). With its variance our numbers are its numbers to 1e-9, with ours they are those of R grf (same test).",
-  "evidence": "tests/reference_parity/test_dayone_forest_parity.py::test_scores_and_averages_differ_by_the_variance_of_the_treatment"
- },
  "get_scores": {
   "side": "Stata",
   "status": "reference_numerics",

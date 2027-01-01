@@ -42,6 +42,7 @@ import numpy as np
 from scipy import integrate, optimize
 
 from ..._deferred import stats
+from ..._deprecated_keywords import removed_keywords
 from ..._result_serialize import ResultProtocolMixin
 from ..._result_tidy import with_level
 from ._common import as_float_arrays
@@ -491,6 +492,11 @@ def _robust_vcov(
 # --------------------------------------------------------------------------- #
 
 
+@removed_keywords(
+    removed_in="2.0",
+    beta_init="the search has its own starting values, leave it out",
+    tau2_init="the search has its own starting values, leave it out",
+)
 def mr_raps(
     beta_exposure: np.ndarray,
     beta_outcome: np.ndarray,
@@ -504,8 +510,6 @@ def mr_raps(
     pruning: bool = True,
     niter: int = 20,
     tol: float = _EPS_HALF,
-    beta_init: Optional[float] = None,
-    tau2_init: Optional[float] = None,
 ) -> MRRapsResult:
     """Robust Adjusted Profile Score MR (Zhao et al. 2020).
 
@@ -537,9 +541,6 @@ def mr_raps(
         Maximum number of alternating ``tau2`` / ``beta`` iterations.
     tol : float, default ``sqrt(machine eps)``
         Convergence threshold on the change in ``(beta, tau2)``.
-    beta_init, tau2_init : float, optional
-        Deprecated and ignored: the over-dispersed fit starts from the
-        no-over-dispersion estimate and the robust fit from the L2 fit.
 
     Returns
     -------
@@ -577,13 +578,6 @@ def mr_raps(
     ----------
     zhao2020statistical
     """
-    if beta_init is not None or tau2_init is not None:
-        warnings.warn(
-            "mr_raps: beta_init / tau2_init are deprecated since 1.28.0 and "
-            "ignored; the fit starts from the profile-score estimate.",
-            DeprecationWarning,
-            stacklevel=2,
-        )
     if loss is None:
         if tuning_c is not None:
             warnings.warn(

@@ -823,10 +823,6 @@
     "inference=none": {
       "status": "not_numeric",
       "reason": "the default: no standard errors are computed, and the estimates do not depend on inference= (tests/test_decomposition_inference_default.py)"
-    },
-    "inference=analytical": {
-      "status": "not_numeric",
-      "reason": "deprecated spelling of none (tests/test_decomposition_inference_default.py)"
     }
   },
   "diversity_index": {
@@ -863,10 +859,6 @@
     "inference=none": {
       "status": "not_numeric",
       "reason": "the default: no standard errors are computed, and the estimates do not depend on inference= (tests/test_decomposition_inference_default.py)"
-    },
-    "inference=analytical": {
-      "status": "not_numeric",
-      "reason": "deprecated spelling of none (tests/test_decomposition_inference_default.py)"
     }
   },
   "rif_decomposition": {
@@ -921,10 +913,6 @@
     "inference=none": {
       "status": "not_numeric",
       "reason": "the default: no standard errors are computed, and the estimates do not depend on inference= (tests/test_decomposition_inference_default.py)"
-    },
-    "inference=analytical": {
-      "status": "not_numeric",
-      "reason": "deprecated spelling of none (tests/test_decomposition_inference_default.py)"
     }
   },
   "histogram": {

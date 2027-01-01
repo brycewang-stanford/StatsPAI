@@ -44,7 +44,7 @@ import pandas as pd
 
 from .._aliases import accepts_aliases
 from .._deferred import stats
-from .._deprecated_keywords import deprecated_keywords as _deprecated_keywords
+from .._deprecated_keywords import removed_keywords
 from .._input_validation import check_columns, missing_named_columns, weight_rule
 from ..core._call_record import records_call
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
@@ -2471,7 +2471,10 @@ def _drdid_all(data: pd.DataFrame, **common: Any) -> CausalResult:
     return headline
 
 
-@_deprecated_keywords(removed_in="1.42", group="treat")
+@removed_keywords(
+    removed_in="2.0",
+    group="pass treat= (the same column)",
+)
 @accepts_aliases(
     _strict=True,
     unit="id",
@@ -2527,12 +2530,8 @@ def drdid(
         refused; a two-valued column not coded 0/1 runs with an
         ``ArgumentRoleWarning`` naming the value taken as treated (the
         larger one).
-
-        .. deprecated:: 1.41
-           The keyword spelling ``group=`` still works but warns
-           (``DeprecationWarning``) and will be removed no earlier than
-           1.42. Everywhere else in the DiD family ``group`` is the unit
-           id. A positional third argument is unaffected.
+        Through 1.70 the keyword ``group=`` was accepted for it; elsewhere in
+        the DiD family ``group`` is the unit id.
     time : str
         Binary time indicator (1 = post, 0 = pre).
     covariates : list of str, optional

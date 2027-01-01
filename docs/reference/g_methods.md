@@ -94,12 +94,12 @@ r = sp.front_door(df, y='y', treat='d', mediator='m',
                   covariates=['x'],
                   mediator_type='binary')
 
-# Continuous mediator — Gaussian MC integration
+# Continuous mediator — the outcome model is linear in the mediator, so
+# its conditional mean is enough
 r = sp.front_door(df, y='y', treat='d', mediator='m',
                   covariates=['x'],
                   mediator_type='continuous',
-                  integrate_by='marginal',    # Pearl 1995 aggregate
-                  n_mc=200)
+                  integrate_by='marginal')    # Pearl 1995 aggregate
 ```
 
 **`integrate_by`** switches between two identification variants:

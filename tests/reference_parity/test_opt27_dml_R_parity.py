@@ -292,11 +292,6 @@ def test_panel_weights_and_binary_treatment(treat, effects, weight):
     r = sp.dml_panel(P, "y", treat, ["x1", "x2"], sample_weight=w, **kw)
     ref = R["panel"][f"{treat}_{effects}_{weight}"]
     close(pair(r), ref)
-    if treat == "db":  # the flag checks the coding and changes no number
-        r = sp.dml_panel(
-            P, "y", treat, ["x1", "x2"], sample_weight=w, binary_treatment=True, **kw
-        )
-        close(pair(r), ref)
 
 
 # ---------------------------------------------------------- sp.dml_sensitivity

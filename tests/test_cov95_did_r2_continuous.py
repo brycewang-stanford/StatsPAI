@@ -1,5 +1,5 @@
 """Round-2 coverage for statspai.did.continuous_did:
-the four method branches (twfe / att_gt / dose_response / cgs), controls,
+the three method branches (twfe / att_gt / dose_response), controls,
 cluster, and post inference. Uses a real continuous-dose panel."""
 
 import numpy as np
@@ -107,23 +107,6 @@ def test_continuous_dose_response(dp):
     )
     assert r is not None
     assert np.isfinite(r.estimate)
-
-
-def test_continuous_cgs(dp):
-    r = sp.continuous_did(
-        dp,
-        y="y",
-        dose="dose",
-        time="time",
-        id="id",
-        method="cgs",
-        t_pre=2,
-        t_post=3,
-        n_boot=40,
-        seed=4,
-    )
-    assert r is not None
-    assert r.se >= 0 or np.isnan(r.se)
 
 
 def test_continuous_default_post_inference(dp):

@@ -6,7 +6,7 @@ Part of the core-module ≥95% coverage initiative
 ``plausibly_exogenous`` array inputs + ``summary()``; the unbounded /
 single-interval states of ``WeakIVConfidenceSet`` (weak instruments) plus its
 ``summary()`` / ``as_intervals()``; ``ivdml`` and ``kernel_iv`` parameter
-variants and summaries; ``bch_post_lasso_iv`` array inputs; degenerate
+variants and summaries; degenerate
 ``continuous_iv_late``.
 
 Assertions stay real: a near-zero first stage must yield an *unbounded*
@@ -121,20 +121,6 @@ def test_kernel_iv_bandwidth_ridge(strong_df):
         instrument="z1",
         bandwidth=0.5,
         ridge=0.1,
-    )
-    assert res is not None
-
-
-# ─── post_lasso array inputs ─────────────────────────────────────────────
-
-
-def test_post_lasso_array_inputs(strong_df):
-    df = strong_df
-    res = sp.iv.bch_post_lasso_iv(
-        y=df["y"].to_numpy(),
-        endog=df["d"].to_numpy(),
-        instruments=df[["z1", "z2"]].to_numpy(),
-        exog=df[["x"]].to_numpy(),
     )
     assert res is not None
 

@@ -489,11 +489,6 @@ def test_weight_constraints_hold_exactly():
             assert abs(np.linalg.norm(w) - spec["Q"]) < 1e-12  # binding here
 
 
-def test_deprecated_penalty_arguments_warn():
-    with pytest.warns(DeprecationWarning, match="lasso_lambda / ridge_lambda"):
-        sp.scest(GER, **KW, w_constr="lasso", lasso_lambda=0.5)
-
-
 def test_scpi_result_contract():
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)

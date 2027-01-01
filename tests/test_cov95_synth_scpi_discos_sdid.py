@@ -52,9 +52,7 @@ def test_scdata_structure(panel):
 
 @pytest.mark.parametrize("w_constr", ["simplex", "lasso", "ridge", "ols"])
 def test_scest_constraints(panel, w_constr):
-    d = scpi_mod.scest(
-        panel, **COMMON, w_constr=w_constr, lasso_lambda=0.5, ridge_lambda=0.5
-    )
+    d = scpi_mod.scest(panel, **COMMON, w_constr=w_constr)
     assert isinstance(d, dict)
     w = d.get("weights")
     assert w is not None
@@ -85,13 +83,9 @@ def test_scpi_pi_types(panel):
 
 
 def test_scpi_lasso_ridge_constr(panel):
-    res = scpi_mod.scpi(
-        panel, **COMMON, w_constr="lasso", lasso_lambda=0.3, e_method="gaussian", seed=2
-    )
+    res = scpi_mod.scpi(panel, **COMMON, w_constr="lasso", e_method="gaussian", seed=2)
     assert np.isfinite(res.estimate)
-    res2 = scpi_mod.scpi(
-        panel, **COMMON, w_constr="ridge", ridge_lambda=0.3, e_method="gaussian", seed=3
-    )
+    res2 = scpi_mod.scpi(panel, **COMMON, w_constr="ridge", e_method="gaussian", seed=3)
     assert np.isfinite(res2.estimate)
 
 

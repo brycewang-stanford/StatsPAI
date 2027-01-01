@@ -104,10 +104,6 @@
    "status": "known_truth",
    "reason": "No forest function of grf 2.6.1 has a depth limit among its arguments. The capped tree is the full tree, compared with grf, without its levels below the cap.",
    "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_max_depth_cuts_the_tree_of_grf"
-  },
-  "n_bootstrap": {
-   "status": "not_numeric",
-   "reason": "Deprecated and ignored, with a DeprecationWarning: the standard error comes from the doubly robust scores."
   }
  },
  "snet": {
@@ -1386,13 +1382,6 @@
    "status": "not_numeric",
    "reason": "Pass mark for the gap, which is compared with R.",
    "evidence": "tests/reference_parity/test_fairness_metrics_r_parity.py::test_equalized_odds_equals_fairness_and_mlr3fairness"
-  }
- },
- "honest_variance": {
-  "X": {
-   "status": "known_truth",
-   "reason": "No program has this function (help index of grf 2.6.1). At given rows the result is the spread of half-sample means of fixed predictions, whose value is sd / sqrt(n).",
-   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_training_arrays_can_be_given"
   }
  },
  "local_gp": {

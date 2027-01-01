@@ -21,7 +21,8 @@ on the selected support to remove shrinkage bias.
 
 ## Why a faithful port (and not a reconstruction)
 
-An earlier from-memory reconstruction (`iv.bch_post_lasso_iv`) used the
+An earlier from-memory reconstruction (`iv.bch_post_lasso_iv`, removed in
+2.0) used the
 *asymptotic* penalty $\lambda = 2c\sqrt{2n\log(2p/\alpha)}$ and selected
 only instruments. On the canonical BCH eminent-domain application it keeps
 1 instrument where `hdm` keeps 3 instruments and 2 controls. The lesson:
@@ -230,14 +231,6 @@ reproduces a manual Double-ML PLR estimator whose nuisances are
 `hdm::rlasso` to **machine precision** (θ̂ and SE; see
 `test_dml_rlasso_learner_matches_r_doubleml`). So the rigorous-Lasso DML
 path is validated end to end, not just learner-by-learner.
-
-## Relationship to `iv.bch_post_lasso_iv`
-
-`iv.bch_post_lasso_iv` is the original reconstruction and is **deprecated**
-(it emits a `DeprecationWarning`); it is kept only for backward
-compatibility with its existing numerics. For agreement with `hdm` — and
-for selection on both instruments and controls — use `sp.rlasso_iv`. The
-two are not numerically interchangeable.
 
 ## What is and isn't ported
 

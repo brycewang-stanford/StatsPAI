@@ -8,7 +8,7 @@ input-validation raises) of:
 - ``sp.cohort_anchored_event_study``
 - ``sp.lp_did``               (local-projections DiD)
 - ``sp.gardner_did``          (two-stage imputation)
-- ``sp.continuous_did``       (twfe / dose_response / att_gt / cgs)
+- ``sp.continuous_did``       (twfe / dose_response / att_gt)
 - ``sp.did_multiplegt``       (de Chaisemartin-D'Haultfœuille, placebos +
                                dynamics)
 - ``sp.did_analysis``         (the full DiD pipeline, several methods)
@@ -204,7 +204,7 @@ def _dose_panel(seed=3, n_units=120, n_periods=10):
     return pd.DataFrame(rows)
 
 
-@pytest.mark.parametrize("method", ["att_gt", "twfe", "dose_response", "cgs"])
+@pytest.mark.parametrize("method", ["att_gt", "twfe", "dose_response"])
 def test_continuous_did_methods(method):
     df = _dose_panel()
     r = sp.continuous_did(

@@ -45,10 +45,3 @@ def test_estimate_does_not_depend_on_the_seed(data):
     kw = dict(y="y", treat="d", mediator="m", covariates=["x"], n_boot=2)
     a, b = (sp.front_door(data, seed=s, **kw).estimate for s in (1, 2))
     assert a == b
-
-
-def test_n_mc_is_deprecated(data):
-    kw = dict(y="y", treat="d", mediator="m", n_boot=2, seed=0)
-    with pytest.warns(DeprecationWarning, match="n_mc"):
-        old = sp.front_door(data, n_mc=50, **kw)
-    assert old.estimate == sp.front_door(data, **kw).estimate

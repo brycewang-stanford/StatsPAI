@@ -78,7 +78,7 @@ class TestStabilityFlowsThroughRegistry:
             # that a within-unit time-varying cluster needs panel=False.
             ("callaway_santanna", "panel=False"),
             ("rdrobust", "weights"),
-            ("continuous_did", "method='cgs'"),
+            ("continuous_did", "sp.cgs_continuous_did"),
             ("etwfe", "panel=False"),
             # Switch-off events are handled since the 2026-10 dCDH pass;
             # the remaining gap is the heteroskedastic-weights variant.

@@ -153,7 +153,6 @@ REFERENCE_SEEDS: Dict[str, str] = {
     "auto_cate": "nie2021quasi, chernozhukov2018double",
     "average_treatment_effect": "athey2019generalized",
     "forest_diagnostics": "athey2019generalized",
-    "honest_variance": "athey2019generalized",
     "balke_pearl": "balke1997bounds",
     "benjamini_hochberg": "benjamini1995controlling",
     "romano_wolf": "romano2005exact, romano2016efficient, clarke2020romano",

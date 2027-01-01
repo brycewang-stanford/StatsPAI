@@ -59,12 +59,17 @@ import numpy as np
 import pandas as pd
 
 from .._deferred import stats
+from .._deprecated_keywords import removed_keywords
 from ..core._linalg import lstsq as _lstsq
 from ..core._validate import treatment_as_float as _treatment_as_float
 from ..core.results import CausalResult
 from ..exceptions import IdentificationFailure
 
 
+@removed_keywords(
+    removed_in="2.0",
+    n_mc="the integral over the mediator is exact, leave it out",
+)
 def front_door(
     data: pd.DataFrame,
     y: str,
@@ -74,7 +79,7 @@ def front_door(
     mediator_type: str = "auto",
     integrate_by: str = "marginal",
     n_boot: int = 500,
-    n_mc: Optional[int] = None,
+    *,
     alpha: float = 0.05,
     seed: Optional[int] = None,
     outcome_model: str = "by_arm",
@@ -117,13 +122,6 @@ def front_door(
         differ by simulation error only.
     n_boot : int, default 500
         Nonparametric bootstrap replications.
-    n_mc : int, optional
-        Not used.
-
-        .. deprecated:: 1.64.0
-            Formerly the number of simulated mediator values. The integral
-            is now exact, so there is nothing to simulate; passing a value
-            gives a ``DeprecationWarning``.
     alpha : float, default 0.05
         Significance level.
     seed : int, optional
@@ -196,13 +194,6 @@ def front_door(
         raise ValueError(
             f"integrate_by must be 'marginal' or 'conditional'; "
             f"got '{integrate_by}'"
-        )
-    if n_mc is not None:
-        warnings.warn(
-            "front_door: n_mc is not used any more and will be removed. The "
-            "integral over a continuous mediator is computed exactly.",
-            DeprecationWarning,
-            stacklevel=2,
         )
     covariates = list(covariates or [])
     df = data[[y, treat, mediator] + covariates].dropna().reset_index(drop=True)
@@ -626,7 +617,7 @@ def _front_door_ate(
     #   E[Y | do(D=1)] - E[Y | do(D=0)]
     #     = E_x[ (E[M | 1, x] - E[M | 0, x]) * sum_d' P(d' | x) t_d' ]
     # exactly: the intercepts c_d' cancel, and of the distribution of M only
-    # the mean is left. (This used to be simulated with n_mc draws.)
+    # the mean is left.
     # ------------------------------------------------------------------
     feat_m = np.zeros((n, 0)) if X is None else X
     beta_m1, _, _ = _ols_fit(M[mask1], feat_m[mask1])

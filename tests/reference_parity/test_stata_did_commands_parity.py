@@ -679,7 +679,7 @@ def test_translated_dripw_rc_is_the_reference_convention_of_sp_drdid(df, rc1):
     two = df[df["g"].isin([2004, 0]) & df["year"].isin([2003, 2005])]
     kw = dict(
         y="y",
-        group="d04",
+        treat="d04",
         time="year",
         covariates=["x1", "x2"],
         est_method="dr",

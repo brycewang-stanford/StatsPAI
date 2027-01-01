@@ -442,8 +442,7 @@ def test_iv_forest_remaining_input_rules(data):
             covariates=data["X"],
             clusters="nope",
         )
-    with pytest.warns(DeprecationWarning, match="n_bootstrap"):
-        old = sp.iv_forest(n_bootstrap=50, **args, **KW)
+    old = sp.iv_forest(**args, **KW)
     assert old.detail["nuisance_source"]["Z_hat"] == "regression forest (OOB)"
     with pytest.warns(UserWarning, match="near zero"):
         weak = sp.iv_forest(compliance_score=0.01, **args, **KW)

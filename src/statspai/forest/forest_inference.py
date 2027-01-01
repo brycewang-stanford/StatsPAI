@@ -11,7 +11,6 @@ Implements:
 - :func:`calibrate_cate`: CATE predictions rescaled by that calibration.
 - :func:`rate`: rank-weighted average treatment effect (AUTOC / QINI)
   [@yadlowsky2025evaluating], ``grf::rank_average_treatment_effect``.
-- :func:`honest_variance`: deprecated; see its docstring.
 - :func:`average_treatment_effect`: GRF-style ATE/ATT/ATC/ATO aggregation
   of CATE predictions with effective sample size and normal CIs.
 - :func:`forest_diagnostics`: overlap and CATE-distribution diagnostics.
@@ -1490,133 +1489,6 @@ def rate(
     }
 
 
-# ======================================================================
-# Honest subsample variance for aggregate quantities
-# ======================================================================
-
-
-def honest_variance(
-    forest: "CausalForest",
-    X: Optional[np.ndarray] = None,
-    n_splits: int = 25,
-    seed: Optional[int] = None,
-) -> Dict[str, float]:
-    """Half-sample spread of the mean CATE prediction (deprecated).
-
-    Draws ``n_splits`` random halves (without replacement) of the CATE
-    predictions and reports the standard deviation of the half-sample
-    means as ``se``. For a half-sample drawn without replacement the
-    finite-population correction is exactly one half, so this spread
-    estimates the sampling standard error of the full-sample mean,
-    ``sd(tau_hat) / sqrt(n)``.
-
-    It is **descriptive**: the predictions are held fixed, so the forest's
-    own estimation error is not propagated. ``grf`` has no counterpart to
-    this function.  For GRF-engine forests with ``X`` omitted it returns
-    the doubly-robust ATE of :func:`average_treatment_effect` and its
-    influence-function SE instead; use that function directly.
-
-    .. versionchanged:: 1.30.0
-       ``se`` was the standard deviation of the half-sample means divided
-       by ``sqrt(n_splits)`` -- the Monte Carlo error of their average,
-       which shrinks to zero as ``n_splits`` grows. It is now the spread
-       itself.
-
-    Parameters
-    ----------
-    forest : fitted CausalForest
-    X : ndarray, optional
-    n_splits : int
-        Number of random half-sample draws.
-    seed : int, optional
-
-    Returns
-    -------
-    dict with ``ate``, ``se``, ``ci_low``, ``ci_high`` (95 %).
-
-    Examples
-    --------
-    >>> import numpy as np
-    >>> import pandas as pd
-    >>> import statspai as sp
-    >>> rng = np.random.default_rng(42)
-    >>> n = 400
-    >>> X = rng.normal(size=(n, 3))
-    >>> T = rng.binomial(1, 0.5, size=n)
-    >>> tau = 1.0 + X[:, 0]  # heterogeneous effect
-    >>> Y = X[:, 1] + tau * T + rng.normal(scale=0.5, size=n)
-    >>> df = pd.DataFrame({
-    ...     "y": Y, "d": T,
-    ...     "x0": X[:, 0], "x1": X[:, 1], "x2": X[:, 2],
-    ... })
-    >>> cf = sp.causal_forest(
-    ...     data=df, formula="y ~ d | x0 + x1 + x2",
-    ...     n_estimators=50, random_state=0,
-    ... )
-    >>> hv = sp.honest_variance(cf, n_splits=25, seed=0)
-    >>> bool(hv["se"] >= 0 and hv["ci_low"] <= hv["ate"] <= hv["ci_high"])
-    True
-    """
-    _require_fitted_forest(forest, "honest_variance()")
-    warnings.warn(
-        "honest_variance() is deprecated: its half-sample spread of fixed "
-        "CATE predictions is descriptive and does not propagate the forest's "
-        "estimation error. For GRF-engine forests (X omitted) it returns the "
-        "doubly-robust ATE and its influence-function SE; use "
-        "average_treatment_effect() directly.",
-        DeprecationWarning,
-        stacklevel=2,
-    )
-    from . import _grf_inference as _gi
-
-    if _gi.is_grf_forest(forest) and X is None:
-        res = _gi.average_effect(forest, "all", alpha=0.05, clip=0.01)
-        return {
-            "ate": res["estimate"],
-            "se": res["se"],
-            "ci_low": res["ci_low"],
-            "ci_high": res["ci_high"],
-            "plug_in_mean": float(np.mean(forest._oob_tau)),
-            "method": "aipw",
-        }
-    if (
-        isinstance(n_splits, bool)
-        or not isinstance(n_splits, (int, np.integer))
-        or int(n_splits) < 2
-    ):
-        raise MethodIncompatibility(
-            "honest_variance(): n_splits must be an integer >= 2.",
-            recovery_hint="Use at least two half-sample splits.",
-            diagnostics={"n_splits": n_splits},
-        )
-    n_splits_value = int(n_splits)
-    X_ = _prepare_forest_features(forest, X, "honest_variance()")
-    tau = np.asarray(forest.effect(X_)).ravel()
-    n = len(tau)
-    if n < 2:
-        raise DataInsufficient(
-            "honest_variance() requires at least 2 CATE rows.",
-            recovery_hint="Pass at least two rows of effect modifiers.",
-        )
-    rng = np.random.default_rng(seed)
-
-    means = np.empty(n_splits_value)
-    for s in range(n_splits_value):
-        perm = rng.permutation(n)
-        half = perm[: n // 2]
-        means[s] = float(tau[half].mean())
-
-    ate = float(tau.mean())
-    se = float(np.std(means, ddof=1))
-    z = stats.norm.ppf(0.975)
-    return {
-        "ate": ate,
-        "se": se,
-        "ci_low": ate - z * se,
-        "ci_high": ate + z * se,
-    }
-
-
 def aipw_scores(
     *,
     tau: np.ndarray,
@@ -1905,15 +1777,13 @@ def average_treatment_effect(
        Forests with fixed effects return the imputation ATT for
        ``target_sample='treated'`` instead of raising.
 
-    For other forests the doubly-robust scores exist only for the training
-    sample; for other rows the function falls back to the plug-in CATE
-    average, sets ``method='plug_in'`` and warns.
-
     .. versionchanged:: 1.30.0
        ``target_sample='overlap'`` is ``grf``'s R-learner estimator for
-       every forest. Earlier releases averaged the AIPW scores with
-       ``e(1-e)`` weights for legacy-engine forests, a different (also
-       consistent) estimator of the same estimand.
+       every forest.
+
+    .. versionchanged:: 2.0.0
+       The plug-in average for rows outside the training sample went with
+       ``split_rule="legacy"``, the only engine that reached it.
 
     Parameters
     ----------
@@ -2167,8 +2037,9 @@ def average_treatment_effect(
     # 1{,}200. The score then returned an "ATE" of -1266 against a mean
     # CATE of 0.086, with a p-value of 0.0000 attached. The GRF engine
     # uses grf's continuous-treatment score for the 'all' and 'overlap'
-    # targets, as grf does; the legacy engine has no such score and
-    # reports the average of the fitted tau(x), labelled as descriptive.
+    # targets, as grf does. The code after that branch takes predictions
+    # made elsewhere (R grf, the Stata command), which is how the parity
+    # tests compare the scores without the forest in between.
     binary_treatment = bool(np.all(np.isin(np.unique(T_), (0.0, 1.0))))
     if grf_forest:
         _require_training_rows(forest, X, None, T, "average_treatment_effect()")
@@ -2191,16 +2062,17 @@ def average_treatment_effect(
     # of the (regularisation-shrunk) CATE predictions.
     # Rows other than the training sample have no cross-fitted nuisances;
     # pairing them with the training sample's would be silently wrong, so
-    # they take the documented plug-in route below.
+    # they are refused.
     stored = _stored_nuisances(forest, X_, T_, use_insample)
-    m_hat: np.ndarray
-    e_hat: np.ndarray
-    if stored is not None:
-        m_hat, e_hat = stored
-    else:
-        m_hat = np.empty(0)
-        e_hat = np.full(len(tau), float("nan"))
-    if target == "overlap" and stored is not None and len(Y_) == len(tau):
+    if stored is None or len(Y_) != len(tau):
+        raise MethodIncompatibility(
+            "average_treatment_effect(): the doubly robust scores exist for the "
+            "training rows only.",
+            recovery_hint="Leave X= and T= out; the mean of effect(X) is the "
+            "plug-in average over other rows.",
+        )
+    m_hat, e_hat = stored
+    if target == "overlap":
         # grf's overlap target is the R-learner regression of the outcome
         # residual on the treatment residual; it needs no propensity
         # inversion and is defined for continuous treatments too.
@@ -2212,44 +2084,13 @@ def average_treatment_effect(
             e_hat=e_hat,
         )
     if not binary_treatment:
-        warnings.warn(
-            "average_treatment_effect: the doubly-robust (AIPW) score "
-            "requires a binary treatment, because it divides by "
-            "e(1-e) for a propensity e. This forest's treatment takes "
-            f"{len(np.unique(T_))} distinct values, so the reported "
-            "estimate is the plug-in average of the fitted CATE "
-            "predictions and its standard error is descriptive, not a "
-            "doubly-robust influence-function SE. Fit with a binary "
-            "treatment for AIPW inference.",
-            AssumptionWarning,
-            stacklevel=3,
+        raise MethodIncompatibility(
+            "average_treatment_effect(): the AIPW score divides by e(1-e) and "
+            "needs a binary treatment; these predictions do not come from the "
+            "GRF engine, which has a score for a continuous one.",
+            recovery_hint="Use target_sample='overlap', or sp.causal_forest.",
         )
-        return _plug_in_average(
-            tau,
-            T_,
-            e_hat,
-            target,
-            alpha,
-            reason="non_binary_treatment",
-        )
-
     e_hat = np.clip(e_hat, clip_value, 1.0 - clip_value)
-    if len(e_hat) != len(tau) or len(m_hat) != len(tau) or len(Y_) != len(tau):
-        # AIPW score is unavailable (out-of-sample without nuisances or a
-        # length mismatch); fall back to the plug-in CATE average and flag it.
-        warnings.warn(
-            "average_treatment_effect: no cross-fitted nuisances exist for "
-            "these rows (they are not the forest's training sample), so the "
-            "reported estimate is the plug-in average of the CATE "
-            "predictions with a descriptive standard error, not the "
-            "doubly-robust AIPW estimate.",
-            AssumptionWarning,
-            stacklevel=2,
-        )
-        return _plug_in_average(
-            tau, T_, e_hat, target, alpha, reason="nuisances_unavailable"
-        )
-
     n = int(len(tau))
     z = float(stats.norm.ppf(1 - alpha_value / 2))
 
@@ -2365,67 +2206,6 @@ def _overlap_result(
         "alpha": alpha,
         "pscore_min": float(np.min(e_hat)),
         "pscore_max": float(np.max(e_hat)),
-    }
-
-
-def _plug_in_average(
-    tau: np.ndarray,
-    T_: np.ndarray,
-    e_hat: np.ndarray,
-    target: str,
-    alpha: float,
-    reason: str = "unspecified",
-) -> Dict[str, Any]:
-    """Fallback weighted average of CATE predictions (no AIPW score).
-
-    Used when the doubly-robust influence function cannot be formed: a
-    non-binary treatment (no propensity exists), out-of-sample ``X`` with
-    no stored nuisances, or a length mismatch. ``reason`` is carried into
-    the payload so a caller can tell *which* of those it got.
-    """
-    if target == "all":
-        weights = np.ones_like(tau)
-        estimand = "ATE"
-    elif target == "treated":
-        weights = (T_ == 1).astype(float)
-        estimand = "ATT"
-    elif target == "control":
-        weights = (T_ == 0).astype(float)
-        estimand = "ATC"
-    else:
-        if len(e_hat) != len(tau) or not np.isfinite(e_hat).all():
-            raise MethodIncompatibility(
-                "average_treatment_effect(): target_sample='overlap' needs "
-                "propensity scores, which exist only for the forest's "
-                "training sample.",
-                recovery_hint="Aggregate on the training sample (omit X and T).",
-            )
-        weights = e_hat * (1.0 - e_hat)
-        estimand = "ATO"
-    if float(weights.sum()) <= 0:
-        raise DataInsufficient(
-            "No observations contribute to the requested target_sample.",
-            recovery_hint="Choose a target with support in the supplied sample.",
-        )
-    estimate = float(np.average(tau, weights=weights))
-    norm_w = weights / weights.sum()
-    se = float(np.sqrt(np.sum((norm_w**2) * (tau - estimate) ** 2)))
-    z = float(stats.norm.ppf(1 - alpha / 2))
-    ess = float((weights.sum() ** 2) / np.sum(weights**2))
-    return {
-        "estimate": estimate,
-        "se": se,
-        "ci_low": estimate - z * se,
-        "ci_high": estimate + z * se,
-        "target_sample": target,
-        "estimand": estimand,
-        "method": "plug_in",
-        "plug_in_reason": reason,
-        "effective_sample_size": ess,
-        "n": int(len(tau)),
-        "alpha": float(alpha),
-        "pscore_min": float(e_hat.min()) if len(e_hat) else float("nan"),
-        "pscore_max": float(e_hat.max()) if len(e_hat) else float("nan"),
     }
 
 

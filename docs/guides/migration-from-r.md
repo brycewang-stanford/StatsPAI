@@ -210,7 +210,7 @@ from statspai import SLearner, TLearner, XLearner, RLearner, DRLearner
 
 | R                                                | StatsPAI                                           |
 | ------------------------------------------------ | -------------------------------------------------- |
-| `modelsummary::modelsummary(list(m1, m2))`       | `sp.regtable(m1, m2)` (`sp.modelsummary` is a deprecated wrapper) |
+| `modelsummary::modelsummary(list(m1, m2))`       | `sp.regtable(m1, m2)` (`sp.modelsummary(m1, m2)` builds the same table) |
 | `sandwich::vcovCL(m, cluster = ~id)`             | `cluster="id"` in `sp.regress`, or `vcov={"CRV1": "id"}` in `sp.feols` |
 | `lmtest::coeftest(m, vcov = vcovHC)`             | refit with `sp.regress(..., robust="hc3")`         |
 | `car::linearHypothesis(m, "x1 = x2")`            | `sp.test(result, "x1 = x2")`                       |

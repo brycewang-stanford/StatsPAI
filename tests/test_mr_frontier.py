@@ -522,13 +522,6 @@ class TestMRRAPS:
             r = mr_raps(bx, by, sx, sy, tuning_c=4.685)
         assert r.loss == "huber"
 
-    def test_removed_init_arguments_warn(self):
-        bx, by, sx, sy, _ = _sim_clean(seed=0)
-        with pytest.warns(DeprecationWarning, match="beta_init"):
-            r = mr_raps(bx, by, sx, sy, beta_init=0.3, tau2_init=1e-4)
-        ref = mr_raps(bx, by, sx, sy)
-        assert r.estimate == ref.estimate
-
 
 # --------------------------------------------------------------------------- #
 #  6. Dispatcher + public API

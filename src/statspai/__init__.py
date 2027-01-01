@@ -1483,12 +1483,7 @@ from .validation import (
 from .validation_scope import ValidationScope, validation_scope
 
 # === End-to-end workflow orchestrator ===
-# After ``import statspai.causal`` (the deprecated forest-shim) Python rebinds
-# ``sp.causal`` to that submodule, shadowing this function.  The shim works
-# around it by making its module object callable (see ``causal/__init__.py``),
-# so ``sp.causal(df, y=, treatment=, ...)`` keeps dispatching to this
-# workflow function in either order.
-from .workflow import (  # noqa: F401 — ``causal`` kept for the shadowing dance
+from .workflow import (  # noqa: F401 (``causal`` is not in __all__, see below)
     CausalWorkflow,
     PaperDraft,
     causal,
@@ -1776,7 +1771,6 @@ __all__ = [
     "forest_group_effects",
     "forest_support",
     "cate_pretrend_test",
-    "honest_variance",
     "average_treatment_effect",
     "forest_diagnostics",
     "tune_causal_forest",
@@ -3590,7 +3584,7 @@ __all__ = [
     "LLMCausalAssessResult",
     # Workflow / design helpers
     # NB: ``causal`` is intentionally *not* listed — the bare name collides
-    # with the ``causal`` category and the ``statspai.causal`` submodule, so
+    # with the ``causal`` category, so
     # registering it as a function would shadow ``sp.help("causal")``'s
     # category listing.  The workflow stays reachable as ``sp.causal(...)``.
     "dl_propensity_score",
@@ -4821,7 +4815,6 @@ _register_lazy(
     ("test_calibration", "calibration_test"),
     "grf_calibration",
     "rate",
-    "honest_variance",
     "average_treatment_effect",
     "forest_diagnostics",
 )
@@ -5417,6 +5410,10 @@ _REMOVED_NAMES = {
     "SurrogateResult": (
         "it was removed in 1.41; sp.surrogate_index, sp.long_term_from_short "
         "and sp.proximal_surrogate_index return sp.CausalResult"
+    ),
+    "honest_variance": (
+        "it was removed in 2.0; sp.average_treatment_effect(forest) gives the "
+        "doubly robust average effect and its standard error"
     ),
 }
 

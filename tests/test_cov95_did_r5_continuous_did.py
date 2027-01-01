@@ -1,10 +1,9 @@
 """Coverage round-5 for statspai.did.continuous_did.
 
-Heuristic continuous-treatment DiD.  Exercises all four method dispatch
-branches (twfe / att_gt / dose_response / cgs), the TWFE controls +
+Heuristic continuous-treatment DiD.  Exercises the three method dispatch
+branches (twfe / att_gt / dose_response), the TWFE controls +
 clustered-SE path, the dose-quantile fallback when quantile edges
-collapse, the dose-response local-linear fallback to linregress, and the
-CGS MVP guards (auto pre/post periods, no controls, too few treated).
+collapse, and the dose-response local-linear fallback to linregress.
 """
 
 import warnings
@@ -32,7 +31,7 @@ def make_dose(seed=0, n=80, T=2, zero_frac=0.4, const_dose=False):
     return pd.DataFrame(rows)
 
 
-@pytest.mark.parametrize("method", ["twfe", "att_gt", "dose_response", "cgs"])
+@pytest.mark.parametrize("method", ["twfe", "att_gt", "dose_response"])
 def test_method_dispatch(method):
     df = make_dose()
     with warnings.catch_warnings():
@@ -133,88 +132,3 @@ def test_dose_response_fallback_to_linregress():
         )
     assert r is not None
     assert "Dose-Response" in r.method or "Continuous DID" in r.method
-
-
-def test_cgs_auto_periods():
-    # t_pre / t_post None -> times[0] / times[-1] (lines 468, 472)
-    df = make_dose()
-    r = continuous_did(
-        df, y="wage", dose="dose", time="t", id="i", method="cgs", n_boot=10, seed=1
-    )
-    assert np.isfinite(r.estimate)
-
-
-def test_cgs_no_controls_warns():
-    # All dose>0 -> no untreated control arm (lines 494-503)
-    df = make_dose(zero_frac=0.0)
-    r = continuous_did(
-        df,
-        y="wage",
-        dose="dose",
-        time="t",
-        id="i",
-        method="cgs",
-        t_pre=1,
-        t_post=2,
-        n_boot=10,
-        seed=1,
-    )
-    assert np.isnan(r.estimate)
-    assert "control" in r.model_info.get("warning", "").lower()
-
-
-def test_cgs_too_few_treated_warns():
-    # Many controls, only 2 treated -> len(treated) < 3 (lines 504-513)
-    rng = np.random.default_rng(0)
-    rows = []
-    for u in range(40):
-        d = rng.uniform(0.5, 2) if u < 2 else 0.0
-        ufe = rng.normal()
-        for t in (1, 2):
-            rows.append(
-                {
-                    "i": u,
-                    "t": t,
-                    "wage": ufe + (d if t == 2 else 0) + rng.normal() * 0.1,
-                    "dose": d,
-                }
-            )
-    df = pd.DataFrame(rows)
-    r = continuous_did(
-        df,
-        y="wage",
-        dose="dose",
-        time="t",
-        id="i",
-        method="cgs",
-        t_pre=1,
-        t_post=2,
-        n_boot=10,
-        seed=1,
-    )
-    assert np.isnan(r.estimate)
-    assert "treated" in r.model_info.get("warning", "").lower()
-
-
-def test_cgs_empty_merge_returns_nan():
-    # Disjoint pre/post unit sets -> merged empty (lines 482-488)
-    rows = []
-    for u in range(5):
-        rows.append({"i": u, "t": 1, "wage": 1.0, "dose": 1.0})
-    for u in range(5, 10):
-        rows.append({"i": u, "t": 2, "wage": 2.0, "dose": 1.0})
-    df = pd.DataFrame(rows)
-    r = continuous_did(
-        df,
-        y="wage",
-        dose="dose",
-        time="t",
-        id="i",
-        method="cgs",
-        t_pre=1,
-        t_post=2,
-        n_boot=5,
-        seed=1,
-    )
-    assert np.isnan(r.estimate)
-    assert r.n_obs == 0

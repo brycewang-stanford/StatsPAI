@@ -554,14 +554,6 @@
     "tol": {
       "status": "not_numeric",
       "reason": "Stopping rule or starting value; the optimum is compared, and other values reach the same one (test_searches_end_at_the_same_point_from_any_start)."
-    },
-    "beta_init": {
-      "status": "not_numeric",
-      "reason": "Deprecated and not used: the search has its own starts."
-    },
-    "tau2_init": {
-      "status": "not_numeric",
-      "reason": "Deprecated and not used: the search has its own starts."
     }
   },
   "mr_bma": {

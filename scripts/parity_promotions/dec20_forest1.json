@@ -187,25 +187,6 @@
   ],
   "note": "A descriptive report, not an estimator: CATE mean / sd / min / max / IQR, propensity range, overlap share and counts for propensity_bounds=(0.3, 0.7), computed from grf's own forest outputs on both sides."
  },
- "honest_variance": {
-  "status": "bit-exact",
-  "reference": "R grf::average_treatment_effect (target.sample='all') with the forest held fixed",
-  "reference_versions": {
-   "R": "R version 4.5.2 (2025-10-31)",
-   "grf": "2.6.1"
-  },
-  "tolerance": "1e-10 relative on the estimate and its standard error (observed 2e-16)",
-  "sides": [
-   "py",
-   "R"
-  ],
-  "test": [
-   "tests/reference_parity/test_forest_ops_fixed_forest_parity.py",
-   "tests/reference_parity/_fixtures/forest_ops_R.json",
-   "tests/reference_parity/_fixtures/ml_causal_cate.csv"
-  ],
-  "note": "Deprecated function. For a GRF-engine forest with X omitted (what a default sp.causal_forest gives) it returns the AIPW average effect and its influence-function standard error, which is what is compared, on grf's own forest outputs. Its other branch (half-sample spread of fixed predictions, with X supplied or a legacy forest) has no R counterpart and is backed by identities in test_forest_rate_honest_parity.py and test_ml_causal_R_parity.py. Propensity clipping at 0.01 is inert on the fixture (asserted)."
- },
  "dml_diagnostics": {
   "status": "bit-exact",
   "reference": "R DoubleML::DoubleMLPLR (regr.lm learners, sample splitting supplied) residuals summarised with base R and e1071",

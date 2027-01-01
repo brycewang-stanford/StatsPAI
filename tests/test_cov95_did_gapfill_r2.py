@@ -240,7 +240,7 @@ def test_etwfe_never_only_no_never_units_raises(panel):
 def test_drdid_id_not_a_column_raises():
     df = _drdid_panel(60)
     with pytest.raises(MethodIncompatibility, match="must be a column"):
-        sp.drdid(df, y="y", group="treated", time="post", id="nope")
+        sp.drdid(df, y="y", treat="treated", time="post", id="nope")
 
 
 def test_drdid_id_supports_both_nuisance_methods():
@@ -255,8 +255,8 @@ def test_drdid_id_supports_both_nuisance_methods():
     from statspai.did.callaway_santanna import _dr_att, _dr_imp_att
 
     df = _drdid_panel(60)
-    imp = sp.drdid(df, y="y", group="treated", time="post", id="id", method="imp")
-    trad = sp.drdid(df, y="y", group="treated", time="post", id="id", method="trad")
+    imp = sp.drdid(df, y="y", treat="treated", time="post", id="id", method="imp")
+    trad = sp.drdid(df, y="y", treat="treated", time="post", id="id", method="trad")
     assert imp.model_info["engine"] == "drdid_imp_panel"
     assert trad.model_info["engine"] == "drdid_panel"
     assert imp.estimate == pytest.approx(trad.estimate, rel=1e-12)
@@ -271,7 +271,7 @@ def test_drdid_id_supports_both_nuisance_methods():
         fit = sp.drdid(
             df,
             y="y",
-            group="treated",
+            treat="treated",
             time="post",
             id="id",
             covariates=["x"],
@@ -285,14 +285,14 @@ def test_drdid_id_supports_both_nuisance_methods():
 def test_drdid_id_missing_covariate_raises():
     df = _drdid_panel(60)
     with pytest.raises(MethodIncompatibility, match="Missing columns"):
-        sp.drdid(df, y="y", group="treated", time="post", id="id", covariates=["ghost"])
+        sp.drdid(df, y="y", treat="treated", time="post", id="id", covariates=["ghost"])
 
 
 def test_drdid_id_duplicate_unit_period_raises():
     df = _drdid_panel(60)
     dup = pd.concat([df, df.head(2)], ignore_index=True)
     with pytest.raises(MethodIncompatibility, match="at most one row"):
-        sp.drdid(dup, y="y", group="treated", time="post", id="id")
+        sp.drdid(dup, y="y", treat="treated", time="post", id="id")
 
 
 def test_drdid_id_no_complete_pairs_raises():
@@ -301,7 +301,7 @@ def test_drdid_id_no_complete_pairs_raises():
     post_only = df[(df["post"] == 1) & (df["id"] >= 60)]
     broken = pd.concat([pre_only, post_only], ignore_index=True)
     with pytest.raises(DataInsufficient, match="No complete pre/post"):
-        sp.drdid(broken, y="y", group="treated", time="post", id="id")
+        sp.drdid(broken, y="y", treat="treated", time="post", id="id")
 
 
 def test_drdid_id_time_varying_group_raises():
@@ -309,14 +309,14 @@ def test_drdid_id_time_varying_group_raises():
     flip = (df["id"] == 0) & (df["post"] == 1)
     df.loc[flip, "treated"] = 1 - df.loc[flip, "treated"]
     with pytest.raises(MethodIncompatibility, match="time-invariant"):
-        sp.drdid(df, y="y", group="treated", time="post", id="id")
+        sp.drdid(df, y="y", treat="treated", time="post", id="id")
 
 
 def test_drdid_id_panel_without_covariates_recovers_att():
     # No covariates → intercept-only design (X_panel = ones); the panel
     # formula still identifies the ATT = 2.0 of the DGP.
     df = _drdid_panel(240, seed=5)
-    r = sp.drdid(df, y="y", group="treated", time="post", id="id")
+    r = sp.drdid(df, y="y", treat="treated", time="post", id="id")
     assert abs(r.estimate - 2.0) < 0.35
     assert np.isfinite(r.se) and r.se > 0
     assert r.model_info["panel"] is True
@@ -331,7 +331,7 @@ def test_drdid_id_panel_all_treated_raises():
     # merged panel is all-treated.
     degenerate = pd.concat([treated_rows, ctrl_pre_only], ignore_index=True)
     with pytest.raises(DataInsufficient, match="treated and control"):
-        sp.drdid(degenerate, y="y", group="treated", time="post", id="id")
+        sp.drdid(degenerate, y="y", treat="treated", time="post", id="id")
 
 
 def test_drdid_id_panel_too_few_controls_raises():
@@ -345,7 +345,7 @@ def test_drdid_id_panel_too_few_controls_raises():
         sp.drdid(
             small,
             y="y",
-            group="treated",
+            treat="treated",
             time="post",
             id="id",
             covariates=["x", "x2"],
@@ -359,7 +359,7 @@ def test_drdid_id_panel_degenerate_covariate_pinv_fallback():
     df = _drdid_panel(240, seed=5)
     df["zero"] = 0.0
     r = sp.drdid(
-        df, y="y", group="treated", time="post", id="id", covariates=["x", "zero"]
+        df, y="y", treat="treated", time="post", id="id", covariates=["x", "zero"]
     )
     assert abs(r.estimate - 2.0) < 0.35
     assert r.se > 0

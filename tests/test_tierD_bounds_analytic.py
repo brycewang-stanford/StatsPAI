@@ -295,24 +295,3 @@ class TestIVBoundsAnalytic:
         assert ols - wald > 0.5  # known-sign confounding bias
         assert res.upper == pytest.approx(wald, abs=1e-9)
         assert res.lower <= 1.0 <= res.upper + 0.12
-
-    def test_less_than_late_symmetric_interval(self):
-        # The 'less_than_late' set is [Wald - |OLS - Wald|, Wald + |OLS - Wald|]
-        # i.e. symmetric about the Wald point — recompute and check.
-        df = self._valid_iv_data()
-        Y, D, Z = df["y"].values, df["d"].values, df["z"].values
-        wald = np.cov(Z, Y, ddof=1)[0, 1] / np.cov(Z, D, ddof=1)[0, 1]
-        ols = np.cov(D, Y, ddof=1)[0, 1] / np.var(D, ddof=1)
-        diff = abs(ols - wald)
-        res = sp.iv_bounds(
-            df,
-            y="y",
-            treatment="d",
-            instrument="z",
-            assumption="less_than_late",
-            n_boot=10,
-        )
-        assert res.lower == pytest.approx(wald - diff, abs=1e-9)
-        assert res.upper == pytest.approx(wald + diff, abs=1e-9)
-        # Wald point is the midpoint of this set.
-        assert 0.5 * (res.lower + res.upper) == pytest.approx(wald, abs=1e-9)

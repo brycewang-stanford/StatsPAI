@@ -200,7 +200,7 @@ class TestDrdidPanelWeights:
         fit = sp.drdid(
             _two_period_weighted_panel(),
             y="y",
-            group="d",
+            treat="d",
             time="t",
             covariates=["x"],
             id="id",
@@ -219,7 +219,7 @@ class TestDrdidPanelWeights:
         # and weight about 9: the weighted ATT is near 4.6, the unweighted
         # near 3. The panel path used to return the unweighted number.
         df = _two_period_weighted_panel()
-        kw = dict(y="y", group="d", time="t", covariates=["x"], id="id")
+        kw = dict(y="y", treat="d", time="t", covariates=["x"], id="id")
         plain = sp.drdid(df, **kw)
         weighted = sp.drdid(df, weights="w", **kw)
         assert plain.estimate == pytest.approx(3.1, abs=0.3)
@@ -229,7 +229,7 @@ class TestDrdidPanelWeights:
         df = _two_period_weighted_panel()
         df.loc[df["id"] == 0, "w"] = -1.0
         with pytest.raises(MethodIncompatibility, match="non-negative"):
-            sp.drdid(df, y="y", group="d", time="t", id="id", weights="w")
+            sp.drdid(df, y="y", treat="d", time="t", id="id", weights="w")
 
 
 class TestCallawaySantannaDegenerateClusters:

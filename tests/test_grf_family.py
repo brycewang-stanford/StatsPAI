@@ -96,17 +96,15 @@ def test_iv_forest_interfaces(iv_fit):
     assert "late" in d and "_engine" not in d
 
 
-def test_iv_forest_array_interface_alias_and_deprecations():
+def test_iv_forest_array_interface_and_alias():
     df = _iv_frame(n=600, seed=3)
-    with pytest.warns(DeprecationWarning, match="n_bootstrap"):
-        fit = sp.instrumental_forest(
-            y=df.y.to_numpy(),
-            treat=df.w.to_numpy(),
-            instrument=df.z.to_numpy(),
-            covariates=df[COV].to_numpy(),
-            n_trees=200,
-            n_bootstrap=10,
-        )
+    fit = sp.instrumental_forest(
+        y=df.y.to_numpy(),
+        treat=df.w.to_numpy(),
+        instrument=df.z.to_numpy(),
+        covariates=df[COV].to_numpy(),
+        n_trees=200,
+    )
     assert fit.num_trees == 200
     assert fit.feature_names == ["covariates1", "covariates2", "covariates3"]
 

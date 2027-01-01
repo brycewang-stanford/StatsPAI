@@ -181,13 +181,9 @@ def test_proximal_regression_refuses_a_continuous_treatment():
     assert abs(fit.estimate - 2.0) < 4 * fit.se
 
 
-def test_proximal_regression_old_arguments_warn(good):
-    """``propensity_bounds`` clipped a logit that no longer exists."""
+def test_proximal_regression_old_attribute_warns(good):
     args = dict(y="Y", treat="D", z_proxy="Z", w_proxy="W")
-    with pytest.warns(DeprecationWarning, match="propensity_bounds"):
-        old = sp.proximal_regression(good, propensity_bounds=(0.05, 0.95), **args)
     new = sp.proximal_regression(good, **args)
-    assert old.ate == new.ate
     with pytest.warns(DeprecationWarning, match="treatment_bridge_coefs"):
         assert new.propensity_coefs == new.treatment_bridge_coefs
 

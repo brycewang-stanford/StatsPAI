@@ -706,7 +706,6 @@ from .forest.forest_inference import calibration_test as calibration_test
 from .forest.forest_inference import calibration_test as test_calibration
 from .forest.forest_inference import forest_diagnostics as forest_diagnostics
 from .forest.forest_inference import grf_calibration as grf_calibration
-from .forest.forest_inference import honest_variance as honest_variance
 from .forest.forest_inference import rate as rate
 from .forest.forest_tools import best_linear_projection as best_linear_projection
 from .forest.forest_tools import get_scores as get_scores

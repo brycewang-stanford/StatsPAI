@@ -286,7 +286,7 @@ def test_drdid_improved_recovers_effect(twobytwo):
     r = sp.drdid(
         twobytwo,
         y="y",
-        group="treated",
+        treat="treated",
         time="post",
         covariates=["x"],
         method="imp",
@@ -315,7 +315,7 @@ def test_drdid_panel_id_uses_influence_function_se():
     r = sp.drdid(
         df,
         y="y",
-        group="treated",
+        treat="treated",
         time="post",
         covariates=["x"],
         method="imp",
@@ -335,7 +335,7 @@ def test_drdid_traditional_recovers_effect(twobytwo):
     r = sp.drdid(
         twobytwo,
         y="y",
-        group="treated",
+        treat="treated",
         time="post",
         covariates=["x"],
         method="trad",
@@ -348,7 +348,7 @@ def test_drdid_traditional_recovers_effect(twobytwo):
 
 def test_drdid_no_covariates(twobytwo):
     r = sp.drdid(
-        twobytwo, y="y", group="treated", time="post", n_boot=40, random_state=3
+        twobytwo, y="y", treat="treated", time="post", n_boot=40, random_state=3
     )
     assert np.isfinite(r.estimate)
     assert r.model_info["covariates"] == []
@@ -356,21 +356,21 @@ def test_drdid_no_covariates(twobytwo):
 
 def test_drdid_bad_method_raises(twobytwo):
     with pytest.raises(ValueError, match="method must be"):
-        sp.drdid(twobytwo, y="y", group="treated", time="post", method="xyz", n_boot=10)
+        sp.drdid(twobytwo, y="y", treat="treated", time="post", method="xyz", n_boot=10)
 
 
 def test_drdid_nonbinary_group_raises(twobytwo):
     df = twobytwo.copy()
     df.loc[df.index[:5], "treated"] = 2  # now ternary
     with pytest.raises(ValueError, match="must be binary"):
-        sp.drdid(df, y="y", group="treated", time="post", n_boot=10)
+        sp.drdid(df, y="y", treat="treated", time="post", n_boot=10)
 
 
 def test_drdid_nonbinary_time_raises(twobytwo):
     df = twobytwo.copy()
     df.loc[df.index[:5], "post"] = 2
     with pytest.raises(ValueError, match="must be binary"):
-        sp.drdid(df, y="y", group="treated", time="post", n_boot=10)
+        sp.drdid(df, y="y", treat="treated", time="post", n_boot=10)
 
 
 def test_drdid_raises_when_the_outcome_regressions_are_not_identified(twobytwo):
@@ -399,7 +399,7 @@ def test_drdid_raises_when_the_outcome_regressions_are_not_identified(twobytwo):
         sp.drdid(
             small,
             y="y",
-            group="treated",
+            treat="treated",
             time="post",
             covariates=covs,
         )
@@ -512,7 +512,7 @@ def test_emfx_bad_weighting_raises(fit):
 
 def test_emfx_requires_etwfe_result(twobytwo):
     bad = sp.drdid(
-        twobytwo, y="y", group="treated", time="post", n_boot=10, random_state=1
+        twobytwo, y="y", treat="treated", time="post", n_boot=10, random_state=1
     )
     with pytest.raises(ValueError, match="cohorts"):
         sp.etwfe_emfx(bad, type="simple")

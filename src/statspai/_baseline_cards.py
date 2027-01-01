@@ -1564,9 +1564,6 @@ BASELINE_CARDS: Dict[str, Dict[str, Any]] = {
         "example": "sp.honest_did(r, e=0)",
         "tags": ["causal"],
     },
-    "honest_variance": {
-        "tags": ["causal"],
-    },
     "horowitz_manski": {
         "example": (
             'sp.horowitz_manski( data=df, y="wage", treatment="trained", '

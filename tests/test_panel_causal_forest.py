@@ -222,12 +222,6 @@ class TestFixedEffectsContracts:
         with pytest.raises(MethodIncompatibility, match="only used with fe"):
             sp.causal_forest(data=df, y="y", d="d", x=["x1"], id="id", n_estimators=50)
 
-    def test_fe_requires_the_grf_engine(self):
-        df = _panel(N=50, T=4)
-        with pytest.warns(DeprecationWarning):
-            with pytest.raises(MethodIncompatibility, match="split_rule='grf'"):
-                _fe_forest(df, n_estimators=50, split_rule="legacy")
-
     def test_bad_fe_value(self):
         df = _panel(N=50, T=4)
         with pytest.raises(MethodIncompatibility, match="fe must be"):
@@ -339,19 +333,6 @@ class TestClusteredForest:
         assert cf.ci_group_size == 1
         with pytest.raises(MethodIncompatibility, match="ci_group_size"):
             cf.effect_variance()
-
-    def test_legacy_split_rule_is_deprecated_but_reproducible(self):
-        X, W, Y, _ = self._clustered()
-        with pytest.warns(DeprecationWarning, match="legacy"):
-            a = sp.causal_forest(
-                Y=Y, T=W, X=X, n_estimators=10, random_state=0, split_rule="legacy"
-            )
-        with pytest.warns(DeprecationWarning):
-            b = sp.causal_forest(
-                Y=Y, T=W, X=X, n_estimators=10, random_state=0, split_rule="legacy"
-            )
-        np.testing.assert_array_equal(a.effect(X), b.effect(X))
-        assert a.diagnostics["engine"] == "legacy"
 
     def test_compare_estimators_includes_the_forest(self):
         # Regression: compare_estimators passed treatment=/covariates= to

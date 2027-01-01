@@ -189,14 +189,6 @@
   }
  },
  "scpi": {
-  "lasso_lambda": {
-   "status": "not_numeric",
-   "reason": "Deprecated: the weight constraint of scpi is a bound on the norm (Q=), not a penalty; a value given warns and is not used (tests/test_geolift_methods.py::test_scest_and_scpi_say_that_a_penalty_is_not_used)."
-  },
-  "ridge_lambda": {
-   "status": "not_numeric",
-   "reason": "Deprecated: the weight constraint of scpi is a bound on the norm (Q=), not a penalty; a value given warns and is not used (tests/test_geolift_methods.py::test_scest_and_scpi_say_that_a_penalty_is_not_used)."
-  },
   "Q2": {
    "status": "compared",
    "reference": "R scpi 4.0.1 w.constr = list(name = 'L1-L2', Q2 = )",
@@ -239,10 +231,6 @@
    "status": "equals",
    "reason": "Another spelling of 'ols'.",
    "evidence": "tests/test_geolift_methods.py::test_scest_ls_is_ols"
-  },
-  "ridge_lambda": {
-   "status": "not_numeric",
-   "reason": "Deprecated: the weight constraint of scpi is a bound on the norm (Q=), not a penalty; a value given warns and is not used (tests/test_geolift_methods.py::test_scest_and_scpi_say_that_a_penalty_is_not_used)."
   }
  },
  "fect": {

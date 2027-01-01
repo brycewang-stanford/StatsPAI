@@ -79,11 +79,6 @@
    "reason": "route to an engine that has its own rows; the routed call returns every number of the direct call, bit for bit",
    "evidence": "tests/reference_parity/test_option_values_iv_parity.py::test_route_returns_the_numbers_of_its_engine"
   },
-  "method=post_lasso": {
-   "status": "equals",
-   "reason": "route to an engine that has its own rows; the routed call returns every number of the direct call, bit for bit",
-   "evidence": "tests/reference_parity/test_option_values_iv_parity.py::test_route_returns_the_numbers_of_its_engine"
-  },
   "method=mte": {
    "status": "equals",
    "reason": "route to an engine that has its own rows; the routed call returns every number of the direct call, bit for bit",
@@ -904,12 +899,6 @@
   "n_boot": {
    "status": "stochastic",
    "reason": "number of random bootstrap replications"
-  }
- },
- "proximal_regression": {
-  "propensity_bounds": {
-   "status": "not_numeric",
-   "reason": "deprecated since the estimator has no propensity to clip; passing it warns and changes nothing"
   }
  },
  "select_pci_proxies": {

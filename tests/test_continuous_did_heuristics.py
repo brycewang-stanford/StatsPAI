@@ -299,9 +299,7 @@ class TestContinuousDIDDoseResponse:
 
 class TestContinuousDIDTruthUp:
     def test_default_method_is_heuristic_att_gt(self):
-        """The default method stayed 'att_gt' after the 2026-04-23 truth-up.
-        If this changes, update `docs/rfc/continuous_did_cgs.md` §5.2
-        deprecation plan in lockstep."""
+        """The default method stayed 'att_gt' after the 2026-04-23 truth-up."""
         df = _continuous_dose_panel(n_units=100, seed=0)
         r_default = continuous_did(
             df,

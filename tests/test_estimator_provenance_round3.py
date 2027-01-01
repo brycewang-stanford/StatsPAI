@@ -288,7 +288,7 @@ class TestDrdidProvenance:
     def test_attached(self, two_period_df):
         # drdid expects 2x2 binary (group, time) layout.
         df = two_period_df.rename(columns={"treat": "g", "t": "tt"})
-        r = sp.drdid(df, y="y", group="g", time="tt", n_boot=20)
+        r = sp.drdid(df, y="y", treat="g", time="tt", n_boot=20)
         prov = sp.get_provenance(r)
         assert prov is not None
         assert prov.function == "sp.did.drdid"

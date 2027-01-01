@@ -38,7 +38,7 @@ errors.
 | `saturated_binary_data` (`test_tmle_parity.py`, module-scoped) | TMLE = hand-stratified ATE (sample algebraic identity, not a population recovery) | One binary covariate ⇒ unpenalised-logistic propensity is saturated (fitted g = exact cell shares); the AIPW functional then collapses cell-by-cell to the stratified estimator for *any* within-cell-constant Q, and the targeting step makes the TMLE plug-in equal AIPW — so TMLE = AIPW = g-formula plug-in = stratified ATE (van der Laan-Rubin 2006, doi:10.2202/1557-4679.1043, bib `vanderlaan2006targeted`). Tol 1e-9; worst observed 7.1e-13 over 5 calibration seeds (no cross-fitting: SuperLearner predicts from full-data refits). |
 | `tmle_data.csv` (`_fixtures/`, seed 7321, `test_tmle_parity.py`) | SATE (risk difference) ≈ 0.1643 | Binary-outcome confounded DGP (`_generate_tmle_data.py`); truth recomputed in-test from the DGP's potential-outcome probabilities using only the CSV columns. Naive risk difference is ≈ 6 sigma biased; TMLE with the correctly-specified logistic Q recovers within 4 sigma. The same CSV drives the EIF-zero anchor: mean of the efficient influence curve at the TMLE estimate ≤ 1e-8 (bound derived from the Newton stopping rule \|delta\| < 1e-8; observed ≈ 2e-17), with nuisances reconstructed independently via deterministic sklearn refits. |
 | TMLE SE-sanity MC DGP (`test_tmle_parity.py`, seeds 9000–9029) | ATE = 1.0 | 30 replications × n=500, linear outcome + logistic propensity; the influence-curve SE must lie within 3x of the Monte-Carlo SD (observed ratio 0.95) and the MC mean must recover 1.0 within 4·SD/√30. |
-| forest CATE DGP (`test_forest_rate_honest_parity.py`) | `honest_variance` identity + constant ATE = 3.0; `rate` AUTOC sign | `sp.honest_variance`: point `ate == mean(forest.effect(X))` exactly (1e-12); on a homogeneous τ=3.0 DGP the mean CATE recovers 3.0 within ±0.3. `sp.rate` (Yadlowsky et al. 2023): under strong heterogeneity `τ(x)=1+2x0` AUTOC>0 with CI excluding 0 (correct prioritisation); under a constant effect AUTOC~0 with CI containing 0. RATE/TOC not bit-portable ⇒ sign/null anchor. |
+| forest CATE DGP (`test_forest_rate_honest_parity.py`) | `rate` AUTOC sign | `sp.rate` (Yadlowsky et al. 2023): under strong heterogeneity `τ(x)=1+2x0` AUTOC>0 with CI excluding 0 (correct prioritisation); under a constant effect AUTOC~0 with CI containing 0. RATE/TOC not bit-portable ⇒ sign/null anchor. |
 | geo-lift synthetic-control DGP (`test_geolift_parity.py`) | ATT = 4.0 (and 0.0) | Treated market = `0.5·A + 0.5·B` exactly in the pre-period, so a perfect synthetic control exists; a known additive post-period lift of 4.0 is recovered to 1e-6, and a no-lift panel returns ATT ≈ 0 (Abadie-Diamond-Hainmueller 2010). |
 | BCF factor-exposure DGP (`test_bcf_factor_exposure_parity.py`) | total ATE = 3.0 (F1=2.0, F2=1.0) | With one-hot supplied loadings selecting two exposures carrying known median-split binary effects (2.0, 1.0): exact adding-up identities `total_mixture_ate == Σ per-factor ate` and `total_se == √(Σ se²)` (1e-9), plus per-factor and total recovery of the planted effects within a BCF band (±0.3 / ±0.4). |
 | Bayesian synthetic-control DGP (`test_bayes_synth_parity.py`, PyMC) | ATT = −5.0 | Treated unit = `0.5·A + 0.5·B` (+ small noise) in the pre-period; the Dirichlet-simplex posterior recovers the injected −5.0 post-period ATT within the sampler band (±0.6), donor weights sum to 1, and the HDI brackets the posterior mean. Skips when the optional PyMC extra is absent. |
@@ -1091,26 +1091,23 @@ gain is `TAU*D` (`TAU = 0.5`).
   dose is ~94 sigma biased high (~3.50 vs 0.50); the DiD differences the
   FE away and recovers `TAU` within 4 sigma (probed z ~-0.1), both
   asserted plus the DiD slope < naive - 1.0.
-- **Anchor F (cross-method consistency):** `method='cgs'` ties the same
-  hand-set `TAU` through two estimands — the level ATT over the treated
-  support equals `TAU*E[D|D>0]` (2.72 vs 2.77, 4 sigma) and the
-  `acrt_overall` derivative recovers the slope `TAU` (0.506, SE 0.015).
+- **Anchor F** covered `method='cgs'`, which was removed in 2.0. The
+  evidence for `sp.cgs_continuous_did` is its comparison with R `contdid`.
 - **Anchor G (determinism / seed-stability):** both estimators pin the
   bootstrap on an explicit seed; two identical calls return
   bitwise-equal `estimate` and `se` (probed diff 0.0).
 - **Tolerance rationale:** abs tol 0.10 on the GPS marginal (A, ~5x over
   probed 0.019) and 5e-2 on the curve identity (B, ~6x over probed
-  8e-3); 4-sigma recovery bands (A-iqr, D, E, F) per the suite
+  8e-3); 4-sigma recovery bands (A-iqr, D, E) per the suite
   convention. A 20% multiplicative estimate bias breaks anchors A
   (marginal dev 0.14 > 0.10), C and E (estimate exceeds the naive
-  ceiling / falls outside the band), D (twfe z ~20 vs 4) and F
-  (cgs-level z ~4.9 vs 4).
+  ceiling / falls outside the band), and D (twfe z ~20 vs 4).
 - **References (bib keys grep-confirmed in `paper.bib`):**
   `@hirano2004propensity` (The Propensity Score with Continuous
   Treatments — the GPS curve `dose_response` implements),
   `@kennedy2017parametric` (doubly-robust continuous-treatment effects),
   `@callaway2024difference` (Difference-in-Differences with a Continuous
-  Treatment — target of `method='cgs'`) and `@dechaisemartin2018fuzzy`
+  Treatment) and `@dechaisemartin2018fuzzy`
   (Fuzzy Differences-in-Differences).
 
 ## External parity (offline procedure)

@@ -19,9 +19,8 @@ to the legacy bespoke renderer.
 :func:`coefplot` is independent of the table renderer and is kept here
 unchanged.
 
-A :class:`DeprecationWarning` is emitted on first call pointing users
-to :func:`sp.regtable`. Plan to remove the facade in two minor releases
-(per CLAUDE.md §3.8).
+The facade is kept for good (decided for 2.0): it is the name R users look
+for.
 
 Migration notes
 ---------------
@@ -58,19 +57,6 @@ import pandas as pd
 from .._aliases import accepts_aliases
 from ..exceptions import MethodIncompatibility
 from ._format import unwrap_single_sequence
-
-_DEPRECATION_MSG = (
-    "modelsummary() is now a thin wrapper over sp.regtable() and will "
-    "be removed in a future minor release. Migrate to "
-    "sp.regtable(*models, ...) for the same output with full control "
-    "over labels, journal templates, and SE formats. "
-    "See docs/rfc/output_pr_b_consolidation.md for migration."
-)
-
-
-def _warn_once() -> None:
-    warnings.warn(_DEPRECATION_MSG, DeprecationWarning, stacklevel=3)
-
 
 # Stat-key translation: modelsummary R-style → regtable canonical.
 # Regtable's ``_STAT_ALIASES`` already accepts ``nobs``/``aic``/``bic``,
@@ -131,10 +117,12 @@ def modelsummary(
 ) -> Union[str, pd.DataFrame]:
     """Multi-model comparison table — R ``modelsummary`` compatibility surface.
 
-    .. deprecated::
-        Now a thin wrapper over :func:`statspai.output.regtable`. Use
-        ``sp.regtable(*models, ...)`` directly for full control. See
-        the module docstring for parameter mapping.
+    Every table is built by :func:`statspai.regtable`; call it directly for
+    journal templates and the options ``modelsummary`` has no name for.
+
+    .. versionchanged:: 2.0.0
+       The function stays. The ``DeprecationWarning`` that announced its
+       removal is gone.
 
     Parameters mirror R ``modelsummary``; see the module docstring for
     the exact mapping to regtable. Like the R function, a single list
@@ -222,8 +210,6 @@ def modelsummary(
 
     if len(models) == 0:
         raise ValueError("At least one model required.")
-
-    _warn_once()
 
     from .regression_table import regtable
 

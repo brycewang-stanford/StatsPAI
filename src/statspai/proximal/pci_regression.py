@@ -46,6 +46,7 @@ import numpy as np
 import pandas as pd
 
 from .._deferred import stats
+from .._deprecated_keywords import removed_keywords
 from .._input_validation import clean_frame
 from .._result_serialize import ResultProtocolMixin
 from .._result_tidy import with_level
@@ -251,6 +252,10 @@ def _report_fit(
     }
 
 
+@removed_keywords(
+    removed_in="2.0",
+    propensity_bounds="the estimator has no propensity to clip, leave it out",
+)
 def proximal_regression(
     data: pd.DataFrame,
     y: str,
@@ -259,7 +264,7 @@ def proximal_regression(
     w_proxy: Union[str, Sequence[str]],
     covariates: Optional[Sequence[str]] = None,
     alpha: float = 0.05,
-    propensity_bounds: Optional[tuple] = None,
+    *,
     by_arm: ByArm = "none",
 ) -> ProximalRegResult:
     """
@@ -287,9 +292,6 @@ def proximal_regression(
         Measured covariates X.
     alpha : float, default 0.05
         One minus the level of the confidence interval.
-    propensity_bounds : optional
-        Deprecated and ignored. It clipped a propensity score that the
-        estimator no longer uses.
     by_arm : {'none', 'outcome', 'treatment', 'both'}, default 'none'
         Which bridge gets separate coefficients for treated and control rows.
         ``'none'`` is the form of equations (13) and (14) of the paper, with
@@ -367,14 +369,6 @@ def proximal_regression(
     Cui, Pu, Shi, Miao & Tchetgen Tchetgen (2024). Semiparametric proximal
     causal inference. JASA 119(546), 1348-1359. [@cui2024semiparametric]
     """
-    if propensity_bounds is not None:
-        warnings.warn(
-            "proximal_regression: propensity_bounds is deprecated and ignored. "
-            "The estimator weights by a treatment bridge, not by a propensity "
-            "score.",
-            DeprecationWarning,
-            stacklevel=2,
-        )
     h_by_arm, q_by_arm = _check_by_arm(by_arm, "proximal_regression")
     z_cols, w_cols = _as_list(z_proxy), _as_list(w_proxy)
     X_cols = _as_list(covariates)

@@ -77,18 +77,6 @@ def test_mte_linear_propensity_1d_arrays(binary_df):
     assert res is not None
 
 
-# ─── post_lasso: array inputs, no exog ───────────────────────────────────
-
-
-def test_post_lasso_array_no_exog(df):
-    res = sp.iv.bch_post_lasso_iv(
-        y=df["y"].to_numpy(),
-        endog=df["d"].to_numpy(),
-        instruments=df[["z1", "z2"]],  # DataFrame → column-name branch
-    )
-    assert res is not None
-
-
 # ─── JIVE: DataFrame / Series name extraction ────────────────────────────
 
 

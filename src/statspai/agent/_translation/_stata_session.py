@@ -18,7 +18,6 @@ builds before the command runs.
 from __future__ import annotations
 
 import re
-import warnings
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
 import numpy as np
@@ -468,16 +467,7 @@ def _table(session: "StataSession", rest: str, line: str, *, command: str) -> bo
         kwargs["star_levels"] = tuple(sorted(levels, reverse=True))
     elif kwargs.get("stars") and command != "estimates table":
         kwargs["star_levels"] = (0.05, 0.01, 0.001)  # esttab's default
-    with warnings.catch_warnings():
-        # the wrapper's deprecation notice is addressed to Python callers;
-        # the Stata line the user wrote has nothing to migrate
-        warnings.filterwarnings(
-            "ignore", message=r"esttab\(\) is now", category=DeprecationWarning
-        )
-        warnings.filterwarnings(
-            "ignore", message=r"esttab\(\) is now", category=FutureWarning
-        )
-        session.output = sp.esttab(*[_stata_named(r) for r in results], **kwargs)
+    session.output = sp.esttab(*[_stata_named(r) for r in results], **kwargs)
     return True
 
 

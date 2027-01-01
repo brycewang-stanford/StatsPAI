@@ -1,5 +1,5 @@
 """``sp.stata("rdrobust ...")`` with ``scaleregul()``, ``vce(nn #)`` and
-``vce(nncluster ...)`` vs Stata 18 (rdrobust 11.1.1), and the same for
+``vce(nncluster ...)`` vs Stata 18 (rdrobust 11.1.3), and the same for
 ``rdbwselect``.
 
 These options used to be reported as not translated although ``sp.rdrobust``

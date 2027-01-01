@@ -56,6 +56,7 @@ import pandas as pd
 import pytest
 
 import statspai as sp
+from statspai.exceptions import MethodIncompatibility
 from statspai.forest.forest_inference import grf_calibration, rate_from_scores
 
 _HERE = pathlib.Path(__file__).parent
@@ -141,7 +142,7 @@ def test_overlap_is_r_learner_regression_identity(ref, forest, data):
     assert out["method"] == "r_learner_hc3"
 
 
-def test_out_of_sample_rows_fall_back_loudly(forest):
+def test_out_of_sample_rows_are_refused(forest):
     X = forest._X_original[:50] + 0.0
     X[0, 0] += 1.0
     forest_new = _FrozenForest(
@@ -153,11 +154,10 @@ def test_out_of_sample_rows_fall_back_loudly(forest):
         forest._e_insample,
     )
     forest_new.effect = lambda Z: np.zeros(len(Z))
-    with pytest.warns(Warning, match="plug-in"):
-        out = sp.average_treatment_effect(
+    with pytest.raises(MethodIncompatibility, match="training rows only"):
+        sp.average_treatment_effect(
             forest_new, X=X, T=forest._T_original[:50], target_sample="all"
         )
-    assert out["method"] == "plug_in"
 
 
 # ------------------------------------------------------------- calibration
@@ -304,17 +304,6 @@ def test_cate_eval_matches_grf_given_grf_nuisances(ref, data):
         ref["rate"]["autoc"]["toc_estimate"][:-1],
         rtol=REL,
     )
-
-
-# ----------------------------------------------------------- honest_variance
-def test_honest_variance_se_is_sampling_se_of_the_mean(ref, forest):
-    """Half-sample spread -> sd(tau)/sqrt(n); it must not shrink with splits."""
-    tau = np.asarray(ref["tau_hat"])
-    target = tau.std(ddof=1) / np.sqrt(len(tau))
-    se = sp.honest_variance(forest, n_splits=4000, seed=1)["se"]
-    assert se == pytest.approx(target, rel=0.05)
-    se_small = sp.honest_variance(forest, n_splits=50, seed=1)["se"]
-    assert se_small == pytest.approx(target, rel=0.3)
 
 
 def test_forest_diagnostics_identities(ref, forest):

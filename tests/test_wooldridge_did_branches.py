@@ -539,7 +539,7 @@ def test_drdid_traditional_method():
     res = drdid(
         df,
         y="y",
-        group="treated",
+        treat="treated",
         time="post",
         covariates=["x"],
         method="trad",
@@ -564,7 +564,7 @@ def test_drdid_no_covariates_falls_back():
     res = drdid(
         df,
         y="y",
-        group="treated",
+        treat="treated",
         time="post",
         covariates=None,
         n_boot=30,
@@ -582,7 +582,7 @@ def test_drdid_invalid_group_dimension_raises():
         }
     )
     with pytest.raises(ValueError, match="must be binary"):
-        drdid(df, y="y", group="treated", time="post")
+        drdid(df, y="y", treat="treated", time="post")
 
 
 def test_drdid_invalid_time_dimension_raises():
@@ -594,7 +594,7 @@ def test_drdid_invalid_time_dimension_raises():
         }
     )
     with pytest.raises(ValueError, match="must be binary"):
-        drdid(df, y="y", group="treated", time="post")
+        drdid(df, y="y", treat="treated", time="post")
 
 
 # --------------------------------------------------------------------- #

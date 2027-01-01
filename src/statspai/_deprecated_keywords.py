@@ -1,4 +1,4 @@
-"""Retired keyword spellings that keep working for a deprecation cycle.
+"""Keywords on their way out: retired spellings, and keywords already removed.
 
 Kept apart from :mod:`statspai._aliases` on purpose: that module's wrapper
 runs on almost every estimation path, so every change to it re-stales the
@@ -14,7 +14,7 @@ from typing import Any, Callable, TypeVar
 
 F = TypeVar("F", bound=Callable[..., Any])
 
-__all__ = ["deprecated_keywords"]
+__all__ = ["deprecated_keywords", "removed_keywords"]
 
 
 def deprecated_keywords(*, removed_in: str, **old_to_new: str) -> Callable[[F], F]:
@@ -63,6 +63,33 @@ def deprecated_keywords(*, removed_in: str, **old_to_new: str) -> Callable[[F], 
         deprecated = dict(getattr(func, "__statspai_deprecated_aliases__", {}) or {})
         deprecated.update(old_to_new)
         setattr(wrapper, "__statspai_deprecated_aliases__", deprecated)
+        return wrapper  # type: ignore[return-value]
+
+    return decorator
+
+
+def removed_keywords(*, removed_in: str, **hints: str) -> Callable[[F], F]:
+    """Refuse a keyword that an earlier release accepted, and say what to do.
+
+    ``@removed_keywords(removed_in="2.0", n_mc="the integral is exact")``
+    turns Python's bare "unexpected keyword argument" into a ``TypeError``
+    that carries the hint. Apply it outermost. The keyword is in no signature,
+    schema or alias table.
+    """
+    if not hints:
+        raise ValueError("removed_keywords requires at least one keyword=hint pair")
+
+    def decorator(func: F) -> F:
+        @functools.wraps(func)
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
+            for name, hint in hints.items():
+                if name in kwargs:
+                    raise TypeError(
+                        f"{func.__name__}(): the keyword '{name}=' was removed in "
+                        f"StatsPAI {removed_in}; {hint}."
+                    )
+            return func(*args, **kwargs)
+
         return wrapper  # type: ignore[return-value]
 
     return decorator

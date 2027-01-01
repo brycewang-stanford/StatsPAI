@@ -14,7 +14,6 @@ When an RFC graduates (feature implemented + tested + reference-aligned), move t
 | RFC | Status | Owner | Target |
 |---|---|---|---|
 | `did_roadmap_gap_audit.md` | draft 2026-04-23 | — | survey |
-| `continuous_did_cgs.md` | draft 2026-04-23 | — | v1.7 |
 | `multiplegt_dyn.md` | draft 2026-04-23 | — | v1.7 |
 
 ## Rules

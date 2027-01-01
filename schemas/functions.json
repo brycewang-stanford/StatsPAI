@@ -208,7 +208,7 @@
     }
   },
   {
-    "description": "Unified IV estimation and the entry point for the whole IV family: k-class (2SLS, LIML, Fuller, GMM, JIVE) plus the many-weak-instrument jackknife variants (jive1, ujive, ijive, rjive, jive_mw), rigorous/post-Lasso instrument selection (lasso, rlasso, post_lasso), marginal treatment effects (mte) and their MST sharp bounds (ivmte_bounds), plausibly-exogenous sensitivity (plausibly_exog_ltz / plausibly_exog_uci), nonparametric and ML variants (npiv, kernel, ivdml, deepiv), quantile IV (ivqreg), Bayesian IV (bayes), continuous-instrument LATE (continuous_late), many-weak-IV Anderson-Rubin (many_weak_ar) and shift-share (shift_share). Includes first-stage F, Sargan/Hansen J, Kleibergen-Paap rk, Sanderson-Windmeijer per-endog F and Hausman diagnostics. Validation: certified parity evidence. Do NOT use when: the instrument is a policy cutoff on a running variable -- that is a fuzzy RD (sp.rdrobust(..., fuzzy=)), whose local inference differs. Cost: augmented_diagnostics=True adds bootstrap SEs and AR / CLR grid inversions; cost is n_boot + grid_size extra fits.",
+    "description": "Unified IV estimation and the entry point for the whole IV family: k-class (2SLS, LIML, Fuller, GMM, JIVE) plus the many-weak-instrument jackknife variants (jive1, ujive, ijive, rjive, jive_mw), rigorous/post-Lasso instrument selection (lasso, rlasso), marginal treatment effects (mte) and their MST sharp bounds (ivmte_bounds), plausibly-exogenous sensitivity (plausibly_exog_ltz / plausibly_exog_uci), nonparametric and ML variants (npiv, kernel, ivdml, deepiv), quantile IV (ivqreg), Bayesian IV (bayes), continuous-instrument LATE (continuous_late), many-weak-IV Anderson-Rubin (many_weak_ar) and shift-share (shift_share). Includes first-stage F, Sargan/Hansen J, Kleibergen-Paap rk, Sanderson-Windmeijer per-endog F and Hausman diagnostics. Validation: certified parity evidence. Do NOT use when: the instrument is a policy cutoff on a running variable -- that is a fuzzy RD (sp.rdrobust(..., fuzzy=)), whose local inference differs. Cost: augmented_diagnostics=True adds bootstrap SEs and AR / CLR grid inversions; cost is n_boot + grid_size extra fits.",
     "name": "iv",
     "parameters": {
       "properties": {
@@ -299,7 +299,6 @@
             "many_weak_ar",
             "lasso",
             "rlasso",
-            "post_lasso",
             "mte",
             "ivmte_bounds",
             "plausibly_exog_ltz",
@@ -3894,11 +3893,10 @@
         },
         "split_rule": {
           "default": "grf",
-          "description": "'cffe' (fe= only) uses the tau-heterogeneity criterion of Kattenberg, Scheer and Thiel instead of the GRF gradient; 'legacy' reproduces the pre-1.29 estimator (deprecated).",
+          "description": "'cffe' (fe= only) uses the tau-heterogeneity criterion of Kattenberg, Scheer and Thiel instead of the GRF gradient.",
           "enum": [
             "grf",
-            "cffe",
-            "legacy"
+            "cffe"
           ],
           "type": "string"
         },
@@ -4316,10 +4314,6 @@
         },
         "mtry": {
           "description": "Candidate variables per split (grf default ``min(ceil(sqrt(p) + 20), p)``).",
-          "type": "string"
-        },
-        "n_bootstrap": {
-          "description": "Ignored. Standard errors now come from the doubly-robust scores.",
           "type": "string"
         },
         "n_estimators": {
@@ -23427,11 +23421,6 @@
           "type": "integer",
           "x-statspai-source": "signature"
         },
-        "n_mc": {
-          "description": "Not used. .. deprecated:: 1.64.0 Formerly the number of simulated mediator values. The integral is now exact, so there is nothing to simulate; passing a value gives a ``DeprecationWarning``.",
-          "type": "integer",
-          "x-statspai-source": "signature"
-        },
         "outcome_model": {
           "default": "by_arm",
           "description": "E[Y | D, M]: a regression per arm, or one pooled regression without D-by-M interaction (the linear two-stage front door)",
@@ -35010,10 +34999,6 @@
           "description": "Variant-exposure and variant-outcome associations.",
           "type": "string"
         },
-        "beta_init": {
-          "description": "Deprecated since 1.28.0 and ignored (the fit starts from the L2 over-dispersed estimate); removed in 1.29.",
-          "type": "number"
-        },
         "beta_outcome": {
           "description": "Variant-exposure and variant-outcome associations.",
           "type": "string"
@@ -35049,10 +35034,6 @@
         "se_outcome": {
           "description": "Their standard errors (strictly positive).",
           "type": "string"
-        },
-        "tau2_init": {
-          "description": "Deprecated since 1.28.0 and ignored; removed in 1.29.",
-          "type": "number"
         },
         "tol": {
           "default": 1.4901161193847656e-08,
@@ -36028,11 +36009,6 @@
           "default": 0.05,
           "description": "Significance level for confidence intervals and tests.",
           "type": "number"
-        },
-        "binary_treatment": {
-          "default": false,
-          "description": "**Deprecated.** Previously routed binary D through a classifier path that mixed within-demeaned features with raw {0,1} labels -- the resulting propensity had no clean interpretation as :math:`E[\\tilde D_{it} \\mid \\tilde X_{it}]`. The flag is now",
-          "type": "boolean"
         },
         "covariates": {
           "description": "Covariate columns X_it",
@@ -41290,7 +41266,7 @@
     }
   },
   {
-    "description": "DiD with continuous treatment intensity. Four modes: (i) 'twfe' TWFE with dosexpost interaction; (ii) 'att_gt' dose-quantile group-time ATT versus the untreated (dose=0) arm with bootstrap SE (heuristic); (iii) 'dose_response' local-linear regression of DeltaY=Y_post-Y_pre on baseline dose; (iv) 'cgs' Callaway-Goodman-Bacon-Sant'Anna (2024) ATT(d|g,t) MVP -- 2-period design, OR only, bootstrap SE, [formulas unverified] markers on paper formulas. Full CGS parity (cohort aggregation, DR/IPW, analytical IF variance) is on the roadmap -- see docs/rfc/continuous_did_cgs.md. Validation: certified evidence with scoped limitations. Known limitations: method='cgs' is an MVP -- 2-period design, OR only, bootstrap SE; full CGS parity (cohort aggregation, DR/IPW, analytical IF variance) is on the roadmap (see docs/rfc/continuous_did_cgs.md). Other modes (twfe / att_gt / dose_response) are stable. Do NOT use when: a paper-faithful continuous-treatment ATT(d|g,t) is required -- this is a heuristic family; use sp.cgs_continuous_did. Cost: method='att_gt' / 'dose_response' bootstrap n_boot fits.",
+    "description": "DiD with continuous treatment intensity. Three modes: (i) 'twfe' TWFE with dosexpost interaction; (ii) 'att_gt' dose-quantile group-time ATT versus the untreated (dose=0) arm with bootstrap SE (heuristic); (iii) 'dose_response' local-linear regression of DeltaY=Y_post-Y_pre on baseline dose. The Callaway, Goodman-Bacon and Sant'Anna (2024) estimator is sp.cgs_continuous_did, compared with R contdid. Validation: certified evidence with scoped limitations. Known limitations: method='att_gt' and 'dose_response' are only heuristics for a first look; for the estimands of Callaway, Goodman-Bacon and Sant'Anna (2024) use sp.cgs_continuous_did. Do NOT use when: a paper-faithful continuous-treatment ATT(d|g,t) is required -- this is a heuristic family; use sp.cgs_continuous_did. Cost: method='att_gt' / 'dose_response' bootstrap n_boot fits.",
     "name": "continuous_did",
     "parameters": {
       "properties": {
@@ -41339,8 +41315,7 @@
           "enum": [
             "att_gt",
             "twfe",
-            "dose_response",
-            "cgs"
+            "dose_response"
           ],
           "type": "string"
         },
@@ -41740,7 +41715,7 @@
           "x-statspai-role": "column"
         },
         "treat": {
-          "description": "Binary 0/1 treatment-group indicator, constant within a unit. Not the unit identifier (that is id=). A column without exactly two values is refused. The old keyword group= still works with a DeprecationWarning (removed no earlier than 1.42); elsewhere in the DiD family group= is the unit id.",
+          "description": "Binary 0/1 treatment-group indicator, constant within a unit. Not the unit identifier (that is id=). A column without exactly two values is refused. The keyword was group= until 2.0.",
           "type": "string",
           "x-aliases": [
             "dname"
@@ -42320,7 +42295,7 @@
           "x-statspai-role": "column"
         },
         "group": {
-          "description": "Unit identifier. Canonical spelling id= (unit= also accepted). Not the treatment indicator (the old sp.drdid keyword group= was the 0/1 treatment group; it is deprecated there in favour of treat=). A 0/1 column here is refused when the cohort varies within it.",
+          "description": "Unit identifier. Canonical spelling id= (unit= also accepted). Not the treatment indicator. A 0/1 column here is refused when the cohort varies within it.",
           "type": "string",
           "x-aliases": [
             "id",
@@ -48803,10 +48778,6 @@
         "h": {
           "description": "Use only |x - c| <= h; default 2.5 times the optimal local linear bandwidth",
           "type": "number"
-        },
-        "n_cells": {
-          "description": "Deprecated, ignored since 1.62.0: the curvature is not discretised",
-          "type": "integer"
         },
         "num_bins": {
           "default": 1000,
@@ -79767,35 +79738,6 @@
     }
   },
   {
-    "description": "Half-sample spread of the mean CATE prediction (deprecated). Validation: certified parity evidence.",
-    "name": "honest_variance",
-    "parameters": {
-      "properties": {
-        "X": {
-          "description": "Feature matrix or covariate DataFrame.",
-          "type": "string"
-        },
-        "forest": {
-          "description": "forest parameter ('CausalForest').",
-          "type": "string"
-        },
-        "n_splits": {
-          "default": 25,
-          "description": "Number of random half-sample draws.",
-          "type": "integer"
-        },
-        "seed": {
-          "description": "Random seed for reproducible stochastic steps.",
-          "type": "integer"
-        }
-      },
-      "required": [
-        "forest"
-      ],
-      "type": "object"
-    }
-  },
-  {
     "description": "Aggregate CATE predictions into ATE/ATT/ATC/ATO targets. Validation: certified parity evidence.",
     "name": "average_treatment_effect",
     "parameters": {
@@ -89431,11 +89373,7 @@
         },
         "assumption": {
           "default": "monotone_iv",
-          "description": "- ``'monotone_iv'``: Nevo-Rosen A3 and A4, the sharp set above. - ``'less_than_late'``: deprecated. It returned ``Wald +/- |OLS - Wald|``, an interval with no source in the literature that can exclude the true slope under the assumption it was described with; it is kept, unchanged up to rounding, until the next minor release.",
-          "enum": [
-            "monotone_iv",
-            "less_than_late"
-          ],
+          "description": "Nevo-Rosen A3 and A4, which give the sharp set above.",
           "type": "string"
         },
         "controls": {
@@ -98526,10 +98464,9 @@
         },
         "method": {
           "default": "iterative",
-          "description": "Bai's (2009) iterated least squares: alternate principal components of ``Y - Xbeta`` (factors) and least squares of ``Y M_F`` on ``X M_F`` (slopes) until the slopes move by less than ``tol``. ``'pca'`` is accepted for backward compatibility and runs the same algorithm (it always did); it is deprecated.",
+          "description": "Bai's (2009) iterated least squares: alternate principal components of ``Y - Xbeta`` (factors) and least squares of ``Y M_F`` on ``X M_F`` (slopes) until the slopes move by less than ``tol``.",
           "enum": [
-            "iterative",
-            "pca"
+            "iterative"
           ],
           "type": "string"
         },
@@ -102699,10 +102636,6 @@
           ],
           "type": "string"
         },
-        "lasso_lambda": {
-          "description": "Deprecated and ignored; see :func:`scest`.",
-          "type": "number"
-        },
         "outcome": {
           "description": "Outcome variable column name.",
           "type": "string",
@@ -102736,10 +102669,6 @@
         "rho_max": {
           "default": 0.2,
           "description": "Upper bound on the data-driven rho.",
-          "type": "number"
-        },
-        "ridge_lambda": {
-          "description": "Deprecated and ignored; see :func:`scest`.",
           "type": "number"
         },
         "seed": {
@@ -102853,10 +102782,6 @@
           ],
           "type": "string"
         },
-        "lasso_lambda": {
-          "description": "Deprecated and ignored (a ``DeprecationWarning`` is raised); the weights are norm-bounded, use ``Q`` / ``Q2``.",
-          "type": "number"
-        },
         "outcome": {
           "description": "Outcome variable column name.",
           "type": "string",
@@ -102865,10 +102790,6 @@
           ],
           "x-canonical": "y",
           "x-statspai-role": "column"
-        },
-        "ridge_lambda": {
-          "description": "Deprecated and ignored (a ``DeprecationWarning`` is raised); the weights are norm-bounded, use ``Q`` / ``Q2``.",
-          "type": "number"
         },
         "time": {
           "description": "Time period column name.",
@@ -114493,10 +114414,6 @@
           "description": "Candidate variables per split (grf default ``min(ceil(sqrt(p) + 20), p)``).",
           "type": "integer"
         },
-        "n_bootstrap": {
-          "description": "Ignored. Standard errors now come from the doubly-robust scores.",
-          "type": "string"
-        },
         "n_estimators": {
           "description": "Trees (grf ``num.trees``).",
           "type": "integer"
@@ -115409,13 +115326,6 @@
           "description": "pandas DataFrame containing the variables used by the estimator.",
           "type": "object",
           "x-statspai-role": "dataframe"
-        },
-        "propensity_bounds": {
-          "description": "Deprecated and ignored. It clipped a propensity score that the estimator no longer uses.",
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
         },
         "treat": {
           "description": "Binary treatment column (0/1).",

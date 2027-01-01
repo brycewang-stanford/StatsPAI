@@ -338,7 +338,7 @@
     ],
     "category": "regression",
     "cost_profile": "augmented_diagnostics=True adds bootstrap SEs and AR / CLR grid inversions; cost is n_boot + grid_size extra fits.",
-    "description": "Unified IV estimation and the entry point for the whole IV family: k-class (2SLS, LIML, Fuller, GMM, JIVE) plus the many-weak-instrument jackknife variants (jive1, ujive, ijive, rjive, jive_mw), rigorous/post-Lasso instrument selection (lasso, rlasso, post_lasso), marginal treatment effects (mte) and their MST sharp bounds (ivmte_bounds), plausibly-exogenous sensitivity (plausibly_exog_ltz / plausibly_exog_uci), nonparametric and ML variants (npiv, kernel, ivdml, deepiv), quantile IV (ivqreg), Bayesian IV (bayes), continuous-instrument LATE (continuous_late), many-weak-IV Anderson-Rubin (many_weak_ar) and shift-share (shift_share). Includes first-stage F, Sargan/Hansen J, Kleibergen-Paap rk, Sanderson-Windmeijer per-endog F and Hausman diagnostics. Validation: certified parity evidence. Do NOT use when: the instrument is a policy cutoff on a running variable -- that is a fuzzy RD (sp.rdrobust(..., fuzzy=)), whose local inference differs. Cost: augmented_diagnostics=True adds bootstrap SEs and AR / CLR grid inversions; cost is n_boot + grid_size extra fits.",
+    "description": "Unified IV estimation and the entry point for the whole IV family: k-class (2SLS, LIML, Fuller, GMM, JIVE) plus the many-weak-instrument jackknife variants (jive1, ujive, ijive, rjive, jive_mw), rigorous/post-Lasso instrument selection (lasso, rlasso), marginal treatment effects (mte) and their MST sharp bounds (ivmte_bounds), plausibly-exogenous sensitivity (plausibly_exog_ltz / plausibly_exog_uci), nonparametric and ML variants (npiv, kernel, ivdml, deepiv), quantile IV (ivqreg), Bayesian IV (bayes), continuous-instrument LATE (continuous_late), many-weak-IV Anderson-Rubin (many_weak_ar) and shift-share (shift_share). Includes first-stage F, Sargan/Hansen J, Kleibergen-Paap rk, Sanderson-Windmeijer per-endog F and Hausman diagnostics. Validation: certified parity evidence. Do NOT use when: the instrument is a policy cutoff on a running variable -- that is a fuzzy RD (sp.rdrobust(..., fuzzy=)), whose local inference differs. Cost: augmented_diagnostics=True adds bootstrap SEs and AR / CLR grid inversions; cost is n_boot + grid_size extra fits.",
     "evidence": {
       "grade": "T2",
       "grade_basis": "recorded",
@@ -435,7 +435,7 @@
       "payload_schema": "result.schema.json"
     },
     "signature": {
-      "description": "Unified IV estimation and the entry point for the whole IV family: k-class (2SLS, LIML, Fuller, GMM, JIVE) plus the many-weak-instrument jackknife variants (jive1, ujive, ijive, rjive, jive_mw), rigorous/post-Lasso instrument selection (lasso, rlasso, post_lasso), marginal treatment effects (mte) and their MST sharp bounds (ivmte_bounds), plausibly-exogenous sensitivity (plausibly_exog_ltz / plausibly_exog_uci), nonparametric and ML variants (npiv, kernel, ivdml, deepiv), quantile IV (ivqreg), Bayesian IV (bayes), continuous-instrument LATE (continuous_late), many-weak-IV Anderson-Rubin (many_weak_ar) and shift-share (shift_share). Includes first-stage F, Sargan/Hansen J, Kleibergen-Paap rk, Sanderson-Windmeijer per-endog F and Hausman diagnostics. Validation: certified parity evidence. Do NOT use when: the instrument is a policy cutoff on a running variable -- that is a fuzzy RD (sp.rdrobust(..., fuzzy=)), whose local inference differs. Cost: augmented_diagnostics=True adds bootstrap SEs and AR / CLR grid inversions; cost is n_boot + grid_size extra fits.",
+      "description": "Unified IV estimation and the entry point for the whole IV family: k-class (2SLS, LIML, Fuller, GMM, JIVE) plus the many-weak-instrument jackknife variants (jive1, ujive, ijive, rjive, jive_mw), rigorous/post-Lasso instrument selection (lasso, rlasso), marginal treatment effects (mte) and their MST sharp bounds (ivmte_bounds), plausibly-exogenous sensitivity (plausibly_exog_ltz / plausibly_exog_uci), nonparametric and ML variants (npiv, kernel, ivdml, deepiv), quantile IV (ivqreg), Bayesian IV (bayes), continuous-instrument LATE (continuous_late), many-weak-IV Anderson-Rubin (many_weak_ar) and shift-share (shift_share). Includes first-stage F, Sargan/Hansen J, Kleibergen-Paap rk, Sanderson-Windmeijer per-endog F and Hausman diagnostics. Validation: certified parity evidence. Do NOT use when: the instrument is a policy cutoff on a running variable -- that is a fuzzy RD (sp.rdrobust(..., fuzzy=)), whose local inference differs. Cost: augmented_diagnostics=True adds bootstrap SEs and AR / CLR grid inversions; cost is n_boot + grid_size extra fits.",
       "name": "iv",
       "parameters": {
         "properties": {
@@ -526,7 +526,6 @@
               "many_weak_ar",
               "lasso",
               "rlasso",
-              "post_lasso",
               "mte",
               "ivmte_bounds",
               "plausibly_exog_ltz",
@@ -7382,11 +7381,10 @@
           },
           "split_rule": {
             "default": "grf",
-            "description": "'cffe' (fe= only) uses the tau-heterogeneity criterion of Kattenberg, Scheer and Thiel instead of the GRF gradient; 'legacy' reproduces the pre-1.29 estimator (deprecated).",
+            "description": "'cffe' (fe= only) uses the tau-heterogeneity criterion of Kattenberg, Scheer and Thiel instead of the GRF gradient.",
             "enum": [
               "grf",
-              "cffe",
-              "legacy"
+              "cffe"
             ],
             "type": "string"
           },
@@ -8213,10 +8211,6 @@
           },
           "mtry": {
             "description": "Candidate variables per split (grf default ``min(ceil(sqrt(p) + 20), p)``).",
-            "type": "string"
-          },
-          "n_bootstrap": {
-            "description": "Ignored. Standard errors now come from the doubly-robust scores.",
             "type": "string"
           },
           "n_estimators": {
@@ -53136,11 +53130,6 @@
             "type": "integer",
             "x-statspai-source": "signature"
           },
-          "n_mc": {
-            "description": "Not used. .. deprecated:: 1.64.0 Formerly the number of simulated mediator values. The integral is now exact, so there is nothing to simulate; passing a value gives a ``DeprecationWarning``.",
-            "type": "integer",
-            "x-statspai-source": "signature"
-          },
           "outcome_model": {
             "default": "by_arm",
             "description": "E[Y | D, M]: a regression per arm, or one pooled regression without D-by-M interaction (the linear two-stage front door)",
@@ -79033,10 +79022,6 @@
             "description": "Variant-exposure and variant-outcome associations.",
             "type": "string"
           },
-          "beta_init": {
-            "description": "Deprecated since 1.28.0 and ignored (the fit starts from the L2 over-dispersed estimate); removed in 1.29.",
-            "type": "number"
-          },
           "beta_outcome": {
             "description": "Variant-exposure and variant-outcome associations.",
             "type": "string"
@@ -79072,10 +79057,6 @@
           "se_outcome": {
             "description": "Their standard errors (strictly positive).",
             "type": "string"
-          },
-          "tau2_init": {
-            "description": "Deprecated since 1.28.0 and ignored; removed in 1.29.",
-            "type": "number"
           },
           "tol": {
             "default": 1.4901161193847656e-08,
@@ -81501,11 +81482,6 @@
             "default": 0.05,
             "description": "Significance level for confidence intervals and tests.",
             "type": "number"
-          },
-          "binary_treatment": {
-            "default": false,
-            "description": "**Deprecated.** Previously routed binary D through a classifier path that mixed within-demeaned features with raw {0,1} labels -- the resulting propensity had no clean interpretation as :math:`E[\\tilde D_{it} \\mid \\tilde X_{it}]`. The flag is now",
-            "type": "boolean"
           },
           "covariates": {
             "description": "Covariate columns X_it",
@@ -93298,7 +93274,7 @@
     ],
     "category": "causal",
     "cost_profile": "method='att_gt' / 'dose_response' bootstrap n_boot fits.",
-    "description": "DiD with continuous treatment intensity. Four modes: (i) 'twfe' TWFE with dosexpost interaction; (ii) 'att_gt' dose-quantile group-time ATT versus the untreated (dose=0) arm with bootstrap SE (heuristic); (iii) 'dose_response' local-linear regression of DeltaY=Y_post-Y_pre on baseline dose; (iv) 'cgs' Callaway-Goodman-Bacon-Sant'Anna (2024) ATT(d|g,t) MVP -- 2-period design, OR only, bootstrap SE, [formulas unverified] markers on paper formulas. Full CGS parity (cohort aggregation, DR/IPW, analytical IF variance) is on the roadmap -- see docs/rfc/continuous_did_cgs.md. Validation: certified evidence with scoped limitations. Known limitations: method='cgs' is an MVP -- 2-period design, OR only, bootstrap SE; full CGS parity (cohort aggregation, DR/IPW, analytical IF variance) is on the roadmap (see docs/rfc/continuous_did_cgs.md). Other modes (twfe / att_gt / dose_response) are stable. Do NOT use when: a paper-faithful continuous-treatment ATT(d|g,t) is required -- this is a heuristic family; use sp.cgs_continuous_did. Cost: method='att_gt' / 'dose_response' bootstrap n_boot fits.",
+    "description": "DiD with continuous treatment intensity. Three modes: (i) 'twfe' TWFE with dosexpost interaction; (ii) 'att_gt' dose-quantile group-time ATT versus the untreated (dose=0) arm with bootstrap SE (heuristic); (iii) 'dose_response' local-linear regression of DeltaY=Y_post-Y_pre on baseline dose. The Callaway, Goodman-Bacon and Sant'Anna (2024) estimator is sp.cgs_continuous_did, compared with R contdid. Validation: certified evidence with scoped limitations. Known limitations: method='att_gt' and 'dose_response' are only heuristics for a first look; for the estimands of Callaway, Goodman-Bacon and Sant'Anna (2024) use sp.cgs_continuous_did. Do NOT use when: a paper-faithful continuous-treatment ATT(d|g,t) is required -- this is a heuristic family; use sp.cgs_continuous_did. Cost: method='att_gt' / 'dose_response' bootstrap n_boot fits.",
     "evidence": {
       "grade": "T2",
       "grade_basis": "derived from status and sides",
@@ -93336,15 +93312,15 @@
         "symptom": "Dose collapses to one quantile"
       },
       {
-        "alternative": "",
+        "alternative": "sp.cgs_continuous_did",
         "exception": "",
-        "remedy": "Current modes use bootstrap / OLS SE. The CGS 2024 analytical IF is tracked in docs/rfc/continuous_did_cgs.md; until landed, inflate n_boot or cluster bootstrap manually.",
+        "remedy": "Use sp.cgs_continuous_did, whose standard errors come from the influence function, as in R contdid.",
         "symptom": "SE appears too small -- you want the CGS 2024 analytical influence-function variance"
       }
     ],
     "inherits_from": null,
     "limitations": [
-      "method='cgs' is an MVP -- 2-period design, OR only, bootstrap SE; full CGS parity (cohort aggregation, DR/IPW, analytical IF variance) is on the roadmap (see docs/rfc/continuous_did_cgs.md). Other modes (twfe / att_gt / dose_response) are stable."
+      "method='att_gt' and 'dose_response' are only heuristics for a first look; for the estimands of Callaway, Goodman-Bacon and Sant'Anna (2024) use sp.cgs_continuous_did."
     ],
     "name": "continuous_did",
     "not_recommended_when": [
@@ -93398,7 +93374,7 @@
       "payload_schema": "result.schema.json"
     },
     "signature": {
-      "description": "DiD with continuous treatment intensity. Four modes: (i) 'twfe' TWFE with dosexpost interaction; (ii) 'att_gt' dose-quantile group-time ATT versus the untreated (dose=0) arm with bootstrap SE (heuristic); (iii) 'dose_response' local-linear regression of DeltaY=Y_post-Y_pre on baseline dose; (iv) 'cgs' Callaway-Goodman-Bacon-Sant'Anna (2024) ATT(d|g,t) MVP -- 2-period design, OR only, bootstrap SE, [formulas unverified] markers on paper formulas. Full CGS parity (cohort aggregation, DR/IPW, analytical IF variance) is on the roadmap -- see docs/rfc/continuous_did_cgs.md. Validation: certified evidence with scoped limitations. Known limitations: method='cgs' is an MVP -- 2-period design, OR only, bootstrap SE; full CGS parity (cohort aggregation, DR/IPW, analytical IF variance) is on the roadmap (see docs/rfc/continuous_did_cgs.md). Other modes (twfe / att_gt / dose_response) are stable. Do NOT use when: a paper-faithful continuous-treatment ATT(d|g,t) is required -- this is a heuristic family; use sp.cgs_continuous_did. Cost: method='att_gt' / 'dose_response' bootstrap n_boot fits.",
+      "description": "DiD with continuous treatment intensity. Three modes: (i) 'twfe' TWFE with dosexpost interaction; (ii) 'att_gt' dose-quantile group-time ATT versus the untreated (dose=0) arm with bootstrap SE (heuristic); (iii) 'dose_response' local-linear regression of DeltaY=Y_post-Y_pre on baseline dose. The Callaway, Goodman-Bacon and Sant'Anna (2024) estimator is sp.cgs_continuous_did, compared with R contdid. Validation: certified evidence with scoped limitations. Known limitations: method='att_gt' and 'dose_response' are only heuristics for a first look; for the estimands of Callaway, Goodman-Bacon and Sant'Anna (2024) use sp.cgs_continuous_did. Do NOT use when: a paper-faithful continuous-treatment ATT(d|g,t) is required -- this is a heuristic family; use sp.cgs_continuous_did. Cost: method='att_gt' / 'dose_response' bootstrap n_boot fits.",
       "name": "continuous_did",
       "parameters": {
         "properties": {
@@ -93447,8 +93423,7 @@
             "enum": [
               "att_gt",
               "twfe",
-              "dose_response",
-              "cgs"
+              "dose_response"
             ],
             "type": "string"
           },
@@ -93514,7 +93489,7 @@
       "tests/reference_parity/test_dose_response_parity.py",
       "tests/reference_parity/test_side_s1_did_parity.py",
       "API/unit contract evidence: tests/test_continuous_did_heuristics.py",
-      "API/unit contract evidence: tests/test_continuous_did_cgs.py"
+      "API/unit contract evidence: tests/reference_parity/test_dose_response_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -94267,7 +94242,7 @@
             "x-statspai-role": "column"
           },
           "treat": {
-            "description": "Binary 0/1 treatment-group indicator, constant within a unit. Not the unit identifier (that is id=). A column without exactly two values is refused. The old keyword group= still works with a DeprecationWarning (removed no earlier than 1.42); elsewhere in the DiD family group= is the unit id.",
+            "description": "Binary 0/1 treatment-group indicator, constant within a unit. Not the unit identifier (that is id=). A column without exactly two values is refused. The keyword was group= until 2.0.",
             "type": "string",
             "x-aliases": [
               "dname"
@@ -95290,7 +95265,7 @@
             "x-statspai-role": "column"
           },
           "group": {
-            "description": "Unit identifier. Canonical spelling id= (unit= also accepted). Not the treatment indicator (the old sp.drdid keyword group= was the 0/1 treatment group; it is deprecated there in favour of treat=). A 0/1 column here is refused when the cohort varies within it.",
+            "description": "Unit identifier. Canonical spelling id= (unit= also accepted). Not the treatment indicator. A 0/1 column here is refused when the cohort varies within it.",
             "type": "string",
             "x-aliases": [
               "id",
@@ -109456,10 +109431,6 @@
           "h": {
             "description": "Use only |x - c| <= h; default 2.5 times the optimal local linear bandwidth",
             "type": "number"
-          },
-          "n_cells": {
-            "description": "Deprecated, ignored since 1.62.0: the curvature is not discretised",
-            "type": "integer"
           },
           "num_bins": {
             "default": 1000,
@@ -173524,7 +173495,7 @@
             "type": "number"
           },
           "bootstrap": {
-            "description": "Not used by the grf engine (trees are grown on subsamples drawn without replacement). Retained for the legacy engine.",
+            "description": "Trees are grown on subsamples drawn without replacement, as in grf; ``True`` is refused.",
             "type": "boolean"
           },
           "ci_group_size": {
@@ -173616,11 +173587,10 @@
           },
           "split_rule": {
             "default": "grf",
-            "description": "``\"cffe\"`` (``fe=`` forests only) replaces the GRF gradient criterion with the tau-heterogeneity criterion of Kattenberg, Scheer and Thiel (2023), the rule the ``causalfe`` package implements; see :func:`statspai.causal_forest`. ``\"legacy\"`` reproduces the pre-1.29 estimator and is deprecated.",
+            "description": "``\"cffe\"`` (``fe=`` forests only) replaces the GRF gradient criterion with the tau-heterogeneity criterion of Kattenberg, Scheer and Thiel (2023), the rule the ``causalfe`` package implements; see :func:`statspai.causal_forest`. .. versionchanged:: 2.0.0 ``\"legacy\"``, the pre-1.29 estimator, was removed.",
             "enum": [
               "grf",
-              "cffe",
-              "legacy"
+              "cffe"
             ],
             "type": "string"
           },
@@ -174264,117 +174234,6 @@
       "tests/reference_parity/test_forest_rate_honest_parity.py",
       "tests/reference_parity/test_opt27_fe_forest_parity.py",
       "tests/reference_parity/test_dayone_forest_parity.py"
-    ],
-    "validation_status": "certified"
-  },
-  {
-    "alias_of": null,
-    "alternatives": [
-      "dml",
-      "auto_cate",
-      "tmle"
-    ],
-    "api_contract": "deprecation-cycle",
-    "assumptions": [
-      "Unconfoundedness given the covariates.",
-      "Overlap / positivity.",
-      "Honesty: separate subsamples are used to choose splits and to estimate effects."
-    ],
-    "category": "causal",
-    "cost_profile": "",
-    "description": "Half-sample spread of the mean CATE prediction (deprecated). Validation: certified parity evidence.",
-    "evidence": {
-      "grade": "T2",
-      "grade_basis": "derived from status and sides",
-      "module_id": null,
-      "reference": "R grf::average_treatment_effect (target.sample='all') with the forest held fixed",
-      "reference_versions": {
-        "R": "R version 4.5.2 (2025-10-31)",
-        "grf": "2.6.1"
-      },
-      "sides": [
-        "py",
-        "R",
-        "Stata"
-      ],
-      "source": "reference_parity_frozen",
-      "status": "bit-exact",
-      "tests": [
-        "tests/reference_parity/test_forest_ops_fixed_forest_parity.py",
-        "tests/reference_parity/_fixtures/forest_ops_R.json",
-        "tests/reference_parity/_fixtures/ml_causal_cate.csv"
-      ],
-      "tolerance": "1e-10 relative on the estimate and its standard error (observed 2e-16)"
-    },
-    "example": "hv = sp.honest_variance(cf, n_splits=25, seed=0)",
-    "failure_modes": [
-      {
-        "alternative": "sp.dml",
-        "exception": "statspai.AssumptionWarning",
-        "remedy": "Increase the sample / number of trees, or fall back to a doubly-robust learner.",
-        "symptom": "Calibration test rejects -- the forest's heterogeneity is not well calibrated"
-      }
-    ],
-    "inherits_from": null,
-    "limitations": [],
-    "name": "honest_variance",
-    "not_recommended_when": [],
-    "pre_conditions": [
-      "Covariates, treatment, and outcome with enough data to grow an honest forest."
-    ],
-    "provenance": {
-      "alternatives": "family",
-      "assumptions": "family",
-      "example": "docstring",
-      "failure_modes": "family",
-      "pre_conditions": "family",
-      "reference": "curated",
-      "returns": "docstring",
-      "typical_n_min": "family"
-    },
-    "reference": "athey2019generalized",
-    "returns": {
-      "class": "dict",
-      "description": "dict with ``ate``, ``se``, ``ci_low``, ``ci_high`` (95 %).",
-      "fields": {}
-    },
-    "signature": {
-      "description": "Half-sample spread of the mean CATE prediction (deprecated). Validation: certified parity evidence.",
-      "name": "honest_variance",
-      "parameters": {
-        "properties": {
-          "X": {
-            "description": "Feature matrix or covariate DataFrame.",
-            "type": "string"
-          },
-          "forest": {
-            "description": "forest parameter ('CausalForest').",
-            "type": "string"
-          },
-          "n_splits": {
-            "default": 25,
-            "description": "Number of random half-sample draws.",
-            "type": "integer"
-          },
-          "seed": {
-            "description": "Random seed for reproducible stochastic steps.",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "forest"
-        ],
-        "type": "object"
-      }
-    },
-    "stability": "stable",
-    "typical_n_min": 1000,
-    "validation_notes": [
-      "Cross-language parity (bit-exact) vs R grf::average_treatment_effect (target.sample='all') with the forest held fixed [R version 4.5.2 (2025-10-31), grf 2.6.1]; tolerance 1e-10 relative on the estimate and its standard error (observed 2e-16) -- tests/reference_parity/test_forest_ops_fixed_forest_parity.py",
-      "tests/reference_parity/test_dayone_forest_parity.py",
-      "tests/reference_parity/test_forest_rate_honest_parity.py",
-      "tests/reference_parity/test_ml_causal_R_parity.py",
-      "tests/reference_parity/test_opt27_fe_forest_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -190164,7 +190023,7 @@
       "Causal sufficiency for PC/GES (no latent confounders); FCI relaxes this.",
       "Acyclicity; LiNGAM additionally assumes a linear non-Gaussian model."
     ],
-    "category": "causal",
+    "category": "causal_discovery",
     "cost_profile": "",
     "description": "Learn a DAG from data using NOTEARS (Zheng et al. 2018). Validation: certified parity evidence.",
     "evidence": {
@@ -190302,7 +190161,7 @@
       "Causal sufficiency for PC/GES (no latent confounders); FCI relaxes this.",
       "Acyclicity; LiNGAM additionally assumes a linear non-Gaussian model."
     ],
-    "category": "causal",
+    "category": "causal_discovery",
     "cost_profile": "",
     "description": "NOTEARS: Continuous optimization for DAG structure learning.",
     "evidence": {
@@ -190430,7 +190289,7 @@
       "Causal sufficiency for PC/GES (no latent confounders); FCI relaxes this.",
       "Acyclicity; LiNGAM additionally assumes a linear non-Gaussian model."
     ],
-    "category": "causal",
+    "category": "causal_discovery",
     "cost_profile": "",
     "description": "Learn causal structure using the PC algorithm. Validation: certified parity evidence.",
     "evidence": {
@@ -190585,7 +190444,7 @@
       "Causal sufficiency for PC/GES (no latent confounders); FCI relaxes this.",
       "Acyclicity; LiNGAM additionally assumes a linear non-Gaussian model."
     ],
-    "category": "causal",
+    "category": "causal_discovery",
     "cost_profile": "",
     "description": "PC Algorithm for causal discovery.",
     "evidence": {
@@ -193510,11 +193369,7 @@
           },
           "assumption": {
             "default": "monotone_iv",
-            "description": "- ``'monotone_iv'``: Nevo-Rosen A3 and A4, the sharp set above. - ``'less_than_late'``: deprecated. It returned ``Wald +/- |OLS - Wald|``, an interval with no source in the literature that can exclude the true slope under the assumption it was described with; it is kept, unchanged up to rounding, until the next minor release.",
-            "enum": [
-              "monotone_iv",
-              "less_than_late"
-            ],
+            "description": "Nevo-Rosen A3 and A4, which give the sharp set above.",
             "type": "string"
           },
           "controls": {
@@ -211059,10 +210914,9 @@
           },
           "method": {
             "default": "iterative",
-            "description": "Bai's (2009) iterated least squares: alternate principal components of ``Y - Xbeta`` (factors) and least squares of ``Y M_F`` on ``X M_F`` (slopes) until the slopes move by less than ``tol``. ``'pca'`` is accepted for backward compatibility and runs the same algorithm (it always did); it is deprecated.",
+            "description": "Bai's (2009) iterated least squares: alternate principal components of ``Y - Xbeta`` (factors) and least squares of ``Y M_F`` on ``X M_F`` (slopes) until the slopes move by less than ``tol``.",
             "enum": [
-              "iterative",
-              "pca"
+              "iterative"
             ],
             "type": "string"
           },
@@ -218123,10 +217977,6 @@
             ],
             "type": "string"
           },
-          "lasso_lambda": {
-            "description": "Deprecated and ignored; see :func:`scest`.",
-            "type": "number"
-          },
           "outcome": {
             "description": "Outcome variable column name.",
             "type": "string",
@@ -218160,10 +218010,6 @@
           "rho_max": {
             "default": 0.2,
             "description": "Upper bound on the data-driven rho.",
-            "type": "number"
-          },
-          "ridge_lambda": {
-            "description": "Deprecated and ignored; see :func:`scest`.",
             "type": "number"
           },
           "seed": {
@@ -218368,10 +218214,6 @@
             ],
             "type": "string"
           },
-          "lasso_lambda": {
-            "description": "Deprecated and ignored (a ``DeprecationWarning`` is raised); the weights are norm-bounded, use ``Q`` / ``Q2``.",
-            "type": "number"
-          },
           "outcome": {
             "description": "Outcome variable column name.",
             "type": "string",
@@ -218380,10 +218222,6 @@
             ],
             "x-canonical": "y",
             "x-statspai-role": "column"
-          },
-          "ridge_lambda": {
-            "description": "Deprecated and ignored (a ``DeprecationWarning`` is raised); the weights are norm-bounded, use ``Q`` / ``Q2``.",
-            "type": "number"
           },
           "time": {
             "description": "Time period column name.",
@@ -231758,7 +231596,7 @@
       "Causal sufficiency for PC/GES (no latent confounders); FCI relaxes this.",
       "Acyclicity; LiNGAM additionally assumes a linear non-Gaussian model."
     ],
-    "category": "causal",
+    "category": "causal_discovery",
     "cost_profile": "",
     "description": "Fit DirectLiNGAM (Shimizu et al. 2011). Validation: certified parity evidence.",
     "evidence": {
@@ -231867,7 +231705,7 @@
       "Causal sufficiency for PC/GES (no latent confounders); FCI relaxes this.",
       "Acyclicity; LiNGAM additionally assumes a linear non-Gaussian model."
     ],
-    "category": "causal",
+    "category": "causal_discovery",
     "cost_profile": "",
     "description": "Greedy Equivalence Search. Validation: certified parity evidence.",
     "evidence": {
@@ -231971,7 +231809,7 @@
       "Causal sufficiency for PC/GES (no latent confounders); FCI relaxes this.",
       "Acyclicity; LiNGAM additionally assumes a linear non-Gaussian model."
     ],
-    "category": "causal",
+    "category": "causal_discovery",
     "cost_profile": "",
     "description": "Run FCI. Returns a :class:`FCIResult` with the learned PAG. Validation: certified parity evidence.",
     "evidence": {
@@ -235303,7 +235141,7 @@
       "Causal sufficiency for PC/GES (no latent confounders); FCI relaxes this.",
       "Acyclicity; LiNGAM additionally assumes a linear non-Gaussian model."
     ],
-    "category": "causal",
+    "category": "causal_discovery",
     "cost_profile": "",
     "description": "Invariant causal prediction for nonlinear models. Validation: certified parity evidence.",
     "evidence": {
@@ -235425,7 +235263,7 @@
       "The CPDAG is the true Markov equivalence class (causal sufficiency and faithfulness, as in the discovery step that produced it)",
       "The output is a set of possible effects, one per admissible parent set (local) or per DAG (global), not one estimate"
     ],
-    "category": "causal",
+    "category": "causal_discovery",
     "cost_profile": "",
     "description": "Possible causal effects of ``x`` on ``y`` under a CPDAG (IDA). Validation: certified parity evidence.",
     "evidence": {
@@ -238292,7 +238130,7 @@
       "Causal sufficiency for PC/GES (no latent confounders); FCI relaxes this.",
       "Acyclicity; LiNGAM additionally assumes a linear non-Gaussian model."
     ],
-    "category": "causal",
+    "category": "causal_discovery",
     "cost_profile": "",
     "description": "PCMCI causal discovery for stationary time-series. Validation: certified parity evidence.",
     "evidence": {
@@ -239853,7 +239691,7 @@
       "LLM-proposed graphs / priors are hypotheses to validate, not statistical identification.",
       "Human review or data-driven falsification is required before any causal claim."
     ],
-    "category": "causal",
+    "category": "causal_llm",
     "cost_profile": "",
     "description": "Propose a candidate DAG from variable names + domain description. Known limitations: LLM output is a proposal, not evidence -- only a heuristic step: it is not reproducible across model versions or providers, has no numerical evidence, and must be checked against domain knowledge and data (e.g. sp.llm_dag_validate) before it constrains an analysis.",
     "evidence": {
@@ -239958,7 +239796,7 @@
       "LLM-proposed graphs / priors are hypotheses to validate, not statistical identification.",
       "Human review or data-driven falsification is required before any causal claim."
     ],
-    "category": "causal",
+    "category": "causal_llm",
     "cost_profile": "",
     "description": "Enumerate plausible unobserved confounders for a study. Known limitations: LLM output is a proposal, not evidence -- only a heuristic step: it is not reproducible across model versions or providers, has no numerical evidence, and must be checked against domain knowledge and data (e.g. sp.llm_dag_validate) before it constrains an analysis.",
     "evidence": {
@@ -240081,7 +239919,7 @@
       "LLM-proposed graphs / priors are hypotheses to validate, not statistical identification.",
       "Human review or data-driven falsification is required before any causal claim."
     ],
-    "category": "causal",
+    "category": "causal_llm",
     "cost_profile": "",
     "description": "Propose sensitivity-analysis priors for the substantive setting. Known limitations: LLM output is a proposal, not evidence -- only a heuristic step: it is not reproducible across model versions or providers, has no numerical evidence, and must be checked against domain knowledge and data (e.g. sp.llm_dag_validate) before it constrains an analysis.",
     "evidence": {
@@ -240201,7 +240039,7 @@
       "Positivity: the behaviour policy explores all evaluated actions.",
       "The environment satisfies the assumed (Markov) dynamics."
     ],
-    "category": "causal",
+    "category": "causal_rl",
     "cost_profile": "",
     "description": "Simulate a logged decision problem with a known best action. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
     "evidence": {
@@ -240307,7 +240145,7 @@
       "Positivity: the behaviour policy explores all evaluated actions.",
       "The environment satisfies the assumed (Markov) dynamics."
     ],
-    "category": "causal",
+    "category": "causal_rl",
     "cost_profile": "",
     "description": "Best logged action per state subject to a limit on its mean cost. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
     "evidence": {
@@ -245124,10 +244962,6 @@
             "description": "Candidate variables per split (grf default ``min(ceil(sqrt(p) + 20), p)``).",
             "type": "integer"
           },
-          "n_bootstrap": {
-            "description": "Ignored. Standard errors now come from the doubly-robust scores.",
-            "type": "string"
-          },
           "n_estimators": {
             "description": "Trees (grf ``num.trees``).",
             "type": "integer"
@@ -247106,13 +246940,6 @@
             "description": "pandas DataFrame containing the variables used by the estimator.",
             "type": "object",
             "x-statspai-role": "dataframe"
-          },
-          "propensity_bounds": {
-            "description": "Deprecated and ignored. It clipped a propensity score that the estimator no longer uses.",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
           },
           "treat": {
             "description": "Binary treatment column (0/1).",

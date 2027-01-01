@@ -116,7 +116,7 @@ def test_did_covariate_formulas_equal_float64(dtype):
         return sp.drdid(
             d,
             y="lemp",
-            group="tr",
+            treat="tr",
             time="post",
             id="countyreal",
             covariates="~ I(pop**3)",

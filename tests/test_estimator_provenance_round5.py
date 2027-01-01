@@ -158,7 +158,6 @@ class TestIvForestProvenance:
             instrument="z",
             covariates=["x1", "x2"],
             n_trees=20,
-            n_bootstrap=10,
         )
         prov = sp.get_provenance(r)
         assert prov is not None

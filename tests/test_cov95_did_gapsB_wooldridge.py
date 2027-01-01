@@ -207,14 +207,14 @@ def _two_period_panel(seed=0, n=200):
 def test_drdid_trim_level_out_of_range(bad):
     df = _two_period_panel()
     with pytest.raises(MethodIncompatibility, match=r"trim_level must be in \(0, 1\]"):
-        sp.drdid(df, y="y", group="d", time="t", covariates=["x"], trim_level=bad)
+        sp.drdid(df, y="y", treat="d", time="t", covariates=["x"], trim_level=bad)
 
 
 def test_drdid_panel_drops_units_with_missing_weight():
     # A unit whose weight is missing is not a complete case; dropping it must
     # give the same fit as removing the unit from the input.
     df = _two_period_panel()
-    kw = dict(y="y", group="d", time="t", covariates=["x"], id="id", method="trad")
+    kw = dict(y="y", treat="d", time="t", covariates=["x"], id="id", method="trad")
     holed = df.copy()
     holed.loc[holed["id"].isin([0, 1, 2]), "w"] = np.nan
     r_holed = sp.drdid(holed, weights="w", **kw)
@@ -230,7 +230,7 @@ def test_drdid_panel_without_complete_pairs_raises():
         {"id": [1, 2], "post": [0, 1], "treated": [1, 0], "y": [1.0, 2.0]}
     )
     with pytest.raises(DataInsufficient, match="No complete pre/post unit pairs"):
-        sp.drdid(df, y="y", group="treated", time="post", id="id")
+        sp.drdid(df, y="y", treat="treated", time="post", id="id")
 
 
 # ----------------------------------------------------------------------

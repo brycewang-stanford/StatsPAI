@@ -392,7 +392,6 @@ IV = {
     "jive_mw": ("jive_mw", _IVC, _IVC),
     "many_weak_ar": ("many_weak_ar", _IVC, _IVC),
     "lasso": ("lasso_iv", _IVC, dict(y="y", x_endog="d", z=["z"], x_exog=["x"])),
-    "post_lasso": ("bch_post_lasso_iv", _IVC, _IVC),
     "kernel": (
         "kernel_iv",
         _IVC,

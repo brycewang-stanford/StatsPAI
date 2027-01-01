@@ -250,7 +250,6 @@ def fit_grf(
     n_missing = warn_missing_oob(tau_oob)
 
     cf._engine = forest
-    cf._forest = None
     cf._m_insample = y_hat_arr
     cf._e_insample = w_hat_arr
     cf._oob_tau = tau_oob

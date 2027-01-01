@@ -16,8 +16,6 @@ call the public functions.
   coefficients, their standard errors, and the calibrated predictions
   ``b_mean * mean(tau) + b_diff * (tau - mean(tau))`` built in R from grf's
   coefficients.
-* ``sp.honest_variance`` on a GRF-engine forest with ``X`` omitted vs
-  ``grf::average_treatment_effect``: estimate and standard error.
 * ``sp.forest_diagnostics`` vs base R (``mean``, ``sd``, ``IQR`` (type 7),
   ``range``, counts) on the same vectors.
 
@@ -32,7 +30,6 @@ The group standard errors scale the variance of a subset mean by
 from __future__ import annotations
 
 import json
-import warnings
 from pathlib import Path
 
 import numpy as np
@@ -134,18 +131,6 @@ def test_calibrate_cate_matches_grf_test_calibration(forest):
     np.testing.assert_allclose(out["cate"], ref["calibrated"], rtol=0, atol=1e-12)
     np.testing.assert_array_equal(out["raw_cate"], _REF["tau_hat"])
     assert out["heterogeneity_detected"] is True
-
-
-def test_honest_variance_grf_path_is_grf_ate(forest):
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", DeprecationWarning)
-        out = sp.honest_variance(forest)
-    assert out["method"] == "aipw"
-    assert out["ate"] == pytest.approx(_REF["ate_all"]["estimate"], rel=REL)
-    assert out["se"] == pytest.approx(_REF["ate_all"]["se"], rel=REL)
-    assert out["plug_in_mean"] == pytest.approx(_REF["describe"]["cate_mean"], rel=REL)
-    # the function clips propensities at 0.01; grf does not clip. Inert here.
-    assert min(_REF["w_hat"]) > 0.01 and max(_REF["w_hat"]) < 0.99
 
 
 def test_forest_diagnostics_matches_base_r(forest):

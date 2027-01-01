@@ -73,6 +73,7 @@ import pandas as pd
 
 from .._aliases import accepts_aliases
 from .._deferred import stats
+from .._deprecated_keywords import removed_keywords
 from .._input_validation import missing_named_columns, without_zero_weights
 from .._result_serialize import ResultProtocolMixin
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
@@ -236,8 +237,7 @@ def _default_treatment_learner() -> Any:
     binary, the within transform produces a continuous D̃ ∈ ℝ. Fitting
     a classifier on (X̃, raw-D) mixes scales (classifier on demeaned
     features, raw {0,1} target) and produces a propensity that has no
-    well-defined relationship to E[D̃ | X̃]; this used to be the
-    ``binary_treatment=True`` path and was incorrect.
+    well-defined relationship to E[D̃ | X̃].
     """
     from sklearn.ensemble import GradientBoostingRegressor
 
@@ -341,6 +341,10 @@ def _cluster_se_from_psi(
     return float(np.sqrt(var_theta)), omega
 
 
+@removed_keywords(
+    removed_in="2.0",
+    binary_treatment="it changed no number, leave it out",
+)
 @accepts_aliases(id="unit", weights="sample_weight")
 @_expands_categorical("covariates")
 def dml_panel(
@@ -356,7 +360,6 @@ def dml_panel(
     n_folds: int = 5,
     alpha: float = 0.05,
     include_time_fe: bool = False,
-    binary_treatment: bool = False,
     seed: int = 0,
     sample_weight: Optional[Any] = None,
     fold_indices: Optional[Any] = None,
@@ -399,20 +402,6 @@ def dml_panel(
     alpha : float, default 0.05
     include_time_fe : bool, default False
         If True, also subtract time means (two-way within transform).
-    binary_treatment : bool, default False
-        **Deprecated.** Previously routed binary D through a classifier
-        path that mixed within-demeaned features with raw {0,1} labels —
-        the resulting propensity had no clean interpretation as
-        :math:`E[\\tilde D_{it} \\mid \\tilde X_{it}]`. The flag is now
-        ignored: :func:`dml_panel` always residualises the
-        within-transformed D̃ with a regressor (PLR is agnostic to D's
-        type, and within-transformed binary D is no longer binary). For
-        DR-style ATE on binary D in panels, use
-        :func:`sp.dml(..., model='irm')` with unit dummies in the
-        covariate set, :func:`sp.etwfe`, or :func:`sp.callaway_santanna`.
-        A :class:`DeprecationWarning` is emitted when this argument is
-        passed; passing ``D ∈ {0,1}`` while ``binary_treatment=True`` is
-        validated to catch incidental misuse.
     seed : int, default 0
         RNG seed for fold assignment.
     sample_weight : np.ndarray | pd.Series | str, optional
@@ -517,12 +506,6 @@ def dml_panel(
             recovery_hint="Pass a boolean for `include_time_fe`.",
             diagnostics={"include_time_fe": include_time_fe},
         )
-    if not isinstance(binary_treatment, bool):
-        raise MethodIncompatibility(
-            "binary_treatment must be True or False",
-            recovery_hint="Pass a boolean for `binary_treatment`.",
-            diagnostics={"binary_treatment": binary_treatment},
-        )
     required = [y, treat, unit] + covariates
     if include_time_fe and time is None:
         raise MethodIncompatibility(
@@ -545,30 +528,6 @@ def dml_panel(
     )
     if missing:
         raise ColumnNotFound.from_missing(missing, data.columns, context="dml_panel")
-    if binary_treatment:
-        import warnings  # pragma: no cover
-
-        d_unique = pd.unique(data[treat].dropna())
-        if not set(d_unique.tolist()).issubset({0, 1, 0.0, 1.0}):
-            raise MethodIncompatibility(  # pragma: no cover
-                "binary_treatment=True requires D ∈ {0, 1}; "
-                f"saw {len(d_unique)} unique values: "
-                f"{sorted(map(float, d_unique))[:10]}",
-                recovery_hint="Set binary_treatment=False for continuous treatments.",
-                diagnostics={"n_unique": int(len(d_unique))},
-            )
-        warnings.warn(  # pragma: no cover
-            "dml_panel(binary_treatment=True) is deprecated and now a "
-            "no-op: the previous classifier path on within-demeaned "
-            "covariates was incorrect. The estimator now always uses a "
-            "regressor on D̃ (PLR-with-FE; agnostic to D type). For "
-            "DR-style ATE on binary D in panels, prefer "
-            "sp.dml(..., model='irm') with unit dummies, sp.etwfe, or "
-            "sp.callaway_santanna.",
-            DeprecationWarning,
-            stacklevel=2,
-        )
-
     # Build the working frame including ``sample_weight`` so the dropna
     # mask aligns across (Y, D, X, unit, time, w).
     work = data[required].copy()

@@ -640,13 +640,8 @@ def iv_bounds(
     controls : list of str, optional
         Exogenous regressors W, partialled out of ``y``, ``x`` and ``z``
         (they serve as their own instruments).
-    assumption : {'monotone_iv', 'less_than_late'}, default 'monotone_iv'
-        - ``'monotone_iv'``: Nevo-Rosen A3 and A4, the sharp set above.
-        - ``'less_than_late'``: deprecated. It returned
-          ``Wald +/- |OLS - Wald|``, an interval with no source in the
-          literature that can exclude the true slope under the assumption
-          it was described with; it is kept, unchanged up to rounding, until
-          the next minor release.
+    assumption : {'monotone_iv'}, default 'monotone_iv'
+        Nevo-Rosen A3 and A4, which give the sharp set above.
     alpha : float, default 0.05
     n_boot : int, default 500
     random_state : int, default 42
@@ -707,25 +702,16 @@ def iv_bounds(
     >>> bool(result.lower <= 1.0 <= result.upper)     # true slope 1
     True
     """
-    if assumption not in ("monotone_iv", "less_than_late"):
+    if assumption != "monotone_iv":
         raise MethodIncompatibility(
             f"iv_bounds: unknown assumption {assumption!r}.",
-            recovery_hint="Use assumption='monotone_iv'.",
+            recovery_hint="Use assumption='monotone_iv' (Nevo-Rosen A3 and "
+            "A4), the only one; 'less_than_late' was removed in 2.0.",
         )
     if xu_sign not in ("positive", "negative"):
         raise MethodIncompatibility(
             f"iv_bounds: xu_sign must be 'positive' or 'negative', got {xu_sign!r}.",
             recovery_hint="State the assumed sign of corr(treatment, error).",
-        )
-    if assumption == "less_than_late":
-        warnings.warn(
-            "iv_bounds(assumption='less_than_late') is deprecated and will be "
-            "removed no earlier than the next minor release: the interval "
-            "Wald +/- |OLS - Wald| has no source in the literature and can "
-            "exclude the true slope. Use assumption='monotone_iv' (Nevo-Rosen "
-            "A3 + A4). See MIGRATION.md.",
-            DeprecationWarning,
-            stacklevel=2,
         )
     controls = list(controls) if controls else []
     cols = [y, treatment, instrument] + controls
@@ -753,10 +739,10 @@ def iv_bounds(
         return Y, X, Z, W
 
     def _compute(df_b: pd.DataFrame, **kw: Any) -> tuple[float, float]:
-        out = _iv_bounds_point(*_arrays(df_b), assumption, sign)
+        out = _iv_bounds_point(*_arrays(df_b), sign)
         return out["lower"], out["upper"]
 
-    point = _iv_bounds_point(*_arrays(df), assumption, sign)
+    point = _iv_bounds_point(*_arrays(df), sign)
     lb, ub = point["lower"], point["upper"]
     if point["crossed"]:
         warnings.warn(
@@ -814,7 +800,6 @@ def _iv_bounds_point(
     X: np.ndarray,
     Z: np.ndarray,
     W: np.ndarray,
-    assumption: str,
     sign: float = 1.0,
 ) -> Dict[str, Any]:
     """Nevo-Rosen identified set for one sample.
@@ -855,34 +840,28 @@ def _iv_bounds_point(
     r2 = cov_zx**2 / (cov_xx * float(Zt @ Zt) / (n - 1))
     first_stage_f = (n - k - 1) * r2 / (1.0 - r2) if r2 < 1 else float("inf")
 
-    closed = False
-    crossed = False
-    if assumption == "less_than_late":
-        diff = abs(ols - beta_z)
-        lb, ub = beta_z - diff, beta_z + diff
-    else:
-        # With sign = sign(corr(x, u)): beta_z - beta has the sign of
-        # sign * cov(z, x~), beta_v1 - beta the sign of sign * cov(V1, x~)
-        # (A3 / A4 sign the numerators). An endpoint whose bias is positive
-        # is an upper bound, otherwise a lower bound.
-        uppers, lowers = [], []
-        for est, den in ((beta_z, cov_zx), (beta_v1, cov_vx)):
-            if not np.isfinite(est):
-                continue
-            (uppers if sign * den > 0 else lowers).append(est)
-        lb = max(lowers) if lowers else -np.inf
-        ub = min(uppers) if uppers else np.inf
-        closed = bool(lowers and uppers)
-        # In population the lower endpoint cannot exceed the upper one when
-        # A3, A4 and the stated sign hold. In a sample it happens from
-        # noise when the set is narrow, and whenever the stated sign of
-        # corr(x, u) is the wrong one (the help of Stata ``imperfectiv``
-        # reads crossed bounds as the maintained assumptions being
-        # inconsistent). The interval is reported in increasing order
-        # either way; ``crossed`` records it.
-        crossed = bool(lb > ub)
-        if crossed:
-            lb, ub = ub, lb
+    # With sign = sign(corr(x, u)): beta_z - beta has the sign of
+    # sign * cov(z, x~), beta_v1 - beta the sign of sign * cov(V1, x~)
+    # (A3 / A4 sign the numerators). An endpoint whose bias is positive
+    # is an upper bound, otherwise a lower bound.
+    uppers, lowers = [], []
+    for est, den in ((beta_z, cov_zx), (beta_v1, cov_vx)):
+        if not np.isfinite(est):
+            continue
+        (uppers if sign * den > 0 else lowers).append(est)
+    lb = max(lowers) if lowers else -np.inf
+    ub = min(uppers) if uppers else np.inf
+    closed = bool(lowers and uppers)
+    # In population the lower endpoint cannot exceed the upper one when
+    # A3, A4 and the stated sign hold. In a sample it happens from
+    # noise when the set is narrow, and whenever the stated sign of
+    # corr(x, u) is the wrong one (the help of Stata ``imperfectiv``
+    # reads crossed bounds as the maintained assumptions being
+    # inconsistent). The interval is reported in increasing order
+    # either way; ``crossed`` records it.
+    crossed = bool(lb > ub)
+    if crossed:
+        lb, ub = ub, lb
     return {
         "lower": float(lb),
         "upper": float(ub),

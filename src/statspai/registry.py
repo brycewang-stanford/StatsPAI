@@ -1210,7 +1210,7 @@ def _build_registry() -> None:
                 "family: k-class (2SLS, LIML, Fuller, GMM, JIVE) plus the "
                 "many-weak-instrument jackknife variants (jive1, ujive, "
                 "ijive, rjive, jive_mw), rigorous/post-Lasso instrument "
-                "selection (lasso, rlasso, post_lasso), marginal treatment "
+                "selection (lasso, rlasso), marginal treatment "
                 "effects (mte) and their MST sharp bounds (ivmte_bounds), "
                 "plausibly-exogenous sensitivity (plausibly_exog_ltz / "
                 "plausibly_exog_uci), nonparametric and ML variants (npiv, "
@@ -1288,7 +1288,6 @@ def _build_registry() -> None:
                         "many_weak_ar",
                         "lasso",
                         "rlasso",
-                        "post_lasso",
                         "mte",
                         "ivmte_bounds",
                         "plausibly_exog_ltz",
@@ -4959,9 +4958,8 @@ def _build_registry() -> None:
                     False,
                     "grf",
                     "'cffe' (fe= only) uses the tau-heterogeneity criterion of "
-                    "Kattenberg, Scheer and Thiel instead of the GRF gradient; "
-                    "'legacy' reproduces the pre-1.29 estimator (deprecated).",
-                    enum=["grf", "cffe", "legacy"],
+                    "Kattenberg, Scheer and Thiel instead of the GRF gradient.",
+                    enum=["grf", "cffe"],
                 ),
                 ParamSpec("random_state", "int", False, None),
                 ParamSpec(
@@ -5658,13 +5656,6 @@ def _build_registry() -> None:
                     False,
                     0.05,
                     "Significance level of the reported interval.",
-                ),
-                ParamSpec(
-                    "n_bootstrap",
-                    "any",
-                    False,
-                    None,
-                    "Ignored. Standard errors now come from the doubly-robust scores.",
                 ),
             ],
             returns=(
@@ -31076,21 +31067,6 @@ def _build_registry() -> None:
                 ParamSpec("pruning", "bool", False, True),
                 ParamSpec("niter", "int", False, 20),
                 ParamSpec("tol", "float", False, 1.4901161193847656e-08),
-                ParamSpec(
-                    "beta_init",
-                    "float",
-                    False,
-                    None,
-                    "Deprecated since 1.28.0 and ignored (the fit starts from the L2 "
-                    "over-dispersed estimate); removed in 1.29.",
-                ),
-                ParamSpec(
-                    "tau2_init",
-                    "float",
-                    False,
-                    None,
-                    "Deprecated since 1.28.0 and ignored; removed in 1.29.",
-                ),
             ],
             returns="MRRapsResult",
             tags=[
@@ -31843,7 +31819,6 @@ def _build_registry() -> None:
                 ),
                 ParamSpec("n_folds", "int", False, 5),
                 ParamSpec("include_time_fe", "bool", False, False),
-                ParamSpec("binary_treatment", "bool", False, False),
                 ParamSpec("alpha", "float", False, 0.05),
                 ParamSpec("seed", "int", False, 0),
                 ParamSpec(
@@ -36911,17 +36886,13 @@ def _build_registry() -> None:
             name="continuous_did",
             category="causal",
             description=(
-                "DiD with continuous treatment intensity. Four modes: (i) "
+                "DiD with continuous treatment intensity. Three modes: (i) "
                 "'twfe' TWFE with dose×post interaction; (ii) 'att_gt' dose-"
                 "quantile group-time ATT versus the untreated (dose=0) arm "
                 "with bootstrap SE (heuristic); (iii) 'dose_response' local-"
-                "linear regression of ΔY=Y_post−Y_pre on baseline dose; (iv) "
-                "'cgs' Callaway-Goodman-Bacon-Sant'Anna (2024) ATT(d|g,t) MVP "
-                "— 2-period design, OR only, bootstrap SE, [formulas unverified] "
-                "markers "
-                "on paper formulas. Full CGS parity (cohort aggregation, DR/"
-                "IPW, analytical IF variance) is on the roadmap — see "
-                "docs/rfc/continuous_did_cgs.md."
+                "linear regression of ΔY=Y_post−Y_pre on baseline dose. The "
+                "Callaway, Goodman-Bacon and Sant'Anna (2024) estimator is "
+                "sp.cgs_continuous_did, compared with R contdid."
             ),
             params=[
                 ParamSpec("data", "DataFrame", True),
@@ -36950,7 +36921,7 @@ def _build_registry() -> None:
                     False,
                     "att_gt",
                     "Estimation mode",
-                    ["att_gt", "twfe", "dose_response", "cgs"],
+                    ["att_gt", "twfe", "dose_response"],
                 ),
                 ParamSpec(
                     "n_quantiles",
@@ -36986,11 +36957,9 @@ def _build_registry() -> None:
                 "(2018) [@dechaisemartin2018fuzzy]."
             ),
             limitations=[
-                "method='cgs' is an MVP — 2-period design, OR only, "
-                "bootstrap SE; full CGS parity (cohort aggregation, DR/IPW, "
-                "analytical IF variance) is on the roadmap (see "
-                "docs/rfc/continuous_did_cgs.md). Other modes (twfe / "
-                "att_gt / dose_response) are stable.",
+                "method='att_gt' and 'dose_response' are only heuristics for a "
+                "first look; for the estimands of Callaway, Goodman-Bacon and "
+                "Sant'Anna (2024) use sp.cgs_continuous_did.",
             ],
             pre_conditions=[
                 "panel data with unit × time × outcome × continuous dose",
@@ -37033,12 +37002,10 @@ def _build_registry() -> None:
                     ),
                     exception="",
                     remedy=(
-                        "Current modes use bootstrap / OLS SE. The CGS 2024 "
-                        "analytical IF is tracked in "
-                        "docs/rfc/continuous_did_cgs.md; until landed, "
-                        "inflate n_boot or cluster bootstrap manually."
+                        "Use sp.cgs_continuous_did, whose standard errors come "
+                        "from the influence function, as in R contdid."
                     ),
-                    alternative="",
+                    alternative="sp.cgs_continuous_did",
                 ),
             ],
             alternatives=[
@@ -37412,9 +37379,7 @@ def _build_registry() -> None:
                         "Binary 0/1 treatment-group indicator, constant within "
                         "a unit. Not the unit identifier (that is id=). A "
                         "column without exactly two values is refused. The "
-                        "old keyword group= still works with a "
-                        "DeprecationWarning (removed no earlier than 1.42); "
-                        "elsewhere in the DiD family group= is the unit id."
+                        "keyword was group= until 2.0."
                     ),
                 ),
                 ParamSpec("time", "str", True, description="Time period column"),
@@ -38260,9 +38225,7 @@ def _build_registry() -> None:
                     True,
                     description=(
                         "Unit identifier. Canonical spelling id= (unit= also "
-                        "accepted). Not the treatment indicator (the old "
-                        "sp.drdid keyword group= was the 0/1 treatment group; "
-                        "it is deprecated there in favour of treat=). A 0/1 "
+                        "accepted). Not the treatment indicator. A 0/1 "
                         "column here is refused when the cohort varies "
                         "within it."
                     ),
@@ -45770,14 +45733,6 @@ def _build_registry() -> None:
                     1000,
                     "Distinct values of x per side beyond which x is binned",
                 ),
-                ParamSpec(
-                    "n_cells",
-                    "int",
-                    False,
-                    None,
-                    "Deprecated, ignored since 1.62.0: the curvature is not "
-                    "discretised",
-                ),
                 ParamSpec("alpha", "float", False, 0.05),
             ],
             returns="CausalResult with a bias-aware interval",
@@ -48283,7 +48238,7 @@ _VALIDATED_TEST_SEED_FUNCTIONS: Dict[str, List[str]] = {
     ],
     "continuous_did": [
         "tests/test_continuous_did_heuristics.py",
-        "tests/test_continuous_did_cgs.py",
+        "tests/reference_parity/test_dose_response_parity.py",
     ],
     "cic": ["tests/test_cov95_did_cic.py", "tests/test_cic_covariates.py"],
     "ddd": ["tests/test_cov95_did_ddd.py"],
