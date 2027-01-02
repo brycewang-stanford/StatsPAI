@@ -348,7 +348,10 @@ def did_aggregation(
 ) -> Dict[str, Any]:
     """``estat <kind>`` after ``csdid`` / ``jwdid`` -> ``sp.estat(result, kind)``.
 
-    ``pretrend`` and ``attgt`` follow ``csdid`` / ``csdid2`` only.
+    ``pretrend`` and ``attgt`` follow ``csdid`` / ``csdid2`` only. After
+    ``jwdid``, ``predict(xb)`` is ``sp.etwfe_emfx(..., scale='link')``, and
+    the option ``pretrend`` of ``estat event`` adds a test that the result
+    carries (``.pretrend_test()``).
 
     ``post``, ``estore()``, ``esave()`` and ``replace`` decide where Stata
     keeps the table and are read so they are not reported as lost; the
@@ -374,6 +377,32 @@ def did_aggregation(
                 suggestions=[],
             )
         args["window"] = (lo, hi)
+    pretest: List[str] = []
+    if kind == "event" and "pretrend" in opts:
+        pretest.append(
+            "The option pretrend prints a joint test that the pre-treatment "
+            "effects are zero besides the table: it is .pretrend_test() of "
+            "the result this call returns."
+        )
+    index = kind not in _CELL_TABLES and raw is None
+    if index and (opts.get("predict") or "").strip().lower() == "xb":
+        args = {"type": kind, "scale": "link"}
+        if kind == "event":
+            args["include_leads"] = True
+        shown = ", ".join(f"{k}={v!r}" for k, v in args.items())
+        return _emit(
+            "etwfe_emfx",
+            args,
+            f"sp.etwfe_emfx(result, {shown})",
+            semantics=[
+                "predict(xb): effects on the linear index, log points after "
+                "a Poisson model. After the linear model they are the ones "
+                "of estat without the option; Stata then uses the t "
+                "distribution for its p-values and intervals, the normal one "
+                "is used here.",
+                *pretest,
+            ],
+        )
     args["print_results"] = False
     shown = ", ".join(f"{k}={v!r}" for k, v in args.items())
     if kind in _CELL_TABLES:
@@ -391,6 +420,7 @@ def did_aggregation(
     ]
     if raw is not None:
         semantics.append(_LONG2_WINDOW)
+    semantics += pretest
     return _emit(
         "estat",
         args,
@@ -666,6 +696,90 @@ def _h_did_multiplegt_dyn(cmd: StataCommand) -> Dict[str, Any]:
     return out
 
 
+def _h_did_multiplegt_stat(cmd: StataCommand) -> Dict[str, Any]:
+    """``did_multiplegt_stat Y G T D [, estimator() placebo() exact_match
+    switchers() order() noextrapolation]`` -> ``sp.did_multiplegt_stat``.
+
+    The command's default is the doubly robust adjustment, so
+    ``exact_match=False`` is written out unless the option is given.
+    """
+    name = "did_multiplegt_stat"
+    if len(cmd.varlist) == 5:
+        return _emit_error(
+            "did_multiplegt_stat with an instrument (Y G T D Z) is not "
+            "translated: sp.did_multiplegt_stat has the AS and the WAS, not "
+            "the IV-WAS.",
+            command=name,
+            suggestions=[],
+        )
+    bad = _positional(cmd, name, "Y G T D", 4, 4)
+    if bad:
+        return bad
+    opts = cmd.options
+    y, group, time, treat = cmd.varlist
+    args: Dict[str, Any] = {"y": y, "id": group, "time": time, "treat": treat}
+    notes: List[str] = []
+    lost: List[str] = []
+    asked = (opts.get("estimator") or "").lower().split()
+    if set(asked) - {"as", "was"}:
+        return _emit_error(
+            f"did_multiplegt_stat, estimator({opts.get('estimator')}) is not "
+            "translated: sp.did_multiplegt_stat has as and was.",
+            command=name,
+            suggestions=[],
+        )
+    if asked:
+        args["estimator"] = asked[0] if len(asked) == 1 else tuple(asked)
+    if opts.get("placebo") is not None:
+        try:
+            args["placebo"] = int(opts.get("placebo") or "")
+        except ValueError:
+            return _emit_error(
+                f"{name}, placebo({opts.get('placebo')}) is not an integer.",
+                command=name,
+            )
+    exact = "exact_match" in opts
+    args["exact_match"] = exact
+    side = opts.get("switchers")
+    if side is not None:
+        if side.strip() in ("up", "down"):
+            args["switchers"] = side.strip()
+        else:
+            lost.append("switchers")
+            notes.append(f"switchers({side}) is neither up nor down.")
+    if opts.get("order") is not None:
+        try:
+            orders = [int(v) for v in (opts.get("order") or "").split()]
+        except ValueError:
+            orders = []
+        if len(orders) in (1, 4):
+            args["order"] = orders[0] if len(orders) == 1 else tuple(orders)
+        else:
+            lost.append("order")
+            notes.append(f"order({opts.get('order')}) is not one or four integers.")
+    if "noextrapolation" in opts:
+        args["extrapolate"] = False
+    method = opts.get("estimation_method")
+    if method is not None and method.strip().lower() != "dr":
+        lost.append("estimation_method")
+        notes.append(f"estimation_method({method}): only dr is translated.")
+    kw = ", ".join(f"{k}={v!r}" for k, v in args.items())
+    out = _emit(name, args, f"sp.did_multiplegt_stat(data=df, {kw})", notes)
+    out["untranslated_options"] = lost
+    out["semantics"] = [
+        "AS, WAS and their placebos are the rows with level == 'aggregate' "
+        "of result.detail."
+    ]
+    if not exact and (not asked or "as" in asked):
+        out["semantics"].append(
+            "Without exact_match, the command's AS is this AS times the "
+            "period's share of switchers among the units used: it divides "
+            "the sum of the slopes by switchers and stayers. The AS here is "
+            "the one of the paper; the WAS is the same in both."
+        )
+    return out
+
+
 #: What ``did_had, bw_method()`` hands to ``lprobust, bwselect()``.
 _DID_HAD_BANDWIDTHS = (
     "mse-dpi",
@@ -754,6 +868,12 @@ def _h_did_multiplegt_old(cmd: StataCommand) -> Dict[str, Any]:
     ``e(effect_average)`` is ``model_info['effect_average']``.
     """
     name = cmd.command
+    if cmd.varlist and cmd.varlist[0].startswith("("):
+        return _emit_error(
+            f"`{cmd.raw.strip()}` names no mode of did_multiplegt: they are "
+            "(dyn), (stat), (had) and (old).",
+            command=name,
+        )
     bad = _positional(cmd, name, "Y G T D", 4, 4)
     if bad:
         return bad
@@ -776,6 +896,14 @@ def _h_did_multiplegt_old(cmd: StataCommand) -> Dict[str, Any]:
         "treatment": treat,
     }
     notes: List[str] = []
+    if name == "did_multiplegt":
+        notes.append(
+            "did_multiplegt without a mode is the command as it was before "
+            "its modes, now `did_multiplegt (old)`; the current version on "
+            "SSC stops and asks for one. Its authors recommend "
+            "`did_multiplegt (dyn)` (sp.did_multiplegt_dyn) for an outcome "
+            "that can depend on past treatments."
+        )
     if robust:
         args["robust_dynamic"] = True
         if "firstdiff_placebo" in opts:
@@ -836,7 +964,9 @@ HANDLERS: Dict[str, Callable[[StataCommand], Dict[str, Any]]] = {
     "did2s": _h_did2s,
     "twowayfeweights": _h_twowayfeweights,
     "did_multiplegt_dyn": _h_did_multiplegt_dyn,
+    "did_multiplegt_stat": _h_did_multiplegt_stat,
     "did_had": _h_did_had,
+    "did_multiplegt": _h_did_multiplegt_old,
     "did_multiplegt_old": _h_did_multiplegt_old,
     "drdid": _h_drdid,
     "jwdid": _h_jwdid,

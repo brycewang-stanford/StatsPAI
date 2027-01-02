@@ -845,7 +845,7 @@ def test_what_cannot_be_carried_over_is_reported(line, lost):
         ("teffects aipw (y x) (treat x), atet", "no atet"),
         ("mediate (y x1) (m x2) (treat)", "different covariates"),
         ("mediate (y x, logit) (m x) (treat)", "outcome model"),
-        ("bacondecomp y treat x, ddetail", "control variables"),
+        ("bacondecomp y treat i.x, ddetail", "create the variable first"),
     ],
 )
 def test_a_different_estimator_is_refused_not_approximated(line, needle):

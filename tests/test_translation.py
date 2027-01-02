@@ -1600,6 +1600,20 @@ TIER3_ROUND_TRIPS = [
         {"y": "y", "group": "g", "time": "t", "treat": "d", "effects": 2},
     ),
     (
+        "did_multiplegt_stat y g t d, estimator(was) placebo(1) order(2)",
+        "did_multiplegt_stat",
+        {
+            "y": "y",
+            "id": "g",
+            "time": "t",
+            "treat": "d",
+            "estimator": "was",
+            "placebo": 1,
+            "exact_match": False,
+            "order": 2,
+        },
+    ),
+    (
         "did_multiplegt_old y g t d, placebo(1) breps(0)",
         "did_multiplegt",
         {"y": "y", "treatment": "d", "placebo": 1, "placebo_sign": "r"},

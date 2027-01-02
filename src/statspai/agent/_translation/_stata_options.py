@@ -205,6 +205,22 @@ _VCE_TYPES = (
 #: diagram. ``atet`` precedes ``ate`` so that the longer word wins.
 _ME_OPTIONS: _Table = (("covariance", 3), ("intpoints", 4), ("intmethod", 4))
 _COMMAND_OPTIONS: Dict[str, _Table] = {
+    # ppmlhdfe (SSC) help file; verbose() by its first letter
+    "ppmlhdfe": (
+        ("exposure", 3),
+        ("offset", 3),
+        ("separation", 3),
+        ("tolerance", 3),
+        ("itolerance", 4),
+        ("verbose", 1),
+        ("eform", 2),
+        ("irr", 2),
+    ),
+    "did_multiplegt_stat": (
+        ("order", 2),
+        ("noextrapolation", 7),
+        ("disaggregate", 5),
+    ),
     # [ADAPT] gsbounds: efficacy(), futility(), information(), alpha(),
     # power(), beta(), onesided by their documented abbreviations.
     "gsbounds": (
@@ -541,7 +557,9 @@ _DISPLAY_BY_COMMAND = {
     "meologit": {"or"},
     "mepoisson": {"irr"},
     "menbreg": {"irr"},
-    "ppmlhdfe": {"irr", "eform"},
+    # noconstant removes the _cons row; itolerance() and guess() are how the
+    # same maximum is reached
+    "ppmlhdfe": {"irr", "eform", "noconstant", "itolerance", "guess"},
     "rdrobust": {"all"},
     "rdplot": {"graph_options"},
     # `all` also prints the conventional statistic; the robust one, which
@@ -643,10 +661,20 @@ _DISPLAY_BY_COMMAND = {
         "latex",
         "suppress",
     },
-    "did_multiplegt_dyn": {"graph_off", "graphoptions", "_no_updates"},
+    # no_updates is did_multiplegt's own: it stops the command from looking
+    # for a newer version of itself. disaggregate prints the estimates of the
+    # pairs of periods, which are in the result's detail.
+    "did_multiplegt": {"no_updates", "graphoptions"},
+    "did_multiplegt_dyn": {"graph_off", "graphoptions", "_no_updates", "no_updates"},
+    "did_multiplegt_stat": {
+        "graph_off",
+        "bys_graph_off",
+        "disaggregate",
+        "no_updates",
+    },
     "xtswitchdid": {"showsupergroups"},
-    "did_had": {"graph_off", "graph_opts", "_no_updates"},
-    "did_multiplegt_old": {"graphoptions"},
+    "did_had": {"graph_off", "graph_opts", "_no_updates", "no_updates"},
+    "did_multiplegt_old": {"graphoptions", "no_updates"},
     # hazard ratios vs coefficients, and the st header
     "stcox": {"nohr", "noshow"},
     "streg": {"nohr", "noshow"},

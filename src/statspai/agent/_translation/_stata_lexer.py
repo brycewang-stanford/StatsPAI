@@ -53,6 +53,17 @@ _WEIGHT_CLAUSE = re.compile(
 )
 
 
+#: ``did_multiplegt (mode) Y G T D`` hands its arguments to the command of
+#: that mode and adds nothing to them.
+_MULTIPLEGT_MODES = {
+    "dyn": "did_multiplegt_dyn",
+    "stat": "did_multiplegt_stat",
+    "had": "did_had",
+    "old": "did_multiplegt_old",
+}
+_MULTIPLEGT_MODE = re.compile(r"\s*did_multiplegt\s*\(\s*(\w+)\s*\)")
+
+
 def parse(line: str) -> StataCommand:
     """Tokenise and parse a single Stata command.
 
@@ -99,6 +110,10 @@ def parse(line: str) -> StataCommand:
     weight = _WEIGHT_CLAUSE.search(head)
     if weight:
         head = (head[: weight.start()] + " " + head[weight.end() :]).strip()
+
+    mode = _MULTIPLEGT_MODE.match(head)
+    if mode and mode.group(1).lower() in _MULTIPLEGT_MODES:
+        head = f"{_MULTIPLEGT_MODES[mode.group(1).lower()]} {head[mode.end():]}"
 
     tokens = split_words(head)
     if not tokens:

@@ -2403,17 +2403,21 @@ def _h_mediate(cmd: StataCommand) -> Dict[str, Any]:
 
 
 def _h_bacondecomp(cmd: StataCommand) -> Dict[str, Any]:
-    """``bacondecomp y treat, ddetail`` -> ``sp.bacon_decomposition``."""
+    """``bacondecomp y treat [x1 x2], ddetail`` -> ``sp.bacon_decomposition``
+    (the controls are ``covariates=``)."""
     if len(cmd.varlist) < 2:
         return _emit_error(
             "bacondecomp needs an outcome and a treatment indicator.",
             command="bacondecomp",
         )
-    if len(cmd.varlist) > 2:
+    err, controls = _expand_abbreviations(list(cmd.varlist[2:]), cmd.columns)
+    if err:
+        return _emit_error(f"bacondecomp: {err}", command="bacondecomp")
+    special = [v for v in controls if not re.fullmatch(r"[^\W\d]\w*", v)]
+    if special:
         return _emit_error(
-            "bacondecomp with control variables is not translated: "
-            "sp.bacon_decomposition decomposes the two-way fixed effects "
-            "coefficient without controls.",
+            f"bacondecomp with the control {special[0]} is not translated: "
+            "create the variable first and name it.",
             command="bacondecomp",
             suggestions=[],
         )
@@ -2428,12 +2432,22 @@ def _h_bacondecomp(cmd: StataCommand) -> Dict[str, Any]:
     notes: List[str] = []
     if unit is None or time is None:
         notes.append(_PANEL_NOTE)
-    notes.append(
-        "With no never-treated group, bacondecomp's table uses the last "
-        "cohort as if it were never treated and need not add up to the "
-        "two-way fixed effects coefficient; sp.bacon_decomposition lists "
-        "every 2x2 comparison and its weighted sum is that coefficient."
-    )
+    if controls:
+        args["covariates"] = controls
+        notes.append(
+            "With controls, bacondecomp's table has a row `Within` and scales "
+            "the other weights to leave room for it. Here that row is "
+            "result['omega'] (its weight) and result['beta_within'], and the "
+            "table's other weights are (1 - omega) times the ones of "
+            "result['decomposition']."
+        )
+    else:
+        notes.append(
+            "With no never-treated group, bacondecomp's table uses the last "
+            "cohort as if it were never treated and need not add up to the "
+            "two-way fixed effects coefficient; sp.bacon_decomposition lists "
+            "every 2x2 comparison and its weighted sum is that coefficient."
+        )
     for shown in ("ddetail", "nograph", "stub", "robust", "gropt"):
         cmd.options.get(shown)
     kw = ", ".join(f"{k}={v!r}" for k, v in args.items())
@@ -4294,6 +4308,54 @@ def _h_ppmlhdfe(cmd: StataCommand) -> Dict[str, Any]:
         code_pairs.append(f"cluster={cluster!r}")
     python = f"sp.ppmlhdfe({formula!r}, {', '.join(code_pairs)})"
     notes: List[str] = []
+    lost: List[str] = []
+    if "exposure" in cmd.options and "offset" in cmd.options:
+        return _emit_error(
+            "ppmlhdfe refuses offset() together with exposure().",
+            command="ppmlhdfe",
+            suggestions=[],
+        )
+    extra: Dict[str, Any] = {}
+    for option in ("exposure", "offset"):
+        words = (cmd.options.get(option) or "").split()
+        if len(words) == 1:
+            extra[option] = words[0]
+        elif option in cmd.options:
+            return _emit_error(
+                f"ppmlhdfe, {option}() takes one variable.",
+                command="ppmlhdfe",
+                suggestions=[],
+            )
+    if "keepsingletons" in cmd.options:
+        extra["drop_singletons"] = False
+    checks = cmd.options.get("separation")
+    if checks is not None:
+        kinds = set(checks.lower().split())
+        if kinds == {"none"}:
+            extra["separation"] = False
+        elif kinds != {"fe", "simplex", "ir"}:
+            lost.append("separation")
+            notes.append(
+                f"separation({checks}): only `none` and the three default "
+                "checks together (fe simplex ir) are translated; "
+                "sp.ppmlhdfe looks for every separated observation."
+            )
+    if cmd.options.get("tolerance") is not None:
+        try:
+            extra["tol"] = float(cmd.options.get("tolerance") or "")
+        except ValueError:
+            lost.append("tolerance")
+            notes.append(f"tolerance({cmd.options.get('tolerance')}) is not a number.")
+    if extra:
+        args.update(extra)
+        written = ", ".join(f"{k}={v!r}" for k, v in extra.items())
+        python = f"{python[:-1]}, {written})"
+    if "d" in cmd.options:
+        saved_sum = cmd.options.get("d") or "_ppmlhdfe_d"
+        notes.append(
+            f"The sum of the fixed effects ({saved_sum}) is not created by "
+            "this translation; the estimates do not depend on it."
+        )
     if not fe_list:
         notes.append(
             "ppmlhdfe with no absorb() degenerates to "
@@ -4308,7 +4370,9 @@ def _h_ppmlhdfe(cmd: StataCommand) -> Dict[str, Any]:
         python = python[:-1] + ", robust='robust')"
     out = _emit("ppmlhdfe", args, python, notes)
     if saved or savefe:
-        out["untranslated_options"] = ["absorb(name=...) / savefe"]
+        lost.append("absorb(name=...) / savefe")
+    out["untranslated_options"] = lost
+    if saved or savefe:
         out["notes"].append(
             "The saved fixed effects of ppmlhdfe are not created by this "
             "translation."
