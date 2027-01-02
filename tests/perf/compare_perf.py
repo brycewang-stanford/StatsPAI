@@ -67,7 +67,7 @@ ESTIMATORS = {
         "short": ("SCM", "ADH special predictors, nested V, no placebos"),
         "ref": "Synth::synth",
         "ref_side": "R",
-        "x_label": "n_donors",
+        "x_label": "Number of donors",
         "agreement": "solver",
     },
     "04_dml": {
@@ -337,7 +337,7 @@ def render_figure() -> Path:
         ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _pos: f"{int(v):,}"))
         ax.set_xlabel(cfg["x_label"])
         ax.set_ylabel("median wall-clock (s)")
-        ax.set_title(f"{est}: {cfg['name']}")
+        ax.set_title(cfg["name"])
         ax.grid(True, which="both", alpha=0.3, linewidth=0.4)
         ax.legend()
     # No suptitle: the hardware line and the "log-log scaling" framing

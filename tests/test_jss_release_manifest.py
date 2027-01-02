@@ -764,15 +764,14 @@ def test_methodological_gap_ledger_pins_t4_metadata() -> None:
         "07_scm": {
             "validation_tier": "identification_dependent_native",
             "reference_backend": "Synth",
-            # The exact inner solver of 1.36.0 (95d87260) moved the winning Basque
-            # start back to regression (it ties with dirichlet_3 at an unchanged
-            # optimum) and the largest L1 distance between near-best weight
-            # classes from 0.00513 to 0.007786. The two counts did not move.
-            "solver_best_start": "regression",
-            "solver_near_best_start_count": "4",
-            "solver_near_best_weight_class_count": "2",
-            "solver_near_best_weight_l1_max": "0.007786",
-            "weight_solution_nonunique": "True",
+            # Since 1.66 the default search is global. Every pre-treatment outcome
+            # is a predictor here, so it returns the plain least-squares fit, whose
+            # donor weights are unique (test_synth_basque_optimum.py).
+            "solver_best_start": "global_outcome_optimum",
+            "solver_near_best_start_count": "1",
+            "solver_near_best_weight_class_count": "1",
+            "solver_near_best_weight_l1_max": "0.0",
+            "weight_solution_nonunique": "False",
         },
     }
     for module, required in expected.items():
@@ -806,8 +805,8 @@ def test_methodological_gap_ledger_pins_t4_metadata() -> None:
     assert "Reference disagreement guard" in md
     assert "py-Stata rel" in md
     assert "R-Stata rel" in md
-    assert "multi-start diagnostics" in md
-    assert "native tracks Stata synth" in md
+    assert "The optimum is unique" in md
+    assert "native and Stata synth return the same optimum" in md
     assert "uniquely identified convex-hull DGP" in md
     assert "18_augsynth" not in md
     assert "19_gsynth" not in md
