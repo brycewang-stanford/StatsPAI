@@ -31,6 +31,73 @@ Rules:
 
 ## Entries
 
+### 2027-01-02 — re-anchor to 2.0.0
+
+The freeze is inactive (not submitted). The manuscript moves from 1.61.0 to
+2.0.0, tag `v2.0.0` (`896469266`). The build is archived in
+Paper-JSS under `submissions/`, in the folders whose names end in `-2.0.0`.
+
+- **Re-derived on the 2.0.0 tree.** R 92/92 (rdrobust 4.1.3 from the private
+  library) and Stata 88/88 reproduce within 1e-9. Python 91, plus
+  `76_pretrends` 3.4e-8 off under the locked SciPy 1.15.3, as Section 7 says.
+  Original-data parity within 8.6e-11. The size and power sweep, the
+  stress rows, the learner and tree studies and the forest seed study
+  reproduce to the last printed digit or better. In `coverage_b1000.json` one
+  row of fifteen moved, short stacking for the partially linear model, by less
+  than 6e-4 in relative terms (bias -0.002607 to -0.002609, coverage 0.949 as
+  before). That row is replaced in `e0dc7e39d`; no printed digit changes.
+  The RD draw-wise check is committed in `e0dc7e39d`; its largest per-draw gap
+  is now 6.9e-12, because the Python side names the rules of the R release it
+  is compared with.
+- **Track C** was stale in all four modules and was re-timed on the tag in
+  `e0dc7e39d` (`LOAD_MAX=2.0`; no step saw a load above 1.98). Section 6 now
+  quotes HDFE 5.4, 3.1 and 2.4; CS-DiD 1.8 to 2.6; SCM 3.2 (4.5 versus 1.4
+  seconds); DML 1.08 to 1.11. `tests/jss_review_freeze.json` is written on the
+  tag at release 2.0.0 in the same commit and set back to inactive.
+- **Result files that changed between `v1.61.0` and `v2.0.0`.**
+  `07_scm_py.json` (`2c1656fb9`, `5d0c1d285`, `4561a2660`, `ca7a1bde5`),
+  `14_ols_cluster_py.json`, `53_cr2_py.json` and `55_hc2_hc3_py.json`
+  (`4e419f191`), `17_etwfe_py.json` (`b8a1d1894`), `39_arima_py.json`
+  (`2c1656fb9`), `67_panel_glm_py.json` (`2c1656fb9`, `c8eed3c49`),
+  `87_interflex_R.json` and `87_interflex_py.json` (`d6927f6a8`), and the
+  original-data `03_basque_original_py.json` (`5d0c1d285`). Benchmarked values
+  move by at most 1.4e-7. The exception is the linearity test of module 87,
+  which both sides now run at the defaults of `interflex`.
+- **Commits after the tag that changed a frozen artifact.** `d85c85990`,
+  `8d13a978c` and `34b108572` change only provenance traces.
+- **Effect on the paper.** Every number in the manuscript was regenerated from
+  the 2.0.0 tree. Printed results that moved are
+  the Section 6 ratios above, the Causal Impact example (SE 0.125 to 0.211,
+  since 1.62 the interval includes the uncertainty of the coefficients), one
+  cell of the six-design DML table (stacking, sparse design, 0.942 to 0.940),
+  and the registry, schema and test counts. Appendix B gains rows for 1.62.0,
+  1.66.0, 1.68.0 and 2.0.0. The paper also discloses the near-collinear defect
+  that 2.0.1 corrects.
+- **Paths.**
+  - `tests/coverage_monte_carlo/mechanisms/results_rd_drawwise.json`
+  - `tests/coverage_monte_carlo/results_b1000/coverage_b1000.json`
+  - `tests/perf/results/01_hdfe_R.json`
+  - `tests/perf/results/01_hdfe_py.json`
+  - `tests/perf/results/02_csdid_R.json`
+  - `tests/perf/results/02_csdid_py.json`
+  - `tests/perf/results/03_scm_R.json`
+  - `tests/perf/results/03_scm_py.json`
+  - `tests/perf/results/04_dml_doubleml_py.json`
+  - `tests/perf/results/04_dml_py.json`
+  - `tests/perf/results/_timed_path.json`
+  - `tests/r_parity/results/07_scm_py.json`
+  - `tests/r_parity/results/14_ols_cluster_py.json`
+  - `tests/r_parity/results/17_etwfe_py.json`
+  - `tests/r_parity/results/39_arima_py.json`
+  - `tests/r_parity/results/53_cr2_py.json`
+  - `tests/r_parity/results/55_hc2_hc3_py.json`
+  - `tests/r_parity/results/67_panel_glm_py.json`
+  - `tests/r_parity/results/87_interflex_R.json`
+  - `tests/r_parity/results/87_interflex_py.json`
+  - `tests/r_parity/results/_implementation_trace.json`
+  - `tests/orig_parity/results/03_basque_original_py.json`
+  - `tests/orig_parity/results/_implementation_trace.json`
+
 ### 2026-12-27 — Track A module 07: the global search over V
 
 The freeze is inactive. `sp.synth` with predictors now looks for the global
