@@ -48,6 +48,7 @@ from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInsta
 from ..inference._psd import se_or_nan, warn_multiway
 from ._result_protocol import jsonable as _jsonable
 from ._result_protocol import tidy_records as _tidy_records
+from ._validation import COLLINEAR_EIG as _COLLINEAR_EIG
 from ._validation import nonempty_sample as _nonempty_sample
 from ._validation import nonnegative_finite_float as _nonnegative_finite_float
 from ._validation import positive_int as _positive_int
@@ -392,6 +393,7 @@ def _feols_fit(
     fe_maxiter: int = 1_000,
     weights_as: Optional[str] = None,
     note_weights: bool = True,
+    near_eig: float = _COLLINEAR_EIG,
 ) -> Tuple[FeolsResult, Dict[str, Any]]:
     """Body of :func:`feols`.
 
@@ -740,6 +742,7 @@ def _feols_fit(
         weights=w if w_full is not None else None,
         tol_abs=tol_abs_id,
         tol_rel=tol_rel_id,
+        near_eig=near_eig,
     )
 
     # ---------- WLS solve ----------

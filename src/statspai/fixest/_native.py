@@ -35,6 +35,8 @@ import pandas as pd
 from ..core._joint_wald import wald_or_drop
 from ..core._projection import recentre
 from ..core.results import EconometricResults
+from ..fast._validation import EXACT_EIG
+from ._basis import NEAR_EIG, Basis, two_stages
 from ._panel_hac import PanelHAC, covariance, is_panel_hac, read_request
 
 _F = TypeVar("_F", bound=Callable[..., Any])
@@ -137,6 +139,20 @@ class Plan:
     #: Driscoll-Kraay / Newey-West (``vcov`` is then 'iid', the variance the
     #: engine computes before :mod:`._panel_hac` replaces it)
     hac: Optional[PanelHAC] = None
+    #: eigenvalue below which the fit refuses a near dependence, and the
+    #: coordinates that answer the refusal (:mod:`._basis`)
+    near_eig: float = NEAR_EIG
+    basis: Optional[Basis] = None
+
+    def restore(
+        self, beta: np.ndarray, V: np.ndarray, extra: int = 0
+    ) -> Tuple[np.ndarray, np.ndarray]:
+        """Coefficients and covariance of the regressors the user named."""
+        if self.basis is None:
+            return beta, V
+        k = len(beta) - extra
+        out = np.concatenate([self.basis.coef(beta[:k]), beta[k:]])
+        return out, self.basis.vcov(V, extra)
 
     @property
     def formula(self) -> str:
@@ -890,6 +906,8 @@ def _attach_fe(
         out.data_info.setdefault("sample_index", p.data.index[keep])
     if not p.fe:
         return
+    if p.basis is not None:
+        cols = p.basis.names
     from ._fixef import attach
 
     X = (
@@ -945,12 +963,12 @@ def fit_feols(
         weights=p.weights,
         drop_singletons=p.drop_singletons,
         note_weights=False,
+        near_eig=p.near_eig,
     )
     names = [
         "Intercept" if c == "(Intercept)" else p.renames.get(c, c)
         for c in res.coef_names
     ]
-    params = pd.Series(np.asarray(res.coef_vec, dtype=float), index=names)
     V = np.asarray(res.vcov_matrix, dtype=float)
     N, k = int(res.n_kept), len(names)
     w = np.asarray(a["w"], dtype=float)
@@ -1006,6 +1024,8 @@ def fit_feols(
         )
         V = V if T is None else T @ V @ T.T
         df_t = n_hac - 1
+    beta, V = p.restore(np.asarray(res.coef_vec, dtype=float), V)
+    params = pd.Series(beta, index=names)
     if coef_only:
         V = np.full((k, k), np.nan)
     se, t, pv = _inference(params, V, p, df_t, normal=False)
@@ -1082,6 +1102,12 @@ def fit_feols(
     if not lean:
         sw = np.sqrt(w)[:, None] if weighted else None
         X = np.asarray(a["X_dem"], dtype=float)
+        if p.basis is not None and p.fe:
+            X = p.basis.design(X)
+        elif p.basis is not None:
+            used = np.asarray(a["keep_mask"], dtype=bool)
+            X = X.copy()
+            X[:, 1:] = p.data.loc[used, p.basis.names].to_numpy(dtype=float)
         yd = np.asarray(a["y_dem"], dtype=float)
         data_info["X"] = X * sw if weighted else X
         data_info["y"] = yd * sw[:, 0] if weighted else yd
@@ -1161,11 +1187,18 @@ def fit_feols_iv(p: Plan, fml: str, *, lean: bool = False) -> EconometricResults
         weights=p.weights,
         drop_singletons=p.drop_singletons,
         note_weights=False,
+        # an instrument close to what it instruments is no defect: only exact
+        # dependence is refused here, and the stages are looked at below
+        near_eig=EXACT_EIG,
     )
     k_all = len(cols)
     sw = np.sqrt(np.asarray(a["w"], dtype=float))
     D = np.asarray(a["X_dem"], dtype=float) * sw[:, None]
     ys = np.asarray(a["y_dem"], dtype=float) * sw
+    X_named = D[:, : k_ex + k_en]
+    Z_named = np.column_stack([D[:, :k_ex], D[:, k_ex + k_en :]])
+    shown = [p.renames.get(c, c) for c in cols]
+    D, back = two_stages(D, k_ex, k_en, shown, "sp.feols")
     Xe, En, Zi = D[:, :k_ex], D[:, k_ex : k_ex + k_en], D[:, k_ex + k_en :]
     Z = np.column_stack([Xe, Zi])
     X = np.column_stack([Xe, En])
@@ -1198,6 +1231,8 @@ def fit_feols_iv(p: Plan, fml: str, *, lean: bool = False) -> EconometricResults
         df_k = k + extra
         V = bread @ _crv(Xhat, u_s, dims) @ bread
         V *= (G / (G - 1.0)) * ((n - 1.0) / max(n - df_k, 1))
+    if back is not None:
+        beta, V = back[0] @ beta, back[0] @ V @ back[0].T
     names = list(p.rhs) + p.endog
     params = pd.Series(beta, index=names)
     df_t = (G - 1) if G else (n_hac - 1) if n_hac else n - df_k
@@ -1241,7 +1276,14 @@ def fit_feols_iv(p: Plan, fml: str, *, lean: bool = False) -> EconometricResults
             if isinstance(p.cluster, list):
                 from ..inference.jackknife import psd_adjust
 
-                V1, n_neg1 = psd_adjust(V1)
+                if back is None:
+                    V1, n_neg1 = psd_adjust(V1)
+                else:
+                    # the eigenvalues are those of the named regressors
+                    V1o, n_neg1 = psd_adjust(back[1] @ V1 @ back[1].T)
+                    if n_neg1:
+                        half = np.linalg.solve(back[1], V1o)
+                        V1 = np.linalg.solve(back[1], half.T).T
                 if not np.isfinite(V1[k_ex:, k_ex:]).all():
                     from ..inference._psd import warn_multiway
 
@@ -1326,8 +1368,8 @@ def fit_feols_iv(p: Plan, fml: str, *, lean: bool = False) -> EconometricResults
         # cr2_se) would treat the structural design as an OLS one.
         data_info["iv"] = {
             "y": ys,
-            "X": X,
-            "W": Z,
+            "X": X_named,
+            "W": Z_named,
             "exog_names": list(p.rhs),
             "endog_names": list(p.endog),
             "var_names": names,
@@ -1363,8 +1405,8 @@ def fit_feols_iv(p: Plan, fml: str, *, lean: bool = False) -> EconometricResults
     _iv_diagnostics_core(
         out,
         Y=ys,
-        X=X,
-        Z=Z,
+        X=X_named,
+        Z=Z_named,
         u=u_s,
         names=names,
         endo=list(range(k_ex, k)),
@@ -1395,13 +1437,17 @@ def fit_fepois(p: Plan, fml: str, *, tol: float, maxiter: int) -> EconometricRes
         tol=min(tol, 1e-10),
         maxiter=maxiter,
         note_weights=False,
+        near_eig=p.near_eig,
     )
     names = [
         "Intercept" if c == "(Intercept)" else p.renames.get(c, c)
         for c in res.coef_names
     ]
-    params = pd.Series(np.asarray(res.coef_vec, dtype=float), index=names)
-    V = np.asarray(res.vcov_matrix, dtype=float)
+    beta, V = p.restore(
+        np.asarray(res.coef_vec, dtype=float),
+        np.asarray(res.vcov_matrix, dtype=float),
+    )
+    params = pd.Series(beta, index=names)
     N, k = int(res.n_kept), len(names)
     if p.vcov == "cr1":
         G = int(a["n_clusters"])
@@ -1524,13 +1570,17 @@ def fit_feglm(
         vcov=p.vcov,
         cluster=p.cluster,
         weights=p.weights,
+        near_eig=p.near_eig,
     )
     names = [
         "Intercept" if c == "(Intercept)" else p.renames.get(c, c)
         for c in res.coef_names
     ]
-    params = pd.Series(np.asarray(res.coef_vec, dtype=float), index=names)
-    V = np.asarray(res.vcov_matrix, dtype=float)
+    beta, V = p.restore(
+        np.asarray(res.coef_vec, dtype=float),
+        np.asarray(res.vcov_matrix, dtype=float),
+    )
+    params = pd.Series(beta, index=names)
     N, k = int(res.n_kept), len(names)
     G = int(a["n_clusters"]) if p.vcov == "cr1" else 0
     df_k = a["df_k_cluster"] if G else a["df_k"]

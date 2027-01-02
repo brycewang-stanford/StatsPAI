@@ -44,6 +44,7 @@ from ..exceptions import (
     MethodIncompatibility,
     NumericalInstability,
 )
+from ._validation import COLLINEAR_EIG
 from ._validation import require_identified_regressors as _require_identified
 
 
@@ -197,6 +198,7 @@ def fenegbin_fit(
     maxiter: int = 200,
     fe_tol: float = 1e-12,
     fe_maxiter: int = 10_000,
+    near_eig: float = COLLINEAR_EIG,
 ) -> Tuple[NegbinFit, Dict[str, Any]]:
     """Fit ``lhs ~ rhs | fe`` (plan already validated by the caller)."""
     n_obs = len(data)
@@ -274,7 +276,13 @@ def fenegbin_fit(
             # them; the solve only says that some column is
             if np.isfinite(Xt).all() and np.isfinite(W).all():
                 _require_identified(
-                    X, Xt, names, context="feglm", weights=W, tol_rel=1e-9
+                    X,
+                    Xt,
+                    names,
+                    context="feglm",
+                    weights=W,
+                    tol_rel=1e-9,
+                    near_eig=near_eig,
                 )
             raise NumericalInstability(
                 f"feglm(family='negbin'): singular normal equations ({exc}).",
@@ -298,7 +306,15 @@ def fenegbin_fit(
             break
         ll_old = ll
         beta_old = beta
-    _require_identified(X, Xt, names, context="feglm", weights=W, tol_rel=1e-9)
+    _require_identified(
+        X,
+        Xt,
+        names,
+        context="feglm",
+        weights=W,
+        tol_rel=1e-9,
+        near_eig=near_eig,
+    )
 
     # Observed information of (b, theta), effects profiled out.
     Wo = w * (y + th) * th * mu / (th + mu) ** 2

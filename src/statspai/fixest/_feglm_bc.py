@@ -186,9 +186,15 @@ def apply(out: Any, p: Any, keep: np.ndarray, eta: np.ndarray, family: str) -> A
     codes = [pd.factorize(rows[c], sort=False)[0].astype(np.int64) for c in p.fe]
     cl = pd.factorize(rows[p.cluster], sort=False)[0] if p.vcov == "cr1" else None
     beta = out.params.to_numpy(dtype=float)
+    if p.basis is not None:
+        beta = p.basis.inverse(beta)  # ``X`` is in the coordinates of the fit
     beta_bc, V, info = bias_correct(
         family, y, X, np.asarray(eta, dtype=float), beta, codes, p.vcov, cl
     )
+    if p.basis is not None:
+        beta_bc, V = p.restore(beta_bc, V)
+        for key in ("coef_uncorrected", "bias_shift"):
+            info[key] = p.basis.coef(np.asarray(info[key])).tolist()
     params = pd.Series(beta_bc, index=out.params.index)
     se, t, pv = _inference(params, V, p, len(y), normal=True)
     out.params = params

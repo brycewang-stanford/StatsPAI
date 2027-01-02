@@ -129,7 +129,8 @@ def test_collin_tol(near, row, name, outcome):
         truth = exact.params["z"] * 10**k, exact.std_errors["z"] * 10**k
         assert abs(b[1] / truth[0] - 1) > 1e-6
         kept, b, se = kept.iloc[1:], [truth[0]], [truth[1]]
-        rtol = {5: 1e-4, 6: 2e-2}[k]
+        # the default is fitted here, a chosen tolerance by pyfixest
+        rtol = 1e-6 if row["tol"] == 1e-10 else {5: 1e-4, 6: 2e-2}[k]
     np.testing.assert_allclose(kept, b, rtol=rtol)
     np.testing.assert_allclose(fit.std_errors[kept.index], se, rtol=rtol)
 

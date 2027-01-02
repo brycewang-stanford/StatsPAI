@@ -4,6 +4,57 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+### ⚠️ Correctness fixes
+
+- **`sp.feols`, `sp.fepois` and `sp.feglm` keep regressors that are close to
+  collinear, and estimate them accurately.** Without pyfixest installed, the
+  second of two regressors that differ by one part in a million was left out
+  with a warning. So was the cube of a calendar year in
+  `y ~ year + year2 + year3`, because its raw powers are almost collinear. All
+  the other coefficients then belonged to a smaller model. With pyfixest
+  installed the columns stayed in, but only three to five digits of their
+  coefficients were right. Both cases now give the numbers of R `lm`, `glm`
+  and `ivreg` to better than 1e-6, with or without pyfixest, for every
+  variance, weights, and as exogenous regressors or instruments of an IV
+  formula. A note names the columns (`model_info["nearly_collinear"]`). Exact
+  linear combinations are still dropped. The rule does not depend on units.
+  That of R `fixest` does: it drops a column or keeps it according to whether
+  the same variable is measured in ones or in tens. `collin_tol=` still asks
+  for the `fixest` rule.
+
+### Fixed
+
+- **`sp.ppmlhdfe` converges whatever the units of `exposure=`.** With two or
+  more absorbed effects, the starting values counted the units of the exposure
+  once per effect. An exposure in the tens of thousands, such as a population,
+  ended after 1,000 iterations with a warning and `NaN`. Results that did
+  converge are the same; they now take about seven iterations. The Poisson path
+  of `sp.etwfe` and `sp.jwdid` uses the same start.
+
+### Added
+
+- **`sp.from_stata` and `sp.stata` translate more of what older do-files
+  contain**. 40 such commands give the numbers of Stata 18 to 1e-6; the
+  `(had)` mode only hands its line to `did_had`, which was compared before:
+  - `did_multiplegt (dyn | stat | had | old) Y G T D, ...`, which hands over to
+    the command of that mode, and the form without a mode, which is today's
+    `(old)`.
+  - `did_multiplegt_stat`: `estimator()`, `placebo()`, `exact_match`,
+    `switchers()`, `order()`, `noextrapolation`. A fifth variable (the
+    instrument) is refused.
+  - `bacondecomp y d x1 x2`, the decomposition with controls.
+  - `ppmlhdfe` with `exposure()`, `offset()`, `keepsingletons`,
+    `separation(none)` and `tolerance()`. Options that do not change the
+    estimates (`guess()`, `itolerance()`, `verbose()`, `noconstant`, `d()`) no
+    longer stop a script.
+  - `estat event | simple | group | calendar, predict(xb)` and
+    `estat event, pretrend` after `jwdid`.
+
+### Changed
+
+- The documentation of `collin_tol=` no longer says that its default is that of
+  R `fixest`, which has been 1e-9 since version 0.13.
+
 ## [2.0.0] — 2027-01-02
 
 StatsPAI 2.0 is the release of full alignment with Stata and R: what can be

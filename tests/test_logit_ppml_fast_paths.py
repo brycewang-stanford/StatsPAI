@@ -329,3 +329,35 @@ def test_cloglog_with_an_outlying_one_matches_stata():
     assert fit.params["o"] == pytest.approx(0.29653988624443889, rel=1e-9)
     assert fit.std_errors["o"] == pytest.approx(0.035411716762154884, rel=1e-9)
     assert fit.params["x2"] == pytest.approx(-0.59716046724954175, rel=1e-9)
+
+
+@pytest.mark.parametrize("absorb", ["g", "g + h", "g + h + q"])
+def test_ppmlhdfe_is_free_of_the_units_of_the_exposure(absorb):
+    """An exposure in the thousands put the first step out of range when two
+    or more effects were absorbed: no convergence and NaN."""
+    rng = np.random.default_rng(3)
+    n = 600
+    df = pd.DataFrame(
+        {
+            "x": rng.normal(size=n),
+            "g": rng.integers(0, 40, n),
+            "h": rng.integers(0, 12, n),
+            "q": rng.integers(0, 6, n),
+            "people": np.exp(rng.normal(size=n)),
+        }
+    )
+    mean = np.exp(0.5 * df.x + rng.normal(size=40)[df.g] * 0.8) * df.people
+    df["y"] = rng.poisson(mean).astype(float)
+    base = sp.ppmlhdfe("y ~ x", data=df, absorb=absorb, exposure="people")
+    for units in (1e-6, 1e5):
+        df["rescaled"] = df["people"] * units
+        fit = sp.ppmlhdfe("y ~ x", data=df, absorb=absorb, exposure="rescaled")
+        assert fit.model_info["converged"]
+        assert fit.model_info["iterations"] <= 15
+        assert fit.params["x"] == pytest.approx(base.params["x"], rel=1e-9)
+        assert fit.std_errors["x"] == pytest.approx(base.std_errors["x"], rel=1e-7)
+    # the score equations hold, so it is the maximum and not only the same point
+    data = df.loc[df.groupby("g").y.transform("sum") > 0]
+    resid = fit.data_info["y"] - fit.data_info["fitted_values"]
+    assert len(resid) <= len(data)
+    assert abs(np.sum(fit.data_info["X"][:, 0] * resid)) < 1e-6 * data.y.sum()

@@ -55,7 +55,7 @@ from ..exceptions import (
     NumericalInstability,
     StatsPAIWarning,
 )
-from ..fast._validation import EXACT_EIG
+from ..fast._validation import COLLINEAR_EIG, EXACT_EIG
 from ..output._lineage import records_provenance
 from ._input_checks import check_fixest_input, translate_backend_failure
 from ._pyfixest_compat import pf_formula
@@ -400,9 +400,17 @@ def _native_vcov(p: Any) -> Any:
 
 
 def _fit_without_redundant(
-    p: Any, exc: Exception, fit: Callable[[Any], EconometricResults], entry: str
+    p: Any,
+    exc: Exception,
+    fit: Callable[[Any], EconometricResults],
+    entry: str,
+    drop: bool = True,
 ) -> Tuple[Any, EconometricResults]:
     """Refit after dropping the columns the native engine found redundant.
+
+    Regressors that are only close to collinear stay: the fit is repeated in
+    coordinates in which they are not (``_basis.py``). ``drop=False`` raises
+    for the redundant ones.
 
     What fixest does: a regressor the fixed effects absorb goes, and of a
     collinear set the later member goes (Stata's
@@ -412,10 +420,36 @@ def _fit_without_redundant(
     exogenous regressors, as in fixest); a relation that involves an
     endogenous regressor is left to the caller.
     """
-    from . import _native
+    from . import _basis, _native
 
     omitted: List[str] = []
+    close: Dict[str, Any] = {}
     while True:
+        if _basis.near(exc) is not None and not p.endog:
+            found = dict(getattr(exc, "diagnostics", None) or {})
+            moved = _basis.change(p, exc)
+            if moved is not None:
+                try:
+                    out = fit(moved)
+                except NumericalInstability as again:
+                    if not _native.refused(again):
+                        raise
+                else:
+                    p, close = moved, found
+                    break
+            if p.near_eig > COLLINEAR_EIG:
+                # no better coordinates: the plain fit, down to the old limit
+                p = dataclasses.replace(p, near_eig=COLLINEAR_EIG)
+                try:
+                    out = fit(p)
+                    break
+                except NumericalInstability as again:
+                    if not _native.refused(again):
+                        raise
+                    exc = again
+                    continue
+        if not drop:
+            raise exc
         diag = getattr(exc, "diagnostics", None) or {}
         # refusals name the columns of i() and C() terms as the user does
         cols = list(p.rhs) + list(p.instr)
@@ -446,6 +480,11 @@ def _fit_without_redundant(
             exc = again
             continue
         break
+    if close.get("min_eigenvalue", 1.0) <= COLLINEAR_EIG:
+        out.model_info["nearly_collinear"] = close["collinear"]
+        _basis.note(entry, close["collinear"], close["min_eigenvalue"], stacklevel=4)
+    if not omitted:
+        return p, out
     out.model_info["omitted"] = omitted
     warnings.warn(
         StatsPAIWarning(
@@ -465,21 +504,28 @@ def _omit_or_delegate(
     fit: Callable[[Any], EconometricResults],
     entry: str,
     delegate: bool,
+    strict: bool = False,
 ) -> Optional[Tuple[Any, EconometricResults]]:
     """Answer a refusal of the native engine: refit, or ``None`` to delegate.
+
+    ``strict`` (``backend='native'``) raises for a redundant regressor.
 
     A regressor that the fixed effects absorb, or that is an exact linear
     combination of others, is left out here. pyfixest compares what is left
     of its sum of squares with an absolute ``collin_tol``; the rounding error
     of a regressor measured in hundreds exceeds it, and the regressor stayed
     in with meaningless coefficients. Regressors that are only nearly
-    collinear go to pyfixest when it is installed (``delegate``), whose rule
-    is that of R ``fixest``; so do the IV designs that cannot be reduced here.
+    collinear are kept, and fitted here too, so that the answer does not
+    depend on whether pyfixest is installed. What goes to pyfixest when it is
+    (``delegate``) are the IV designs that cannot be reduced here.
     """
-    if not delegate:
-        return _fit_without_redundant(p, exc, fit, entry)
+    from . import _basis
+
+    if strict or not delegate:
+        return _fit_without_redundant(p, exc, fit, entry, drop=not strict)
     diag = getattr(exc, "diagnostics", None) or {}
-    if not (diag.get("absorbed") or diag.get("dependent")):
+    settled = not p.endog and _basis.near(exc) is not None
+    if not (diag.get("absorbed") or diag.get("dependent") or settled):
         return None
     try:
         return _fit_without_redundant(p, exc, fit, entry)
@@ -622,7 +668,7 @@ def _native_feols(
     try:
         out = _native.fit_feols(p, fml, lean=lean)
     except Exception as exc:
-        if strict or not _native.refused(exc):
+        if not _native.refused(exc):
             raise
         refit = _omit_or_delegate(
             p,
@@ -630,6 +676,7 @@ def _native_feols(
             lambda q: _native.fit_feols(q, fml, lean=lean),
             "sp.feols",
             delegate=_pyfixest_installed() and p.hac is None,
+            strict=strict,
         )
         if refit is None:
             return None
@@ -779,14 +826,15 @@ def _native_feols_multi(
         try:
             out.append(_native.fit_feols(p, f, lean=lean))
         except Exception as exc:
-            if strict or not _native.refused(exc) or not _pyfixest_installed():
+            if not _native.refused(exc):
                 raise
             refit = _omit_or_delegate(
                 p,
                 exc,
                 lambda q, f=f: _native.fit_feols(q, f, lean=lean),
                 "sp.feols",
-                delegate=True,
+                delegate=_pyfixest_installed(),
+                strict=strict,
             )
             if refit is None:
                 return None
@@ -834,7 +882,7 @@ def _native_fepois(
     try:
         out = _native.fit_fepois(p, fml, tol=iwls_tol, maxiter=iwls_maxiter)
     except Exception as exc:
-        if strict or not _native.refused(exc):
+        if not _native.refused(exc):
             raise
         refit = _omit_or_delegate(
             p,
@@ -842,6 +890,7 @@ def _native_fepois(
             lambda q: _native.fit_fepois(q, fml, tol=iwls_tol, maxiter=iwls_maxiter),
             "sp.fepois",
             delegate=_pyfixest_installed(),
+            strict=strict,
         )
         if refit is None:
             return None
@@ -931,7 +980,7 @@ def _native_feglm(
     try:
         out = fit(p)
     except Exception as exc:
-        if strict or not _native.refused(exc):
+        if not _native.refused(exc):
             raise
         refit = _omit_or_delegate(
             p,
@@ -940,6 +989,7 @@ def _native_feglm(
             "sp.feglm",
             # pyfixest has neither of the two
             delegate=not (negbin or bias_correction) and _pyfixest_installed(),
+            strict=strict,
         )
         if refit is None:
             return None
@@ -2533,15 +2583,19 @@ def feols(
         .. versionchanged:: 1.40.0
             The default was ``"none"`` (singletons kept) before 1.40.
     collin_tol : float, default 1e-10
-        A regressor is dropped as collinear when less than this is left of
-        its sum of squares after the regressors before it (``collin.tol`` of
-        R ``fixest``, with the same default). Exact linear combinations are
-        dropped whatever their units, also where rounding error keeps them
-        above the tolerance. A value other than the default sends the call
-        to pyfixest, and ``backend='native'`` refuses it.
+        At the default, exact linear combinations are dropped and regressors
+        that are only close to collinear are kept, whatever their units; a
+        note names the closest ones (``model_info['nearly_collinear']``).
+        Any other value sends the call to pyfixest, where a regressor is
+        dropped when less than this is left of its sum of squares after the
+        regressors before it. That is ``collin.tol`` of R ``fixest`` (1e-9
+        there since 0.13), an absolute number: whether a regressor stays
+        depends on its units. ``backend='native'`` refuses another value.
 
         .. versionchanged:: 1.64.0
             The default was 1e-6.
+        .. versionchanged:: 2.0.1
+            Close regressors are kept also without pyfixest.
     lean : bool, default False
         If True, drop large intermediate arrays to save memory.
     cluster : str, optional
@@ -2567,8 +2621,9 @@ def feols(
         ``{'CRV1': 'a + b'}``; no ``ssc=`` or extra pyfixest keyword.
         Multiple estimation (``y1 + y2 ~``, ``sw()``, ``csw()``, ...) is
         native when every model is. Absorbed regressors and exact linear
-        combinations are omitted with a note (``model_info['omitted']``).
-        Other calls go through pyfixest, nearly collinear ones included.
+        combinations are omitted with a note (``model_info['omitted']``);
+        regressors that are only close to collinear are kept.
+        Other calls go through pyfixest.
         ``model_info['backend']`` says which ran. The native IV first-stage
         F is fixest's ``ivwald1``. The native fit follows fixest's
         conventions: same coefficients, SEs within the
@@ -3349,15 +3404,17 @@ def fepois(
         .. versionchanged:: 1.40.0
             The default was ``"none"`` (singletons kept) before 1.40.
     collin_tol : float, default 1e-10
-        A regressor is dropped as collinear when less than this is left of
-        its weighted sum of squares after the regressors before it
-        (``collin.tol`` of R ``fixest``, with the same default). Exact linear
-        combinations are dropped whatever their units. A value other than
-        the default sends the call to pyfixest, and ``backend='native'``
-        refuses it.
+        At the default, exact linear combinations are dropped and regressors
+        that are only close to collinear are kept, whatever their units (see
+        :func:`feols`). Any other value sends the call to pyfixest, which
+        compares it with what is left of a regressor's weighted sum of
+        squares, as ``collin.tol`` of R ``fixest`` does (1e-9 there since
+        0.13). ``backend='native'`` refuses another value.
 
         .. versionchanged:: 1.64.0
             The default was 1e-6.
+        .. versionchanged:: 2.0.1
+            Close regressors are kept also without pyfixest.
     iwls_tol : float, default 1e-8
         IWLS convergence tolerance, on the relative change of the deviance.
         The pyfixest engine is asked for a tolerance ``1e-4`` times smaller,

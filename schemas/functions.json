@@ -94452,7 +94452,7 @@
       "properties": {
         "backend": {
           "default": "auto",
-          "description": "``'auto'`` fits on StatsPAI's own engine (``sp.fast.feols``, on the Rust kernels when ``statspai-hdfe`` is installed) whenever the call is ``y ~ x1 + ... | fe1 + ...`` with numeric regressors and ``i(factor[, var], ref=value)`` terms, or the IV form ``y ~ x | fe | d1 + ... ~ z1 + ...`` with absorbed effects; ``vcov`` in ``iid`` / ``hetero`` / ``{'CRV1': 'a'}`` / ``{'CRV1': 'a + b'}``; no ``ssc=`` or extra pyfixest keyword. Multiple estimation (``y1 + y2 ~``, ``sw()``, ``csw()``, ...) is native when every model is. Absorbed regressors and exact linear combinations are omitted with a note (``model_info['omitted']``). Other calls go through pyfixest, nearly collinear ones included. ``model_info['backend']`` says which ran. The native IV first-stage F is fixest's ``ivwald1``. The native fit follows fixest's",
+          "description": "``'auto'`` fits on StatsPAI's own engine (``sp.fast.feols``, on the Rust kernels when ``statspai-hdfe`` is installed) whenever the call is ``y ~ x1 + ... | fe1 + ...`` with numeric regressors and ``i(factor[, var], ref=value)`` terms, or the IV form ``y ~ x | fe | d1 + ... ~ z1 + ...`` with absorbed effects; ``vcov`` in ``iid`` / ``hetero`` / ``{'CRV1': 'a'}`` / ``{'CRV1': 'a + b'}``; no ``ssc=`` or extra pyfixest keyword. Multiple estimation (``y1 + y2 ~``, ``sw()``, ``csw()``, ...) is native when every model is. Absorbed regressors and exact linear combinations are omitted with a note (``model_info['omitted']``); regressors that are only close to collinear are kept. Other calls go through pyfixest. ``model_info['backend']`` says which ran. The native IV first-stage F is fixest's ``ivwald1``. The native fit follows fixest's",
           "enum": [
             "auto",
             "pyfixest",
@@ -94472,7 +94472,7 @@
         },
         "collin_tol": {
           "default": 1e-10,
-          "description": "A regressor is dropped as collinear when less than this is left of its sum of squares after the regressors before it (``collin.tol`` of R ``fixest``, with the same default). Exact linear combinations are dropped whatever their units, also where rounding error keeps them above the tolerance. A value other than the default sends the call to pyfixest, and ``backend='native'`` refuses it. .. versionchanged:: 1.64.0 The default was 1e-6.",
+          "description": "At the default, exact linear combinations are dropped and regressors that are only close to collinear are kept, whatever their units; a note names the closest ones (``model_info['nearly_collinear']``). Any other value sends the call to pyfixest, where a regressor is dropped when less than this is left of its sum of squares after the regressors before it. That is ``collin.tol`` of R ``fixest`` (1e-9 there since 0.13), an absolute number: whether a regressor stays depends on its units. ``backend='native'`` refuses another value. .. versionchanged:: 1.64.0 The default was 1e-6. .. versionchanged:: 2.0.1 Close regressors are kept also without pyfixest.",
           "type": "number"
         },
         "conley_cutoff": {
@@ -94614,7 +94614,7 @@
         },
         "collin_tol": {
           "default": 1e-10,
-          "description": "A regressor is dropped as collinear when less than this is left of its weighted sum of squares after the regressors before it (``collin.tol`` of R ``fixest``, with the same default). Exact linear combinations are dropped whatever their units. A value other than the default sends the call to pyfixest, and ``backend='native'`` refuses it. .. versionchanged:: 1.64.0 The default was 1e-6.",
+          "description": "At the default, exact linear combinations are dropped and regressors that are only close to collinear are kept, whatever their units (see :func:`feols`). Any other value sends the call to pyfixest, which compares it with what is left of a regressor's weighted sum of squares, as ``collin.tol`` of R ``fixest`` does (1e-9 there since 0.13). ``backend='native'`` refuses another value. .. versionchanged:: 1.64.0 The default was 1e-6. .. versionchanged:: 2.0.1 Close regressors are kept also without pyfixest.",
           "type": "number"
         },
         "conley_cutoff": {

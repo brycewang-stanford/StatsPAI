@@ -21093,7 +21093,7 @@
         },
         "collin_tol": {
           "default": 1e-10,
-          "description": "A regressor is dropped as collinear when less than this is left of its weighted sum of squares after the regressors before it (``collin.tol`` of R ``fixest``, with the same default). Exact linear combinations are dropped whatever their units. A value other than the default sends the call to pyfixest, and ``backend='native'`` refuses it. .. versionchanged:: 1.64.0 The default was 1e-6.",
+          "description": "At the default, exact linear combinations are dropped and regressors that are only close to collinear are kept, whatever their units (see :func:`feols`). Any other value sends the call to pyfixest, which compares it with what is left of a regressor's weighted sum of squares, as ``collin.tol`` of R ``fixest`` does (1e-9 there since 0.13). ``backend='native'`` refuses another value. .. versionchanged:: 1.64.0 The default was 1e-6. .. versionchanged:: 2.0.1 Close regressors are kept also without pyfixest.",
           "type": "number"
         },
         "conley_cutoff": {

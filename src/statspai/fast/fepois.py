@@ -55,6 +55,7 @@ from ..exceptions import (
 from ..inference._psd import se_or_nan, warn_multiway
 from ._result_protocol import jsonable as _jsonable
 from ._result_protocol import tidy_records as _tidy_records
+from ._validation import COLLINEAR_EIG as _COLLINEAR_EIG
 from ._validation import nonempty_sample as _nonempty_sample
 from ._validation import nonnegative_finite_float as _nonnegative_finite_float
 from ._validation import positive_int as _positive_int
@@ -658,6 +659,7 @@ def _fepois_fit(
     ssc: str = "fixest",
     weights_as: Optional[str] = None,
     note_weights: bool = True,
+    near_eig: float = _COLLINEAR_EIG,
 ) -> Tuple[FePoisResult, Dict[str, Any]]:
     """Body of :func:`fepois`.
 
@@ -950,6 +952,7 @@ def _fepois_fit(
                     context="fepois",
                     weights=w,
                     tol_rel=fe_tol,
+                    near_eig=near_eig,
                 )
             raise NumericalInstability(
                 "fepois: the weighted normal equations are singular: a "
@@ -1020,6 +1023,7 @@ def _fepois_fit(
                         context="fepois",
                         weights=w,
                         tol_rel=fe_tol,
+                        near_eig=near_eig,
                     )
                 raise NumericalInstability(
                     f"WLS step failed at iter {it}: {exc}. Check for "
@@ -1073,6 +1077,7 @@ def _fepois_fit(
         context="fepois",
         weights=w,
         tol_rel=fe_tol,
+        near_eig=near_eig,
     )
 
     # ----- Variance-covariance -----

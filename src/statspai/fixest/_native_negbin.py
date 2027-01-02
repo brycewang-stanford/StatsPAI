@@ -42,17 +42,22 @@ def fit_fenegbin(p: Plan, fml: str) -> EconometricResults:
         vcov=p.vcov,
         cluster=p.cluster,
         weights=p.weights,
+        near_eig=p.near_eig,
     )
     names = [
         "Intercept" if c == "(Intercept)" else p.renames.get(c, c)
         for c in res.coef_names[:-1]
     ]
-    V_full = np.asarray(res.vcov_matrix, dtype=float)
+    beta, V_full = p.restore(
+        np.asarray(res.coef_vec, dtype=float),
+        np.asarray(res.vcov_matrix, dtype=float),
+        extra=1,
+    )
     N, k = int(res.n_kept), len(names)
     G = int(a["n_clusters"]) if p.vcov == "cr1" else 0
     df_k = a["df_k_cluster"] if G else a["df_k"]
     V_full, n_negative = _psd_two_way(p, V_full)
-    params = pd.Series(np.asarray(res.coef_vec[:-1], dtype=float), index=names)
+    params = pd.Series(beta[:-1], index=names)
     V = V_full[:k, :k]
     se, t, pv = _inference(params, V, p, N - df_k, normal=True)
     theta_se = float(np.sqrt(max(V_full[k, k], 0.0)))

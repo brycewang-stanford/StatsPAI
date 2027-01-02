@@ -5,6 +5,21 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 2.0.0 → next release: ⚠️ close regressors stay in `sp.feols`, `sp.fepois`, `sp.feglm`
+
+Only designs in which one regressor is almost a linear combination of others
+are affected: the share left of it is below one part in 1e9 (correlation above
+0.9999999995 for two regressors). Raw powers of a calendar year are the usual
+case; a centred year is not.
+
+| Situation in 2.0.0 | Now | For the old numbers |
+| --- | --- | --- |
+| no pyfixest: the later column was omitted with a warning | it is kept, with a note; the coefficients of the columns it is close to change a lot, the fitted values hardly | leave the column out of the formula |
+| pyfixest installed: kept, three to five correct digits | kept, the digits of R `lm` / `glm` | `backend="pyfixest"` |
+| several models in one formula (`csw()`, `sw()`), no pyfixest: an exact copy raised an error | it is omitted with a warning, as in a single model | none needed |
+
+---
+
 ## 1.71 → 2.0: ⚠️ four defaults follow R and Stata; expired deprecations are gone (2027-01-02)
 
 A call that names the option is not affected. To see which calls rely on a

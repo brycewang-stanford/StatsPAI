@@ -1337,23 +1337,15 @@ def _ppml_hdfe_irls(
         unit = y * np.log(np.where(positive, y / mu, 1.0)) - (y - mu)
         return float(2.0 * np.sum(_obs_weighted(unit, weights)))
 
-    # Initialize
-    y_init = np.where(y > 0, y, 0.5)
-    if has_fe:
-        beta = np.zeros(k)
-        # Initialize FE as group log-means (of the rate y / exp(offset)
-        # when there is an offset)
-        eta = off.copy()
-        base = np.ones(n) if offset is None else _safe_exp(off)
-        for codes, G in zip(absorber.codes, absorber.sizes):
-            gm = np.bincount(codes, weights=y_init, minlength=G) / np.maximum(
-                np.bincount(codes, weights=base, minlength=G), 1e-300
-            )
-            eta += np.log(np.maximum(gm, 0.1 if offset is None else 1e-300))[codes]
-        mu = _safe_exp(eta)
-    else:
-        beta = _lstsq(X, np.log(y_init) - off, rcond=None)[0]
-        mu = _safe_exp(X @ beta + off)
+    # Start from the data, halfway between y and its mean, as ppmlhdfe does.
+    # The start used before added up the log group means of the effects, each
+    # of them on the scale of y / exp(offset): with two effects the units of
+    # the exposure entered twice, and an exposure in the thousands put the
+    # first step far enough out that exp() overflowed.
+    mean = float(np.average(y, weights=weights))
+    mu = np.maximum((y + mean) / 2.0, 1e-300)
+    eta = np.log(mu)
+    beta = np.zeros(k)
 
     converged = False
     # Tolerance schedule for the inner within-transform (ppmlhdfe's
@@ -1400,8 +1392,7 @@ def _ppml_hdfe_irls(
             XtWX = WX.T @ X_dm
             XtWz = WX.T @ z_dm
         else:
-            eta = X @ beta
-            z = eta + (y - mu) / mu
+            z = eta - off + z
             XtW = X.T * w[None, :]
             XtWX = XtW @ X
             XtWz = XtW @ z
@@ -1423,7 +1414,8 @@ def _ppml_hdfe_irls(
             eta = z_full - resid_w + off
             mu_new = _safe_exp(eta)
         else:
-            mu_new = _safe_exp(X @ beta_new + off)
+            eta = X @ beta_new + off
+            mu_new = _safe_exp(eta)
 
         delta = np.max(np.abs(beta_new - beta) / (np.abs(beta) + 1e-12)) if k else 0.0
         if has_fe:

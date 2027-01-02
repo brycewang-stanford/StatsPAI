@@ -7,6 +7,7 @@ from typing import Any, Optional, Sequence
 
 import numpy as np
 
+from ..core._collinear import scaled_qr
 from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
 
 
@@ -88,6 +89,7 @@ def require_identified_regressors(
     weights: Optional[np.ndarray] = None,
     tol_abs: float = 0.0,
     tol_rel: float = 0.0,
+    near_eig: float = COLLINEAR_EIG,
 ) -> None:
     """Raise when a residualised regressor carries no identifying variation.
 
@@ -103,7 +105,10 @@ def require_identified_regressors(
       small in scale keeps its variation and is not flagged).
     * **collinear**: the regressors that remain are linearly dependent:
       the smallest eigenvalue of their unit-diagonal Gram matrix is at
-      most :data:`COLLINEAR_EIG`. When one residualised column is
+      most ``near_eig`` (:data:`COLLINEAR_EIG`). Above the level of rounding
+      error (no ``dependent`` in the diagnostics) the error also carries the
+      coordinates in which ``sp.feols`` and its relatives fit such a design
+      (``fixest/_basis.py``). When one residualised column is
       constant (an intercept, in a model without FEs) the others are
       centred first, so a regressor with a large mean and little spread
       is not mistaken for a copy of the intercept.
@@ -182,20 +187,32 @@ def require_identified_regressors(
     scale = 1.0 / np.sqrt(np.diag(gram))
     corr = gram * scale[:, None] * scale[None, :]
     lam, vec = np.linalg.eigh(corr)
-    if lam[0] <= COLLINEAR_EIG:
+    if lam[0] <= near_eig:
         v = np.abs(vec[:, 0])
         bad = [names[cols[j]] for j in np.flatnonzero(v >= 0.3 * v.max())]
         # Exact dependence (up to rounding): every member of the relation, so
         # that the caller can leave out the one written last.
         diag = {"collinear": bad, "min_eigenvalue": float(lam[0])}
-        if lam[0] <= max(EXACT_EIG, 10 * cols.size * np.finfo(float).eps):
+        exact = lam[0] <= max(EXACT_EIG, 10 * cols.size * np.finfo(float).eps)
+        if exact:
             diag["dependent"] = [
                 names[cols[j]] for j in np.flatnonzero(v >= 1e-6 * v.max())
             ]
-        raise NumericalInstability(
+        exc = NumericalInstability(
             f"{context}: regressors {bad} are perfectly collinear after the "
             "fixed-effect residualisation (smallest eigenvalue of their "
             f"correlation matrix {lam[0]:.2e}).",
             recovery_hint="Drop one of the collinear regressors.",
             diagnostics=diag,
         )
+        if not exact:
+            # upper triangular G with close to uncorrelated columns in Z G
+            root = np.sqrt(w)
+            _, G = scaled_qr(Z * root[:, None])
+            G = np.triu(G) * np.sqrt(wsum)
+            if np.isfinite(G).all():
+                exc.near_basis = (  # type: ignore[attr-defined]
+                    [names[j] for j in cols],
+                    G,
+                )
+        raise exc

@@ -39,6 +39,7 @@ from ..exceptions import (
     MethodIncompatibility,
     NumericalInstability,
 )
+from ._validation import COLLINEAR_EIG
 from ._validation import require_identified_regressors as _require_identified_regressors
 
 FAMILIES = ("logit", "probit")
@@ -113,6 +114,7 @@ def feglm_fit(
     maxiter: int = 50,
     fe_tol: float = 1e-10,
     fe_maxiter: int = 10_000,
+    near_eig: float = COLLINEAR_EIG,
 ) -> Tuple[GlmFit, Dict[str, Any]]:
     """Fit ``lhs ~ rhs | fe`` (plan already validated by the caller)."""
     if family not in FAMILIES:
@@ -196,6 +198,7 @@ def feglm_fit(
                 np.asarray(res["w"], dtype=np.float64),
                 names,
                 fe_tol,
+                near_eig,
             )
             raise NumericalInstability(
                 "feglm: the weighted normal equations are singular: a regressor "
@@ -221,7 +224,19 @@ def feglm_fit(
         kernel = "rust"
     else:
         beta, Xt, W, eta, deviance, it, converged = _irls_python(
-            family, y, X, w, fe, codes, counts, names, tol, maxiter, fe_tol, fe_maxiter
+            family,
+            y,
+            X,
+            w,
+            fe,
+            codes,
+            counts,
+            names,
+            tol,
+            maxiter,
+            fe_tol,
+            fe_maxiter,
+            near_eig,
         )
         if slow_graph:
             kernel = "cg"
@@ -259,6 +274,7 @@ def feglm_fit(
         keep,
         fe_tol,
         tol,
+        near_eig,
     )
     if basis is not None:
         fit.coef_vec = basis @ fit.coef_vec
@@ -267,7 +283,12 @@ def feglm_fit(
 
 
 def _name_redundant_columns(
-    X: np.ndarray, Xt: np.ndarray, W: np.ndarray, names: List[str], fe_tol: float
+    X: np.ndarray,
+    Xt: np.ndarray,
+    W: np.ndarray,
+    names: List[str],
+    fe_tol: float,
+    near_eig: float,
 ) -> None:
     """Raise naming the absorbed or collinear columns, when the design shows them.
 
@@ -278,7 +299,13 @@ def _name_redundant_columns(
     """
     if np.isfinite(Xt).all() and np.isfinite(W).all():
         _require_identified_regressors(
-            X, Xt, names, context="feglm", weights=W, tol_rel=fe_tol
+            X,
+            Xt,
+            names,
+            context="feglm",
+            weights=W,
+            tol_rel=fe_tol,
+            near_eig=near_eig,
         )
 
 
@@ -295,6 +322,7 @@ def _irls_python(
     maxiter: int,
     fe_tol: float,
     fe_maxiter: int,
+    near_eig: float,
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, float, int, bool]:
     """The IRLS loop without the compiled kernel."""
     from .fepois import _weighted_ap_demean
@@ -341,7 +369,7 @@ def _irls_python(
         try:
             beta_new = np.linalg.solve(XtW @ Xt, XtW @ zt)
         except np.linalg.LinAlgError as exc:
-            _name_redundant_columns(X, Xt, W, names, fe_tol)
+            _name_redundant_columns(X, Xt, W, names, fe_tol, near_eig)
             raise NumericalInstability(
                 f"feglm: the weighted normal equations are singular ({exc}).",
                 recovery_hint="Drop regressors the fixed effects absorb.",
@@ -459,6 +487,7 @@ def _finish(
     keep: np.ndarray,
     fe_tol: float,
     tol: float,
+    near_eig: float,
 ) -> Tuple[GlmFit, Dict[str, Any]]:
     """Identification check, variance and the fit record."""
     from .feols import _codes_nested, _fixest_fe_dof
@@ -466,7 +495,13 @@ def _finish(
 
     n, p = X.shape
     _require_identified_regressors(
-        X, Xt, names, context="feglm", weights=W, tol_rel=fe_tol
+        X,
+        Xt,
+        names,
+        context="feglm",
+        weights=W,
+        tol_rel=fe_tol,
+        near_eig=near_eig,
     )
 
     # Variance at the final iterate.
