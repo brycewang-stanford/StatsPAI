@@ -4,6 +4,11 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+## [2.0.1] — 2027-01-02
+
+A patch release: results change only for regressors that are almost a linear
+combination of each other, and for `sp.ppmlhdfe` fits that did not converge.
+
 ### ⚠️ Correctness fixes
 
 - **`sp.feols`, `sp.fepois` and `sp.feglm` keep regressors that are close to

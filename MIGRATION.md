@@ -5,7 +5,7 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
-## 2.0.0 → next release: ⚠️ regressors close to collinear
+## 2.0.0 → 2.0.1: ⚠️ regressors close to collinear (2027-01-02)
 
 Only designs in which one regressor is almost a linear combination of others
 are affected: the share left of it is below one part in 1e9 (correlation above
