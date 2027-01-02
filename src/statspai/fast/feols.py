@@ -362,18 +362,24 @@ def feols(
     >>> type(fit.se()).__name__
     'Series'
     """
-    fit = _feols_fit(
-        formula,
-        data,
-        vcov=vcov,
-        cluster=cluster,
-        weights=weights,
-        ssc=ssc,
-        drop_singletons=drop_singletons,
-        fe_tol=fe_tol,
-        fe_maxiter=fe_maxiter,
-        weights_as=weights_as,
-    )[0]
+    from ..fixest._basis import without_near_dependence
+
+    def _fit(text: str, frame: pd.DataFrame, near_eig: float) -> Any:
+        return _feols_fit(
+            text,
+            frame,
+            vcov=vcov,
+            cluster=cluster,
+            weights=weights,
+            ssc=ssc,
+            drop_singletons=drop_singletons,
+            fe_tol=fe_tol,
+            fe_maxiter=fe_maxiter,
+            weights_as=weights_as,
+            near_eig=near_eig,
+        )[0]
+
+    fit: FeolsResult = without_near_dependence(_fit, formula, data, "sp.fast.feols")
     if cluster is not None and not isinstance(cluster, str):
         lost = int((np.diag(fit.vcov_matrix) < 0).sum())
         warn_multiway("sp.fast.feols", lost, np.diag(fit.se()), fit.coef_names)

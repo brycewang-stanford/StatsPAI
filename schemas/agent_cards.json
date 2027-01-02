@@ -1175,8 +1175,8 @@
       "Cross-language parity (bit-exact) vs quantreg::rq [R version 4.5.2 (2025-10-31), quantreg 6.1]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 40_qreg -- tests/r_parity/40_qreg.py",
       "tests/external_parity/test_ding_linear_model.py",
       "tests/external_parity/test_maitra_static_dynamic.py",
+      "tests/reference_parity/test_close_regressors_ml_parity.py",
       "tests/reference_parity/test_count_quantile_parity.py",
-      "tests/reference_parity/test_dynamic_modelling_parity.py",
       "API/unit contract evidence: tests/test_quantile.py",
       "API/unit contract evidence: tests/test_decomposition_tier_c.py"
     ],
@@ -3558,8 +3558,8 @@
       "Cross-language parity (bit-exact) vs MASS::glm.nb [MASS 7.3.65, R version 4.5.2 (2025-10-31)]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 42_nbreg -- tests/r_parity/42_nbreg.py",
       "tests/external_parity/test_ding_linear_model.py",
       "tests/reference_parity/test_check_zeroinflation_parity.py",
+      "tests/reference_parity/test_close_regressors_ml_parity.py",
       "tests/reference_parity/test_convention_switches_parity.py",
-      "tests/reference_parity/test_count_quantile_parity.py",
       "API/unit contract evidence: tests/test_count_panel_nbreg.py"
     ],
     "validation_status": "certified"
@@ -175152,10 +175152,10 @@
     "typical_n_min": 500,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs fixest::feols [R version 4.5.2 (2025-10-31), fixest 0.14.0]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 03_hdfe -- tests/r_parity/03_hdfe.py",
+      "tests/reference_parity/test_close_regressors_ml_parity.py",
       "tests/reference_parity/test_fixed_effects_far_regressor_parity.py",
       "tests/reference_parity/test_gelbach_absorb_cluster_b1x2.py",
-      "tests/reference_parity/test_hdfe_conley_panel_acreg_parity.py",
-      "tests/reference_parity/test_hdfe_fit_stats_reghdfe.py"
+      "tests/reference_parity/test_hdfe_conley_panel_acreg_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -179295,7 +179295,7 @@
       "tests/external_parity/test_gow_ding_accounting.py",
       "tests/reference_parity/test_binary_information_parity.py",
       "tests/reference_parity/test_binary_r2_and_scls_parity.py",
-      "tests/reference_parity/test_cmtest_micsr_parity.py"
+      "tests/reference_parity/test_close_regressors_ml_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -179498,9 +179498,9 @@
     "validation_notes": [
       "Cross-language parity (aligned) vs stats::glm(binomial('cloglog')) [R version 4.5.2 (2025-10-31)]; tolerance coefficients and standard errors 1e-8 rel (observed 8e-11) against glm run with epsilon = 1e-15 -- tests/reference_parity/test_glm_ext_parity.py",
       "tests/reference_parity/test_binary_information_parity.py",
+      "tests/reference_parity/test_close_regressors_ml_parity.py",
       "tests/reference_parity/test_discrete_hazard_parity.py",
-      "tests/reference_parity/test_opt27_limdep_Stata_parity.py",
-      "tests/reference_parity/test_option_gaps_ldv_Stata_parity.py"
+      "tests/reference_parity/test_opt27_limdep_Stata_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -198656,9 +198656,9 @@
       "Stata parity module 44_mlogit",
       "Cross-language parity (bit-exact) vs nnet::multinom [R version 4.5.2 (2025-10-31), nnet 7.3.20]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 44_mlogit -- tests/r_parity/44_mlogit.py",
       "tests/external_parity/test_ding_linear_model.py",
+      "tests/reference_parity/test_close_regressors_ml_parity.py",
       "tests/reference_parity/test_discrete_choice_parity.py",
-      "tests/reference_parity/test_far_offset_Stata_parity.py",
-      "tests/reference_parity/test_hausman_mlogit_stata.py"
+      "tests/reference_parity/test_far_offset_Stata_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -198828,8 +198828,8 @@
       "Cross-language parity (bit-exact) vs MASS::polr(method=\"logistic\") [MASS 7.3.65, R version 4.5.2 (2025-10-31)]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 45_ologit -- tests/r_parity/45_ologit.py",
       "tests/external_parity/test_ding_linear_model.py",
       "tests/external_parity/test_gelman_ros_examples.py",
-      "tests/reference_parity/test_fitstat_spost_parity.py",
-      "tests/reference_parity/test_ldv2_options_parity.py"
+      "tests/reference_parity/test_close_regressors_ml_parity.py",
+      "tests/reference_parity/test_fitstat_spost_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -198998,9 +198998,9 @@
       "Stata parity module 49_oprobit",
       "Cross-language parity (bit-exact) vs MASS::polr(method=\"probit\") [MASS 7.3.65, R version 4.5.2 (2025-10-31)]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 49_oprobit -- tests/r_parity/49_oprobit.py",
       "tests/external_parity/test_ramirez_hassan_bayes.py",
+      "tests/reference_parity/test_close_regressors_ml_parity.py",
       "tests/reference_parity/test_ldv2_options_parity.py",
-      "tests/reference_parity/test_oprobit_dummies_Stata_parity.py",
-      "tests/reference_parity/test_opt27_limdep_R_parity.py"
+      "tests/reference_parity/test_oprobit_dummies_Stata_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -199197,7 +199197,7 @@
       "tests/external_parity/test_ding_linear_model.py",
       "tests/reference_parity/test_choice_margins_at_parity.py",
       "tests/reference_parity/test_choice_models_parity.py",
-      "tests/reference_parity/test_ldv2_options_parity.py"
+      "tests/reference_parity/test_close_regressors_ml_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -202463,10 +202463,10 @@
       "R parity module 67_panel_glm",
       "Stata parity module 67_panel_glm",
       "Cross-language parity (bit-exact) vs fixest::feglm (family=\"logit\") / fixest::fepois [R version 4.5.2 (2025-10-31), fixest 0.14.0]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 67_panel_glm -- tests/r_parity/67_panel_glm.py",
+      "tests/reference_parity/test_close_regressors_ml_parity.py",
       "tests/reference_parity/test_fast_fepois_fixest_parity.py",
       "tests/reference_parity/test_feglm_native_fixest_parity.py",
-      "tests/reference_parity/test_feglm_wild_boottest_parity.py",
-      "tests/reference_parity/test_fixed_effects_far_regressor_parity.py"
+      "tests/reference_parity/test_feglm_wild_boottest_parity.py"
     ],
     "validation_status": "certified"
   },

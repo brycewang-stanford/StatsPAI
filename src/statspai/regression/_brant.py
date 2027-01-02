@@ -80,7 +80,11 @@ def _wald(diff: np.ndarray, V: np.ndarray) -> float:
 
 
 def brant_test(
-    X: np.ndarray, y_idx: np.ndarray, n_cats: int, names: Sequence[str]
+    X: np.ndarray,
+    y_idx: np.ndarray,
+    n_cats: int,
+    names: Sequence[str],
+    back: Optional[np.ndarray] = None,
 ) -> Tuple[Dict[str, Dict[str, Any]], np.ndarray]:
     """Brant (1990) test after an ordered logit.
 
@@ -95,6 +99,10 @@ def brant_test(
         cumulative logit and nothing to compare).
     names : sequence of str
         Regressor names, one per column of ``X``.
+    back : ndarray, shape (k, k), optional
+        When ``X`` holds combinations of the regressors, the matrix that
+        takes slopes on ``X`` to slopes on the regressors. The tests and the
+        slopes returned are those of the regressors.
 
     Returns
     -------
@@ -143,7 +151,10 @@ def brant_test(
     out: Dict[str, Dict[str, Any]] = {}
     for v, name in enumerate(names):
         rows = [r * k + v for r in range(m - 1)]
-        Dv = D[rows]
+        if back is None:
+            Dv = D[rows]
+        else:
+            Dv = np.kron(np.column_stack([np.ones(m - 1), -np.eye(m - 1)]), back[v])
         chi2 = _wald(Dv @ B, Dv @ Vs @ Dv.T)
         out[str(name)] = {
             "chi2": chi2,
@@ -157,4 +168,5 @@ def brant_test(
         "df": df_all,
         "pvalue": float(stats.chi2.sf(chi2_all, df_all)),
     }
-    return BrantTest(out), np.vstack([b[1:] for b in b_list])
+    slopes = np.vstack([b[1:] for b in b_list])
+    return BrantTest(out), slopes if back is None else slopes @ back.T

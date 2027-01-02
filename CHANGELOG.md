@@ -21,9 +21,25 @@ All notable changes to StatsPAI will be documented in this file.
   That of R `fixest` does: it drops a column or keeps it according to whether
   the same variable is measured in ones or in tens. `collin_tol=` still asks
   for the `fixest` rule.
+- **The same designs in the other regression functions.** These functions
+  always kept the close column, but the standard errors could be wrong without
+  a warning. On `y ~ year + year2 + year3` with raw calendar years, the
+  standard error of the cube was close to zero in `sp.logit` and `sp.probit`,
+  77% too small in `sp.glm(family="poisson")` and 37% too small in `sp.qreg`.
+  `sp.poisson`, `sp.nbreg`, `sp.mlogit`, `sp.ologit`, `sp.oprobit` and
+  `sp.clogit` gave `NaN`, wrong coefficients or a false report that no finite
+  estimate exists. `sp.hdfe_ols`, `sp.absorb_ols`, `sp.fast.feols` and
+  `sp.fast.fepois` were off by up to 4e-5, and `sp.hdfe_ols` by 8e-4 with
+  instruments. All of them, and `sp.cloglog`, now give the numbers of R. The
+  change covers every variance they offer, the wild bootstrap and the Brant
+  test. `sp.fast.feols` and `sp.fast.fepois` no longer refuse such a design.
+  Results on other designs are the same to the last bit.
 
 ### Fixed
 
+- **`sp.panel` names the right cause when it refuses close regressors.** It
+  said that the fixed effects absorb them. The message now names the columns
+  and the functions that can estimate them.
 - **`sp.ppmlhdfe` converges whatever the units of `exposure=`.** With two or
   more absorbed effects, the starting values counted the units of the exposure
   once per effect. An exposure in the tens of thousands, such as a population,

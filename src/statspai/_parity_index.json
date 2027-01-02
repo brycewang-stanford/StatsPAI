@@ -7977,6 +7977,7 @@
         "tests/external_parity/test_ding_linear_model.py",
         "tests/reference_parity/test_choice_margins_at_parity.py",
         "tests/reference_parity/test_choice_models_parity.py",
+        "tests/reference_parity/test_close_regressors_ml_parity.py",
         "tests/reference_parity/test_ldv2_options_parity.py",
         "tests/reference_parity/test_opt27_limdep_R_parity.py",
         "tests/reference_parity/test_opt27_limdep_review_parity.py",
@@ -8039,6 +8040,7 @@
     {
       "additional_tests": [
         "tests/reference_parity/test_binary_information_parity.py",
+        "tests/reference_parity/test_close_regressors_ml_parity.py",
         "tests/reference_parity/test_discrete_hazard_parity.py",
         "tests/reference_parity/test_opt27_limdep_Stata_parity.py",
         "tests/reference_parity/test_option_gaps_ldv_Stata_parity.py",
@@ -15127,6 +15129,7 @@
         "tests/external_parity/test_gow_ding_accounting.py",
         "tests/reference_parity/test_accounting_research_parity.py",
         "tests/reference_parity/test_castle_stata_parity.py",
+        "tests/reference_parity/test_close_regressors_ml_parity.py",
         "tests/reference_parity/test_close_regressors_parity.py",
         "tests/reference_parity/test_dcdh_textbook_stata_parity.py",
         "tests/reference_parity/test_design2_postest_parity.py",
@@ -15222,6 +15225,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_close_regressors_ml_parity.py",
         "tests/reference_parity/test_fast_fepois_fixest_parity.py",
         "tests/reference_parity/test_feglm_native_fixest_parity.py",
         "tests/reference_parity/test_feglm_wild_boottest_parity.py",
@@ -17230,6 +17234,7 @@
         "tests/external_parity/test_gelman_ros_examples.py",
         "tests/reference_parity/test_binary_hc_parity.py",
         "tests/reference_parity/test_binary_information_parity.py",
+        "tests/reference_parity/test_close_regressors_ml_parity.py",
         "tests/reference_parity/test_dispersiontest_aer_parity.py",
         "tests/reference_parity/test_far_offset_Stata_parity.py",
         "tests/reference_parity/test_glm_dispersion_stata_r_parity.py",
@@ -18211,6 +18216,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_close_regressors_ml_parity.py",
         "tests/reference_parity/test_fixed_effects_far_regressor_parity.py",
         "tests/reference_parity/test_gelbach_absorb_cluster_b1x2.py",
         "tests/reference_parity/test_hdfe_conley_panel_acreg_parity.py",
@@ -22856,6 +22862,7 @@
         "tests/reference_parity/test_barrett_causal_inference_in_r_parity.py",
         "tests/reference_parity/test_binary_hc_parity.py",
         "tests/reference_parity/test_binary_r2_and_scls_parity.py",
+        "tests/reference_parity/test_close_regressors_ml_parity.py",
         "tests/reference_parity/test_cmtest_micsr_parity.py",
         "tests/reference_parity/test_complete_separation_Stata_parity.py",
         "tests/reference_parity/test_count_weights_stata_parity.py",
@@ -26114,6 +26121,7 @@
     {
       "additional_tests": [
         "tests/external_parity/test_ding_linear_model.py",
+        "tests/reference_parity/test_close_regressors_ml_parity.py",
         "tests/reference_parity/test_discrete_choice_parity.py",
         "tests/reference_parity/test_far_offset_Stata_parity.py",
         "tests/reference_parity/test_hausman_mlogit_stata.py",
@@ -27729,6 +27737,7 @@
       "additional_tests": [
         "tests/external_parity/test_ding_linear_model.py",
         "tests/reference_parity/test_check_zeroinflation_parity.py",
+        "tests/reference_parity/test_close_regressors_ml_parity.py",
         "tests/reference_parity/test_convention_switches_parity.py",
         "tests/reference_parity/test_count_quantile_parity.py",
         "tests/reference_parity/test_count_weights_stata_parity.py",
@@ -29272,6 +29281,7 @@
       "additional_tests": [
         "tests/external_parity/test_ding_linear_model.py",
         "tests/external_parity/test_gelman_ros_examples.py",
+        "tests/reference_parity/test_close_regressors_ml_parity.py",
         "tests/reference_parity/test_fitstat_spost_parity.py",
         "tests/reference_parity/test_ldv2_options_parity.py",
         "tests/reference_parity/test_opt27_limdep_R_parity.py",
@@ -29401,6 +29411,7 @@
     {
       "additional_tests": [
         "tests/external_parity/test_ramirez_hassan_bayes.py",
+        "tests/reference_parity/test_close_regressors_ml_parity.py",
         "tests/reference_parity/test_ldv2_options_parity.py",
         "tests/reference_parity/test_oprobit_dummies_Stata_parity.py",
         "tests/reference_parity/test_opt27_limdep_R_parity.py",
@@ -30954,6 +30965,7 @@
         "tests/external_parity/test_gow_ding_accounting.py",
         "tests/reference_parity/test_accounting_research_parity.py",
         "tests/reference_parity/test_check_zeroinflation_parity.py",
+        "tests/reference_parity/test_close_regressors_ml_parity.py",
         "tests/reference_parity/test_convention_options_parity.py",
         "tests/reference_parity/test_count_quantile_parity.py",
         "tests/reference_parity/test_count_weights_stata_parity.py",
@@ -32599,6 +32611,7 @@
         "tests/external_parity/test_gow_ding_accounting.py",
         "tests/reference_parity/test_binary_information_parity.py",
         "tests/reference_parity/test_binary_r2_and_scls_parity.py",
+        "tests/reference_parity/test_close_regressors_ml_parity.py",
         "tests/reference_parity/test_cmtest_micsr_parity.py",
         "tests/reference_parity/test_cmtest_reset_parity.py",
         "tests/reference_parity/test_complete_separation_Stata_parity.py",
@@ -33438,6 +33451,7 @@
       "additional_tests": [
         "tests/external_parity/test_ding_linear_model.py",
         "tests/external_parity/test_maitra_static_dynamic.py",
+        "tests/reference_parity/test_close_regressors_ml_parity.py",
         "tests/reference_parity/test_count_quantile_parity.py",
         "tests/reference_parity/test_dynamic_modelling_parity.py",
         "tests/reference_parity/test_ldv_design_stata_parity.py",

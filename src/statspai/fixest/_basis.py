@@ -21,13 +21,14 @@ from __future__ import annotations
 import dataclasses
 import warnings
 from dataclasses import dataclass
-from typing import Any, List, Optional, Tuple
+from typing import Any, Callable, List, Optional, Tuple
 
 import numpy as np
+import pandas as pd
 
 from ..core._collinear import scaled_qr
-from ..exceptions import StatsPAIWarning
-from ..fast._validation import COLLINEAR_EIG
+from ..exceptions import NumericalInstability, StatsPAIWarning
+from ..fast._validation import COLLINEAR_EIG, EXACT_EIG
 
 #: Share of a regressor left by the others (an eigenvalue of their correlation
 #: matrix) below which the fit changes coordinates. The normal equations are
@@ -168,3 +169,51 @@ def two_stages(
     if eig <= COLLINEAR_EIG:
         note(entry, bad, eig, stacklevel=6)
     return out, (G, Gz)
+
+
+def without_near_dependence(
+    fit: Callable[..., Any], formula: str, data: pd.DataFrame, entry: str
+) -> Any:
+    """``fit(formula, data, near_eig=...)`` for ``sp.fast.feols`` / ``fepois``.
+
+    When the identification check refuses regressors that are close to
+    collinear but not redundant, the fit is repeated on uncorrelated
+    combinations of them and its coefficients are those of the regressors.
+    """
+    from ..fast.fepois import _parse_fepois_formula
+
+    try:
+        return fit(formula, data, near_eig=NEAR_EIG)
+    except NumericalInstability as exc:
+        found = near(exc)
+        if found is None:
+            raise
+        eig = float(exc.diagnostics["min_eigenvalue"])
+        close = list(exc.diagnostics["collinear"])
+    names, G = found
+    lhs, rhs, fe = _parse_fepois_formula(formula)
+    inner = [f"__z{j}__" for j in range(len(names))]
+    if [t for t in rhs if t != "1"] != list(names) or set(inner) & set(
+        map(str, data.columns)
+    ):
+        return fit(formula, data, near_eig=COLLINEAR_EIG)
+    X = data[names].to_numpy(dtype=float)
+    mean = X.mean(axis=0)
+    Z = (X - mean) @ G
+    text = f"{lhs} ~ " + " + ".join((["1"] if "1" in rhs else []) + inner)
+    out = fit(
+        text + (f" | {' + '.join(fe)}" if fe else ""),
+        data.assign(**{z: Z[:, j] for j, z in enumerate(inner)}),
+        near_eig=EXACT_EIG,
+    )
+    if eig <= COLLINEAR_EIG:
+        note(entry, close, eig, stacklevel=4)
+    basis = Basis(list(names), mean, G)
+    label = dict(zip(inner, names))
+    return dataclasses.replace(
+        out,
+        formula=formula,
+        coef_names=[label.get(c, c) for c in out.coef_names],
+        coef_vec=basis.coef(out.coef_vec),
+        vcov_matrix=basis.vcov(out.vcov_matrix),
+    )

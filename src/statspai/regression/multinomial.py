@@ -796,7 +796,12 @@ def mlogit(
     # variance of the coefficient, 1e-24, was reported as a floor of 1e-20.
     # With constraints every column is centred: year = 0.02 in one equation is
     # a predictor of 40 at the start of the search otherwise.
-    frame = reframe(X, 0) if constraints is None else reframe(X, 0, CENTRE_ALL)
+    # Regressors close to collinear are fitted as uncorrelated ones.
+    frame = (
+        reframe(X, 0, rotate=True)
+        if constraints is None
+        else reframe(X, 0, CENTRE_ALL, rotate=True)
+    )
     X = frame.Z
 
     # --- Log-likelihood ---
@@ -1109,7 +1114,7 @@ def _ordered_model(
     var_names = list(x_names)
     # regressors of ordinary size; a shift goes into the cutpoints
     X_raw = X_no_const
-    frame = reframe(X_no_const, intercept="absorbed")
+    frame = reframe(X_no_const, intercept="absorbed", rotate=True)
     X_no_const = frame.Z
 
     categories = outcome_categories(
@@ -1269,7 +1274,13 @@ def _ordered_model(
         from ._brant import brant_test as _brant
 
         try:
-            brant_test, brant_slopes = _brant(X_no_const, Y_idx, J, var_names)
+            brant_test, brant_slopes = _brant(
+                X_no_const,
+                Y_idx,
+                J,
+                var_names,
+                back=None if frame.turn is None else frame.T,
+            )
             brant_slopes = brant_slopes / frame.size
         except NumericalInstability as exc:
             # the fit stands; the diagnostic says why it is missing
@@ -1819,7 +1830,7 @@ def clogit(
     # Regressors of ordinary size for the search; a shift of a regressor
     # cancels within the groups.
     X_raw = X
-    frame = reframe(X, intercept="absorbed")
+    frame = reframe(X, intercept="absorbed", rotate=True)
     X = frame.Z
 
     rows = np.flatnonzero(single_rows)

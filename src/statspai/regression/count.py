@@ -1680,8 +1680,10 @@ def poisson(
     # Fit
     fit_info: Dict[str, Any] = {}
     # A regressor far from zero next to the constant makes the constant drift
-    # in its last digits, which read as a separated sample.
-    X_fit, shift = recentre(X)
+    # in its last digits, which read as a separated sample; so do regressors
+    # that are close to collinear.
+    frame = reframe(X, "find", rotate=True)
+    X_fit, shift = (frame.Z, frame.T) if frame.turn is not None else recentre(X)
     beta, mu, converged, n_iter = _poisson_irls(
         y_arr,
         X_fit,
@@ -1712,7 +1714,6 @@ def poisson(
 
     # Variance-covariance, on centred columns when one is far from zero
     fw_mode, n_obs = _frequency_counts(weights_as, w_arr, n)
-    frame = reframe(X, "find")
     Z = frame.Z
     if fw_mode and w_arr is not None:
         # Stata [fw=]: the variance of the expanded rows
@@ -2137,8 +2138,9 @@ def nbreg(
             recovery_hint="Drop information= or use dispersion='mean'.",
             diagnostics={"dispersion": dispersion, "robust": robust},
         )
-    # everything below is on centred columns when one is far from zero
-    frame = reframe(X, "find")
+    # everything below is on centred columns when one is far from zero, and on
+    # uncorrelated ones when they are close to collinear
+    frame = reframe(X, "find", rotate=True)
     X_given, X = X, frame.Z
     if is_nb2:
         beta, mu, disp_param, converged, n_iter = _nb2_fit(

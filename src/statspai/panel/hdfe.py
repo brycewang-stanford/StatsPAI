@@ -73,6 +73,7 @@ import pandas as pd
 
 from .._input_validation import refuse_weights
 from .._rust_backend import rust as _rust
+from ..core._collinear import uncorrelated_basis
 from ..core._linalg import lstsq as _lstsq
 from ..core._projection import origin_shift
 from ..exceptions import MethodIncompatibility
@@ -1317,13 +1318,16 @@ def absorb_ols(
         p = len(kept_cols)
 
     # Weighted OLS on residuals
-    if w is None:
-        XtX = Xw.T @ Xw
-        Xty = Xw.T @ yw
-    else:
-        Xw_w = Xw * w[:, None]
-        XtX = Xw.T @ Xw_w
-        Xty = Xw.T @ (yw * w)
+    def _cross(Z: np.ndarray) -> np.ndarray:
+        return np.asarray(Z.T @ (Z if w is None else Z * w[:, None]))
+
+    XtX = _cross(Xw)
+    basis: Optional[np.ndarray] = None
+    turned = uncorrelated_design(ab, X, Xw, kept_cols, gram=XtX)
+    if turned is not None:
+        Xw, basis = turned
+        XtX = _cross(Xw)
+    Xty = Xw.T @ (yw if w is None else yw * w)
     # Solve (use pinv fallback if near-singular)
     try:
         coef = np.linalg.solve(XtX, Xty)
@@ -1395,12 +1399,17 @@ def absorb_ols(
                 if cluster_df == "min" or (len(ab.n_fe) == 1 and not ab.slope_ops)
                 else None
             ),
+            basis=basis,
         )
     if cluster is None:
         dof_fe_cluster = dof_fe
         nested_fe_in_cluster = [False] * len(ab.n_fe)
-    se = np.sqrt(np.maximum(np.diag(vcov), 0.0))
     fitted_within = Xw @ coef
+    if basis is not None:
+        coef = basis @ coef
+        if cluster is None:
+            vcov = basis @ vcov @ basis.T
+    se = np.sqrt(np.maximum(np.diag(vcov), 0.0))
     if omitted_cols:
         coef, se, vcov = _expand_omitted(coef, se, vcov, kept_cols, p_full)
 
@@ -1435,6 +1444,36 @@ def absorb_ols(
             ab.keep_mask = full
         out["absorber"] = ab
     return out
+
+
+def uncorrelated_design(
+    ab: Absorber,
+    X: np.ndarray,
+    Xw: np.ndarray,
+    cols: Optional[Sequence[int]] = None,
+    gram: Optional[np.ndarray] = None,
+) -> Optional[Tuple[np.ndarray, np.ndarray]]:
+    """``(Zw, G)`` for regressors that are close to collinear, else None.
+
+    ``X`` holds the regressors (all rows, or those of the estimation sample;
+    all columns, or the ones that ``cols`` picks) and ``Xw`` what the fixed
+    effects leave of them, with the cross-product ``gram``. The normal
+    equations lose the square of the condition number, so the fit runs on
+    ``Zw = M X G``, whose columns are uncorrelated, and ``b = G c``,
+    ``V = G V_c G'``. ``X G`` is formed before the effects are swept out: an
+    iterative sweep stops at a fraction of each column, which is more than
+    what two close columns differ by.
+    """
+    G = uncorrelated_basis(Xw, ab.weights, gram)
+    if G is None:
+        return None
+    D = X if cols is None else X[:, list(cols)]
+    if len(D) != len(Xw):
+        D = D[ab.keep_mask]
+    if ab.fe_codes or any(op.with_intercept for op in ab.slope_ops):
+        D = D - D.mean(axis=0)
+    Zw = ab.demean(D @ G, copy=True, already_masked=True)
+    return np.ascontiguousarray(Zw), G
 
 
 # ======================================================================
@@ -1687,8 +1726,13 @@ def _cluster_sandwich(
     n_absorbed: int = 0,
     cluster_df: str = "per_term",
     X_raw: Optional[np.ndarray] = None,
+    basis: Optional[np.ndarray] = None,
 ) -> np.ndarray:
     """Cluster-robust variance (one-way or multi-way, PSD-corrected).
+
+    With ``basis`` the columns of ``X`` are the regressors times that matrix
+    (:func:`uncorrelated_design`); the variance returned is the one of the
+    coefficients on the regressors.
 
     ``cluster_df='min'`` applies ``G_min/(G_min − 1)`` to every
     inclusion-exclusion term (reghdfe); ``'per_term'`` each term's own
@@ -1726,7 +1770,12 @@ def _cluster_sandwich(
         meat = agg.T @ agg
         G_adj = G if g_min is None else g_min
         scale = (G_adj / max(G_adj - 1, 1)) * ((n - 1) / max(n - n_absorbed, 1))
-        return np.asarray(scale * bread @ meat @ bread)
+        V = np.asarray(scale * bread @ meat @ bread)
+        if basis is not None:
+            T = np.eye(len(V))  # the constant, when there is one, comes last
+            T[:k, :k] = basis
+            V = T @ V @ T.T
+        return V
 
     if len(clusters_list) == 1:
         V = _one_way(clusters_list[0])

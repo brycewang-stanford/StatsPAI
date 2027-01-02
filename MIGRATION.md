@@ -5,7 +5,7 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
-## 2.0.0 → next release: ⚠️ close regressors stay in `sp.feols`, `sp.fepois`, `sp.feglm`
+## 2.0.0 → next release: ⚠️ regressors close to collinear
 
 Only designs in which one regressor is almost a linear combination of others
 are affected: the share left of it is below one part in 1e9 (correlation above
@@ -17,6 +17,8 @@ case; a centred year is not.
 | no pyfixest: the later column was omitted with a warning | it is kept, with a note; the coefficients of the columns it is close to change a lot, the fitted values hardly | leave the column out of the formula |
 | pyfixest installed: kept, three to five correct digits | kept, the digits of R `lm` / `glm` | `backend="pyfixest"` |
 | several models in one formula (`csw()`, `sw()`), no pyfixest: an exact copy raised an error | it is omitted with a warning, as in a single model | none needed |
+| `sp.logit`, `sp.probit`, `sp.cloglog`, `sp.poisson`, `sp.nbreg`, `sp.glm`, `sp.mlogit`, `sp.ologit`, `sp.oprobit`, `sp.clogit`, `sp.qreg`: the column was kept, and its standard error, sometimes the coefficient too, could be wrong, often without a warning | the numbers of R | none: the old ones were rounding error |
+| `sp.hdfe_ols`, `sp.absorb_ols`, `sp.fast.feols`, `sp.fast.fepois`: three to six correct digits; the last two refused the closest designs | the numbers of R; a note in place of the refusal | none needed |
 
 ---
 

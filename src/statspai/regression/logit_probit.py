@@ -1182,8 +1182,9 @@ def _fit_binary(
     # ── Estimation ──────────────────────────────────────────────────────
     _nr_info: Dict[str, Any] = {}
     # Columns far from zero (a timestamp) take the digits of the information
-    # matrix: fit and variance on centred columns, mapped back below.
-    frame = reframe(X_mat, "find")
+    # matrix, and so do columns close to each other (the powers of a year): fit
+    # and variance on centred, uncorrelated columns, mapped back below.
+    frame = reframe(X_mat, "find", rotate=True)
     Z_mat = frame.Z
     beta, H, ll, n_iter = _newton_raphson(
         y_vec, Z_mat, link, w, maxiter, tol, info=_nr_info

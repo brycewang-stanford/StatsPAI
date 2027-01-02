@@ -176,6 +176,49 @@ def scaled_qr(X: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
     return q, back
 
 
+#: 1e-16 over the smallest share of a column that the others leave is what the
+#: normal equations lose; below this share a fit changes coordinates
+CLOSE = 1e-9
+
+
+def uncorrelated_basis(
+    X: np.ndarray,
+    weights: Optional[np.ndarray] = None,
+    gram: Optional[np.ndarray] = None,
+) -> Optional[np.ndarray]:
+    """Upper triangular ``G`` with uncorrelated columns of unit size in ``X G``.
+
+    None when the columns of ``X`` are not close to collinear (the smallest
+    eigenvalue of their unit-diagonal cross-product is above :data:`CLOSE`) or
+    when one is an exact combination of others. Centre ``X`` before, when the
+    model has a constant. Any triangular ``G`` leaves the fit as it is, so what
+    its own rounding does is harmless as long as ``X G`` is computed from the
+    original columns. ``gram`` is the (weighted) cross-product, when the
+    caller has it.
+    """
+    n, k = X.shape
+    if k < 2 or n <= k:
+        return None
+    if gram is None:
+        gram = X.T @ (X if weights is None else X * weights[:, None])
+    norm = np.sqrt(np.diag(gram))
+    if not (np.all(np.isfinite(gram)) and np.all(norm > 0)):
+        return None
+    if not np.linalg.eigvalsh(gram / norm[:, None] / norm)[0] <= CLOSE:
+        return None
+    D = X if weights is None else X * np.sqrt(weights)[:, None]
+    try:
+        G = np.triu(scaled_qr(D)[1])
+    except np.linalg.LinAlgError:
+        return None
+    # the share of its length that each column adds to those before it
+    if not np.all(np.abs(np.diag(G)) * norm < 1.0 / _TOL):
+        return None  # a copy, up to rounding
+    total = float(n) if weights is None else float(weights.sum())
+    G = np.asarray(G * np.sqrt(total), dtype=float)
+    return G if np.all(np.isfinite(G)) else None
+
+
 def largest_columns(
     X: np.ndarray, names: Sequence[str], intercept: bool = True
 ) -> Tuple[List[int], List[Dict[str, str]]]:

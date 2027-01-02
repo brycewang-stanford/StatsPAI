@@ -39,6 +39,7 @@ from ..core._fitted_series import StoredFitMixin
 from ..core._linalg import lstsq as _lstsq
 from ..core._linalg import matrix_rank as _matrix_rank
 from ..core._linalg import pinv as _pinv
+from ..core._reframe import reframe
 from ..core._term_names import INTERCEPT, aliased, aliased_frame, attach_term_aliases
 from ..core.results import CausalResult, EconometricResults
 from ..exceptions import ColumnNotFound, MethodIncompatibility
@@ -455,6 +456,12 @@ def qreg(
         X = X * w_obs[:, None]
     n, k = X.shape
     var_names = lead + x_names
+    # Regressors close to collinear (the powers of a year) are fitted as
+    # uncorrelated ones: the variances below invert a cross-product.
+    frame = reframe(X_raw, "find", rotate=True)
+    X_user = X
+    if frame.turn is not None:
+        X = frame.Z if w_obs is None else frame.Z * w_obs[:, None]
 
     # Solve quantile regression via linear programming
     beta = _qreg_fit(Y, X, quantile)
@@ -462,11 +469,9 @@ def qreg(
 
     n_clusters = None
     if kind == "powell":
-        se = _qreg_se(Y, X, beta, resid, quantile)
-        bandwidth = None
+        vcov, bandwidth = _powell_vcov(Y, X, beta, resid, quantile), None
     elif kind == "ker":
         vcov, bandwidth = _quantreg_ker_vcov(X, resid, quantile)
-        se = _as_float_array(np.sqrt(np.maximum(np.diag(vcov), 0.0)))
     elif kind == "statsmodels":
         if w_obs is not None:
             raise MethodIncompatibility(
@@ -479,7 +484,6 @@ def qreg(
         # statsmodels' rule counts with the negative residuals
         exact = np.abs(resid) <= 1e-9 * max(float(np.max(np.abs(Y))), 1e-300)
         vcov, bandwidth = _statsmodels_vcov(Y, X, np.where(exact, 0.0, resid), quantile)
-        se = _as_float_array(np.sqrt(np.maximum(np.diag(vcov), 0.0)))
     elif kind in ("kernel", "cluster"):
         groups = pd.factorize(df[cluster])[0] if kind == "cluster" else np.arange(n)
         n_clusters = int(groups.max()) + 1
@@ -489,7 +493,6 @@ def qreg(
                 diagnostics={"cluster": cluster, "n_clusters": n_clusters},
             )
         vcov, bandwidth = _pss_vcov(X, resid, quantile, groups, kernel_scale)
-        se = _as_float_array(np.sqrt(np.maximum(np.diag(vcov), 0.0)))
     else:
         vcov, bandwidth = _qreg_vcov(
             Y,
@@ -499,7 +502,10 @@ def qreg(
             kind,
             alpha=alpha,
         )
-        se = _as_float_array(np.sqrt(np.maximum(np.diag(vcov), 0.0)))
+    unique = _solution_is_unique(Y, X, beta, quantile)
+    if frame.turn is not None:
+        beta, vcov, X = frame.coef(beta), frame.vcov(vcov), X_user
+    se = _as_float_array(np.sqrt(np.maximum(np.diag(vcov), 0.0)))
 
     # Many tied outcomes at the quantile make the estimated sparsity zero and
     # with it every standard error. That is a variance that could not be
@@ -541,7 +547,6 @@ def qreg(
     main_p = float(pvals[main])
     ci = (main_coef - t_crit * main_se, main_coef + t_crit * main_se)
 
-    unique = _solution_is_unique(Y, X, beta, quantile)
     if unique is False:
         warnings.warn(
             "qreg: alternate solutions exist. The check loss is flat between "
@@ -1220,14 +1225,14 @@ def _qreg_vcov(
     return tau * (1 - tau) * H @ XtX @ H, h
 
 
-def _qreg_se(
+def _powell_vcov(
     Y: np.ndarray,
     X: np.ndarray,
     beta: np.ndarray,
     resid: np.ndarray,
     tau: float,
 ) -> np.ndarray:
-    """Powell (1991) kernel sandwich SE for quantile regression."""
+    """Powell (1991) kernel sandwich covariance for quantile regression."""
     n, k = X.shape
 
     # Bandwidth (Silverman rule)
@@ -1248,9 +1253,7 @@ def _qreg_se(
     # file divided by an extra factor of n, producing SE that were
     # smaller by sqrt(n) (~20x at n=500) and meaningless inference.
     XtX_inv = _pinv(X.T @ X)
-    vcov = tau * (1 - tau) / (f0**2) * XtX_inv
-
-    return _as_float_array(np.sqrt(np.maximum(np.diag(vcov), 0.0)))
+    return _as_float_array(tau * (1 - tau) / (f0**2) * XtX_inv)
 
 
 def _pseudo_r2(

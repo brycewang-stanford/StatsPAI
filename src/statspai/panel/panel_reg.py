@@ -62,6 +62,7 @@ from ._chamberlain import (
     require_between_df,
     wide_columns,
 )
+from ._close_columns import explain_close_columns
 from ._cre import fit_cre, fit_re, within_rank_deficient
 from ._fd_periods import FD_CLOCK_COLUMN, difference_on_clock, fd_clock
 from ._ssc import SSCInference, default_change_applies, panel_ssc_inference, resolve_ssc
@@ -1827,28 +1828,29 @@ def _dispatch_panel_impl(
             term_labels,
         )
     else:
-        return _carry_term_labels(
-            _fit_linearmodels(
-                data=data,
-                dep_var=dep_var,
-                indep_vars=indep_vars,
-                entity=entity,
-                time=time,
-                formula=formula,
-                method=canonical,
-                robust=robust,
-                cluster=cluster,
-                weights=weights,
-                alpha=alpha,
-                ssc=ssc_key,
-                fd_constant=bool(constant),
-                dk_lags=dk_lags,
-                random_method=random_method,
-                effect=effect,
-                iterate=iterate,
-            ),
-            term_labels,
-        )
+        with explain_close_columns(data, list(indep_vars), entity, canonical):
+            return _carry_term_labels(
+                _fit_linearmodels(
+                    data=data,
+                    dep_var=dep_var,
+                    indep_vars=indep_vars,
+                    entity=entity,
+                    time=time,
+                    formula=formula,
+                    method=canonical,
+                    robust=robust,
+                    cluster=cluster,
+                    weights=weights,
+                    alpha=alpha,
+                    ssc=ssc_key,
+                    fd_constant=bool(constant),
+                    dk_lags=dk_lags,
+                    random_method=random_method,
+                    effect=effect,
+                    iterate=iterate,
+                ),
+                term_labels,
+            )
 
 
 def _refuse_unusable_panel_keys(

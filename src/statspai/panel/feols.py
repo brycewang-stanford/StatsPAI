@@ -71,6 +71,7 @@ from .._deferred import stats
 from .._input_validation import require_choice, weight_rule
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
+from ..core._collinear import uncorrelated_basis
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from .hdfe import (
     Absorber,
@@ -78,6 +79,7 @@ from .hdfe import (
     _factorize_multi,
     _reghdfe_kept_columns,
     absorb_ols,
+    uncorrelated_design,
 )
 
 
@@ -1502,11 +1504,11 @@ def feols(
         yw = ab.demean(
             df_sub[lhs].to_numpy(dtype=np.float64), copy=True, already_masked=True
         )
-        Xw = ab.demean(
-            _materialize_rhs(df_sub, x_terms)[0], copy=True, already_masked=True
-        )
+        X_sub = _materialize_rhs(df_sub, x_terms)[0]
+        Xw = ab.demean(X_sub, copy=True, already_masked=True)
         kept_names = [nm for nm in x_names if nm not in omitted]
-        Xw = Xw[:, [x_names.index(nm) for nm in kept_names]]
+        kept_at = [x_names.index(nm) for nm in kept_names]
+        X_sub, Xw = X_sub[:, kept_at], Xw[:, kept_at]
         cl_w = df_sub[cluster_names[0]].to_numpy()
 
         def _demean(v: np.ndarray) -> np.ndarray:
@@ -1517,19 +1519,30 @@ def feols(
         ci_wild: Dict[str, tuple] = {}
         wild_meta: Dict[str, Any] = {}
         for i, name in enumerate(kept_names):
+            X_i, at, unit = Xw, i, 1.0
+            # Close regressors: the tested one comes last and is cleared of
+            # the others, which rescales its coefficient and nothing else.
+            order = [j for j in range(len(kept_names)) if j != i] + [i]
+            turned = uncorrelated_design(ab, X_sub[:, order], Xw[:, order])
+            if turned is not None:
+                X_i, at, unit = turned[0], len(order) - 1, float(turned[1][-1, -1])
             res_w = wild_cluster_fe(
                 _demean,
                 yw,
-                Xw,
+                X_i,
                 cl_w,
-                i,
+                at,
                 n_boot=wild_n_boot,
                 weight_type=wild_weight_type,
                 seed=wild_seed,
                 alpha=alpha,
             )
             p_wild[name] = res_w["p_boot"]
-            ci_wild[name] = res_w["ci_boot"]
+            lo_w, hi_w = res_w["ci_boot"]
+            ci_wild[name] = (
+                min(lo_w * unit, hi_w * unit),
+                max(lo_w * unit, hi_w * unit),
+            )
             wild_meta = {k: res_w[k] for k in ("n_boot", "enumerated", "weight_type")}
         cluster_info["wild_method"] = "WCR (null imposed, FE re-absorbed; boottest)"
         cluster_info.update({f"wild_{k}": v for k, v in wild_meta.items()})
@@ -1551,13 +1564,15 @@ def feols(
         yw = ab.demean(
             df_sub[lhs].to_numpy(dtype=np.float64), copy=True, already_masked=True
         )
-        Xw = ab.demean(
-            _materialize_rhs(df_sub, x_terms)[0], copy=True, already_masked=True
-        )
+        X_sub = _materialize_rhs(df_sub, x_terms)[0]
+        Xw = ab.demean(X_sub, copy=True, already_masked=True)
         # the omitted regressors would make the bread singular
         kept_x = [j for j, nm in enumerate(x_names) if nm not in omitted]
         Xw = Xw[:, kept_x]
         n_w, k_w = Xw.shape
+        turned = uncorrelated_design(ab, X_sub[:, kept_x], Xw)
+        if turned is not None:
+            Xw = turned[0]
 
         if _vce in _HC_VCE:
             bread = np.linalg.inv(Xw.T @ Xw)
@@ -1688,6 +1703,8 @@ def feols(
                 else f"Conley spatial HAC (acreg planar, {conley_cutoff} km)"
             )
             df_infer = n_w - k_w
+        if turned is not None:
+            vcov = turned[1] @ vcov @ turned[1].T
         if omitted:
             full = np.full((len(x_names), len(x_names)), np.nan)
             full[np.ix_(kept_x, kept_x)] = vcov
@@ -1911,7 +1928,10 @@ def _ols_no_fe(
     # The regression is solved on deviations from the means and its intercept
     # moved back at the end: with a mean of 1e5 and a spread of 1 the raw
     # cross-product left five digits of the slopes.
-    X = np.column_stack([np.ones(n), centred[:, kept_x]])
+    # Regressors close to collinear are made uncorrelated on top of that.
+    slopes = centred[:, kept_x]
+    basis = uncorrelated_basis(slopes, w)
+    X = np.column_stack([np.ones(n), slopes if basis is None else slopes @ basis])
     names = ["_const"] + [x_names[j] for j in kept_x]
     k = X.shape[1]
 
@@ -1958,6 +1978,8 @@ def _ols_no_fe(
 
     back = np.eye(k)
     back[0, 1:] = -centre[kept_x]
+    if basis is not None:
+        back[:, 1:] = back[:, 1:] @ basis
     fitted, coef, vcov = X @ coef, back @ coef, back @ vcov @ back.T
     se = np.sqrt(np.maximum(np.diag(vcov), 0.0))
     t_stats = coef / np.where(se > 0, se, np.nan)

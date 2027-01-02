@@ -130,6 +130,22 @@ def _rank_statistics(
     return float(kp.rk_f), float(kp.rk_lm), cd_f
 
 
+def _only_close(within: np.ndarray, raw: np.ndarray, *designs: np.ndarray) -> bool:
+    """Whether a rank test failed over units and closeness, not over copies.
+
+    ``matrix_rank`` compares the columns in their own units: next to the cube
+    of a calendar year, the year itself looks like nothing. Every column must
+    keep a part of its variation within the fixed effects, and the columns of
+    unit length must have full rank.
+    """
+    left = np.linalg.norm(within, axis=0)
+    if not np.all(left > 1e-6 * np.linalg.norm(raw - raw.mean(axis=0), axis=0)):
+        return False
+    return all(
+        _matrix_rank(A / np.linalg.norm(A, axis=0)) == A.shape[1] for A in designs
+    )
+
+
 def hdfe_iv(
     *,
     df: pd.DataFrame,
@@ -210,13 +226,36 @@ def hdfe_iv(
     X = np.column_stack([D, W])
     Zf = np.column_stack([Z, W])
     K, L = X.shape[1], Zf.shape[1]
-    if _matrix_rank(Zf) < L or _matrix_rank(X) < K:
+    if (_matrix_rank(Zf) < L or _matrix_rank(X) < K) and not _only_close(
+        M[:, 1:], np.column_stack([endog, exog, inst]), Zf, X
+    ):
         raise MethodIncompatibility(
             "hdfe_ols IV: regressors or instruments are collinear with each "
             "other or with the absorbed fixed effects.",
             recovery_hint="Drop the redundant variables.",
             diagnostics={"rank_x": int(_matrix_rank(X)), "k": K},
         )
+
+    # Regressors or instruments that are close to collinear: both stages run
+    # on uncorrelated columns with the same spans, which leaves every test
+    # below as it is; the coefficients are mapped back.
+    from ..fixest._basis import two_stages
+
+    turned, back = two_stages(
+        np.column_stack([W, D, Z]),
+        k_ex,
+        K1,
+        [*exog_names, *endog_names, *inst_names],
+        "sp.hdfe_ols",
+    )
+    to_user, to_inst = np.eye(K), np.eye(L1)
+    D_user = D
+    if back is not None:
+        W, D, Z = np.split(turned, [k_ex, k_ex + K1], axis=1)
+        X, Zf = np.column_stack([D, W]), np.column_stack([Z, W])
+        at = np.r_[k_ex:K, :k_ex]  # endogenous first
+        to_user = back[0][np.ix_(at, at)]
+        to_inst = back[1][k_ex:, k_ex:]
 
     # absorbed dof, as e(sdofminus)
     dof_fe = _absorbed_total_dof(list(ab.n_fe), ab.slope_ops, fe_codes=ab.fe_codes)
@@ -241,7 +280,8 @@ def hdfe_iv(
     ZtZ = Zf.T @ Zf
     Xhat = Zf @ np.linalg.solve(ZtZ, Zf.T @ X)
     beta = np.linalg.solve(Xhat.T @ X, Xhat.T @ yt)
-    e = yt - X @ beta
+    fitted_within = X @ beta
+    e = yt - fitted_within
     rss = float(e @ e)
     B = np.linalg.inv(Xhat.T @ Xhat)
     dfr = N - K - sdof
@@ -254,6 +294,8 @@ def hdfe_iv(
     else:
         V = B * (rss / dfr)
         se_type = "iid"
+    if back is not None:
+        beta, V = to_user @ beta, to_user @ V @ to_user.T
     se = np.sqrt(np.maximum(np.diag(V), 0.0))
     names = list(endog_names) + list(exog_names)
 
@@ -266,6 +308,8 @@ def hdfe_iv(
     # --- first stage / identification -------------------------------------
     Zt = _partial(Z, W)
     Dt = _partial(D, W)
+    # the first stage is reported for each endogenous regressor as given
+    Dt_user = Dt if back is None else _partial(D_user, W)
     ytw = _partial(yt[:, None], W)[:, 0]
     ZtZt_inv = np.linalg.inv(Zt.T @ Zt)
     dfr_fs = N - L - sdof
@@ -293,21 +337,21 @@ def hdfe_iv(
 
     first_stage: Dict[str, Any] = {}
     for j, nm in enumerate(endog_names):
-        pi, u, chi2, F = robust_wald(Dt[:, j])
+        pi, u, chi2, F = robust_wald(Dt_user[:, j])
         first_stage[nm] = {
-            "coef": dict(zip(inst_names, pi.tolist())),
+            "coef": dict(zip(inst_names, (to_inst @ pi).tolist())),
             "F": F,
             "F_df": (L1, int(ref_df2)),
             "F_p": float(stats.f.sf(F, L1, ref_df2)),
             "chi2": chi2,
-            "partial_r2": float(1 - (u @ u) / (Dt[:, j] @ Dt[:, j])),
+            "partial_r2": float(1 - (u @ u) / (Dt_user[:, j] @ Dt_user[:, j])),
         }
     # Sanderson-Windmeijer conditional first stage (ivreg2's SW F / chi2);
     # equals the entries above when there is one endogenous regressor
     from ._iv_sw import sw_first_stage
 
     _sw = sw_first_stage(
-        Dt, Zt, list(endog_names), groups=groups, robust=vce is not None,
+        Dt_user, Zt, list(endog_names), groups=groups, robust=vce is not None,
         n_obs=N, n_instruments_total=L, sdof=sdof,
     )  # fmt: skip
     for nm in endog_names:
@@ -421,7 +465,7 @@ def hdfe_iv(
         conf_int_lower=coef_s - t_crit * se_s,
         conf_int_upper=coef_s + t_crit * se_s,
         residuals=e,
-        fitted_within=X @ beta,
+        fitted_within=fitted_within,
         n_obs=N,
         n_singletons_dropped=int(ab.n_dropped),
         n_fe=list(ab.n_fe),

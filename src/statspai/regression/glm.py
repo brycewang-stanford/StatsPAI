@@ -1071,10 +1071,11 @@ class GLMEstimator(BaseEstimator):
         """Fit the model; the arguments are those of :meth:`_estimate`.
 
         A column far from zero (a timestamp) takes the digits of ``X'WX``.
-        Such a design is fitted on centred columns and mapped back; any other
-        goes through unchanged.
+        So do columns that are close to collinear. Such a design is fitted on
+        centred, uncorrelated columns and mapped back; any other goes through
+        unchanged.
         """
-        frame = reframe(X, "find")
+        frame = reframe(X, "find", rotate=True)
         out = self._estimate(y, frame.Z, *args, **kwargs)
         if frame.changed:
             out["params"] = frame.coef(out["params"])

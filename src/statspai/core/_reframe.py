@@ -15,6 +15,13 @@ linear map back::
 
 A design whose columns are all of ordinary size is returned as it is, so that
 its results do not change by a single bit.
+
+Columns can also be too close to each other: the powers of a calendar year, or
+two measurements that differ in the sixth digit. The information matrix holds
+the square of the condition number of the design, so its inverse is off by
+about 1e-16 over the share of a column that the others leave. With
+``rotate=True`` such a design is fitted on columns that are uncorrelated, each
+one cleared of those before it, and mapped back in the same way.
 """
 
 from __future__ import annotations
@@ -23,6 +30,7 @@ from typing import Any, Optional, Sequence, Tuple, Union
 
 import numpy as np
 
+from ._collinear import CLOSE, uncorrelated_basis
 from ._units import binary_scale
 
 #: a column whose size is within these limits keeps its units
@@ -42,7 +50,8 @@ class Frame:
 
     ``intercept`` is the position of the constant that takes up the centring,
     or None when the model takes it up elsewhere (cut-points, conditioning)
-    or when nothing was centred.
+    or when nothing was centred. With ``turn``, a k x k matrix, ``Z`` is the
+    above times ``turn``.
     """
 
     def __init__(
@@ -51,19 +60,27 @@ class Frame:
         centre: np.ndarray,
         size: np.ndarray,
         intercept: Optional[int],
+        turn: Optional[np.ndarray] = None,
     ):
-        self.centre, self.size = centre, size
-        self.changed = bool(np.any(centre != 0) or np.any(size != 1))
-        self.Z = (X - centre) / size if self.changed else X
+        self.centre, self.size, self.turn = centre, size, turn
+        self.changed = bool(
+            np.any(centre != 0) or np.any(size != 1) or turn is not None
+        )
+        self.Z = self.apply(X)
         k = X.shape[1]
         #: ``beta = T @ gamma``
         self.T = np.diag(1.0 / size)
         if intercept is not None and k:
             self.T[intercept] -= centre / size / float(X[0, intercept])
+        if turn is not None:
+            self.T = self.T @ turn
 
     def apply(self, X: np.ndarray) -> np.ndarray:
         """New rows of the raw design in the frame of the fit."""
-        return np.asarray((X - self.centre) / self.size) if self.changed else X
+        if not self.changed:
+            return X
+        Z = np.asarray((X - self.centre) / self.size)
+        return Z if self.turn is None else np.asarray(Z @ self.turn)
 
     def map(self, k: int, blocks: int, cuts: int) -> np.ndarray:
         """The matrix that :meth:`coef` applies: ``blocks`` copies of the
@@ -73,7 +90,10 @@ class Frame:
         out = np.eye(k)
         for b in range(blocks):
             out[b * p : (b + 1) * p, b * p : (b + 1) * p] = self.T
-        out[blocks * p : blocks * p + cuts, :p] += self.centre / self.size
+        shift = self.centre / self.size
+        if self.turn is not None:
+            shift = shift @ self.turn
+        out[blocks * p : blocks * p + cuts, :p] += shift
         return out
 
     def coef(self, gamma: Any, blocks: int = 1, cuts: int = 0) -> np.ndarray:
@@ -143,6 +163,7 @@ def reframe(
     X: Any,
     intercept: Union[int, str, None] = None,
     limits: Tuple[float, float, float] = (_LOW, _HIGH, _FAR),
+    rotate: bool = False,
 ) -> Frame:
     """The :class:`Frame` of a design matrix.
 
@@ -160,6 +181,10 @@ def reframe(
         defaults suit linear algebra and Newton's method, which are exact
         well beyond them. A gradient search from zero, or a stopping rule on
         the coefficients, wants :data:`NARROW`.
+    rotate : bool, default False
+        Make the columns uncorrelated when they are close to collinear (the
+        smallest eigenvalue of their correlation matrix at most
+        ``_collinear.CLOSE``). For callers that use nothing but ``Z`` and the maps.
 
     Examples
     --------
@@ -193,4 +218,34 @@ def reframe(
     rms = np.sqrt(np.mean(X * X, axis=0)) if left is None else left
     odd = ~constant & ((rms < limits[0]) | (rms > limits[1]))
     size[odd] = binary_scale(rms[odd])
+    if rotate and k > 1:
+        free = np.flatnonzero(~constant)
+        takes_shift = at is not None or intercept == "absorbed"
+        origin = mean[free] if takes_shift else np.zeros(free.size)
+        if _plainly_apart(X, free, origin, np.hypot(sd, mean * (not takes_shift))):
+            return Frame(X, centre, size, at)
+        turn = uncorrelated_basis(X[:, free] - origin)
+        if turn is not None:
+            centre[free] = origin
+            whole = np.eye(k)
+            whole[np.ix_(free, free)] = turn
+            return Frame(X, centre, np.ones(k), at, whole)
     return Frame(X, centre, size, at)
+
+
+def _plainly_apart(
+    X: np.ndarray, free: np.ndarray, origin: np.ndarray, rms: np.ndarray
+) -> bool:
+    """Whether some of the rows already show that no column is close to others.
+
+    The cross-product of all rows exceeds that of a part of them by a positive
+    semi-definite matrix, so its smallest eigenvalue is at least as large.
+    This spares an ordinary design the pass over every row.
+    """
+    n = X.shape[0]
+    step = n // 4096
+    if free.size < 2 or step < 2:
+        return free.size < 2
+    part = (X[::step][:, free] - origin) / (rms[free] * np.sqrt(n))
+    gram = part.T @ part
+    return bool(np.all(np.isfinite(gram)) and np.linalg.eigvalsh(gram)[0] > CLOSE)

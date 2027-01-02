@@ -622,21 +622,27 @@ def fepois(
     -------
     FePoisResult
     """
-    fit = _fepois_fit(
-        formula,
-        data,
-        vcov=vcov,
-        cluster=cluster,
-        weights=weights,
-        maxiter=maxiter,
-        tol=tol,
-        fe_tol=fe_tol,
-        fe_maxiter=fe_maxiter,
-        drop_singletons=drop_singletons,
-        drop_separation=drop_separation,
-        ssc=ssc,
-        weights_as=weights_as,
-    )[0]
+    from ..fixest._basis import without_near_dependence
+
+    def _fit(text: str, frame: pd.DataFrame, near_eig: float) -> Any:
+        return _fepois_fit(
+            text,
+            frame,
+            vcov=vcov,
+            cluster=cluster,
+            weights=weights,
+            maxiter=maxiter,
+            tol=tol,
+            fe_tol=fe_tol,
+            fe_maxiter=fe_maxiter,
+            drop_singletons=drop_singletons,
+            drop_separation=drop_separation,
+            ssc=ssc,
+            weights_as=weights_as,
+            near_eig=near_eig,
+        )[0]
+
+    fit: FePoisResult = without_near_dependence(_fit, formula, data, "sp.fast.fepois")
     if cluster is not None and not isinstance(cluster, str):
         lost = int((np.diag(fit.vcov_matrix) < 0).sum())
         warn_multiway("sp.fast.fepois", lost, np.diag(fit.se()), fit.coef_names)
