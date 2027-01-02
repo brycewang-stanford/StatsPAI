@@ -616,6 +616,28 @@ def _pyfixest_independent(
     )
 
 
+def _refuse_missing_columns(
+    reason: Any, data: pd.DataFrame, entry: str, strict: bool
+) -> None:
+    """Raise ``ColumnNotFound`` when the native plan stopped at absent columns.
+
+    Left to pyfixest when that is installed and may fit the call: it names
+    the column, and :func:`_raise_if_names_missing` turns that into the same
+    error.
+    """
+    from . import _native
+
+    if isinstance(reason, _native.MissingColumns) and (
+        strict or not _pyfixest_installed()
+    ):
+        raise ColumnNotFound.from_missing(
+            list(reason.names),
+            # not the columns materialize_calls made for np.log(x) terms
+            [c for c in data.columns if not str(c).startswith("__fx")],
+            context=entry,
+        )
+
+
 def _native_feols(
     fml: str,
     data: pd.DataFrame,
@@ -664,6 +686,7 @@ def _native_feols(
         iv_ok=True,
     )
     if not isinstance(p, _native.Plan):
+        _refuse_missing_columns(p, data, "sp.feols", strict)
         return None
     try:
         out = _native.fit_feols(p, fml, lean=lean)
@@ -757,6 +780,7 @@ def _native_feols_coef_only(
         iv_ok=False,
     )
     if not isinstance(p, _native.Plan):
+        _refuse_missing_columns(p, data, "sp.feols", strict=True)
         raise MethodIncompatibility(
             f"feols(coef_only=True) runs on the native engine, which cannot "
             f"fit this call: {p}.",
@@ -819,6 +843,7 @@ def _native_feols_multi(
             iv_ok=True,
         )
         if not isinstance(p, _native.Plan) or p.n_missing:
+            _refuse_missing_columns(p, data, "sp.feols", strict)
             return None
         plans.append((p, f))
     out: List[EconometricResults] = []
@@ -873,6 +898,7 @@ def _native_fepois(
         ssc_ok=True,
     )
     if not isinstance(p, _native.Plan):
+        _refuse_missing_columns(p, data, "sp.fepois", strict)
         if strict:
             raise MethodIncompatibility(
                 f"fepois(backend='native') cannot fit this call: {p}.",
@@ -957,6 +983,9 @@ def _native_feglm(
             recovery_hint="Use family='logit' or 'probit', or drop bias_correction=.",
         )
     if not isinstance(p, _native.Plan):
+        _refuse_missing_columns(
+            p, data, "sp.feglm", strict or negbin or bias_correction
+        )
         if strict or negbin or bias_correction:
             # pyfixest has no negative binomial: nothing to delegate to
             raise MethodIncompatibility(

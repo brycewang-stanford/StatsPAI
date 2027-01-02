@@ -37,6 +37,11 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Fixed
 
+- **A misspelled column in `sp.feols`, `sp.fepois` and `sp.feglm` is reported
+  by name when pyfixest is not installed.** The error said that pyfixest was
+  missing and how to install it. It is now the `ColumnNotFound` error of the
+  other functions, with the closest column name as a suggestion.
+  `backend="native"` and `coef_only=True` give the same error.
 - **`sp.panel` names the right cause when it refuses close regressors.** It
   said that the fixed effects absorb them. The message now names the columns
   and the functions that can estimate them.

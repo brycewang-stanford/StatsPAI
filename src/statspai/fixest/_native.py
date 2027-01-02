@@ -604,6 +604,22 @@ def _numeric(s: pd.Series) -> bool:
     return pd.api.types.is_numeric_dtype(s) and not pd.api.types.is_bool_dtype(s)
 
 
+class MissingColumns(str):
+    """The reason :func:`plan` gives when columns are absent, with their names.
+
+    pyfixest names an absent column itself. Without it, or when the native
+    engine is asked for, the entry point raises ``ColumnNotFound`` from
+    ``names`` rather than report pyfixest as what is missing.
+    """
+
+    names: Tuple[str, ...]
+
+    def __new__(cls, names: List[str]) -> "MissingColumns":
+        self = super().__new__(cls, "a column is missing")
+        self.names = tuple(dict.fromkeys(names))
+        return self
+
+
 def plan(
     fml: Any,
     data: Any,
@@ -680,10 +696,9 @@ def plan(
     # The panel ids of a HAC variance are read after the fit, on its rows:
     # a missing one is an error there, not a dropped row.
     hac_cols = [] if hac is None else [c for c in (hac.time, hac.unit) if c is not None]
-    if any(c not in data.columns for c in hac_cols):
-        return "a column is missing"
-    if any(c not in data.columns for c in used):
-        return "a column is missing"  # pyfixest reports it by name
+    absent = [c for c in used + hac_cols if c not in data.columns]
+    if absent:
+        return MissingColumns(absent)
     if data.columns.duplicated().any():
         return "duplicated column names"
     factors = {t.factor for t in rhs if isinstance(t, ITerm)}
