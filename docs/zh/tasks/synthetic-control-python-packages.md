@@ -10,7 +10,7 @@ description: Python 做合成控制用哪个包？我们在加州控烟、巴斯
 
 - **数据**。加州烟草税（39 个州，1970–2000）、巴斯克地区（17 个地区，1955–1997）和两德统一（17 个国家，1960–2003）。每个包读的都是同一批文件。加州数据由 StatsPAI 自带，是真实数据。StatsPAI 自带的巴斯克和德国面板是模拟数据，所以这次比较用的是真实数据，分别取自 R `Synth` 和 R `scpi`。
 - **衡量办法**。我们取出每个包报告的供体权重，自己计算平均效应和处理前的拟合误差（RMSPE）。搜索预测变量权重，目标就是让 RMSPE 尽量小。所以 RMSPE 低的解更好，不管是哪个程序找到的。
-- **版本**。pysyncon 1.7.1、scpi_pkg 4.0.0、mlsynth 1.0.0、diff-diff 4.3.0、StatsPAI 1.67.0、CausalPy 0.9.0、augsynth-py 0.6.0、causaltensor 0.2.0、SyntheticControlMethods 1.1.17、SparseSC 0.2.0、synthdid-py 0.1.0、synthdid 0.10.1、azcausal 0.2.5、sdid 0.5.1。R 一侧是 Synth 1.1-10、MSCMT 1.4.4、synthdid 0.0.9、augsynth 0.2.0、scpi 4.0.1 和 gsynth 1.4.0。
+- **版本**。pysyncon 1.7.1、scpi_pkg 4.0.0、mlsynth 1.0.0、diff-diff 4.3.0、StatsPAI 2.0.1、CausalPy 0.9.0、augsynth-py 0.6.0、causaltensor 0.2.0、SyntheticControlMethods 1.1.17、SparseSC 0.2.0、synthdid-py 0.1.0、synthdid 0.10.1、azcausal 0.2.5、sdid 0.5.1。R 一侧是 Synth 1.1-10、MSCMT 1.4.4、synthdid 0.0.9、augsynth 0.2.0、scpi 4.0.1 和 gsynth 1.4.0。
 - **复现**。脚本、原始日志和完整报告在 [`benchmarks/synth_packages/`](https://github.com/brycewang-stanford/StatsPAI/tree/main/benchmarks/synth_packages)。先跑 `sh setup.sh`，再跑 `sh run_all.sh`，每个包和 R 都会重跑一遍。
 
 StatsPAI 由我们维护。如果下面哪一格有误或过时，请[提交 issue](https://github.com/brycewang-stanford/StatsPAI/issues)。
@@ -142,7 +142,7 @@ mlsynth、diff-diff、pysyncon、augsynth-py 和 causaltensor 给出的安慰剂
 | scpi_pkg | 方法的作者同时维护 Python、R 和 Stata 版 | — | 2022-02 | 2026-06-02 | GPL-3.0 |
 | mlsynth | 与已发表数字和参考代码对照的基准案例 | `llms.txt` | 2026-06 | 2026-06-20 | MIT |
 | diff-diff | 方法审查文档，SDID 以 R `synthdid` 为对齐目标 | LLM 指南、`llms.txt` | 2026-01 | 2026-12-25 | MIT |
-| StatsPAI | 测试里存有 R 和 Stata 的结果 | MCP 服务器、函数 schema、`llms.txt` | 2025-07 | 2026-12-28 | MIT |
+| StatsPAI | 测试里存有 R 和 Stata 的结果 | MCP 服务器、函数 schema、`llms.txt` | 2025-07 | 2027-01-02 | MIT |
 | CausalPy | 不是移植版 | 智能体 skill | 2022-11 | 2026-07-28 | Apache-2.0 |
 | augsynth-py | 会调用 R 的验证测试，自称 alpha 阶段 | — | 2026-08 | 2026-10-12 | MIT |
 | causaltensor | 自己的测试和教程 | — | 2023-01 | 2026-12-19 | Apache-2.0 |
@@ -177,6 +177,6 @@ mlsynth、diff-diff、pysyncon、augsynth-py 和 causaltensor 给出的安慰剂
 
 ---
 
-*2026-12-27 用上面列出的版本实跑，StatsPAI 部分为 2026-12-29。没有比较速度，也没有跑 Stata。各包的功能信息来自它们自己的文档，链接见[完整报告](https://github.com/brycewang-stanford/StatsPAI/blob/main/benchmarks/synth_packages/RESULTS.md)。本页的 StatsPAI 代码由 `tests/test_docs_task_pages.py` 运行。[报告错误](https://github.com/brycewang-stanford/StatsPAI/issues)。*
+*2026-12-27 用上面列出的版本实跑，StatsPAI 部分为 2027-01-02。没有比较速度，也没有跑 Stata。各包的功能信息来自它们自己的文档，链接见[完整报告](https://github.com/brycewang-stanford/StatsPAI/blob/main/benchmarks/synth_packages/RESULTS.md)。本页的 StatsPAI 代码由 `tests/test_docs_task_pages.py` 运行。[报告错误](https://github.com/brycewang-stanford/StatsPAI/issues)。*
 
 本页英文版见 [Synthetic control in Python: which package?](../../tasks/synthetic-control-python-packages.md)。

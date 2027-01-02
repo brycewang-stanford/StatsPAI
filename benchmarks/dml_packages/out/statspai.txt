@@ -1,4 +1,4 @@
-VERSION statspai 1.67.0
+VERSION statspai 2.0.1
 VERSION numpy 2.4.6
 VERSION scikit-learn 1.9.1
 RESULT pension plr_linear 5905.18584509 1533.2016616

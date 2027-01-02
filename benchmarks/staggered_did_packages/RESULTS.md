@@ -1,6 +1,6 @@
 # Python packages for staggered DiD: an executed comparison
 
-Run on 2026-12-18. The StatsPAI script ran again on 2026-12-29 with 1.67.0 from
+Run on 2026-12-18. The StatsPAI script ran again on 2027-01-02 with 2.0.1 from
 PyPI: every ATT and standard error is the same to 1e-10. The timings were not taken
 again. Every number below comes from the scripts in this folder
 (`setup.sh`, `run_all.sh`, `scripts/`). Raw outputs are in `out/`.

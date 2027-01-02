@@ -10,7 +10,7 @@ description: Python 做工具变量（IV / 2SLS）和弱工具变量诊断用哪
 
 - **数据**。Card（1995）教育回报样本，3,010 名男性，分别用一个工具变量（`nearc4`）和两个工具变量（`nearc2`、`nearc4`）。固定效应的例子用 Autor、Dorn 和 Hanson（2013）的中国冲击面板，722 个通勤区、两个时期，标准误按 48 个州聚类。
 - **设定**。每个包都跑同一个模型，用同一种小样本修正。各包默认值不同，见下文「需要手动设置的默认值」。
-- **版本**。linearmodels 7.1、pyfixest 0.70.1、hdfe-stream 0.13.4、ivmodels 0.10.0、statsmodels 0.15.0、spreg 1.9.2、StatsPAI 1.67.0，Python 3.12。参照是 R 的 ivreg 0.6.7、fixest 0.14.0、ivmodel 1.9.1 和 ivDiag 1.0.9。全部在 2026-12-27 实跑，StatsPAI 在 2026-12-29 用 1.67.0 重跑。
+- **版本**。linearmodels 7.1、pyfixest 0.70.1、hdfe-stream 0.13.4、ivmodels 0.10.0、statsmodels 0.15.0、spreg 1.9.2、StatsPAI 2.0.1，Python 3.12。参照是 R 的 ivreg 0.6.7、fixest 0.14.0、ivmodel 1.9.1 和 ivDiag 1.0.9。全部在 2026-12-27 实跑，StatsPAI 在 2027-01-02 用 2.0.1 重跑。
 - **复现**。脚本、原始日志和完整报告在 [`benchmarks/iv_packages/`](https://github.com/brycewang-stanford/StatsPAI/tree/main/benchmarks/iv_packages)。
 
 StatsPAI 由我们维护。如果下面哪一格有误或过时，请[提交 issue](https://github.com/brycewang-stanford/StatsPAI/issues)。
@@ -147,6 +147,6 @@ linearmodels 结果里的 `anderson_rubin` 是 LIML 的过度识别检验，不�
 
 ---
 
-*2026-12-27 用上面列出的版本实跑，StatsPAI 部分为 2026-12-29。各包的功能信息来自它们自己的文档，链接见[完整报告](https://github.com/brycewang-stanford/StatsPAI/blob/main/benchmarks/iv_packages/RESULTS.md)。本页的 StatsPAI 代码由 `tests/test_docs_task_pages.py` 运行。[报告错误](https://github.com/brycewang-stanford/StatsPAI/issues)。*
+*2026-12-27 用上面列出的版本实跑，StatsPAI 部分为 2027-01-02。各包的功能信息来自它们自己的文档，链接见[完整报告](https://github.com/brycewang-stanford/StatsPAI/blob/main/benchmarks/iv_packages/RESULTS.md)。本页的 StatsPAI 代码由 `tests/test_docs_task_pages.py` 运行。[报告错误](https://github.com/brycewang-stanford/StatsPAI/issues)。*
 
 本页英文版见 [IV and 2SLS in Python: which package?](../../tasks/iv-python-packages.md)。

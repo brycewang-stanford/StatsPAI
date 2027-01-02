@@ -12,7 +12,7 @@ StatsPAI 是我们自己的包，你在意的结论请用下面的脚本自行�
 
 - **数据**。castle doctrine 面板（美国 50 个州，2000–2010 年），一份 7,184 行的模拟工人-企业-年份面板，另有三份一百万行的模拟面板用来计时。
 - **设定**。共 21 个模型，包括一组、两组和三组固定效应，交互固定效应（`region^year`），加权，iid、HC1、单向和双向聚类标准误，单例观测，Poisson，以及 IV。
-- **版本**。pyfixest 0.70.1、fereg 0.5.1、hdfe-stream 0.13.4、fasthdfe 0.2.2、linearmodels 7.1、statsmodels 0.15.0、StatsPAI 1.67.0，Python 3.12。参照是 R `fixest` 0.14.0。Stata `reghdfe` 一行引自 [castle-doctrine 复现](../../guides/mixtape_castle_replication.md)（英文）。
+- **版本**。pyfixest 0.70.1、fereg 0.5.1、hdfe-stream 0.13.4、fasthdfe 0.2.2、linearmodels 7.1、statsmodels 0.15.0、StatsPAI 2.0.1，Python 3.12。参照是 R `fixest` 0.14.0。Stata `reghdfe` 一行引自 [castle-doctrine 复现](../../guides/mixtape_castle_replication.md)（英文）。
 - **复现**。脚本、原始日志和完整报告在 [`benchmarks/fixed_effects_packages/`](https://github.com/brycewang-stanford/StatsPAI/tree/main/benchmarks/fixed_effects_packages)。
 
 如果下面哪一格有误或过时，请[提交 issue](https://github.com/brycewang-stanford/StatsPAI/issues)。
@@ -159,6 +159,6 @@ reghdfe(["l_homicide"], ["post"], ["sid", "year"], df,                     # fas
 
 ---
 
-*2026-12-27 用上面列出的版本实跑，StatsPAI 部分为 2026-12-29。计时数字是 2026-12-27 测的。各包的功能信息来自它们自己的文档，链接见[完整报告](https://github.com/brycewang-stanford/StatsPAI/blob/main/benchmarks/fixed_effects_packages/RESULTS.md)。本页的 StatsPAI 代码由 `tests/test_docs_task_pages.py` 运行。[报告错误](https://github.com/brycewang-stanford/StatsPAI/issues)。*
+*2026-12-27 用上面列出的版本实跑，StatsPAI 部分为 2027-01-02。计时数字是 2026-12-27 测的。各包的功能信息来自它们自己的文档，链接见[完整报告](https://github.com/brycewang-stanford/StatsPAI/blob/main/benchmarks/fixed_effects_packages/RESULTS.md)。本页的 StatsPAI 代码由 `tests/test_docs_task_pages.py` 运行。[报告错误](https://github.com/brycewang-stanford/StatsPAI/issues)。*
 
 本页英文版见 [What is reghdfe in Python? Fixed-effects packages compared](../../tasks/fixed-effects-python-packages.md)。

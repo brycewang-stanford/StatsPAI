@@ -25,9 +25,9 @@ R-learner in 0.18.0, which is far too narrow.
 - **Two comparisons.** First, the same folds and the same scikit-learn learners
   in every package. Then each package's own defaults, ten seeds each.
 - **Versions.** DoubleML 0.11.5, EconML 0.17.1, CausalML 0.18.0, Causalis
-  1.2.0, StatsPAI 1.67.0, on Python 3.11 and 3.12. The references are R
+  1.2.0, StatsPAI 2.0.1, on Python 3.12. The references are R
   DoubleML 1.0.3, R ddml 1.0.0 and Stata ddml 1.4.4. Everything was run on
-  2026-12-27, and StatsPAI again on 2026-12-28 with 1.67.0. No number changed.
+  2026-12-27, and StatsPAI again on 2027-01-02 with 2.0.1. No number changed.
 - **Reproduce.** The scripts, raw logs and the full report are in
   [`benchmarks/dml_packages/`](https://github.com/brycewang-stanford/StatsPAI/tree/main/benchmarks/dml_packages).
 
@@ -227,7 +227,7 @@ its automatic nuisance learners, gave 2,595 to 5,381 with standard errors of
 | --- | --- | --- | --- | --- | --- |
 | How the numbers are checked | stored R and Python results | own re-implementations, R twin, published coverage simulations | tests on simulated data, Monte Carlo scripts | tests on simulated data | tests against DoubleML |
 | First release | 2025-07-26 | 2020-12-04 | 2019-03-06 | 2019-08-12 | 2025-10-14 |
-| Latest release | 2026-12-28 | 2026-12-01 | 2026-11-18 | 2026-10-12 | 2026-12-05 |
+| Latest release | 2027-01-02 | 2026-12-01 | 2026-11-18 | 2026-10-12 | 2026-12-05 |
 | Python | 3.10 or later | 3.10 or later | 3.9 or later | 3.11 or later | 3.10 to 3.14 |
 | Agent support | MCP server, function schemas, `llms.txt` | — | — | — | `llms.txt` |
 | Licence | MIT | BSD-3 | MIT | Apache-2.0 | MIT |
@@ -291,7 +291,7 @@ econometrics beyond DML. There is a similar comparison for
 
 ---
 
-*Run on 2026-12-27, StatsPAI on 2026-12-28, with the versions above. Package facts come from each
+*Run on 2026-12-27, StatsPAI on 2027-01-02, with the versions above. Package facts come from each
 package's own documentation, linked in the
 [full report](https://github.com/brycewang-stanford/StatsPAI/blob/main/benchmarks/dml_packages/RESULTS.md).
 The StatsPAI code on this page is run by `tests/test_docs_task_pages.py`.

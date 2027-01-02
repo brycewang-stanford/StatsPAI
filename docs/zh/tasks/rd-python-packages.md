@@ -4,13 +4,13 @@ description: Python 做断点回归（RDD）用哪个包？我们在同一份数
 
 # Python 做断点回归（RDD）用哪个包？同一份数据实测对比
 
-**简短回答。** 如果只要标准的稳健偏差校正估计，五个 Python 包在美国参议院数据上给出的数字都和 R `rdrobust` 一样（2026-12-27 实跑）。**rdrobust** 是官方移植版，由提出这套方法的作者自己维护，修正最先进到这里。它的姊妹包补上了密度检验、局部随机化、功效计算、多断点和边界断点。**diff-diff** 用 MIT 许可证，做精确断点、模糊断点、密度检验和 RD 图，但没有聚类标准误和拐点设计。**rdrobust-rust** 在小数据上做单次精确断点拟合，这次测下来最快。**StatsPAI** 把这些设计和诚实置信区间（honest CI）放在同一个 MIT 许可的包里，还给 AI 智能体提供 MCP 服务器。它从 2.0 起默认对齐 R `rdrobust` 的最新版；下面的数字来自 1.67，当时默认对齐 4.0.0。想用机器学习做协变量调整，**DoubleML** 更合适。**CausalPy** 拟合贝叶斯回归，带宽要你自己定。
+**简短回答。** 如果只要标准的稳健偏差校正估计，五个 Python 包在美国参议院数据上给出的数字都和 R `rdrobust` 一样（2026-12-27 实跑）。**rdrobust** 是官方移植版，由提出这套方法的作者自己维护，修正最先进到这里。它的姊妹包补上了密度检验、局部随机化、功效计算、多断点和边界断点。**diff-diff** 用 MIT 许可证，做精确断点、模糊断点、密度检验和 RD 图，但没有聚类标准误和拐点设计。**rdrobust-rust** 在小数据上做单次精确断点拟合，这次测下来最快。**StatsPAI** 把这些设计和诚实置信区间（honest CI）放在同一个 MIT 许可的包里，还给 AI 智能体提供 MCP 服务器。它从 2.0 起默认对齐 R `rdrobust` 4.1.4。想用机器学习做协变量调整，**DoubleML** 更合适。**CausalPy** 拟合贝叶斯回归，带宽要你自己定。
 
 ## 怎么比的
 
 - **数据**。美国参议院选举（1,390 场，其中 1,297 场有结果变量，精确断点），用的是 StatsPAI 自带的版本。`rdhonest` 包自带的退休与消费数据（30,006 个意大利家庭，模糊断点，年龄按整岁记录）。另有加协变量和按州聚类两项检查，用 `rdrobust` 包自带的参议院数据。
 - **设定**。局部线性拟合，二次项做偏差校正，三角核，MSE 最优带宽（`mserd`），最近邻方差，对重复取值做调整。这就是 R `rdrobust` 的默认设定。
-- **版本**。rdrobust 2.1.4、rddensity 3.0.1、rdlocrand 3.0.1、rdpower 2.0.1、diff-diff 4.3.0、rdrobust-rust 0.1.1、StataFlow 1.4.0、StatsPAI 1.67.0、DoubleML 0.11.5、rdhonest 0.0.1、CausalPy 0.9.0、rdd 0.0.3、DoWhy 0.14，Python 3.12。参照是 R rdrobust 4.1.4、rddensity 3.0 和 RDHonest 1.0.3。有三个包以 R rdrobust 4.0.0 为对齐目标，所以这个版本也跑了一遍。
+- **版本**。rdrobust 2.1.4、rddensity 3.0.1、rdlocrand 3.0.1、rdpower 2.0.1、diff-diff 4.3.0、rdrobust-rust 0.1.1、StataFlow 1.4.0、StatsPAI 2.0.1、DoubleML 0.11.5、rdhonest 0.0.1、CausalPy 0.9.0、rdd 0.0.3、DoWhy 0.14，Python 3.12。参照是 R rdrobust 4.1.4、rddensity 3.0 和 RDHonest 1.0.3。有几个包以 R rdrobust 4.0.0 为对齐目标，所以这个版本也跑了一遍。
 - **复现**。脚本、原始日志和完整报告在 [`benchmarks/rd_packages/`](https://github.com/brycewang-stanford/StatsPAI/tree/main/benchmarks/rd_packages)。先跑 `sh setup.sh`，再跑 `sh run_all.sh`，每个包和 R 都会重跑一遍。
 
 StatsPAI 由我们维护。如果下面哪一格有误或过时，请[提交 issue](https://github.com/brycewang-stanford/StatsPAI/issues)。
@@ -23,12 +23,12 @@ StatsPAI 由我们维护。如果下面哪一格有误或过时，请[提交 iss
 | rdrobust 2.1.4 | 7.4141 (1.4587) | [4.0937, 10.9193] | −0.2270 (0.1346) | [−0.5166, 0.0385] |
 | diff-diff 4.3.0 | 7.4141 (1.4587) | [4.0937, 10.9193] | −0.2270 (0.1346) | [−0.5166, 0.0385] |
 | rdrobust-rust 0.1.1 | 7.4141 (1.4587) | [4.0937, 10.9193] | −0.2270 (0.1346) | [−0.5166, 0.0385] |
-| StatsPAI 1.67.0 | 7.4141 (1.4587) | [4.0937, 10.9193] | −0.2270 (0.1346) | [−0.5166, 0.0385] |
+| StatsPAI 2.0.1 | 7.4141 (1.4587) | [4.0937, 10.9193] | −0.2270 (0.1346) | [−0.5166, 0.0385] |
 | StataFlow 1.4.0 | 7.4141 (1.4587) | [4.0937, 10.9193] | 要先给定带宽 | |
 
 表里的估计值是常规估计，区间是稳健偏差校正区间，和 `rdrobust` 打印的方式一致。参议院数据上每个包选出的带宽都是 h = 17.754、b = 28.028。
 
-再往后看小数位，这些包分成两组。rdrobust 2.1.4 在参议院数据上与 R 4.1.4 相差约 1e-12。StatsPAI、diff-diff、rdrobust-rust 和 StataFlow 与 R 4.0.0 相差约 1e-12，与 R 4.1.4 相差约 6e-8，因为两个版本之间选带宽的规则有一处小改动。给 StatsPAI 传 `rdrobust_version="4.1.1"`，就换成新规则。
+再往后看小数位，这些包分成两组。rdrobust 2.1.4 和 StatsPAI 在参议院数据上与 R 4.1.4 相差约 1e-12。diff-diff、rdrobust-rust 和 StataFlow 与 R 4.0.0 相差约 1e-12，与 R 4.1.4 相差约 6e-8，因为两个版本之间选带宽的规则有一处小改动。给 StatsPAI 传 `rdrobust_version="4.0.0"`，就得到旧版的数字。
 
 StatsPAI 这一行的代码如下，本页测试会实际运行它。
 
@@ -55,7 +55,7 @@ rddensity、diff-diff 和 R `rddensity` 3.0 的密度检验结果与此相同。
 
 ## 哪些地方数字不一样
 
-- **聚类标准误和 HC1 标准误**。rdrobust 在 2026-12-21 发布的版本（R 4.1.4、Python 2.1.3）修正了常规标准误。偏差带宽比主带宽宽时，`vce="hc1"` 和聚类两种情况都会受影响。参议院数据按州聚类，rdrobust 2.1.4 是 1.5347，StatsPAI 和 rdrobust-rust 是 1.5339。稳健标准误三家都是 1.7959，所以稳健区间不变。StatsPAI 1.66.0 加入了修正后的规则，传 `rdrobust_version="4.1.4"` 即可。
+- **聚类标准误和 HC1 标准误**。rdrobust 在 2026-12-21 发布的版本（R 4.1.4、Python 2.1.3）修正了常规标准误。偏差带宽比主带宽宽时，`vce="hc1"` 和聚类两种情况都会受影响。参议院数据按州聚类，rdrobust 2.1.4 和 StatsPAI 是 1.5347，rdrobust-rust 是 1.5339。稳健标准误三家都是 1.7959，所以稳健区间不变。StatsPAI 在 2.0 之前是 1.5339，传 `rdrobust_version="4.0.0"` 仍可得到这个数。
 - **StataFlow** 用 `vce="cluster"` 得到的稳健标准误是 1.7939，R 是 1.7959。加协变量时，它选的带宽从第五位数字开始与 R 不同。这些差距在它自己的文档里都有说明。
 - **诚实置信区间**。R `RDHonest` 给出 8.030，95% 区间 [3.820, 12.240]，StatsPAI 的 `sp.rd_honest` 与它相同。Python 的 rdhonest 0.0.1 给出 8.026 和 [3.815, 12.236]，因为它选的带宽是 9.863，而不是 9.844。带宽相同时三家一致。rdhonest 0.0.1 做模糊断点时，默认方差会直接报错，改用 `se_method="EHW"` 可以跑通。
 - **机器学习协变量调整**。1,108 场有三个协变量的参议院选举里，不加协变量的稳健标准误是 1.75，用 `rdrobust` 做线性调整是 1.66。换成随机森林，对十次样本划分取平均，DoubleML 是 1.73，StatsPAI 的 `sp.rd_flex` 是 1.98，用它默认的梯度提升则是 2.22。RDFlex 只在断点附近拟合学习器，`sp.rd_flex` 用全部数据拟合，在这份数据上反而比不调整的区间更宽。
@@ -143,6 +143,6 @@ rddensity、diff-diff 和 R `rddensity` 3.0 的密度检验结果与此相同。
 
 ---
 
-*2026-12-27 用上面列出的版本实跑，StatsPAI 部分为 2026-12-29。计时数字是 2026-12-27 测的。各包的功能信息来自它们自己的文档，链接见[完整报告](https://github.com/brycewang-stanford/StatsPAI/blob/main/benchmarks/rd_packages/RESULTS.md)。本页的 StatsPAI 代码由 `tests/test_docs_task_pages.py` 运行。[报告错误](https://github.com/brycewang-stanford/StatsPAI/issues)。*
+*2026-12-27 用上面列出的版本实跑，StatsPAI 部分为 2027-01-02。计时数字是 2026-12-27 测的。各包的功能信息来自它们自己的文档，链接见[完整报告](https://github.com/brycewang-stanford/StatsPAI/blob/main/benchmarks/rd_packages/RESULTS.md)。本页的 StatsPAI 代码由 `tests/test_docs_task_pages.py` 运行。[报告错误](https://github.com/brycewang-stanford/StatsPAI/issues)。*
 
 本页英文版见 [Regression discontinuity in Python: which package?](../../tasks/rd-python-packages.md)。

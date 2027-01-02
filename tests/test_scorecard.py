@@ -67,6 +67,32 @@ def test_correctness_counts_equal_the_estimator_stratum(scorecard):
     assert in_r_or_stata + lang["other_only"] == compared
 
 
+def test_rows_read_by_the_home_page_keep_their_wording(scorecard):
+    """statspai.com reads these lines; a reworded one froze its counts once.
+
+    The patterns are those of ``parseScorecard`` in ``lib/evidence-live.ts`` of
+    the site. Change both together.
+    """
+    page = scorecard.render()
+    count = r"([\d,]+)"
+    version = re.search(r"package version (\d+\.\d+\.\d+)", page)
+    assert version and version.group(1) == sp.__version__
+    rows = {
+        name: re.search(pattern, page)
+        for name, pattern in {
+            "estimators": rf"\| Registered estimators \| {count} \|",
+            "compared": rf"\| of which with an R or a Stata reference \| {count} \|",
+            "unverified": rf"\| No evidence \(`unverified`[^|]*\| {count} \|",
+            "track_a": rf"Track A harness runs {count} modules on the same CSV bytes"
+            rf"\s+in Python and R; {count} of them also run in Stata",
+        }.items()
+    }
+    assert [name for name, match in rows.items() if match is None] == []
+    stratum = sp.parity_summary()["denominators"]["estimator"]
+    unverified = int(rows["unverified"].group(1).replace(",", ""))
+    assert unverified == stratum["total"] - stratum["verified"]
+
+
 def test_unverified_list_is_every_unverified_estimator(scorecard):
     rows = scorecard._estimator_rows()
     listed = {r["name"] for r in rows if r["status"] == "unverified"}

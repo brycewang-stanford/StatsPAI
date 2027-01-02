@@ -1,14 +1,14 @@
-VERSION statspai 1.67.0
-VERSION statspai-hdfe 0.9.1
+VERSION statspai 2.0.1
+VERSION statspai-hdfe 0.9.2
 VERSION numpy 2.5.5
 VERSION scipy 1.18.1
 VERSION pandas 3.1.2
 RESULT just b 0.13228884
-RESULT just se_iid 0.049233236121
-RESULT just se_iid_n 0.0491759548496
-RESULT just se_hc0 0.0485213415364
-RESULT just se_hc1 0.0485778603025
-RESULT just se_default 0.049233236121
+RESULT just se_iid 0.0492332361185
+RESULT just se_iid_n 0.049175954847
+RESULT just se_hc0 0.0485213415349
+RESULT just se_hc1 0.0485778602978
+RESULT just se_default 0.0492332361185
 RESULT just F_iid 16.7175914365
 RESULT just F_hc1 17.5133160969
 RESULT just Feff 17.5133160969
@@ -25,16 +25,16 @@ RESULT just clr_ci.2 0.261105606988
 RESULT just k_ci_default_call.1 0.0384400193911
 RESULT just k_ci_default_call.2 0.261105606988
 NOTE just k_is_unbounded False
-NOTE just k_set default call [(0.0384400193910841, 0.2611056069880411)]
+NOTE just k_set default call [(0.0384400193910842, 0.2611056069880412)]
 NOTE just k_set test_vcov='classic' [(0.038493986563583237, 0.2610039531514561)]
 RESULT over b 0.160848728367
-RESULT over se_iid 0.0486290882259
-RESULT over se_iid_n 0.0485725098609
+RESULT over se_iid 0.0486290882261
+RESULT over se_iid_n 0.0485725098611
 RESULT over se_hc0 0.048513974999
-RESULT over se_hc1 0.0485704851805
-RESULT over se_default 0.0486290882259
+RESULT over se_hc1 0.0485704851812
+RESULT over se_default 0.0486290882261
 RESULT over F_iid 9.45268852708
-RESULT over F_hc1 9.71677075206
+RESULT over F_hc1 9.71677075205
 RESULT over Feff 9.6427721383
 RESULT over wu 3.86849860539
 RESULT over sargan 2.65081224482
@@ -51,7 +51,7 @@ RESULT over clr_ci.2 0.336816685537
 RESULT over k_ci_default_call.1 -0.521392295249
 RESULT over k_ci_default_call.2 0.350754380225
 NOTE over k_is_unbounded False
-NOTE over k_set default call [(-0.5213922952491018, -0.17711783165883477), (0.07421280629085175, 0.3507543802249691)]
+NOTE over k_set default call [(-0.5213922952490938, -0.17711783165883493), (0.07421280629085175, 0.3507543802249693)]
 NOTE over k_set test_vcov='classic' [(-0.5224999049239775, -0.1768356206759662), (0.07422974125696805, 0.3507023035047667)]
 RESULT adh_w b -0.537641604746
 RESULT adh_w se_cl 0.0922195905221
@@ -103,6 +103,7 @@ Point estimate:
   tF-corrected CI             : [-0.6470, -0.0007]
 ----------------------------------------------------------------------
 Weak-IV-robust inference (size correct under any F):
+  Variance of AR              : cluster-robust
   Anderson–Rubin F            :    15.3711   p = 0.0003
   AR  95% confidence set    : [-0.7252, -0.1396]
 ----------------------------------------------------------------------

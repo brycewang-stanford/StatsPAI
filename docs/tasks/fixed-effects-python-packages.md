@@ -29,7 +29,7 @@ StatsPAI is our own package, so check what matters to you with the scripts below
   interacted effect (`region^year`), weights, iid, HC1, one-way and two-way
   clustered errors, singletons, Poisson, and IV.
 - **Versions.** pyfixest 0.70.1, fereg 0.5.1, hdfe-stream 0.13.4, fasthdfe 0.2.2,
-  linearmodels 7.1, statsmodels 0.15.0, StatsPAI 1.67.0, on Python 3.12. The
+  linearmodels 7.1, statsmodels 0.15.0, StatsPAI 2.0.1, on Python 3.12. The
   reference is R `fixest` 0.14.0. The Stata `reghdfe` row quotes the
   [castle-doctrine replication](../guides/mixtape_castle_replication.md).
 - **Reproduce.** The scripts, raw logs and the full report are in
@@ -233,7 +233,7 @@ covers Python econometrics beyond fixed effects.
 
 ---
 
-*Run on 2026-12-27, StatsPAI on 2026-12-29, with the versions above. The timings are those of 2026-12-27. Package facts come from each
+*Run on 2026-12-27, StatsPAI on 2027-01-02, with the versions above. The timings are those of 2026-12-27. Package facts come from each
 package's own documentation, linked in the
 [full report](https://github.com/brycewang-stanford/StatsPAI/blob/main/benchmarks/fixed_effects_packages/RESULTS.md).
 The StatsPAI code on this page is run by `tests/test_docs_task_pages.py`.

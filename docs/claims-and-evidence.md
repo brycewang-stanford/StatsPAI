@@ -9,9 +9,9 @@ page, documentation and MCP listing, and how each statement can be checked.
 A statement that cannot be checked here should not appear elsewhere. If you
 find one, please [open an issue](https://github.com/brycewang-stanford/StatsPAI/issues).
 
-Last reviewed: **2026-12-31**, StatsPAI 1.69.0 (the agent clients were last
-tested on the dates given below). Counts are regenerated at each
-release; the commands give the live values.
+Last reviewed in full: **2026-12-31** (the agent clients were last tested on
+the dates given below). Counts are those of StatsPAI 2.0.1 and are regenerated
+at each release; the commands give the live values.
 
 ## What StatsPAI is
 
@@ -62,7 +62,7 @@ table.
 **The sentence about the whole package** is built by the software, with its
 date:
 
-> As of 31 December 2026, 1,213 of the 1,356 estimators in StatsPAI 1.69.0
+> As of 31 December 2026, 1,212 of the 1,355 estimators in StatsPAI 2.0.1
 > have been compared with a run of R or Stata, and each of the other 143 has a
 > recorded reason. Every difference above one part in a million is explained.
 

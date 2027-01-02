@@ -13,8 +13,8 @@ test, local randomization, power, several cutoffs and boundary designs.
 under an MIT licence, without clustering or kink designs. **rdrobust-rust** is
 the fastest here for a single sharp fit on a small file. **StatsPAI** has all
 of these designs, plus honest intervals, in one MIT-licensed package with an
-MCP server for AI agents. From 2.0 it follows the newest release of R `rdrobust` by
-default; the numbers below are from 1.67, which followed 4.0.0. **DoubleML** is the better choice for machine-learning
+MCP server for AI agents. Since 2.0 it follows R `rdrobust` 4.1.4 by
+default. **DoubleML** is the better choice for machine-learning
 covariate adjustment. **CausalPy** fits a Bayesian regression and leaves the
 bandwidth to you.
 
@@ -30,9 +30,9 @@ bandwidth to you.
   mass-point adjustment. These are the defaults of R `rdrobust`.
 - **Versions.** rdrobust 2.1.4, rddensity 3.0.1, rdlocrand 3.0.1, rdpower
   2.0.1, diff-diff 4.3.0, rdrobust-rust 0.1.1, StataFlow 1.4.0, StatsPAI
-  1.67.0, DoubleML 0.11.5, rdhonest 0.0.1, CausalPy 0.9.0, rdd 0.0.3, DoWhy
+  2.0.1, DoubleML 0.11.5, rdhonest 0.0.1, CausalPy 0.9.0, rdd 0.0.3, DoWhy
   0.14, on Python 3.12. The reference is R rdrobust 4.1.4, rddensity 3.0 and RDHonest
-  1.0.3. We also ran R rdrobust 4.0.0, because three packages target it.
+  1.0.3. We also ran R rdrobust 4.0.0, because several packages target it.
 - **Reproduce.** The scripts, raw logs and the full report are in
   [`benchmarks/rd_packages/`](https://github.com/brycewang-stanford/StatsPAI/tree/main/benchmarks/rd_packages).
   `sh setup.sh` then `sh run_all.sh` re-runs every package and R.
@@ -48,19 +48,19 @@ We maintain StatsPAI. If a cell below is wrong or out of date, please
 | rdrobust 2.1.4 | 7.4141 (1.4587) | [4.0937, 10.9193] | −0.2270 (0.1346) | [−0.5166, 0.0385] |
 | diff-diff 4.3.0 | 7.4141 (1.4587) | [4.0937, 10.9193] | −0.2270 (0.1346) | [−0.5166, 0.0385] |
 | rdrobust-rust 0.1.1 | 7.4141 (1.4587) | [4.0937, 10.9193] | −0.2270 (0.1346) | [−0.5166, 0.0385] |
-| StatsPAI 1.67.0 | 7.4141 (1.4587) | [4.0937, 10.9193] | −0.2270 (0.1346) | [−0.5166, 0.0385] |
+| StatsPAI 2.0.1 | 7.4141 (1.4587) | [4.0937, 10.9193] | −0.2270 (0.1346) | [−0.5166, 0.0385] |
 | StataFlow 1.4.0 | 7.4141 (1.4587) | [4.0937, 10.9193] | needs a given bandwidth | |
 
 The estimate is the conventional one and the interval is the robust
 bias-corrected one, as `rdrobust` prints them. The bandwidth on Senate is
 h = 17.754 and b = 28.028 in every row.
 
-Past the digits shown, the packages fall into two groups. rdrobust 2.1.4 agrees
-with R 4.1.4 to about 1e-12 on Senate. StatsPAI, diff-diff, rdrobust-rust and
-StataFlow agree with R 4.0.0 to about 1e-12, and with R 4.1.4 to about 6e-8.
+Past the digits shown, the packages fall into two groups. rdrobust 2.1.4 and
+StatsPAI agree with R 4.1.4 to about 1e-12 on Senate. diff-diff, rdrobust-rust
+and StataFlow agree with R 4.0.0 to about 1e-12, and with R 4.1.4 to about 6e-8.
 The bandwidth step changed slightly between those releases.
-`sp.rdrobust(..., rdrobust_version="4.1.1")` switches StatsPAI to the newer
-rule.
+`sp.rdrobust(..., rdrobust_version="4.0.0")` gives the numbers of the older
+release.
 
 The StatsPAI row, run here:
 
@@ -91,9 +91,9 @@ rddensity, diff-diff and R `rddensity` 3.0 give the same density test.
   rdrobust (R 4.1.4, Python 2.1.3) corrected the conventional standard error
   for `vce="hc1"` and for clustering when the bias bandwidth is wider than the
   main one. On Senate, clustered by state, it is 1.5347 in rdrobust 2.1.4 and
-  1.5339 in StatsPAI and rdrobust-rust. The robust standard error is 1.7959 in
-  all of them, so the robust interval does not change. StatsPAI
-  1.66.0 adds the corrected rule as `rdrobust_version="4.1.4"`.
+  StatsPAI, and 1.5339 in rdrobust-rust. The robust standard error is 1.7959 in
+  all of them, so the robust interval does not change. StatsPAI before 2.0 gave
+  1.5339, and `rdrobust_version="4.0.0"` still does.
 - **StataFlow** gives a robust standard error of 1.7939 with
   `vce="cluster"`, where R has 1.7959. With covariates its bandwidth
   differs from R in the fifth digit. Its documentation lists these gaps.
@@ -229,7 +229,7 @@ econometrics beyond RD.
 
 ---
 
-*Run on 2026-12-27, StatsPAI on 2026-12-29, with the versions above. The timings are those of 2026-12-27. Package facts come from each
+*Run on 2026-12-27, StatsPAI on 2027-01-02, with the versions above. The timings are those of 2026-12-27. Package facts come from each
 package's own documentation, linked in the
 [full report](https://github.com/brycewang-stanford/StatsPAI/blob/main/benchmarks/rd_packages/RESULTS.md).
 The StatsPAI code on this page is run by `tests/test_docs_task_pages.py`.

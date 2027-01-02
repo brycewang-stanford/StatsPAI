@@ -1,6 +1,6 @@
 # Python packages for IV / 2SLS: an executed comparison
 
-Run on 2026-12-27. The StatsPAI scripts ran again on 2026-12-29 with 1.67.0 from PyPI.
+Run on 2026-12-27. The StatsPAI scripts ran again on 2027-01-02 with 2.0.1 from PyPI.
 Two errors of 1.65.0 that this comparison found are gone (section 5, items 4 and 5); no other result moved.
 The timings are those of 2026-12-27. Every number below comes from the scripts in this folder
 (`setup.sh`, `run_all.sh`, `scripts/`). Raw outputs are in `out/`.
@@ -29,7 +29,7 @@ CRAN had ivreg 0.6-8, AER 1.2-17 and fixest 0.14.2 on the run date. The older in
 | hdfe-stream | 0.13.4 | 2026-11-27 | MIT | leetucker/hdfe-stream | 5 | 0 | 2026-11-27 | 1,040 |
 | spreg | 1.9.2 | 2026-11-09 | BSD-3-Clause | pysal/spreg | 91 | 25 | 2026-11-11 | 66,597 |
 | crabbymetrics | 0.9.1 | 2026-09-27 | none stated | apoorvalal/crabbymetrics | 7 | 1 | 2026-11-26 | 1,227 |
-| StatsPAI | 1.67.0 | 2026-12-28 | MIT | brycewang-stanford/StatsPAI | 400 | 0 | 2026-12-27 | 6,752 |
+| StatsPAI | 2.0.1 | 2027-01-02 | MIT | brycewang-stanford/StatsPAI | 400 | 0 | 2026-12-27 | 6,752 |
 
 Downloads cover the whole package, not its IV functions. crabbymetrics publishes no licence on PyPI
 and the GitHub API reports none, so it is run here but left out of the page tables.
@@ -85,9 +85,9 @@ F 9.71677075 (`gaps_econ_Stata.csv`), Hansen J 2.65321124 (`iv_gmm_Stata.json`).
 | Package | CLR 95% | K / LM 95% |
 |---|---|---|
 | R ivmodel 1.9.1 | [0.0789044, 0.3368162] | not offered |
-| StatsPAI 1.67.0, default call | [0.0789042, 0.3368167] | [-0.5214, -0.1771] U [0.0742, 0.3508] |
+| StatsPAI 2.0.1, default call | [0.0789042, 0.3368167] | [-0.5214, -0.1771] U [0.0742, 0.3508] |
 | StatsPAI 1.65.0, default call | same | [-0.3249, 0.3508] printed, **wrong**, see section 5 |
-| StatsPAI 1.67.0, `test_vcov="classic"` | [0.0790, 0.3364] | [-0.5225, -0.1768] U [0.0742, 0.3507] |
+| StatsPAI 2.0.1, `test_vcov="classic"` | [0.0790, 0.3364] | [-0.5225, -0.1768] U [0.0742, 0.3507] |
 | ivmodels 0.10.0 on numpy 2.3.5 | [0.0789045, 0.3368167] | [-0.5214, -0.1771] U [0.0742, 0.3508] |
 | ivmodels 0.10.0 on numpy 2.5.5 | raises | same as above |
 
@@ -169,7 +169,7 @@ The rest comes from the sources in section 8, read 2026-12-27. "No" means it was
 
 linearmodels has an `anderson_rubin` property. It is the over-identification test for LIML, not a weak-IV interval.
 In StatsPAI the stand-alone functions `sp.effective_f_test`, `sp.anderson_rubin_test`, `sp.anderson_rubin_ci`,
-`sp.weakrobust` and `sp.iv_diag` take no weights in 1.67.0. The weighted statistics are printed by `sp.ivreg` itself.
+`sp.weakrobust` and `sp.iv_diag` take no weights in 2.0.1. The weighted statistics are printed by `sp.ivreg` itself.
 
 ### Evidence of agreement with R or Stata, and agent support
 

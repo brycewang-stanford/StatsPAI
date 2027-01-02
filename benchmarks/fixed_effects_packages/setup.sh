@@ -6,7 +6,7 @@ D="$(cd "$(dirname "$0")" && pwd)"
 W="${1:?give a work folder outside the repository}"
 mkdir -p "$W/data"
 uv venv --python 3.12 "$W/.venv"
-uv pip install --python "$W/.venv/bin/python" statspai==1.67.0 pyfixest==0.70.1 linearmodels==7.1 \
+uv pip install --python "$W/.venv/bin/python" statspai==2.0.1 pyfixest==0.70.1 linearmodels==7.1 \
   statsmodels==0.15.0 fereg==0.5.1 hdfe-stream==0.13.4 fasthdfe==0.2.2 wildboottest
 "$W/.venv/bin/python" -I "$D/scripts/make_data.py" "$W/data"
 "$W/.venv/bin/python" -I "$D/scripts/make_big.py" "$W/data"

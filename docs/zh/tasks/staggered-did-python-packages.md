@@ -112,6 +112,6 @@ diff-stream 的 Sun–Abraham 标准误默认用 CRV0 聚类（换成 CRV1 是 0
 
 ---
 
-*2026-12-18 用上面列出的版本实跑。2026-12-29 用 StatsPAI 1.67.0 重跑，估计值和标准误相同。各包的功能信息来自它们自己的文档，链接见[完整报告](https://github.com/brycewang-stanford/StatsPAI/blob/main/benchmarks/staggered_did_packages/RESULTS.md)。本页的 StatsPAI 代码由 `tests/test_docs_task_pages.py` 运行。[报告错误](https://github.com/brycewang-stanford/StatsPAI/issues)。*
+*2026-12-18 用上面列出的版本实跑。2027-01-02 用 StatsPAI 2.0.1 重跑，估计值和标准误相同。各包的功能信息来自它们自己的文档，链接见[完整报告](https://github.com/brycewang-stanford/StatsPAI/blob/main/benchmarks/staggered_did_packages/RESULTS.md)。本页的 StatsPAI 代码由 `tests/test_docs_task_pages.py` 运行。[报告错误](https://github.com/brycewang-stanford/StatsPAI/issues)。*
 
 本页英文版见 [Staggered DiD in Python: which package?](../../tasks/staggered-did-python-packages.md)。

@@ -1,7 +1,7 @@
 # Python packages for fixed-effects regression: an executed comparison
 
-Run on 2026-12-27. The StatsPAI scripts ran again on 2026-12-29 with 1.67.0 from PyPI.
-Coefficients did not change, and the Poisson standard errors moved closer to fixest (largest gap 1.6e-08, was 5.8e-08).
+Run on 2026-12-27. The StatsPAI scripts ran again on 2027-01-02 with 2.0.1 from PyPI.
+No number changed from 1.67.0.
 The timings are those of 2026-12-27. Every number below comes from the scripts in this folder
 (`setup.sh`, `run_all.sh`, `scripts/`). Raw outputs are in `out/`.
 The author of this comparison maintains StatsPAI.
@@ -21,7 +21,7 @@ The author of this comparison maintains StatsPAI.
 
 | Package | Version tested | Latest upload | First release | Licence | Note |
 |---|---|---|---|---|---|
-| statspai | 1.67.0 | 2026-12-28 | 2025-07-26 | MIT | with statspai-hdfe 0.9.1 (Rust kernels) and pyfixest installed |
+| statspai | 2.0.1 | 2027-01-02 | 2025-07-26 | MIT | with statspai-hdfe 0.9.2 (Rust kernels) and pyfixest installed |
 | pyfixest | 0.70.1 | 2026-12-03 | 2023-04-27 | MIT | needs Python >= 3.11 |
 | fereg | 0.5.1 | 2026-11-23 | 2026-10-14 | MIT | the GitHub project is now `leoliu0/fixreg`; PyPI has no `fixreg` |
 | hdfe-stream | 0.13.4 | 2026-11-27 | 2026-10-01 | MIT | reads Parquet and polars |

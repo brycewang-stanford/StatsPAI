@@ -1,7 +1,7 @@
 # Python packages for synthetic control: an executed comparison
 
-Run on 2026-12-27. The StatsPAI scripts ran again on 2026-12-29 with 1.67.0 from PyPI.
-Its default search for V is now the global one; every other number is the same. Every number below comes from the scripts in this folder
+Run on 2026-12-27. The StatsPAI scripts ran again on 2027-01-02 with 2.0.1 from PyPI.
+No number changed from 1.67.0. Every number below comes from the scripts in this folder
 (`setup.sh`, `run_all.sh`, `scripts/`). Raw outputs are in `out/`, and
 `out/summary.md` is the table that `scripts/collect_sc.py` builds from them.
 We maintain one of the packages compared (StatsPAI). GPL packages (scpi_pkg and
@@ -26,7 +26,7 @@ the package has an MIT or Apache licence.
 | scpi_pkg | 4.0.0 | 2022-02-19 | 2026-06-02 | GPL-3.0-only | https://nppackages.github.io/scpi/ |
 | mlsynth | 1.0.0 | 2026-06-20 | 2026-06-20 | MIT | https://mlsynth.readthedocs.io/en/latest/ |
 | diff-diff | 4.3.0 | 2026-01-02 | 2026-12-25 | MIT | https://diff-diff.readthedocs.io/en/stable/api/synthetic_control.html |
-| StatsPAI | 1.67.0 | 2025-07-26 | 2026-12-28 | MIT | https://pypi.org/project/statspai/ |
+| StatsPAI | 2.0.1 | 2025-07-26 | 2027-01-02 | MIT | https://pypi.org/project/statspai/ |
 | CausalPy | 0.9.0 (1.0.0rc2 is a pre-release) | 2022-11-01 | 2026-07-28 | Apache-2.0 | https://causalpy.readthedocs.io/en/stable/ |
 | augsynth-py | 0.6.0 (alpha, by its own README) | 2026-08-04 | 2026-10-12 | MIT | https://pypi.org/project/augsynth-py/ |
 | synthdid-py | 0.1.0 | 2026-07-26 | 2026-07-26 | BSD-3-Clause | https://pypi.org/project/synthdid-py/ |

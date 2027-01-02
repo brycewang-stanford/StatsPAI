@@ -28,10 +28,10 @@ clustered errors.
   every package. Defaults differ, and the table under "Defaults to set" lists
   them.
 - **Versions.** linearmodels 7.1, pyfixest 0.70.1, hdfe-stream 0.13.4,
-  ivmodels 0.10.0, statsmodels 0.15.0, spreg 1.9.2, StatsPAI 1.67.0, on Python
+  ivmodels 0.10.0, statsmodels 0.15.0, spreg 1.9.2, StatsPAI 2.0.1, on Python
   3.12. The references are R ivreg 0.6.7, fixest 0.14.0, ivmodel 1.9.1 and
   ivDiag 1.0.9. Everything was run on 2026-12-27, and StatsPAI
-  again on 2026-12-29 with 1.67.0.
+  again on 2027-01-02 with 2.0.1.
 - **Reproduce.** The scripts, raw logs and the full report are in
   [`benchmarks/iv_packages/`](https://github.com/brycewang-stanford/StatsPAI/tree/main/benchmarks/iv_packages).
 
@@ -221,7 +221,7 @@ Python econometrics beyond IV. There is a similar comparison for
 
 ---
 
-*Run on 2026-12-27, StatsPAI on 2026-12-29, with the versions above. Package facts come from each
+*Run on 2026-12-27, StatsPAI on 2027-01-02, with the versions above. Package facts come from each
 package's own documentation, linked in the
 [full report](https://github.com/brycewang-stanford/StatsPAI/blob/main/benchmarks/iv_packages/RESULTS.md).
 The StatsPAI code on this page is run by `tests/test_docs_task_pages.py`.

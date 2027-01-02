@@ -1,4 +1,4 @@
-statspai 1.67.0 {'available': True, 'version': '0.9.1', 'api_version': 3, 'min_api_version': 2, 'threads': 2, 'reason': None, 'location': 'WORKDIR/.venv/lib/python3.12/site-packages/statspai_hdfe/__init__.py'}
+statspai 2.0.1 {'available': True, 'version': '0.9.2', 'api_version': 3, 'min_api_version': 2, 'threads': 2, 'reason': None, 'location': 'WORKDIR/.venv/lib/python3.12/site-packages/statspai_hdfe/__init__.py'}
   engine castle_1way_iid statspai-native
 RESULT|statspai|castle_1way_iid|-0.00787790758208955|0.0277755790786516|550|
   engine castle_2way_iid statspai-native

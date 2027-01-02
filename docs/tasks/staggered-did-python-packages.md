@@ -156,8 +156,8 @@ econometrics beyond DiD.
 
 ---
 
-*Run on 2026-12-18 with the versions above. StatsPAI 1.67.0 gave the same
-estimates and standard errors on 2026-12-29. Package facts come from each
+*Run on 2026-12-18 with the versions above. StatsPAI 2.0.1 gave the same
+estimates and standard errors on 2027-01-02. Package facts come from each
 package's own documentation, linked in the
 [full report](https://github.com/brycewang-stanford/StatsPAI/blob/main/benchmarks/staggered_did_packages/RESULTS.md).
 The StatsPAI code on this page is run by `tests/test_docs_task_pages.py`.

@@ -1,7 +1,8 @@
 # Python packages for regression discontinuity: an executed comparison
 
-Run on 2026-12-27. The StatsPAI scripts ran again on 2026-12-29 with 1.67.0 from PyPI.
-No number changed. The timings are those of 2026-12-27. Every number below comes from the scripts in this folder
+Run on 2026-12-27. The StatsPAI scripts ran again on 2027-01-02 with 2.0.1 from PyPI.
+Its default now follows R 4.1.4 (4.0.0 before 2.0), so the two StatsPAI columns of section 3 are new. The other
+numbers are the same to the digits shown. The timings are those of 2026-12-27. Every number below comes from the scripts in this folder
 (`setup.sh`, `run_all.sh`, `scripts/`). Raw outputs are in `out/`. We maintain
 one of the packages compared (StatsPAI). GPL packages were run as black boxes,
 from their public documentation; their source code was not read.
@@ -30,7 +31,7 @@ from their public documentation; their source code was not read.
 | diff-diff | 4.3.0 | 2026-12-25 | MIT | https://pypi.org/project/diff-diff/ |
 | rdrobust-rust | 0.1.1 | 2026-10-18 | GPL-3.0-only | https://pypi.org/project/rdrobust-rust/ |
 | StataFlow | 1.4.0 | 2026-12-02 | MIT | https://pypi.org/project/stataflow/ |
-| StatsPAI | 1.67.0 | 2026-12-28 | MIT | https://pypi.org/project/statspai/ |
+| StatsPAI | 2.0.1 | 2027-01-02 | MIT | https://pypi.org/project/statspai/ |
 | DoubleML | 0.11.5 | 2026-12-01 | BSD-3-Clause | https://pypi.org/project/doubleml/ |
 | rdhonest | 0.0.1 | 2026-01-26 | GPL-3.0 | https://pypi.org/project/rdhonest/ |
 | CausalPy | 0.9.0 (1.0.0rc2 is a pre-release) | 2026-07-28 | Apache-2.0 | https://pypi.org/project/causalpy/ |
@@ -85,18 +86,18 @@ there is close to zero. StatsPAI and diff-diff warn about the weak first stage.
 
 Largest relative gap over estimates, standard errors and robust interval:
 
-| Specification | rdrobust vs R 4.1.4 | StatsPAI `rdrobust_version="4.1.1"` vs R 4.1.4 | StatsPAI default vs R 4.0.0 | diff-diff vs R 4.0.0 | rdrobust-rust vs R 4.0.0 | StataFlow vs R 4.0.0 |
+| Specification | rdrobust vs R 4.1.4 | StatsPAI default vs R 4.1.4 | StatsPAI `rdrobust_version="4.0.0"` vs R 4.0.0 | diff-diff vs R 4.0.0 | rdrobust-rust vs R 4.0.0 | StataFlow vs R 4.0.0 |
 |---|---|---|---|---|---|---|
-| Senate | 2.4e-12 | 2.5e-12 | 1.7e-12 | 1.6e-12 | 1.6e-12 | 1.6e-12 |
-| Senate, covariates | 2.4e-12 | 2.4e-12 | 3.3e-12 | 3.1e-12 | 3.2e-12 | 1.2e-05 |
-| Senate, clustered | 1.7e-12 | **5.3e-04** | 1.2e-12 | not offered | 1.2e-12 | **1.1e-03** |
-| Senate, kink | 4.2e-12 | 1.5e-11 | 4.8e-12 | not offered | 9.3e-12 | not offered |
-| Senate, HC1 | 3.7e-12 | **7.1e-04** | 3.4e-12 | not offered | 3.6e-12 | not offered |
-| Senate, uniform, given h | 2.5e-12 | 2.6e-12 | 2.6e-12 | not offered | 2.6e-12 | not offered |
-| Retirement, fuzzy | 1.4e-10 | 3.1e-09 | 3.5e-09 | 1.3e-10 | 1.3e-09 | needs h |
-| Retirement, fuzzy, covariate | 1.1e-11 | 1.4e-09 | 2.3e-09 | 2.2e-10 | 1.3e-09 | needs h |
-| Mortgages, fuzzy | 4.8e-10 | 1.6e-09 | 1.1e-08 | 2.3e-11 | 6.9e-10 | needs h |
-| Mortgages, fuzzy, given h | 2.4e-12 | 1.1e-10 | 1.1e-10 | 4.2e-12 | 1.1e-10 | 4.8e-12 |
+| Senate | 2.4e-12 | 2.4e-12 | 1.7e-12 | 1.6e-12 | 1.6e-12 | 1.6e-12 |
+| Senate, covariates | 2.4e-12 | 2.4e-12 | 3.1e-12 | 3.1e-12 | 3.2e-12 | 1.2e-05 |
+| Senate, clustered | 1.7e-12 | 1.9e-12 | 1.2e-12 | not offered | 1.2e-12 | **1.1e-03** |
+| Senate, kink | 4.2e-12 | 4.5e-12 | 1.4e-12 | not offered | 9.3e-12 | not offered |
+| Senate, HC1 | 3.7e-12 | 3.7e-12 | 3.5e-12 | not offered | 3.6e-12 | not offered |
+| Senate, uniform, given h | 2.5e-12 | 2.5e-12 | 2.5e-12 | not offered | 2.6e-12 | not offered |
+| Retirement, fuzzy | 1.4e-10 | 8.0e-11 | 1.0e-10 | 1.3e-10 | 1.3e-09 | needs h |
+| Retirement, fuzzy, covariate | 1.1e-11 | 1.1e-10 | 2.1e-10 | 2.2e-10 | 1.3e-09 | needs h |
+| Mortgages, fuzzy | 4.8e-10 | 2.2e-10 | 3.8e-11 | 2.3e-11 | 6.9e-10 | needs h |
+| Mortgages, fuzzy, given h | 2.4e-12 | 9.7e-12 | 9.7e-12 | 4.2e-12 | 1.1e-10 | 4.8e-12 |
 
 R printed 12 digits, so gaps near 1e-12 are bounded by the printout.
 
@@ -110,11 +111,10 @@ R printed 12 digits, so gaps near 1e-12 are bounded by the printout.
   corrections now count only observations and clusters with positive weight,
   because a wider bias bandwidth could reduce the conventional standard error.
   1.53473 against 1.53392 (clustered) and 1.46116 against 1.46012 (HC1). The
-  robust standard error and interval are unchanged. StatsPAI 1.65.0 has the
-  older rule under both values of `rdrobust_version`; so has rdrobust-rust
-  0.1.1. In the HC1 run with h = b the two rules agree. Added after these runs:
-  StatsPAI 1.66.0 accepts `rdrobust_version="4.1.4"`, checked
-  against R 4.1.4 in `tests/reference_parity/test_rd_release_414_R_parity.py`.
+  robust standard error and interval are unchanged. rdrobust-rust 0.1.1 has
+  the older rule. StatsPAI has the corrected one by default since 2.0, and the
+  older one with `rdrobust_version="4.0.0"` or `"4.1.1"`. In the HC1 run with
+  h = b the two rules agree. The default is also checked against R 4.1.4 in `tests/reference_parity/test_rd_release_414_R_parity.py`.
 - **StataFlow.** Clustered (`vce="cluster"`): bandwidth and conventional
   standard error match R 4.0.0, the robust standard error is 1.79393 against
   1.79594. With covariates h is 18.03283 against 18.03336. Its known-issues page
@@ -127,7 +127,7 @@ R printed 12 digits, so gaps near 1e-12 are bounded by the printout.
 | R rddensity 3.0 | -0.875273 | 0.381425 | 19.8411, 27.1188 |
 | rddensity 3.0.1 | -0.875273 | 0.381425 | 19.8411, 27.1188 |
 | diff-diff 4.3.0 | -0.875273 | 0.381425 | 19.8411, 27.1188 |
-| StatsPAI 1.67.0 | -0.875273 | 0.381425 | 19.8411, 27.1188 |
+| StatsPAI 2.0.1 | -0.875273 | 0.381425 | 19.8411, 27.1188 |
 
 The first three binomial windows also agree between R, rddensity and StatsPAI
 (`out/r_extra.txt`, `out/locrand_power.txt`). lddtest computes a McCrary-type

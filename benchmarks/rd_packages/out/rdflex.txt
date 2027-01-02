@@ -1,4 +1,4 @@
-DoubleML 0.11.5 statspai 1.67.0 n 1108
+DoubleML 0.11.5 statspai 2.0.1 n 1108
 sp.rdrobust, no covariates, same rows: conv 6.7364 se 1.4735 robust 6.8149 se 1.7498
 sp.rdrobust(covs=), same rows: conv 6.8499 se 1.4067 robust 6.9884 se 1.6636
 statspai rd_flex, default learner (boost), seed 0: robust 8.0156 se 2.2235, out-of-sample R2 -0.0081, its own var_reduction -0.6148
